@@ -1,0 +1,134 @@
+
+2017-08-17 .. 2026-10-31: real (Binance 1h) vs 40 F4 paths from 2016, same dates
+  sd of log return
+      1 hour: real    0.76% | F4 median    0.71% [0.65%, 0.78%] pooled    0.72% | real's rank 75%
+     4 hours: real    1.45% | F4 median    1.40% [1.29%, 1.55%] pooled    1.42% | real's rank 65%
+    12 hours: real    2.44% | F4 median    2.40% [2.22%, 2.65%] pooled    2.44% | real's rank 55%
+       1 day: real    3.52% | F4 median    3.37% [3.13%, 3.75%] pooled    3.44% | real's rank 65%
+      3 days: real    5.99% | F4 median    5.95% [5.41%, 6.57%] pooled    5.98% | real's rank 52%
+      1 week: real    9.31% | F4 median    9.26% [8.15%, 10.18%] pooled    9.23% | real's rank 52%
+  99% |r| / sd
+      1 hour: real     3.88 | F4 median     3.84 [3.77, 3.89] pooled     3.83 | real's rank 85%
+     4 hours: real     3.76 | F4 median     3.70 [3.62, 3.80] pooled     3.70 | real's rank 82%
+    12 hours: real     3.65 | F4 median     3.56 [3.46, 3.74] pooled     3.59 | real's rank 78%
+       1 day: real     3.56 | F4 median     3.48 [3.40, 3.65] pooled     3.52 | real's rank 72%
+      3 days: real     3.26 | F4 median     3.33 [3.22, 3.58] pooled     3.39 | real's rank 20%
+      1 week: real     3.29 | F4 median     3.24 [3.02, 3.53] pooled     3.26 | real's rank 60%
+  99.9% |r| / sd
+      1 hour: real     8.31 | F4 median     7.85 [7.57, 8.50] pooled     8.05 | real's rank 82%
+     4 hours: real     7.21 | F4 median     6.97 [6.60, 7.46] pooled     7.20 | real's rank 75%
+    12 hours: real     6.00 | F4 median     6.34 [5.94, 7.00] pooled     6.63 | real's rank 12%
+       1 day: real     6.06 | F4 median     6.01 [5.42, 6.58] pooled     6.29 | real's rank 57%
+      3 days: real     5.57 | F4 median     5.46 [4.79, 6.54] pooled     5.83 | real's rank 55%
+      1 week: real     5.34 | F4 median     4.85 [4.29, 6.28] pooled     5.44 | real's rank 65%
+  share beyond 3 sd
+      1 hour: real    1.94% | F4 median    1.88% [1.82%, 1.95%] pooled    1.87% | real's rank 85%
+     4 hours: real    1.98% | F4 median    1.84% [1.74%, 1.92%] pooled    1.82% | real's rank 100%
+    12 hours: real    1.95% | F4 median    1.75% [1.66%, 1.89%] pooled    1.75% | real's rank 98%
+       1 day: real    1.79% | F4 median    1.66% [1.57%, 1.86%] pooled    1.69% | real's rank 80%
+      3 days: real    1.50% | F4 median    1.49% [1.34%, 1.78%] pooled    1.53% | real's rank 55%
+      1 week: real    1.39% | F4 median    1.36% [1.03%, 1.66%] pooled    1.39% | real's rank 60%
+  share beyond 5 sd
+      1 hour: real   0.477% | F4 median   0.463% [0.441%, 0.508%] pooled   0.471% | real's rank 65%
+     4 hours: real   0.402% | F4 median   0.362% [0.313%, 0.432%] pooled   0.386% | real's rank 82%
+    12 hours: real   0.249% | F4 median   0.283% [0.239%, 0.364%] pooled   0.315% | real's rank 15%
+       1 day: real   0.237% | F4 median   0.230% [0.169%, 0.336%] pooled   0.266% | real's rank 57%
+      3 days: real   0.149% | F4 median   0.162% [0.064%, 0.321%] pooled   0.207% | real's rank 48%
+      1 week: real   0.147% | F4 median   0.076% [0.015%, 0.259%] pooled   0.151% | real's rank 62%
+  excess kurtosis
+      1 hour: real     37.1 | F4 median     25.7 [17.9, 41.9] pooled     32.6 | real's rank 88%
+     4 hours: real     21.2 | F4 median     14.0 [10.0, 23.8] pooled     19.1 | real's rank 88%
+    12 hours: real      9.5 | F4 median      9.0 [6.3, 19.0] pooled     13.7 | real's rank 60%
+       1 day: real      9.7 | F4 median      7.3 [4.7, 15.1] pooled     10.2 | real's rank 78%
+      3 days: real      4.3 | F4 median      4.3 [2.7, 8.4] pooled      6.3 | real's rank 50%
+      1 week: real      3.4 | F4 median      2.6 [1.5, 6.5] pooled      4.2 | real's rank 68%
+wrote /home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/results/distributions/history.png
+
+2024-11-30 .. 2026-11-30: real vs 40 F4 slices (from 2016)
+  sd of log return
+      1 hour: real    0.48% | F4 median    0.48% [0.44%, 0.56%] pooled    0.49% | real's rank 48%
+     4 hours: real    0.94% | F4 median    0.96% [0.86%, 1.13%] pooled    0.98% | real's rank 48%
+    12 hours: real    1.61% | F4 median    1.61% [1.45%, 1.95%] pooled    1.68% | real's rank 50%
+       1 day: real    2.25% | F4 median    2.27% [2.03%, 2.72%] pooled    2.36% | real's rank 48%
+      3 days: real    3.77% | F4 median    3.97% [3.44%, 4.68%] pooled    4.10% | real's rank 28%
+      1 week: real    5.74% | F4 median    6.22% [5.32%, 7.33%] pooled    6.37% | real's rank 25%
+  99% |r| / sd
+      1 hour: real     3.76 | F4 median     3.77 [3.68, 3.88] pooled     3.78 | real's rank 45%
+     4 hours: real     3.64 | F4 median     3.54 [3.45, 3.72] pooled     3.59 | real's rank 75%
+    12 hours: real     3.45 | F4 median     3.39 [3.25, 3.61] pooled     3.44 | real's rank 57%
+       1 day: real     3.30 | F4 median     3.31 [3.03, 3.55] pooled     3.35 | real's rank 48%
+      3 days: real     3.13 | F4 median     3.10 [2.90, 3.37] pooled     3.20 | real's rank 55%
+      1 week: real     3.41 | F4 median     2.94 [2.72, 3.51] pooled     3.11 | real's rank 82%
+  99.9% |r| / sd
+      1 hour: real     7.28 | F4 median     7.12 [6.68, 7.82] pooled     7.41 | real's rank 62%
+     4 hours: real     5.94 | F4 median     6.33 [5.67, 6.84] pooled     6.45 | real's rank 22%
+    12 hours: real     5.08 | F4 median     5.56 [4.94, 6.13] pooled     5.87 | real's rank 15%
+       1 day: real     4.71 | F4 median     5.18 [4.47, 5.97] pooled     5.59 | real's rank 18%
+      3 days: real     5.08 | F4 median     4.74 [3.97, 5.15] pooled     5.02 | real's rank 80%
+      1 week: real     4.00 | F4 median     4.06 [3.55, 5.12] pooled     4.72 | real's rank 48%
+  share beyond 3 sd
+      1 hour: real    1.85% | F4 median    1.90% [1.79%, 2.00%] pooled    1.86% | real's rank 28%
+     4 hours: real    1.92% | F4 median    1.75% [1.65%, 1.86%] pooled    1.77% | real's rank 92%
+    12 hours: real    1.73% | F4 median    1.58% [1.40%, 1.86%] pooled    1.63% | real's rank 70%
+       1 day: real    1.59% | F4 median    1.47% [1.04%, 1.79%] pooled    1.49% | real's rank 72%
+      3 days: real    1.16% | F4 median    1.17% [0.82%, 1.65%] pooled    1.31% | real's rank 50%
+      1 week: real    1.50% | F4 median    0.91% [0.53%, 1.64%] pooled    1.16% | real's rank 82%
+  share beyond 5 sd
+      1 hour: real   0.348% | F4 median   0.411% [0.360%, 0.497%] pooled   0.424% | real's rank 2%
+     4 hours: real   0.285% | F4 median   0.265% [0.216%, 0.349%] pooled   0.305% | real's rank 60%
+    12 hours: real   0.120% | F4 median   0.180% [0.097%, 0.304%] pooled   0.219% | real's rank 22%
+       1 day: real   0.046% | F4 median   0.126% [0.028%, 0.303%] pooled   0.178% | real's rank 12%
+      3 days: real   0.115% | F4 median   0.046% [0.000%, 0.144%] pooled   0.103% | real's rank 78%
+      1 week: real   0.006% | F4 median   0.000% [0.000%, 0.168%] pooled   0.062% | real's rank 62%
+  excess kurtosis
+      1 hour: real     11.4 | F4 median     13.9 [10.5, 20.4] pooled     18.0 | real's rank 18%
+     4 hours: real      6.7 | F4 median      7.4 [5.8, 10.5] pooled      9.5 | real's rank 32%
+    12 hours: real      3.9 | F4 median      4.6 [3.4, 7.3] pooled      6.0 | real's rank 32%
+       1 day: real      2.8 | F4 median      3.4 [2.1, 5.9] pooled      4.6 | real's rank 25%
+      3 days: real      2.6 | F4 median      2.1 [1.1, 3.8] pooled      2.9 | real's rank 68%
+      1 week: real      1.9 | F4 median      1.4 [0.4, 3.5] pooled      2.2 | real's rank 65%
+
+2024-11-30 .. 2026-11-30: real vs 40 F4 continuations from the real price
+  sd of log return
+      1 hour: real    0.48% | F4 median    0.46% [0.40%, 0.52%] pooled    0.47% | real's rank 60%
+     4 hours: real    0.94% | F4 median    0.93% [0.79%, 1.02%] pooled    0.92% | real's rank 57%
+    12 hours: real    1.61% | F4 median    1.59% [1.35%, 1.74%] pooled    1.58% | real's rank 57%
+       1 day: real    2.25% | F4 median    2.22% [1.89%, 2.46%] pooled    2.23% | real's rank 55%
+      3 days: real    3.77% | F4 median    3.92% [3.32%, 4.39%] pooled    3.88% | real's rank 40%
+      1 week: real    5.74% | F4 median    6.12% [5.04%, 6.97%] pooled    6.04% | real's rank 40%
+  99% |r| / sd
+      1 hour: real     3.76 | F4 median     3.76 [3.67, 3.87] pooled     3.79 | real's rank 48%
+     4 hours: real     3.64 | F4 median     3.59 [3.45, 3.72] pooled     3.60 | real's rank 68%
+    12 hours: real     3.45 | F4 median     3.39 [3.27, 3.61] pooled     3.45 | real's rank 68%
+       1 day: real     3.30 | F4 median     3.27 [3.12, 3.51] pooled     3.32 | real's rank 57%
+      3 days: real     3.13 | F4 median     3.12 [2.81, 3.38] pooled     3.15 | real's rank 55%
+      1 week: real     3.41 | F4 median     2.84 [2.66, 3.38] pooled     2.98 | real's rank 90%
+  99.9% |r| / sd
+      1 hour: real     7.28 | F4 median     7.41 [6.89, 8.03] pooled     7.52 | real's rank 38%
+     4 hours: real     5.94 | F4 median     6.32 [5.88, 7.08] pooled     6.55 | real's rank 20%
+    12 hours: real     5.08 | F4 median     5.65 [5.03, 6.62] pooled     5.98 | real's rank 12%
+       1 day: real     4.71 | F4 median     5.18 [4.45, 6.49] pooled     5.57 | real's rank 25%
+      3 days: real     5.08 | F4 median     4.25 [3.66, 5.45] pooled     4.91 | real's rank 78%
+      1 week: real     4.00 | F4 median     3.78 [3.29, 5.01] pooled     4.50 | real's rank 55%
+  share beyond 3 sd
+      1 hour: real    1.85% | F4 median    1.85% [1.77%, 1.95%] pooled    1.87% | real's rank 50%
+     4 hours: real    1.92% | F4 median    1.75% [1.66%, 1.93%] pooled    1.78% | real's rank 85%
+    12 hours: real    1.73% | F4 median    1.54% [1.40%, 1.90%] pooled    1.63% | real's rank 75%
+       1 day: real    1.59% | F4 median    1.42% [1.16%, 1.75%] pooled    1.46% | real's rank 78%
+      3 days: real    1.16% | F4 median    1.17% [0.68%, 1.68%] pooled    1.23% | real's rank 48%
+      1 week: real    1.50% | F4 median    0.74% [0.29%, 1.64%] pooled    0.97% | real's rank 82%
+  share beyond 5 sd
+      1 hour: real   0.348% | F4 median   0.422% [0.370%, 0.491%] pooled   0.427% | real's rank 0%
+     4 hours: real   0.285% | F4 median   0.285% [0.232%, 0.366%] pooled   0.318% | real's rank 48%
+    12 hours: real   0.120% | F4 median   0.194% [0.118%, 0.357%] pooled   0.228% | real's rank 10%
+       1 day: real   0.046% | F4 median   0.137% [0.023%, 0.293%] pooled   0.170% | real's rank 20%
+      3 days: real   0.115% | F4 median   0.006% [0.000%, 0.182%] pooled   0.087% | real's rank 75%
+      1 week: real   0.006% | F4 median   0.000% [0.000%, 0.105%] pooled   0.059% | real's rank 80%
+  excess kurtosis
+      1 hour: real     11.4 | F4 median     14.9 [11.9, 25.1] pooled     17.7 | real's rank 8%
+     4 hours: real      6.7 | F4 median      8.8 [5.7, 11.7] pooled      9.8 | real's rank 22%
+    12 hours: real      3.9 | F4 median      4.9 [3.4, 9.9] pooled      6.6 | real's rank 30%
+       1 day: real      2.8 | F4 median      3.6 [2.1, 6.7] pooled      4.7 | real's rank 35%
+      3 days: real      2.6 | F4 median      1.7 [0.7, 3.8] pooled      2.8 | real's rank 65%
+      1 week: real      1.9 | F4 median      0.8 [0.2, 3.2] pooled      1.8 | real's rank 75%
+wrote /home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/results/distributions/2y.png

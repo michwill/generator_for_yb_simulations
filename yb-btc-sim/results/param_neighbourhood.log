@@ -1,0 +1,8 @@
+start +0 d, crvUSD real: live dd 2.1% gap 5.5% yb 5.20% | all 121: dd median 2.1%, share <= 3% 63%
+start +1 d, crvUSD real: live dd 1.8% gap 5.5% yb 5.09% | all 121: dd median 2.1%, share <= 3% 60%
+start +2 d, crvUSD real: live dd 1.8% gap 6.9% yb 4.97% | all 121: dd median 2.1%, share <= 3% 60%
+start +3 d, crvUSD real: live dd 1.8% gap 6.9% yb 5.06% | all 121: dd median 2.1%, share <= 3% 63%
+start +5 d, crvUSD real: live dd 2.1% gap 5.5% yb 5.12% | all 121: dd median 2.1%, share <= 3% 57%
+start +7 d, crvUSD real: live dd 2.1% gap 6.9% yb 5.13% | all 121: dd median 2.2%, share <= 3% 56%
+start +0 d, crvUSD par: live dd 11.6% gap 22.5% yb 5.43% | all 121: dd median 11.8%, share <= 3% 15%
+wrote /home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/results/param_neighbourhood.jsonl

@@ -1,0 +1,9 @@
+[project]
+name = "yb-btc-sim"
+version = "0.1.0"
+description = "BTC YieldBasis pools under the live policies: historical runs and synthetic (F4 oscillator) paths"
+requires-python = ">=3.12"
+dependencies = ["numpy", "scipy", "pandas", "pyarrow", "matplotlib"]
+
+[tool.uv]
+package = false

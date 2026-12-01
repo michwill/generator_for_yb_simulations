@@ -1,0 +1,142 @@
+real data loaded in 25.3s
+0 paths to run (6 already in results/real-bootstrap.jsonl)
+real data loaded in 15.7s
+0 paths to run (6 already in results/real-bridge.jsonl)
+real data loaded in 11.5s
+60 paths to run (0 already in results/f4.jsonl)
+f4 seed    4: total -7.7% vol1h 51.7% vol12s 48.8% | yb_apy_par cbbtc 8.24% tbtc 8.42% | 19s build, 71s total
+f4 seed    3: total -15.0% vol1h 63.1% vol12s 60.2% | yb_apy_par cbbtc 12.94% tbtc 7.27% | 19s build, 71s total
+f4 seed    2: total +2.3% vol1h 52.0% vol12s 49.2% | yb_apy_par cbbtc 9.22% tbtc 9.92% | 19s build, 71s total
+f4 seed    1: total -27.7% vol1h 56.7% vol12s 54.9% | yb_apy_par cbbtc 11.21% tbtc 11.47% | 20s build, 72s total
+f4 seed    5: total +2.7% vol1h 54.0% vol12s 50.1% | yb_apy_par cbbtc 9.77% tbtc 9.99% | 19s build, 48s total
+f4 seed    7: total -12.2% vol1h 50.9% vol12s 49.7% | yb_apy_par cbbtc 8.74% tbtc 9.45% | 19s build, 48s total
+f4 seed    8: total -21.6% vol1h 54.7% vol12s 50.5% | yb_apy_par cbbtc 6.36% tbtc 7.05% | 19s build, 47s total
+f4 seed    6: total -12.0% vol1h 52.4% vol12s 49.8% | yb_apy_par cbbtc 6.80% tbtc 7.22% | 19s build, 48s total
+f4 seed   11: total -5.1% vol1h 49.1% vol12s 47.3% | yb_apy_par cbbtc 6.62% tbtc 6.93% | 14s build, 45s total
+f4 seed   12: total -19.1% vol1h 48.8% vol12s 47.6% | yb_apy_par cbbtc 8.91% tbtc 6.88% | 17s build, 46s total
+f4 seed   10: total -13.2% vol1h 56.9% vol12s 53.2% | yb_apy_par cbbtc 8.27% tbtc 8.69% | 17s build, 47s total
+f4 seed    9: total -13.3% vol1h 55.7% vol12s 53.3% | yb_apy_par cbbtc 10.30% tbtc 11.56% | 19s build, 48s total
+f4 seed   14: total -0.7% vol1h 49.9% vol12s 48.8% | yb_apy_par cbbtc 6.45% tbtc 6.95% | 7s build, 26s total
+f4 seed   15: total -5.0% vol1h 53.2% vol12s 50.0% | yb_apy_par cbbtc 5.01% tbtc 5.31% | 9s build, 26s total
+f4 seed   13: total -0.2% vol1h 59.8% vol12s 56.0% | yb_apy_par cbbtc 9.89% tbtc 10.30% | 8s build, 28s total
+f4 seed   16: total -18.8% vol1h 49.3% vol12s 48.3% | yb_apy_par cbbtc 8.23% tbtc 8.78% | 9s build, 29s total
+f4 seed   18: total -17.9% vol1h 63.3% vol12s 56.4% | yb_apy_par cbbtc 12.31% tbtc 13.22% | 7s build, 38s total
+f4 seed   17: total -19.2% vol1h 55.7% vol12s 52.5% | yb_apy_par cbbtc 7.01% tbtc 6.04% | 7s build, 38s total
+f4 seed   19: total -13.5% vol1h 53.6% vol12s 50.8% | yb_apy_par cbbtc 6.64% tbtc 7.80% | 7s build, 38s total
+f4 seed   20: total -7.4% vol1h 56.1% vol12s 54.1% | yb_apy_par cbbtc 9.80% tbtc 11.39% | 7s build, 38s total
+f4 seed   23: total -5.1% vol1h 49.3% vol12s 47.7% | yb_apy_par cbbtc 8.01% tbtc 8.78% | 13s build, 43s total
+f4 seed   22: total -12.6% vol1h 55.0% vol12s 49.8% | yb_apy_par cbbtc 8.78% tbtc 9.20% | 14s build, 45s total
+f4 seed   21: total +2.6% vol1h 55.7% vol12s 51.2% | yb_apy_par cbbtc 7.43% tbtc 8.25% | 14s build, 45s total
+f4 seed   24: total +12.1% vol1h 55.3% vol12s 53.7% | yb_apy_par cbbtc 8.39% tbtc 10.06% | 9s build, 40s total
+f4 seed   26: total -12.6% vol1h 53.8% vol12s 51.8% | yb_apy_par cbbtc 9.23% tbtc 9.15% | 11s build, 53s total
+f4 seed   27: total -19.1% vol1h 52.5% vol12s 49.2% | yb_apy_par cbbtc 7.92% tbtc 8.41% | 11s build, 54s total
+f4 seed   25: total -14.2% vol1h 51.5% vol12s 49.2% | yb_apy_par cbbtc 7.39% tbtc 7.45% | 13s build, 55s total
+f4 seed   28: total -1.5% vol1h 51.9% vol12s 49.1% | yb_apy_par cbbtc 5.38% tbtc 6.56% | 11s build, 54s total
+f4 seed   30: total -5.6% vol1h 59.0% vol12s 54.7% | yb_apy_par cbbtc 10.81% tbtc 11.45% | 8s build, 42s total
+f4 seed   29: total -8.9% vol1h 60.7% vol12s 54.9% | yb_apy_par cbbtc 7.61% tbtc 7.58% | 9s build, 44s total
+f4 seed   32: total -9.5% vol1h 54.1% vol12s 51.7% | yb_apy_par cbbtc 9.89% tbtc 8.63% | 10s build, 44s total
+f4 seed   31: total -16.7% vol1h 52.5% vol12s 51.6% | yb_apy_par cbbtc 7.81% tbtc 7.79% | 10s build, 46s total
+f4 seed   33: total -4.8% vol1h 50.1% vol12s 48.4% | yb_apy_par cbbtc 8.13% tbtc 8.48% | 8s build, 34s total
+f4 seed   35: total -15.1% vol1h 56.0% vol12s 52.3% | yb_apy_par cbbtc 7.70% tbtc 9.42% | 10s build, 37s total
+f4 seed   36: total -16.3% vol1h 60.8% vol12s 55.0% | yb_apy_par cbbtc 8.85% tbtc 9.59% | 10s build, 37s total
+f4 seed   34: total -25.6% vol1h 54.4% vol12s 52.1% | yb_apy_par cbbtc 8.05% tbtc 11.03% | 15s build, 42s total
+f4 seed   37: total -22.0% vol1h 54.4% vol12s 51.6% | yb_apy_par cbbtc 8.22% tbtc 7.95% | 5s build, 32s total
+f4 seed   38: total -18.6% vol1h 50.0% vol12s 47.4% | yb_apy_par cbbtc 8.48% tbtc 8.72% | 6s build, 32s total
+f4 seed   39: total -19.2% vol1h 62.3% vol12s 59.6% | yb_apy_par cbbtc 13.57% tbtc 14.32% | 6s build, 32s total
+f4 seed   40: total -11.8% vol1h 50.9% vol12s 48.6% | yb_apy_par cbbtc 8.52% tbtc 9.52% | 5s build, 31s total
+f4 seed   41: total -25.4% vol1h 63.7% vol12s 59.0% | yb_apy_par cbbtc 10.73% tbtc 10.98% | 5s build, 31s total
+f4 seed   43: total -22.9% vol1h 51.0% vol12s 49.6% | yb_apy_par cbbtc 8.27% tbtc 8.58% | 6s build, 28s total
+f4 seed   42: total -19.3% vol1h 57.3% vol12s 56.8% | yb_apy_par cbbtc 9.24% tbtc 9.80% | 6s build, 30s total
+f4 seed   44: total -5.1% vol1h 49.6% vol12s 46.8% | yb_apy_par cbbtc 8.18% tbtc 8.06% | 5s build, 27s total
+f4 seed   45: total -36.4% vol1h 58.6% vol12s 56.4% | yb_apy_par cbbtc 10.48% tbtc 11.09% | 3s build, 23s total
+f4 seed   46: total -17.3% vol1h 50.9% vol12s 47.8% | yb_apy_par cbbtc 9.03% tbtc 8.97% | 4s build, 23s total
+f4 seed   47: total -17.7% vol1h 58.8% vol12s 55.4% | yb_apy_par cbbtc 9.59% tbtc 10.22% | 5s build, 23s total
+f4 seed   48: total -3.8% vol1h 48.8% vol12s 46.8% | yb_apy_par cbbtc 6.27% tbtc 6.18% | 5s build, 24s total
+f4 seed   49: total -36.0% vol1h 53.4% vol12s 50.2% | yb_apy_par cbbtc 7.87% tbtc 7.80% | 3s build, 37s total
+f4 seed   52: total +6.7% vol1h 51.5% vol12s 50.7% | yb_apy_par cbbtc 9.09% tbtc 9.12% | 6s build, 38s total
+f4 seed   51: total +2.5% vol1h 54.6% vol12s 52.2% | yb_apy_par cbbtc 11.00% tbtc 11.76% | 6s build, 39s total
+f4 seed   50: total -11.8% vol1h 81.9% vol12s 66.8% | yb_apy_par cbbtc 77.15% tbtc 72.26% | 5s build, 41s total
+f4 seed   53: total +2.3% vol1h 57.9% vol12s 53.5% | yb_apy_par cbbtc 11.05% tbtc 11.37% | 5s build, 38s total
+f4 seed   55: total -0.3% vol1h 60.1% vol12s 59.0% | yb_apy_par cbbtc 8.02% tbtc 8.39% | 7s build, 38s total
+f4 seed   54: total -11.8% vol1h 58.6% vol12s 54.2% | yb_apy_par cbbtc 11.61% tbtc 11.26% | 7s build, 41s total
+f4 seed   56: total -18.2% vol1h 55.1% vol12s 52.3% | yb_apy_par cbbtc 9.77% tbtc 10.24% | 8s build, 40s total
+f4 seed   57: total -30.6% vol1h 49.0% vol12s 47.4% | yb_apy_par cbbtc 8.03% tbtc 8.05% | 7s build, 41s total
+f4 seed   58: total -1.6% vol1h 53.4% vol12s 50.3% | yb_apy_par cbbtc 9.08% tbtc 8.87% | 9s build, 39s total
+f4 seed   60: total -12.5% vol1h 54.4% vol12s 50.7% | yb_apy_par cbbtc 7.25% tbtc 7.44% | 8s build, 37s total
+f4 seed   59: total +4.9% vol1h 57.8% vol12s 55.8% | yb_apy_par cbbtc 10.76% tbtc 11.83% | 9s build, 38s total
+real data loaded in 6.8s
+30 paths to run (0 already in results/f4slice.jsonl)
+f4slice seed    2: total -19.6% vol1h 37.1% vol12s 35.9% | yb_apy_par cbbtc 2.79% tbtc 2.31% | 17s build, 47s total
+f4slice seed    3: total -13.7% vol1h 40.3% vol12s 39.0% | yb_apy_par cbbtc 3.79% tbtc 3.06% | 18s build, 49s total
+f4slice seed    1: total +7.6% vol1h 72.3% vol12s 64.1% | yb_apy_par cbbtc 12.39% tbtc 13.07% | 17s build, 51s total
+f4slice seed    4: total -29.1% vol1h 83.7% vol12s 77.3% | yb_apy_par cbbtc 18.24% tbtc 19.45% | 18s build, 58s total
+f4slice seed    5: total -12.8% vol1h 67.3% vol12s 62.4% | yb_apy_par cbbtc 11.94% tbtc 12.83% | 12s build, 56s total
+f4slice seed    6: total -7.2% vol1h 62.7% vol12s 61.1% | yb_apy_par cbbtc 13.30% tbtc 13.11% | 12s build, 54s total
+f4slice seed    8: total -14.3% vol1h 36.3% vol12s 34.4% | yb_apy_par cbbtc 2.90% tbtc 2.27% | 13s build, 45s total
+f4slice seed    7: total +16.6% vol1h 58.4% vol12s 55.8% | yb_apy_par cbbtc 12.32% tbtc 13.21% | 15s build, 54s total
+f4slice seed   11: total -7.5% vol1h 41.9% vol12s 39.7% | yb_apy_par cbbtc 4.39% tbtc 4.31% | 7s build, 24s total
+f4slice seed   10: total -30.6% vol1h 60.7% vol12s 56.3% | yb_apy_par cbbtc 12.18% tbtc 13.63% | 6s build, 25s total
+f4slice seed    9: total -18.2% vol1h 49.4% vol12s 47.1% | yb_apy_par cbbtc 7.43% tbtc 7.57% | 7s build, 26s total
+f4slice seed   12: total +0.9% vol1h 43.5% vol12s 43.2% | yb_apy_par cbbtc 5.63% tbtc 5.33% | 8s build, 26s total
+f4slice seed   13: total -11.1% vol1h 40.6% vol12s 39.1% | yb_apy_par cbbtc 4.70% tbtc 4.36% | 4s build, 25s total
+f4slice seed   14: total -27.0% vol1h 59.1% vol12s 56.4% | yb_apy_par cbbtc 13.14% tbtc 14.46% | 4s build, 27s total
+f4slice seed   15: total +15.3% vol1h 52.2% vol12s 49.3% | yb_apy_par cbbtc 8.68% tbtc 8.40% | 5s build, 26s total
+f4slice seed   16: total +0.4% vol1h 39.1% vol12s 37.7% | yb_apy_par cbbtc 3.54% tbtc 3.02% | 4s build, 26s total
+f4slice seed   20: total -15.2% vol1h 45.5% vol12s 43.8% | yb_apy_par cbbtc 5.39% tbtc 5.26% | 9s build, 38s total
+f4slice seed   17: total +34.4% vol1h 60.9% vol12s 58.8% | yb_apy_par cbbtc 9.87% tbtc 10.18% | 8s build, 43s total
+f4slice seed   19: total +42.2% vol1h 51.5% vol12s 48.9% | yb_apy_par cbbtc 8.08% tbtc 8.60% | 8s build, 42s total
+f4slice seed   18: total +4.1% vol1h 102.9% vol12s 95.4% | yb_apy_par cbbtc 27.47% tbtc 33.38% | 11s build, 51s total
+f4slice seed   22: total -12.8% vol1h 43.0% vol12s 41.9% | yb_apy_par cbbtc 5.38% tbtc 5.53% | 9s build, 42s total
+f4slice seed   23: total -25.0% vol1h 55.7% vol12s 52.5% | yb_apy_par cbbtc 10.71% tbtc 11.22% | 10s build, 41s total
+f4slice seed   21: total +17.6% vol1h 40.2% vol12s 38.9% | yb_apy_par cbbtc 4.59% tbtc 4.11% | 8s build, 47s total
+f4slice seed   24: total -12.4% vol1h 70.5% vol12s 65.8% | yb_apy_par cbbtc 15.87% tbtc 19.47% | 7s build, 37s total
+f4slice seed   25: total -12.8% vol1h 44.3% vol12s 43.0% | yb_apy_par cbbtc 5.01% tbtc 5.33% | 5s build, 26s total
+f4slice seed   26: total +8.3% vol1h 65.1% vol12s 64.0% | yb_apy_par cbbtc 11.66% tbtc 11.48% | 5s build, 25s total
+f4slice seed   28: total +16.1% vol1h 54.5% vol12s 53.0% | yb_apy_par cbbtc 10.59% tbtc 10.90% | 5s build, 24s total
+f4slice seed   27: total +5.7% vol1h 51.2% vol12s 47.7% | yb_apy_par cbbtc 7.54% tbtc 7.36% | 6s build, 27s total
+f4slice seed   29: total +46.6% vol1h 62.1% vol12s 58.2% | yb_apy_par cbbtc 12.51% tbtc 5.74% | 4s build, 21s total
+f4slice seed   30: total -20.1% vol1h 77.7% vol12s 72.6% | yb_apy_par cbbtc 17.28% tbtc 24.74% | 5s build, 21s total
+real data loaded in 5.4s
+30 paths to run (0 already in results/calib.jsonl)
+calib seed    3: total +84.4% vol1h 46.7% vol12s 43.9% | yb_apy_par cbbtc 5.82% tbtc 6.03% | 9s build, 39s total
+calib seed    1: total -23.2% vol1h 47.2% vol12s 46.0% | yb_apy_par cbbtc 6.03% tbtc 6.12% | 9s build, 40s total
+calib seed    2: total -43.1% vol1h 45.7% vol12s 44.0% | yb_apy_par cbbtc 5.37% tbtc 6.34% | 12s build, 40s total
+calib seed    4: total +27.9% vol1h 49.1% vol12s 46.5% | yb_apy_par cbbtc 7.73% tbtc 7.79% | 12s build, 40s total
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ~~~~^^^^^^^^^^^^^^^
+  File "/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/synth/run_mc.py", line 74, in one
+    tape, feed = write_inputs(REAL, S, price, arb, work)
+                 ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/synth/downscale.py", line 147, in write_inputs
+    np.savez(feed_path, ts=np.arange(T0, T0 + NSEC, dtype=np.int64), price=np.exp(S))
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.14/site-packages/numpy/lib/_npyio_impl.py", line 673, in savez
+    _savez(file, args, kwds, False, allow_pickle=allow_pickle)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.14/site-packages/numpy/lib/_npyio_impl.py", line 779, in _savez
+    zipf = zipfile_factory(file, mode="w", compression=compression)
+  File "/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.14/site-packages/numpy/lib/_npyio_impl.py", line 112, in zipfile_factory
+    return zipfile.ZipFile(file, *args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/zipfile/__init__.py", line 1487, in __init__
+    self.fp = io.open(file, filemode)
+              ~~~~~~~^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/-home-michwill-Projects-generator-for-yb-simulations/c16f3508-2037-4c9a-81ce-8db8721f9c8a/scratchpad/yb-btc-synth/calib-bootstrap-5-3396183/feed.npz'
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/synth/run_mc.py", line 149, in <module>
+    main()
+    ~~~~^^
+  File "/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/synth/run_mc.py", line 134, in main
+    for res in pool.imap_unordered(one, tasks):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/lib/python3.14/multiprocessing/pool.py", line 873, in next
+    raise value
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/-home-michwill-Projects-generator-for-yb-simulations/c16f3508-2037-4c9a-81ce-8db8721f9c8a/scratchpad/yb-btc-synth/calib-bootstrap-5-3396183/feed.npz'

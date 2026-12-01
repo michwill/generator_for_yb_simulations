@@ -1,0 +1,47 @@
+"""Hourly BTC paths from btc_f4_oscillator_simulator, over a window starting at a given time and price.
+
+The model is anchored at the start of its history: $650 on 2016-07-09, from which the damped halving staircase gives
+the equilibrium ($75,015 for 2024-28). A window later than that is a continuation, in one of two ways:
+  conditional  continuation from the real price: generate(n_hours, initial_price=p_start,
+               hours_into_cycle=h(t_start), base_price=650). The staircase stays anchored at $650 (the generator's
+               base_price, added for this), the path starts at p_start, and the oscillator and volatility states start
+               fresh (the volatility regime driver starts at its stationary distribution).
+  slice        run from the model's t = 0 ($650) to t_start + n_hours and keep the window, rescaled to start at
+               p_start: each path is wherever the model had BTC at t_start. The rescaling multiplies the whole
+               path, equilibrium included, by one constant: returns, volatility and drawdowns are unchanged.
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+
+F4_DIR = Path(__file__).resolve().parents[2] / "btc_f4_oscillator_simulator"
+sys.path.insert(0, str(F4_DIR))
+from f4_oscillator_generator import F4OscillatorConfig, F4StepOscillatorGenerator  # noqa: E402,F401
+
+HALVING2_TS = 1468022400  # 2016-07-09 00:00 UTC, the model's t = 0
+P_BASE = 650.0
+
+
+def hours_into_cycle(ts: float) -> float:
+    return (ts - HALVING2_TS) / 3600.0
+
+
+def f4_hourly(t_start: int, n_hours: int, p_start: float, seed: int, mode: str = "conditional",
+              config: F4OscillatorConfig | None = None) -> dict[str, np.ndarray]:
+    """Hourly log prices (n_hours + 1 points, the first at t_start), the model's hourly sigma per step and its
+    equilibrium price per point."""
+    gen = F4StepOscillatorGenerator(config)
+    h0 = hours_into_cycle(t_start)
+    if mode == "conditional":
+        out = gen.generate(n_steps=n_hours, initial_price=p_start, hours_into_cycle=h0, seed=seed, base_price=P_BASE)
+        return {"logp": np.log(out["prices"]), "sigma": out["sigmas"], "eq": out["f4_eq_prices"]}
+    if mode == "slice":
+        k0 = int(round(h0))
+        out = gen.generate(n_steps=k0 + n_hours, initial_price=P_BASE, seed=seed)
+        logp = np.log(out["prices"][k0:k0 + n_hours + 1])
+        shift = np.log(p_start) - logp[0]
+        return {"logp": logp + shift, "sigma": out["sigmas"][k0:k0 + n_hours],
+                "eq": out["f4_eq_prices"][k0:k0 + n_hours + 1] * np.exp(shift)}
+    raise ValueError(mode)

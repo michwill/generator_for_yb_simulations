@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Machine-specific (see yb-btc-sim/config.py): local overrides and the symlink to the curve-fx-sim checkout
+yb-btc-sim/local_config.py
+yb-btc-sim/curve-fx-sim
+
+# Bulk data, rebuildable (~6 GB): Binance klines (scripts/fetch_klines.sh), the 1 s close cache
+# (scripts/build_klines_cache.py), extended inputs (scripts/build_extended_inputs.py), window inputs (synth/windows.py).
+# Kept: the crvUSD aggregator series read on chain.
+yb-btc-sim/data/*
+!yb-btc-sim/data/crvusd-aggregator-202611.csv
+
+# fxopt Shift-click traces (~0.3 GB each; fxopt shiftclick rebuilds them) and their empty stderr logs
+yb-btc-sim/runs/*/trace/
+yb-btc-sim/runs/*/shiftclick.err
+
+# An archived copy of btc_f4_oscillator_simulator/ (generator e8c0a47d, superseded by the tracked directory)
+btc_f4_oscillator_simulator.tar.bz2

@@ -1,0 +1,147 @@
+real data loaded in 7.8s
+40 paths to run (0 already in results/f4slice.jsonl)
+f4slice seed    2: total +2.1% vol1h 41.0% vol12s 39.0% | yb_apy_par cbbtc 5.04% | 11s build, 24s total
+f4slice seed    1: total +10.9% vol1h 52.5% vol12s 49.4% | yb_apy_par cbbtc 8.34% | 11s build, 24s total
+f4slice seed    3: total +12.2% vol1h 42.6% vol12s 40.6% | yb_apy_par cbbtc 5.82% | 11s build, 25s total
+f4slice seed    5: total -24.2% vol1h 44.4% vol12s 42.8% | yb_apy_par cbbtc 5.38% | 10s build, 21s total
+f4slice seed    4: total -20.3% vol1h 44.9% vol12s 42.3% | yb_apy_par cbbtc 4.84% | 11s build, 22s total
+f4slice seed    6: total -5.5% vol1h 52.3% vol12s 50.2% | yb_apy_par cbbtc 5.37% | 10s build, 22s total
+f4slice seed    7: total +10.2% vol1h 47.7% vol12s 46.1% | yb_apy_par cbbtc 6.03% | 7s build, 19s total
+f4slice seed    8: total -22.2% vol1h 44.3% vol12s 42.1% | yb_apy_par cbbtc 6.46% | 8s build, 19s total
+f4slice seed    9: total -39.3% vol1h 45.5% vol12s 42.8% | yb_apy_par cbbtc 4.43% | 8s build, 18s total
+f4slice seed   10: total -26.2% vol1h 43.6% vol12s 41.5% | yb_apy_par cbbtc 5.77% | 6s build, 17s total
+f4slice seed   11: total +4.5% vol1h 45.5% vol12s 42.0% | yb_apy_par cbbtc 6.35% | 6s build, 17s total
+f4slice seed   12: total +1.2% vol1h 40.9% vol12s 40.0% | yb_apy_par cbbtc 5.15% | 8s build, 19s total
+f4slice seed   13: total -14.6% vol1h 47.3% vol12s 44.0% | yb_apy_par cbbtc 6.78% | 7s build, 19s total
+f4slice seed   14: total -37.1% vol1h 55.1% vol12s 52.4% | yb_apy_par cbbtc 8.87% | 7s build, 20s total
+f4slice seed   15: total +7.8% vol1h 52.2% vol12s 49.1% | yb_apy_par cbbtc 8.02% | 9s build, 20s total
+f4slice seed   17: total +35.5% vol1h 45.5% vol12s 44.0% | yb_apy_par cbbtc 6.88% | 6s build, 18s total
+f4slice seed   16: total -4.3% vol1h 46.1% vol12s 43.7% | yb_apy_par cbbtc 6.35% | 7s build, 18s total
+f4slice seed   18: total +11.8% vol1h 49.0% vol12s 47.0% | yb_apy_par cbbtc 8.85% | 7s build, 19s total
+f4slice seed   20: total -19.1% vol1h 44.3% vol12s 42.5% | yb_apy_par cbbtc 7.05% | 6s build, 18s total
+f4slice seed   19: total +7.7% vol1h 42.5% vol12s 40.5% | yb_apy_par cbbtc 5.48% | 6s build, 18s total
+f4slice seed   21: total +3.9% vol1h 46.9% vol12s 44.9% | yb_apy_par cbbtc 7.14% | 6s build, 18s total
+f4slice seed   23: total -15.1% vol1h 51.9% vol12s 49.5% | yb_apy_par cbbtc 9.59% | 6s build, 17s total
+f4slice seed   22: total +12.3% vol1h 53.0% vol12s 49.7% | yb_apy_par cbbtc 9.56% | 6s build, 18s total
+f4slice seed   24: total -16.2% vol1h 53.0% vol12s 51.3% | yb_apy_par cbbtc 9.22% | 6s build, 18s total
+f4slice seed   26: total -5.0% vol1h 36.6% vol12s 34.6% | yb_apy_par cbbtc 3.52% | 5s build, 15s total
+f4slice seed   25: total +18.5% vol1h 43.8% vol12s 41.2% | yb_apy_par cbbtc 5.70% | 6s build, 15s total
+f4slice seed   27: total +19.0% vol1h 43.6% vol12s 40.9% | yb_apy_par cbbtc 4.65% | 5s build, 15s total
+f4slice seed   29: total +19.8% vol1h 45.2% vol12s 43.4% | yb_apy_par cbbtc 5.26% | 7s build, 16s total
+f4slice seed   28: total +0.6% vol1h 40.6% vol12s 39.5% | yb_apy_par cbbtc 4.47% | 7s build, 16s total
+f4slice seed   30: total -25.4% vol1h 44.1% vol12s 41.2% | yb_apy_par cbbtc 4.88% | 7s build, 17s total
+f4slice seed   32: total -22.9% vol1h 45.7% vol12s 42.7% | yb_apy_par cbbtc 6.31% | 6s build, 17s total
+f4slice seed   31: total +32.6% vol1h 57.0% vol12s 53.4% | yb_apy_par cbbtc 11.03% | 6s build, 18s total
+f4slice seed   33: total -17.5% vol1h 44.5% vol12s 42.9% | yb_apy_par cbbtc 5.18% | 6s build, 18s total
+f4slice seed   35: total +20.0% vol1h 44.2% vol12s 41.7% | yb_apy_par cbbtc 6.06% | 7s build, 19s total
+f4slice seed   34: total +11.6% vol1h 66.7% vol12s 61.5% | yb_apy_par cbbtc 16.32% | 8s build, 20s total
+f4slice seed   36: total +15.3% vol1h 47.8% vol12s 45.2% | yb_apy_par cbbtc 7.48% | 8s build, 20s total
+f4slice seed   37: total -6.6% vol1h 45.9% vol12s 44.2% | yb_apy_par cbbtc 6.96% | 7s build, 19s total
+f4slice seed   38: total +43.3% vol1h 42.9% vol12s 41.3% | yb_apy_par cbbtc 5.24% | 7s build, 19s total
+f4slice seed   39: total -31.4% vol1h 44.1% vol12s 41.8% | yb_apy_par cbbtc 4.95% | 6s build, 18s total
+f4slice seed   40: total +7.2% vol1h 51.5% vol12s 49.9% | yb_apy_par cbbtc 9.81% | 5s build, 13s total
+real data loaded in 7.1s
+20 paths to run (0 already in results/f4.jsonl)
+f4 seed    3: total -15.3% vol1h 43.1% vol12s 41.9% | yb_apy_par cbbtc 6.42% | 7s build, 18s total
+f4 seed    2: total +2.3% vol1h 36.0% vol12s 34.9% | yb_apy_par cbbtc 3.54% | 7s build, 18s total
+f4 seed    1: total -27.3% vol1h 43.8% vol12s 42.4% | yb_apy_par cbbtc 6.34% | 7s build, 18s total
+f4 seed    4: total -15.7% vol1h 47.8% vol12s 46.0% | yb_apy_par cbbtc 7.73% | 10s build, 35s total
+f4 seed    5: total -1.2% vol1h 40.6% vol12s 38.1% | yb_apy_par cbbtc 4.88% | 11s build, 36s total
+f4 seed    6: total -24.1% vol1h 47.5% vol12s 45.8% | yb_apy_par cbbtc 2.08% | 15s build, 42s total
+f4 seed    7: total -15.6% vol1h 55.3% vol12s 53.3% | yb_apy_par cbbtc 9.28% | 9s build, 21s total
+f4 seed    8: total -12.8% vol1h 42.4% vol12s 41.4% | yb_apy_par cbbtc 5.47% | 9s build, 20s total
+f4 seed    9: total -20.2% vol1h 47.9% vol12s 45.0% | yb_apy_par cbbtc 5.20% | 8s build, 17s total
+f4 seed   10: total -13.5% vol1h 52.8% vol12s 49.1% | yb_apy_par cbbtc 8.80% | 4s build, 14s total
+f4 seed   11: total +4.4% vol1h 41.3% vol12s 41.0% | yb_apy_par cbbtc 5.12% | 4s build, 14s total
+f4 seed   12: total -23.6% vol1h 41.4% vol12s 40.1% | yb_apy_par cbbtc 5.80% | 4s build, 13s total
+f4 seed   13: total -19.8% vol1h 47.3% vol12s 45.7% | yb_apy_par cbbtc 7.51% | 5s build, 14s total
+f4 seed   14: total -9.0% vol1h 51.1% vol12s 49.4% | yb_apy_par cbbtc 9.86% | 5s build, 14s total
+f4 seed   15: total -7.9% vol1h 49.9% vol12s 47.1% | yb_apy_par cbbtc 6.06% | 5s build, 15s total
+f4 seed   16: total -24.1% vol1h 42.2% vol12s 40.8% | yb_apy_par cbbtc 5.81% | 4s build, 14s total
+f4 seed   17: total -15.8% vol1h 45.6% vol12s 43.7% | yb_apy_par cbbtc 6.09% | 4s build, 14s total
+f4 seed   18: total +4.6% vol1h 63.3% vol12s 59.2% | yb_apy_par cbbtc 12.77% | 4s build, 19s total
+f4 seed   19: total -15.4% vol1h 42.9% vol12s 40.8% | yb_apy_par cbbtc 5.51% | 9s build, 39s total
+f4 seed   20: total -8.1% vol1h 36.4% vol12s 35.3% | yb_apy_par cbbtc 3.08% | 10s build, 39s total
+2y: 40 paths (4 already done)
+f4slice bootstrap seed   1: total +5.6% vol1h 49.3% vol12s 46.6% | yb_apy_par 6.53% | 57s
+f4slice bootstrap seed   3: total -9.7% vol1h 41.9% vol12s 40.3% | yb_apy_par 5.11% | 57s
+f4slice bootstrap seed   2: total -5.7% vol1h 40.2% vol12s 38.4% | yb_apy_par 3.65% | 58s
+f4slice bootstrap seed   6: total +42.1% vol1h 51.6% vol12s 49.6% | yb_apy_par 9.94% | 51s
+f4slice bootstrap seed   5: total -11.9% vol1h 45.6% vol12s 43.9% | yb_apy_par 7.13% | 52s
+f4slice bootstrap seed   4: total +10.3% vol1h 42.8% vol12s 41.7% | yb_apy_par 5.59% | 56s
+f4slice bootstrap seed   7: total -27.2% vol1h 48.4% vol12s 46.0% | yb_apy_par 7.33% | 44s
+f4slice bootstrap seed   8: total -8.4% vol1h 42.2% vol12s 39.9% | yb_apy_par 5.34% | 44s
+f4slice bootstrap seed   9: total -14.8% vol1h 51.9% vol12s 49.6% | yb_apy_par 8.81% | 46s
+f4slice bootstrap seed  10: total -5.1% vol1h 43.3% vol12s 41.6% | yb_apy_par 6.17% | 50s
+f4slice bootstrap seed  11: total +21.0% vol1h 43.2% vol12s 41.6% | yb_apy_par 6.30% | 50s
+f4slice bootstrap seed  12: total +72.4% vol1h 43.4% vol12s 42.0% | yb_apy_par 5.60% | 47s
+f4slice bootstrap seed  13: total +18.5% vol1h 46.0% vol12s 45.1% | yb_apy_par 7.74% | 49s
+f4slice bootstrap seed  14: total -22.2% vol1h 53.3% vol12s 51.1% | yb_apy_par 11.24% | 50s
+f4slice bootstrap seed  15: total +18.8% vol1h 51.9% vol12s 49.4% | yb_apy_par 5.87% | 50s
+f4slice bootstrap seed  17: total -34.7% vol1h 42.7% vol12s 41.3% | yb_apy_par 5.44% | 61s
+f4slice bootstrap seed  16: total -9.7% vol1h 43.0% vol12s 41.0% | yb_apy_par 5.68% | 63s
+f4slice bootstrap seed  18: total -1.6% vol1h 46.3% vol12s 44.9% | yb_apy_par 7.96% | 59s
+f4slice bootstrap seed  19: total +14.5% vol1h 42.8% vol12s 41.1% | yb_apy_par 6.16% | 55s
+f4slice bootstrap seed  21: total -1.8% vol1h 48.2% vol12s 45.2% | yb_apy_par 8.69% | 57s
+f4slice bootstrap seed  20: total +15.0% vol1h 44.9% vol12s 43.4% | yb_apy_par 6.17% | 61s
+f4slice bootstrap seed  22: total -9.5% vol1h 53.7% vol12s 50.8% | yb_apy_par 8.41% | 46s
+f4slice bootstrap seed  23: total -35.0% vol1h 51.3% vol12s 49.1% | yb_apy_par 8.14% | 45s
+f4slice bootstrap seed  24: total +3.8% vol1h 52.3% vol12s 50.7% | yb_apy_par 8.89% | 46s
+f4slice bootstrap seed  25: total +29.4% vol1h 43.7% vol12s 42.6% | yb_apy_par 6.08% | 49s
+f4slice bootstrap seed  26: total -10.2% vol1h 35.0% vol12s 33.7% | yb_apy_par 3.59% | 49s
+f4slice bootstrap seed  27: total -0.9% vol1h 41.2% vol12s 39.4% | yb_apy_par 4.21% | 49s
+f4slice bootstrap seed  28: total -13.8% vol1h 46.2% vol12s 42.8% | yb_apy_par 6.22% | 45s
+f4slice bootstrap seed  29: total +8.2% vol1h 45.2% vol12s 43.4% | yb_apy_par 6.20% | 43s
+f4slice bootstrap seed  30: total +8.0% vol1h 45.8% vol12s 43.0% | yb_apy_par 5.64% | 45s
+f4slice bootstrap seed  32: total -33.5% vol1h 42.5% vol12s 40.5% | yb_apy_par 5.11% | 46s
+f4slice bootstrap seed  31: total +2.6% vol1h 52.9% vol12s 50.6% | yb_apy_par 10.34% | 47s
+f4slice bootstrap seed  33: total +7.0% vol1h 45.0% vol12s 42.4% | yb_apy_par 6.51% | 49s
+f4slice bootstrap seed  35: total +27.4% vol1h 45.0% vol12s 43.1% | yb_apy_par 6.14% | 51s
+f4slice bootstrap seed  34: total -2.3% vol1h 65.2% vol12s 59.3% | yb_apy_par 14.76% | 51s
+f4slice bootstrap seed  36: total -37.9% vol1h 48.7% vol12s 46.5% | yb_apy_par 5.67% | 51s
+f4slice bootstrap seed  37: total +0.3% vol1h 47.9% vol12s 45.8% | yb_apy_par 8.26% | 45s
+f4slice bootstrap seed  38: total -11.1% vol1h 47.0% vol12s 44.5% | yb_apy_par 7.58% | 45s
+f4slice bootstrap seed  39: total -12.8% vol1h 41.7% vol12s 40.6% | yb_apy_par 6.11% | 42s
+f4slice bootstrap seed  40: total +16.4% vol1h 50.8% vol12s 48.2% | yb_apy_par 9.02% | 23s
+2y: 40 paths (44 already done)
+f4 bootstrap seed   3: total -25.0% vol1h 40.5% vol12s 39.1% | yb_apy_par 5.31% | 56s
+f4 bootstrap seed   2: total -41.9% vol1h 40.9% vol12s 39.4% | yb_apy_par 5.12% | 57s
+f4 bootstrap seed   1: total -15.3% vol1h 49.1% vol12s 47.7% | yb_apy_par 7.38% | 57s
+f4 bootstrap seed   4: total -24.8% vol1h 44.7% vol12s 43.0% | yb_apy_par 6.25% | 55s
+f4 bootstrap seed   5: total -23.6% vol1h 36.5% vol12s 34.8% | yb_apy_par 3.61% | 54s
+f4 bootstrap seed   6: total -27.2% vol1h 45.3% vol12s 43.3% | yb_apy_par 6.16% | 55s
+f4 bootstrap seed   9: total +1.3% vol1h 43.7% vol12s 41.2% | yb_apy_par 6.37% | 39s
+f4 bootstrap seed   8: total -29.6% vol1h 46.5% vol12s 45.0% | yb_apy_par 6.14% | 45s
+f4 bootstrap seed   7: total -20.4% vol1h 46.6% vol12s 44.6% | yb_apy_par 6.81% | 47s
+f4 bootstrap seed  10: total -6.5% vol1h 45.5% vol12s 43.1% | yb_apy_par 5.24% | 46s
+f4 bootstrap seed  11: total -30.1% vol1h 40.9% vol12s 39.8% | yb_apy_par 5.38% | 46s
+f4 bootstrap seed  12: total -25.3% vol1h 36.6% vol12s 35.2% | yb_apy_par 3.80% | 46s
+f4 bootstrap seed  13: total -10.4% vol1h 45.4% vol12s 43.7% | yb_apy_par 6.60% | 45s
+f4 bootstrap seed  14: total -28.0% vol1h 44.0% vol12s 42.3% | yb_apy_par 5.33% | 46s
+f4 bootstrap seed  15: total -23.7% vol1h 46.8% vol12s 44.6% | yb_apy_par 5.91% | 46s
+f4 bootstrap seed  16: total -24.6% vol1h 45.6% vol12s 44.2% | yb_apy_par 6.76% | 44s
+f4 bootstrap seed  17: total -33.3% vol1h 46.7% vol12s 44.7% | yb_apy_par 6.75% | 45s
+f4 bootstrap seed  18: total -13.5% vol1h 53.3% vol12s 51.2% | yb_apy_par 10.05% | 44s
+f4 bootstrap seed  19: total -21.0% vol1h 43.2% vol12s 41.3% | yb_apy_par 4.10% | 45s
+f4 bootstrap seed  20: total -26.7% vol1h 38.5% vol12s 36.8% | yb_apy_par 3.99% | 42s
+f4 bootstrap seed  21: total -35.2% vol1h 42.1% vol12s 40.0% | yb_apy_par 2.94% | 43s
+f4 bootstrap seed  22: total +2.3% vol1h 47.8% vol12s 45.5% | yb_apy_par 6.55% | 37s
+f4 bootstrap seed  24: total -31.7% vol1h 44.9% vol12s 41.9% | yb_apy_par 4.76% | 36s
+f4 bootstrap seed  23: total -41.0% vol1h 48.0% vol12s 46.0% | yb_apy_par 6.01% | 37s
+f4 bootstrap seed  25: total -25.0% vol1h 43.1% vol12s 41.3% | yb_apy_par 5.73% | 20s
+f4 bootstrap seed  27: total -12.6% vol1h 38.7% vol12s 37.7% | yb_apy_par 4.65% | 17s
+f4 bootstrap seed  26: total -16.2% vol1h 49.3% vol12s 47.8% | yb_apy_par 7.42% | 17s
+f4 bootstrap seed  28: total -23.1% vol1h 38.5% vol12s 37.1% | yb_apy_par 4.22% | 18s
+f4 bootstrap seed  29: total -29.6% vol1h 44.1% vol12s 42.4% | yb_apy_par 6.45% | 16s
+f4 bootstrap seed  30: total -29.7% vol1h 39.5% vol12s 38.3% | yb_apy_par 3.84% | 16s
+f4 bootstrap seed  33: total -38.1% vol1h 46.4% vol12s 44.3% | yb_apy_par 7.23% | 16s
+f4 bootstrap seed  31: total -14.8% vol1h 32.7% vol12s 31.2% | yb_apy_par 0.44% | 18s
+f4 bootstrap seed  32: total -43.9% vol1h 43.4% vol12s 41.5% | yb_apy_par 6.61% | 20s
+f4 bootstrap seed  34: total -9.6% vol1h 45.2% vol12s 42.8% | yb_apy_par 6.03% | 15s
+f4 bootstrap seed  35: total -35.2% vol1h 44.1% vol12s 42.4% | yb_apy_par 5.61% | 15s
+f4 bootstrap seed  36: total -30.4% vol1h 55.2% vol12s 53.3% | yb_apy_par 11.51% | 15s
+f4 bootstrap seed  37: total -5.3% vol1h 48.5% vol12s 46.7% | yb_apy_par 6.95% | 16s
+f4 bootstrap seed  39: total -33.1% vol1h 50.9% vol12s 48.4% | yb_apy_par 5.72% | 18s
+f4 bootstrap seed  38: total -17.0% vol1h 44.0% vol12s 41.0% | yb_apy_par 6.04% | 21s
+f4 bootstrap seed  40: total -37.7% vol1h 41.5% vol12s 39.8% | yb_apy_par 5.40% | 12s
+all F4 v2 runs done

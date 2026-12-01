@@ -1,0 +1,469 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{hyperref}
+
+\definecolor{f4blue}{HTML}{0277BD}
+\definecolor{f4purple}{HTML}{6A1B9A}
+\definecolor{f4green}{HTML}{2E7D32}
+\definecolor{f4red}{HTML}{B71C1C}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=f4blue,
+    urlcolor=f4blue,
+    citecolor=f4purple
+}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+\title{\textbf{\Large The $F_4$ Step-Equilibrium Noisy Oscillator \& Multi-Scale Microstructure Simulator for Bitcoin}\\[0.4em]
+\large Derived from \emph{The Living Tree of the Zero Universe} (\href{https://synont.com}{https://synont.com}, Chapters 43, 186, 187, 262 \& 292)\\
+with Full Multi-Horizon, Yearly, Smoothness, Ontological Foam, and Self-Correlation Verification}
+\author{\textbf{Directory:} \texttt{/home/michwill/btc\_f4\_oscillator\_simulator/} \quad|\quad \textbf{Treatise:} \href{https://synont.com}{https://synont.com}}
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This report documents the \textbf{$F_4$ Step-Equilibrium Noisy Oscillator Bitcoin Simulator} (\texttt{f4\_oscillator\_generator.py}) and its empirical verification suite (\texttt{run\_full\_analysis.py}) benchmarked against $80{,}580$ continuous 1-hour bars of Binance \texttt{BTCUSDT} data (2017--2026). Its dimensionless constants are drawn from \emph{The Living Tree of the Zero Universe} (\href{https://synont.com}{https://synont.com}, Chapters 15, 16, 43, 60--61, 134, 186 \& 187), anchored by two dimensional scale inputs ($P_{\mathrm{base}} = \$650.00\text{ USD}$ at July 9, 2016 Halving 2, and $\sigma_{0,\mathrm{hourly}} = 1.240\%$), while the multi-factor architecture (4 AR(1) rungs split into Log-Normal slow weather and bounded Inverse-Gamma fast bursts, variance cap at $3.0$, continuous $2^{-t/T_H}$ decay, cycle-phase modulation, and the 2024 ETF front-running ramp) reflects structural choices refined against 2017--2026 BTC diagnostics. Section~10 audits the simulator against non-strawman baselines (MLE \texttt{GJR-GARCH(1,1)-t} and \texttt{2-Factor SV-t}), natural $24\mathrm{h}$/$168\mathrm{h}$ calendar seasonality, and a frozen cross-asset generalization test on \texttt{ETHUSDT-1h}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Theoretical Derivation Chain (``What Follows From What'') \& Parameter Audit}
+
+\subsection{Derivation from the Fine-Structure Constant $\alpha$ and Exceptional Lie Algebra $F_4$}
+
+All dimensionless ratios in the simulator follow from two foundational axioms of Chapters 186 and 187:
+
+\begin{enumerate}
+    \item \textbf{Axiom 1 --- Fine-Structure Self-Closure Productive Floor (Chapter 186.1, Theorem 764):}
+    From the fine-structure inverse $\alpha^{-1} = 137 + \frac{4\ln 2}{77} \approx 137.0360076$, the continuous self-closure equation
+    \begin{equation}
+        x_* = \alpha^{x_*} \implies x_* \approx \mathbf{0.26778532}, \qquad 1 - x_* \approx \mathbf{0.73221468}
+    \end{equation}
+    fixes the irreducible productive floor $x_*$ and the dynamic speculative complement $1 - x_*$. Bisecting the interval $[x_*, 1]$ yields the treatise's vacuum triage levels (\textbf{Theorems 768 \& 783, Table 187.4}):
+    \begin{equation}
+        b = \frac{1 - x_*}{2} \approx \mathbf{0.36610734}, \qquad 1 - b = \frac{1 + x_*}{2} \approx \mathbf{0.63389266}
+    \end{equation}
+    and the golden-ratio retail stop-hunt sweep corridor (\textbf{Theorem 779(i), Eq.~187.3}):
+    \begin{equation}
+        \Delta_{\mathrm{sweep}} = (1 - b) - \phi^{-1} = 0.63389266 - 0.61803399 = \mathbf{0.01585867} \; (1.586\%).
+    \end{equation}
+
+    \item \textbf{Axiom 2 --- Exceptional Lie Algebra $F_4$ Root Lattice ($\mathrm{rank}=4, \, h_{\mathrm{Cox}}=12, \, \dim=52, \, |\Phi^+|=24$):}
+    \begin{itemize}
+        \item \emph{Cartan Matrix Conditioning \& Lorentzian Corridor Half-Width (\textbf{Theorem 763(i), Eq.~186.2}):}
+        \begin{equation}
+            \kappa = \cot^2\!\left(\frac{\pi}{2 h_{\mathrm{Cox}}}\right) - 1 = \cot^2\!\left(\frac{\pi}{24}\right) - 1 \approx \mathbf{56.6954805}, \qquad \Delta\rho_{1/2} = \frac{1}{\sqrt{2\kappa}} \approx \mathbf{0.09390322}.
+        \end{equation}
+        \item \emph{Single-Beam Rayleigh Doublet / Rozhdestvensky Price Hook Ratio (\textbf{Theorem 779(i), Eq.~187.4}):}
+        \begin{equation}
+            R_{\mathrm{Rayleigh}}^{(\mathrm{flat})} = \frac{\Delta_{\mathrm{sweep}}}{\Delta\rho_{1/2}} = \frac{0.01585867}{0.09390322} \approx \mathbf{0.16888316} \; (16.89\%).
+        \end{equation}
+        \item \emph{Cartan Downside Leverage Asymmetry (\textbf{Theorem 770(iv), Eq.~186.30}):}
+        Because outward short-root folding across the $F_4$ double bond carries weight $|A_{23}| = 2$ while inward long-root recovery carries weight $|A_{32}| = 1$:
+        \begin{equation}
+            \mathcal{A}_{23} = \frac{|A_{23}| - |A_{32}|}{h_{\mathrm{Cox}} + 1} = \frac{2 - 1}{12 + 1} = \mathbf{\frac{1}{13}} \approx 0.07692308.
+        \end{equation}
+        \item \emph{Chevalley Knight-Jump Gap vs.\ Continuous Order-Book Charge Drainage (\textbf{Proposition 767(iii), Eq.~186.16}):}
+        \begin{equation}
+            f_{\mathrm{gap}} = \frac{h_{\mathrm{Cox}}^2}{\binom{18}{3}} = \frac{144}{816} = \mathbf{\frac{3}{17}} \approx 17.647\%, \qquad f_{\mathrm{drain}} = 1 - f_{\mathrm{gap}} = \mathbf{\frac{14}{17}} \approx 82.353\%.
+        \end{equation}
+        \item \emph{Spatial Expansion Ceiling \& Inverse-Cubic Return Tail Exponent (\textbf{Theorem 770(ii), Eq.~186.29}):}
+        From $x^2 - 4x + 1 = 0$, the spatial credit expansion root is $x_2 = 2 + \sqrt{3} \approx \mathbf{3.73205081}$, yielding the cumulative return tail exponent and probability density exponent:
+        \begin{equation}
+            P(|r| > u) \propto u^{-\alpha_{\mathrm{tail}}}, \quad \alpha_{\mathrm{tail}} = \nu = x_2 - 1 = 1 + \sqrt{3} \approx \mathbf{2.73205081}, \qquad p(r) \propto |r|^{-(\alpha_{\mathrm{tail}}+1)} = |r|^{-(2+\sqrt{3})}.
+        \end{equation}
+        \item \emph{Elastic-to-Cascade Crossover Invariant (\textbf{Theorem 774(ii), Eq.~186.44}):}
+        The half-gap between $x_2 = 2+\sqrt{3}$ and $x_1 = 2-\sqrt{3}$ is $\frac{x_2 - x_1}{2} = \sqrt{3}$. At dimensionless displacement $z_c = \frac{x_c(T)}{\sigma(T)} = \mathbf{\sqrt{3}} \approx 1.73205081$, Lorentzian stability retention drops to:
+        \begin{equation}
+            T_{\mathrm{rel}}(z_c) = \frac{1}{1 + z_c^2} = \frac{1}{1 + (\sqrt{3})^2} = \mathbf{\frac{1}{4}} = \mathbf{\frac{1}{\mathrm{rank}(F_4)}},
+        \end{equation}
+        where the 4D Cartan elastic wall yields into the scale-free $|r|^{-(2+\sqrt{3})}$ liquidation cascade.
+        \item \emph{Weyl-Chamber Coprime Coherence Ratio (\textbf{Proposition 784(v), Eq.~187.20}):}
+        \begin{equation}
+            q_{\mathrm{Basel}} = \frac{1}{\zeta(2)} = \mathbf{\frac{6}{\pi^2}} \approx 0.60792710.
+        \end{equation}
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Complete Audit Table: Hard-Set Treatise Constants vs.\ Empirical Anchors}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+\textbf{Config Parameter} & \textbf{Mathematical Formula} & \textbf{Exact Value} & \textbf{Source / Classification} \\
+\midrule
+\texttt{x\_star} & $x_* = \alpha^{x_*}, \; \alpha^{-1}=137+\frac{4\ln 2}{77}$ & $0.26778532$ & \textbf{Hard-Set} (Theorem 764, Eq.~186.4) \\
+\texttt{b\_offset} & $b = (1 - x_*)/2$ & $0.36610734$ & \textbf{Hard-Set} (Theorem 768, 1st vacuum offset) \\
+\texttt{triage\_1\_minus\_b} & $1 - b = (1 + x_*)/2$ & $0.63389266$ & \textbf{Hard-Set} (Theorem 783, Table 187.4) \\
+\texttt{x2\_leverage} & $x_2 = 2 + \sqrt{3}$ & $3.73205081$ & \textbf{Hard-Set} (Theorem 770, spatial root) \\
+\texttt{df\_f4} ($\alpha_{\mathrm{tail}}, \nu$) & $\alpha_{\mathrm{tail}} = x_2 - 1 = 1 + \sqrt{3}$ & $2.73205081$ & \textbf{Hard-Set} (Theorem 770(ii), Eq.~186.29) \\
+\texttt{xc\_sigma\_ratio} & $x_c / \sigma = \sqrt{3}$ & $1.73205081$ & \textbf{Hard-Set} (Theorem 774(ii), Eq.~186.44) \\
+\texttt{kappa\_f4} & $\kappa = \cot^2(\pi/24) - 1$ & $56.6954805$ & \textbf{Hard-Set} (Theorem 763(i), Eq.~186.2) \\
+\texttt{delta\_rho\_half} & $\Delta\rho_{1/2} = 1/\sqrt{2\kappa}$ & $0.09390322$ & \textbf{Hard-Set} (Theorem 774(ii)) \\
+\texttt{cartan\_skew\_a23} & $\mathcal{A}_{23} = (|A_{23}|-|A_{32}|)/(h_{\mathrm{Cox}}+1)$ & $1/13 \approx 0.076923$ & \textbf{Hard-Set} (Theorem 770(iv), Eq.~186.30) \\
+\texttt{knight\_gap\_frac} & $f_{\mathrm{gap}} = h_{\mathrm{Cox}}^2 / \binom{18}{3} = 144/816$ & $3/17 \approx 0.176471$ & \textbf{Hard-Set} (Prop.~767(iii), Eq.~186.16) \\
+\texttt{charge\_drain\_frac} & $1 - f_{\mathrm{gap}}$ & $14/17 \approx 0.823529$ & \textbf{Hard-Set} (Prop.~767(iii), Eq.~186.16) \\
+\texttt{delta\_sweep} & $\Delta_{\mathrm{sweep}} = (1 - b) - \phi^{-1}$ & $0.01585867$ & \textbf{Hard-Set} (Theorem 779(i), Eq.~187.3) \\
+\texttt{rayleigh\_hook\_ratio} & $R_{\mathrm{Rayleigh}} = \Delta_{\mathrm{sweep}} / \Delta\rho_{1/2}$ & $0.16888316$ & \textbf{Hard-Set} (Theorem 779(i), Eq.~187.4) \\
+\texttt{basel\_coherence} & $q_{\mathrm{Basel}} = 1/\zeta(2) = 6/\pi^2$ & $0.60792710$ & \textbf{Hard-Set} (Prop.~784(v), Eq.~187.20) \\
+\texttt{halving\_period\_hours} & $T_H = 210{,}000 \times 10\text{ min}$ & $35{,}064.0\text{ h}$ & \textbf{Hard-Set} ($m = 105 = 3\cdot 5\cdot 7$) \\
+\texttt{tether\_timescale\_hours} & $T_{\mathrm{annual}} = \dim F_4\text{ weeks}$ & $8{,}766.0\text{ h}$ & \textbf{Hard-Set} ($m = 103$, $52\text{ weeks}$) \\
+\texttt{fast\_half\_period\_hours} & $\tau_{\mathrm{half,fast}} = \frac{1}{2}T_{\mathrm{annual}}$ & $4{,}383.0\text{ h}$ & \textbf{Hard-Set} ($m = 102$, $|\Phi^+|=24$) \\
+\texttt{rung\_taus\_hours} & $\tau_j \in \{4\text{h}, 36\text{h}, 384\text{h}, 2190\text{h}\}$ & $(4, 36, 384, 2190)$ & \textbf{Hard-Set} (Shells $m \in \{93,95,98,101\}$) \\
+\texttt{rung\_amplitudes} & $(b, \, \frac{1}{2}, \, \frac{6}{\pi^2}, \, \frac{1}{\sqrt{3}})$ & $(0.366,0.500,0.608,0.577)$ & \textbf{Hard-Set} ($F_4$ triage \& Weyl weights) \\
+\texttt{white\_vol\_share} & $c_0 = 1/h_{\mathrm{Cox}}$ & $1/12 \approx 0.083333$ & \textbf{Hard-Set} (Inverse Coxeter share) \\
+\texttt{etf\_frontrun\_fraction} & $1 - f_{\mathrm{gap}} = 14/17$ & $0.82352941$ & \textbf{Hard-Set} (Continuous drainage share) \\
+\texttt{hook\_decay\_rate} & $\lambda_{\mathrm{hook}} = x_*$ & $0.26778532\text{ h}^{-1}$ & \textbf{Hard-Set} (Self-closure relaxation rate) \\
+\texttt{garch\_alpha, garch\_beta} & $\mathcal{A}_{23}=\frac{1}{13}, \; 1-\Delta\rho_{1/2}-\Delta_{\mathrm{sweep}}$ & $0.076923, \, 0.890238$ & \textbf{Hard-Set} (Cartan reactive retention) \\
+\midrule
+\textbf{\texttt{initial\_price} ($P_{\mathrm{base}}$)} & Historical BTC price at Halving 2 & $\mathbf{\$650.00\text{ USD}}$ & \textbf{Empirical Boundary Anchor} (Jul 9, 2016) \\
+\textbf{\texttt{sigma0\_hourly} ($\sigma_0$)} & Historical Epoch-0 1h return scale & $\mathbf{0.01240}$ ($1.240\%$) & \textbf{Empirical Scale Anchor} (2016 Epoch 0) \\
+\bottomrule
+\end{tabular}
+\caption{Complete audit of all parameters in \texttt{f4\_oscillator\_generator.py}.}
+\end{table}
+
+\section{End-Result Algorithm Recipe (Exact Script Implementation)}
+
+Given $P_{\mathrm{base}} = \$650.00$ at $t=0$ (July 9, 2016 Halving 2) and Epoch-0 hourly scale $\sigma_0 = 0.01240$, each hourly bar $t = 0, 1, \dots, N-1$ is generated in \texttt{f4\_oscillator\_generator.py} via six steps:
+
+\begin{enumerate}
+    \item \textbf{$F_4$-Damped S2F Equilibrium Staircase $x_{\mathrm{eq}}(t) = \ln P_{\mathrm{eq}}(t)$:}
+    At halving epoch $k = \lfloor t / T_H \rfloor$ ($T_H = 35{,}064\text{ h}$):
+    \begin{equation}
+        \Delta x_k = (x_2 - x_*) \left(\frac{6}{\pi^2}\right)^k \ln 2, \qquad x_{\mathrm{eq}}^{(k)} = \ln P_{\mathrm{base}} + \sum_{j=0}^k \Delta x_j.
+    \end{equation}
+    For Epoch $k=2$ only, during the $2{,}190\text{ h}$ ($m=101$) Q1 2024 Spot ETF front-running window prior to Halving 4, a fraction $\frac{14}{17}\Delta x_2$ ramps in via $\frac{1}{2}(1 - \cos(\pi u))$ per \textbf{Theorem 778}.
+
+    \item \textbf{Orthogonal $F_4$ 24-Short-Root / 24-Long-Root Superstatistical Volatility $V_{\mathrm{super}}(t) = V_{\mathrm{long}}(t)V_{\mathrm{short}}(t)$:}
+    Draw $\epsilon_t \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,1)$ and synthesize 4 stationary AR(1) rungs across $\tau_j \in \{4\text{h}, 36\text{h}, 384\text{h}, 2190\text{h}\}$ with Cartan downside leverage coupling $-\rho_j \epsilon_{t-1}$ ($\rho_j = \frac{2}{13}$ for $j<2$, $\frac{1}{13}$ for $j\ge 2$). The 24 Long Roots (`16d`, `91d`) drive Log-Normal macro regime weather $V_{\mathrm{long}}(t) = \exp(2b\,g_{\mathrm{long},t} - 2b^2)$ ($\sigma_{\mathrm{long}} = b = \frac{1-x_*}{2}$), while the 24 Short Roots (`1h` white, `4h`, `36h`) drive bounded Inverse-Gamma($\nu/2$) cavity bursts via the exact unit partition $\frac{1}{2} + b + \frac{x_*}{2} \equiv 1$, capped at $z_c^2 = (\sqrt{3})^2 = 3.0$:
+    \begin{equation}
+        g_{\mathrm{short},t} = \sqrt{\tfrac{1}{2}}\,\eta_{1\mathrm{h},t} + \sqrt{b}\,z_{4\mathrm{h},t} + \sqrt{\tfrac{x_*}{2}}\,z_{36\mathrm{h},t}, \qquad V_{\mathrm{short}}(t) = \frac{\nu - 2}{\max\!\left(F_{\Gamma(\nu/2, 2)}^{-1}\!\left(\Phi(-g_{\mathrm{short},t})\right), \, \frac{\nu-2}{z_c^4}\right)}.
+    \end{equation}
+
+    \item \textbf{Continuous Conformal Secular Volatility Contraction \& Total Conditional Hourly Volatility $\sigma_t$:}
+    \begin{equation}
+        \sigma_{\mathrm{base}}(t) = \sigma_0 \left[x_* + (1 - x_*)\,2^{-t/T_H}\right], \qquad \sigma_t^2 = \sigma_{\mathrm{base}}^2(t)\,M_{\mathrm{phase}}(t)\,V_{\mathrm{long}}(t)\,V_{\mathrm{short}}(t)\,G_t, \qquad u_t = \sigma_t \epsilon_t.
+    \end{equation}
+
+    \item \textbf{Fast-Not-Instant Microstructure Execution \& Rozhdestvensky Hook ($D_1$ Throwback):}
+    Whenever $|u_t| > x_c(t) = \sqrt{3}\sigma_t$, queue a post-sweep throwback into reservoir $Q_{\mathrm{hook}}$ with ratio $R_{\mathrm{Rayleigh}} = 0.16888$:
+    \begin{equation}
+        Q_{\mathrm{hook}} \leftarrow Q_{\mathrm{hook}} - R_{\mathrm{Rayleigh}}\!\left(x_* u_t + \frac{1}{2}\operatorname{sign}(u_t)(|u_t| - \sqrt{3}\sigma_t)\right), \quad \Delta x_{\mathrm{stoch}}(t) = u_t + x_* Q_{\mathrm{hook}}(t) - \frac{1}{2}\Delta_{\mathrm{sweep}} u_{t-1}.
+    \end{equation}
+
+    \item \textbf{Anharmonic $F_4$ Lorentzian Softening Oscillator \& Nonlinear Cartan Corridor Tether:}
+    With detuning $\delta_t = x_t - x_{\mathrm{eq}}(t)$, skeleton detuning $\delta_{\mathrm{osc},t}$, and gap $e_t = \delta_t - \delta_{\mathrm{osc},t}$:
+    \begin{equation}
+        \omega_{\mathrm{eff}}^2(\delta_t) = \frac{\omega_{\mathrm{fast}}^2}{1 + 2(x_2 - x_*)\delta_t^2}, \qquad \gamma_{\mathrm{eff}}(\delta_t) = (1 - x_*)\zeta_{F_4}\omega_{\mathrm{eff}}(\delta_t),
+    \end{equation}
+    \begin{equation}
+        v_{t+1} = v_t - \omega_{\mathrm{eff}}^2(\delta_t)\delta_t - 2\gamma_{\mathrm{eff}}(\delta_t)v_t - (1 - b)\omega_{\mathrm{fast}}^2 e_t, \qquad d_{\mathrm{tether},t} = -\frac{14}{13}\lambda_{\mathrm{annual}}(1 + b\kappa e_t^2)e_t.
+    \end{equation}
+
+    \item \textbf{Total Log-Price Update:}
+    \begin{equation}
+        x_{t+1} = x_t + v_{t+1} + \Delta x_{\mathrm{ETF}}(t) + d_{\mathrm{tether},t} + \Delta x_{\mathrm{stoch}}(t), \qquad P_{t+1} = \exp(x_{t+1}).
+    \end{equation}
+\end{enumerate}
+
+\section{Finite Asymptotic Purchasing-Power Saturation Ceiling of Bitcoin}
+
+By \textbf{Theorems 771(ii) and 777(iii)}, a 1D Proof-of-Work ledger cannot compound real purchasing power to infinity. Summing the log-equilibrium steps $\Delta x_k = (x_2 - x_*)(6/\pi^2)^k \ln 2$ over all future halvings $k \in [0, \infty)$ yields a convergent geometric series:
+\begin{equation}
+    \Delta x_\infty = \sum_{k=0}^\infty \Delta x_k = \frac{(x_2 - x_*)\ln 2}{1 - \frac{6}{\pi^2}} = \frac{2.4012475}{0.3920729} \approx \mathbf{6.1244925} \implies P_{\mathrm{eq}}^{(\infty)} = \$650 \times e^{6.1244925} \approx \mathbf{\$296{,}992}.
+\end{equation}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Halving Epoch $k$} & \textbf{S2F} & \textbf{$\Delta x_k$} & \textbf{$e^{\Delta x_k}$} & \textbf{$P_{\mathrm{eq}}^{(k)}$ (USD)} & \textbf{Mania Peak} & \textbf{Bear Trough} & \textbf{\% Ceiling} & \textbf{Base Vol} \\
+\midrule
+Base ($t=0$, Jul 2016) & $13.5$ & --- & $1.00\times$ & $\$650$ & --- & --- & $0.22\%$ & --- \\
+$k=0$ (2016--2020) & $27$ & $+2.401$ & $11.04\times$ & $\mathbf{\$7{,}174}$ & $\$17{,}280$ & $\$5{,}200$ & $2.42\%$ & $116.1\%$ \\
+$k=1$ (2020--2024) & $54$ & $+1.460$ & $4.31\times$ & $\mathbf{\$30{,}884}$ & $\$52{,}704$ & $\$25{,}396$ & $10.40\%$ & $73.6\%$ \\
+$k=2$ (2024--2028) & $108$ & $+0.887$ & $2.43\times$ & $\mathbf{\$75{,}015}$ & $\$103{,}812$ & $\$66{,}602$ & $25.26\%$ & $52.3\%$ \\
+$k=3$ (2028--2032) & $216$ & $+0.540$ & $1.72\times$ & $\mathbf{\$128{,}662}$ & $\$156{,}758$ & $\$119{,}686$ & $43.32\%$ & $41.7\%$ \\
+$k=4$ (2032--2036) & $432$ & $+0.328$ & $1.39\times$ & $\mathbf{\$178{,}602}$ & $\$201{,}389$ & $\$170{,}921$ & $60.14\%$ & $36.4\%$ \\
+$k=5$ (2036--2040) & $864$ & $+0.199$ & $1.22\times$ & $\mathbf{\$218{,}012}$ & $\$234{,}521$ & $\$212{,}263$ & $73.41\%$ & $33.7\%$ \\
+$k=6$ (2040--2044) & $1{,}728$ & $+0.121$ & $1.13\times$ & $\mathbf{\$246{,}106}$ & $\$257{,}273$ & $\$242{,}139$ & $82.87\%$ & $32.4\%$ \\
+$k=8$ (2048--2052) & $6{,}912$ & $+0.045$ & $1.05\times$ & $\mathbf{\$277{,}063}$ & $\$281{,}645$ & $\$275{,}405$ & $93.29\%$ & $31.4\%$ \\
+$k=10$ (2056--2060) & $27{,}648$ & $+0.017$ & $1.02\times$ & $\mathbf{\$289{,}465}$ & $\$291{,}225$ & $\$288{,}823$ & $97.47\%$ & $31.2\%$ \\
+\midrule
+$\mathbf{k \to \infty}$ \textbf{(Saturation)} & $\infty$ & $\mathbf{0.000}$ & $\mathbf{1.00\times}$ & $\mathbf{\$296{,}992}$ & $\mathbf{\$296{,}992}$ & $\mathbf{\$296{,}992}$ & $\mathbf{100.00\%}$ & $\mathbf{31.09\%}$ \\
+\bottomrule
+\end{tabular}
+\caption{Epoch-by-epoch convergence of Bitcoin's $F_4$-damped S2F equilibrium price (in constant 2016 purchasing-power USD) and baseline annualized volatility.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig1_f4_step_oscillator_trajectory.pdf}
+\caption{Bitcoin as a noisy underdamped $F_4$ anharmonic oscillator driven by Halving S2F equilibrium step-shifts (2016--2032), showing the Q1 2024 Spot ETF pre-halving front-running absorption (Theorem 778) and the steep 2028 step.}
+\end{figure}
+
+\section{Fast-Not-Instant Sharp Changes, Self-Correlations, and Saturation Benchmarks}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig2_sharp_changes_fast_not_instant.pdf}
+\caption{Left: 1-minute anatomy of a sharp move ($3/17$ Knight-jump gap $+ 14/17$ intra-hour charge drainage $+ 16.89\%$ Rozhdestvensky hook). Right: Empirical 1-hour event profile across $>99.6\%$ shocks ($-12.55\%$ Real hook vs.\ $-12.18\%$ $F_4$ Sim hook).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig3_correlation_and_acf_analysis.pdf}
+\caption{Multi-scale volatility clustering $|r_t|$ ACF (1h to 90d), Variance Ratio $VR(\tau)$ vs.\ 95\% wild-bootstrap martingale band, and Cartan $\mathcal{A}_{23}=1/13$ downside leverage asymmetry $\mathrm{Corr}(r_t, r_{t+k}^2)$.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig6_saturation_and_comprehensive_correlations.pdf}
+\caption{Asymptotic saturation staircase ($P_{\mathrm{eq}}^{(\infty)} = \$296{,}992$), squared \& absolute return ACFs, linear \& sign return ACFs ($1\text{--}48\text{h}$), and 6-horizon Kolmogorov--Smirnov distance benchmark $D_{\mathrm{KS}}$.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Correlation / Self-Correlation Metric} & \textbf{Real BTC} & \textbf{Hard-Set $F_4$ Sim} & \textbf{Exponential Walk} & \textbf{Gaussian Walk} \\
+\midrule
+$|r_t|$ Volatility ACF RMSE ($1\text{h--}90\text{d}$) & $0.0000$ & $\mathbf{0.0267}$ & $0.1790$ & $0.1791$ \\
+$|r_t|$ Volatility ACF Shape Corr $R$ ($1\text{h--}90\text{d}$) & $1.0000$ & $\mathbf{0.9869}$ & $-0.0725$ & $-0.1043$ \\
+$r_t^2$ Squared Return ACF RMSE ($1\text{h--}90\text{d}$) & $0.0000$ & $\mathbf{0.0242}$ & $0.0825$ & $0.0824$ \\
+$r_t^2$ Squared Return ACF Shape Corr $R$ ($1\text{h--}90\text{d}$) & $1.0000$ & $\mathbf{0.9026}$ & $-0.0360$ & $0.0204$ \\
+Linear Return $\mathrm{ACF}(r_t, 1\text{--}48\text{h})$ RMSE & $0.0000$ & $\mathbf{0.0141}$ & $0.0135$ & $0.0133$ \\
+Directional Sign $\mathrm{ACF}(\operatorname{sign}(r_t), 1\text{--}48\text{h})$ RMSE & $0.0000$ & $\mathbf{0.0135}$ & $0.0139$ & $0.0147$ \\
+Downside Leverage $\mathrm{Corr}(r_t, r_{t+k}^2)$ RMSE ($1\text{--}48\text{h}$) & $0.0000$ & $\mathbf{0.0170}$ & $0.0193$ & $0.0192$ \\
+Post-Shock Hook Retracement ($>99.6\%$ 1h Moves) & $\mathbf{-12.55\%}$ & $\mathbf{-12.18\%}$ & $0.00\%$ & $0.00\%$ \\
+Short-Term Hurst Exponent $H$ ($1\text{h--}24\text{h}$) & $\mathbf{0.4788}$ & $\mathbf{0.4888}$ & $0.4991$ & $0.4983$ \\
+Medium-Term Hurst Exponent $H$ ($1\text{d--}30\text{d}$) & $\mathbf{0.5188}$ & $\mathbf{0.5099}$ & $0.5038$ & $0.5127$ \\
+Macro-Cycle Hurst Exponent $H$ ($30\text{d--}180\text{d}$) & $\mathbf{0.5295}$ & $\mathbf{0.5459}$ & $0.4975$ & $0.5057$ \\
+Variance Ratio $VR(14\text{d} / 30\text{d} / 60\text{d} / 90\text{d})$ & $\mathbf{0.93/1.01/1.13/1.21}$ & $\mathbf{0.94/1.01/1.17/1.23}$ & $1.00/1.00/1.00/1.00$ & $1.00/1.00/1.00/1.00$ \\
+Macro Detuning $\mathrm{Corr}(\delta_{\mathrm{Real}}(t), \delta_{\mathrm{Model}}(t))$ & $1.0000$ & $\mathbf{+0.4765}$ & $0.0000$ & $0.0000$ \\
+\bottomrule
+\end{tabular}
+\caption{Comprehensive self-correlation and cross-correlation benchmark comparison.}
+\end{table}
+
+\section{Multi-Horizon Deep-Tail Distributions \& Origin of the Crossover $x_c(T) = \sqrt{3}\sigma(T)$}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig4_multi_horizon_distributions.pdf}
+\caption{Six-horizon deep-tail return distributions ($1\text{h}, 4\text{h}, 12\text{h}, 1\text{d}, 3\text{d}, 1\text{w}$) out to $\pm 10.5\sigma$, showing the unconstrained Lorentzian core (navy dotted), the gold crossover markers at $x_c(T) = \pm\sqrt{3}\sigma(T)$, the unified $F_4$ power-law tail $|r|^{-(2+\sqrt{3})}$ (purple), and the Exponential (green) and Gaussian Random Walk (red) cliffs.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig5_f4_vs_random_walk_tails.pdf}
+\caption{Panels A \& B: Multi-horizon normalized density collapse $p(z)$ and log-log tail survival $P(|r_T| > k\sigma_T) \propto k^{-(1+\sqrt{3})}$. Panel C: Origin of $z_c = \sqrt{3}$ where Lorentzian stability retention drops to $T_{\mathrm{rel}}(\sqrt{3}) = \frac{1}{1+3} = \frac{1}{4} = \frac{1}{\mathrm{rank}(F_4)}$ (Theorem 774(ii)). Panel D: 8-horizon crossover scaling law $x_c(T) = \sqrt{3}\sigma(T) \propto T^{0.50}$.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Horizon} & \textbf{Threshold} & \textbf{Move $|r_T|$} & \textbf{Real BTC} & \textbf{Hard-Set $F_4$} & \textbf{Treatise $F_4$} & \textbf{Exp.\ Walk} & \textbf{Gaussian Walk} & \textbf{Gaussian Error} \\
+\midrule
+1 Hour & $3\sigma$ & $2.28\%$ & $1.94\times 10^{-2}$ & $1.56\times 10^{-2}$ & $1.37\times 10^{-2}$ & $1.44\times 10^{-2}$ & $2.70\times 10^{-3}$ & $7.2\times$ low \\
+1 Hour & $5\sigma$ & $3.80\%$ & $4.78\times 10^{-3}$ & $3.43\times 10^{-3}$ & $3.54\times 10^{-3}$ & $8.49\times 10^{-4}$ & $5.73\times 10^{-7}$ & $8{,}340\times$ low \\
+1 Hour & $8\sigma$ & $6.08\%$ & $1.15\times 10^{-3}$ & $9.66\times 10^{-4}$ & $9.95\times 10^{-4}$ & $1.22\times 10^{-5}$ & $1.24\times 10^{-15}$ & $9.3\times 10^{11}\times$ low \\
+\textbf{1 Hour} & $\mathbf{10\sigma}$ & $\mathbf{7.61\%}$ & $\mathbf{5.08\times 10^{-4}}$ & $\mathbf{4.46\times 10^{-4}}$ & $\mathbf{5.43\times 10^{-4}}$ & $7.21\times 10^{-7}$ & $\mathbf{1.52\times 10^{-23}}$ & $\mathbf{3.3\times 10^{19}\times}$ \textbf{low} \\
+\midrule
+1 Day & $3\sigma$ & $10.57\%$ & $1.78\times 10^{-2}$ & $1.39\times 10^{-2}$ & $1.72\times 10^{-2}$ & $1.44\times 10^{-2}$ & $2.70\times 10^{-3}$ & $6.6\times$ low \\
+1 Day & $5\sigma$ & $17.62\%$ & $2.34\times 10^{-3}$ & $3.06\times 10^{-3}$ & $4.55\times 10^{-3}$ & $8.49\times 10^{-4}$ & $5.73\times 10^{-7}$ & $4{,}090\times$ low \\
+1 Day & $6\sigma$ & $21.14\%$ & $1.04\times 10^{-3}$ & $1.93\times 10^{-3}$ & $2.80\times 10^{-3}$ & $2.06\times 10^{-4}$ & $1.97\times 10^{-9}$ & $5.3\times 10^{5}\times$ low \\
+\textbf{1 Day} & $\mathbf{10\sigma}$ & $\mathbf{35.23\%}$ & $\mathbf{9.91\times 10^{-5}}$ & $\mathbf{3.84\times 10^{-4}}$ & $\mathbf{7.05\times 10^{-4}}$ & $7.21\times 10^{-7}$ & $\mathbf{1.52\times 10^{-23}}$ & $\mathbf{6.5\times 10^{18}\times}$ \textbf{low} \\
+\bottomrule
+\end{tabular}
+\caption{Tail exceedance probability $P(|r_T| > k\sigma_T)$ contrasting Real BTC and $F_4$ power-law tails ($k^{-(1+\sqrt{3})}$) against Exponential and Gaussian Random Walks (Theorem 770(i), Eq.~186.28).}
+\end{table}
+
+\section{Yearly (2018--2026) \& Halving-Epoch Return Distributions}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.99\textwidth]{plots/fig7_yearly_and_epoch_distributions.pdf}
+\caption{Panels 1--9: Individual calendar-year 1-hour return distributions (2018--2026). Panel 10: Halving-epoch distribution contraction (Epochs 0, 1, 2). Panel 11: Universal collapse of all 9 years onto the single time-invariant $F_4$ master curve under $z = r_t / \sigma_{\mathrm{year}}$. Panel 12: Secular volatility trajectory.}
+\end{figure}
+
+\section{Statistical Smoothness \& Roughness Properties of Price Changes}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig8_price_smoothness_and_roughness_metrics.pdf}
+\caption{Four statistical smoothness benchmarks: (A) Kaufman Fractal Path Efficiency $ER(\tau)$ (\texttt{RMSE=0.0108}), (B) Multifractal H\"older Smoothness Spectrum $H(q) = \zeta(q)/q$ (\texttt{RMSE=0.0078}), (C) Second-Difference Curvature Roughness $\mathcal{R}_2(\tau)$ (\texttt{RMSE=0.0511}), and (D) Intra-Cascade Temporal Burst Concentration $C_{\max}(\tau)$ (\texttt{RMSE=0.0428}).}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{cccccccc}
+\toprule
+\textbf{Window $\tau$} & \textbf{Real $C_{\max}(\tau)$} & \textbf{$F_4$ Sim $C_{\max}(\tau)$} & \textbf{GBM Walk $C_{\max}$} & \textbf{Instant Jump Cliff} & \textbf{Real $ER(\tau)$} & \textbf{$F_4$ Sim $ER(\tau)$} & \textbf{Real / $F_4$ $\mathcal{R}_2(\tau)$} \\
+\midrule
+2 Hours & $\mathbf{0.776}$ & $\mathbf{0.783}$ & $0.624$ & $0.926$ & $\mathbf{0.706}$ & $\mathbf{0.732}$ & $1.054$ / $1.012$ \\
+4 Hours & $\mathbf{0.565}$ & $\mathbf{0.566}$ & $0.408$ & $0.806$ & $\mathbf{0.483}$ & $\mathbf{0.528}$ & $1.043$ / $1.015$ \\
+6 Hours & $\mathbf{0.461}$ & $\mathbf{0.452}$ & $0.321$ & $0.714$ & $\mathbf{0.392}$ & $\mathbf{0.437}$ & $1.034$ / $1.011$ \\
+12 Hours & $\mathbf{0.317}$ & $\mathbf{0.311}$ & $0.196$ & $0.532$ & $\mathbf{0.284}$ & $\mathbf{0.317}$ & $0.954$ / $1.010$ \\
+24 Hours & $\mathbf{0.183}$ & $\mathbf{0.204}$ & $0.115$ & $0.352$ & $\mathbf{0.214}$ & $\mathbf{0.230}$ & $1.039$ / $0.976$ \\
+48 Hours & $\mathbf{0.115}$ & $\mathbf{0.132}$ & $0.066$ & $0.210$ & $\mathbf{0.157}$ & $\mathbf{0.171}$ & $0.996$ / $0.963$ \\
+\bottomrule
+\end{tabular}
+\caption{Quantitative smoothness metrics confirming fast-not-instant multi-hour cascades and fractal path efficiency.}
+\end{table}
+
+\section{Complete First-Principles Derivation From the Very Beginning: From the Axiom of Void, Multiverse Shell Closures (\texttt{043*.tex}), and Hierarchical/Complex Aggregators (\texttt{292*.tex}, \texttt{265*.tex}, \texttt{298*.tex}, \texttt{262*.tex}) to the Simulator Evolution Equation}
+
+Synthesizing source files \texttt{043*.tex} (\textbf{Chapter 15}: \emph{The Structure of the Universe}), \texttt{292*.tex} (\textbf{Chapter 16}: \emph{Fractal Self-Closure and the Evolutionary Equation}), \texttt{298*.tex} \& \texttt{265*.tex} (\textbf{Chapters 60--61}: \emph{Topological Aggregation \& Derivation of Masses From Evolution Equation}), \texttt{262*.tex} (\textbf{Chapter 134}: \emph{The Abolition of the Continuum \& Exact Spectral Unification of Discrete Decay and Oscillation}), \texttt{116*.tex} (\textbf{Chapter 43}: \emph{Irreversible Fragmentation of the Void}), and \texttt{054*.tex} \& \texttt{223*.tex} (\textbf{Chapters 186--187}: \emph{Topological Market Mechanics} \& \emph{Market Spectroscopy}) of \emph{The Living Tree of the Zero Universe} (\href{https://synont.com}{https://synont.com}) yields the complete four-stage derivation from the Axiom of Void and the Complex Aggregators to the evolution equation of \texttt{f4\_oscillator\_generator.py}:
+
+\begin{enumerate}
+    \item \textbf{Stage 1 --- From the Axiom of Void to the Recursive Operator Evolution Equation (\texttt{292*.tex} / Chapter 16, Eqs.~16.2--16.18; \texttt{262*.tex} / Chapter 134, Eq.~134.24):}
+    Starting from the Void $S_0 \equiv 0$, global zero-sum balance requires $\sum_{[\lambda]=1}^{D_{n_*}} K[\lambda] = 0$ (\texttt{292*.tex} Eq.~16.8). Every branch state $S_n^{[\lambda]}$ at recursion depth $n$ along binary path $[\lambda] = (b_1, \dots, b_n) \in \{0,1\}^n$ is generated by alternating the dichotomic Reflection/Branching operator $R_j$ ($R_j^2 = I$, doubling $D_n = 2^n$) and the 4-phase Eversion operator $E_j$ ($E_j^4 = I$, cycling $\{1, i, -1, -i\}$):
+    \begin{equation}
+        S_n^{[\lambda]} = E_n\!\left(R_n^{b_\lambda(n)}\!\left(S_{n-1}^{[\lambda']}\right)\right) = \left(\prod_{j=1}^n E_j \circ R_j^{b_\lambda(j)}\right)(S_0) \qquad (\text{\texttt{292*.tex} Eqs.~16.2--16.3, 16.18; \texttt{262*.tex} Eq.~134.24}).
+    \end{equation}
+
+    \item \textbf{Stage 2 --- The Multiverse Assembly Map, Three Unfolding Modes, Three Conjugate Shell Closures, and ALONG vs.\ ACROSS Projection (\texttt{043*.tex} / Chapter 15, Theorems 22--26, Figure 15.1, Corollary 27; \texttt{292*.tex} Section 16.23, Eq.~16.45):}
+    By Theorem 23 and Corollary 25 (\texttt{043*.tex}), the causal binary fabric unfolds via three modes: (i) digital branching $N(n) = 2^n$ ($S_{\mathrm{topo}} = n\ln 2$), (ii) analog scaling $r(k) = r_0 \alpha^k$ across 4-step cycles $k = \lfloor n/4\rfloor$ ($D = \frac{\ln 2}{\ln\alpha^{-1}}$), and (iii) inter-branch $F_4$ multiverse packing $D_{\mathrm{packing}} = \frac{\ln 2}{12}$ (from the $324 = 12 \times 27$ Coxeter--Jordan channel, \texttt{043*.tex} Eq.~15.29), which buckles 2D sheets above $N_{\mathrm{crit}} = 2$ into a 3D tetrahedral foam evolving in $(3+1)\mathrm{D}$. By \textbf{Theorem 26 (\texttt{043*.tex} \& Figure 15.1)}, this foam is organized by three conjugate shell closures:
+    \begin{itemize}
+        \item \emph{Shell I ($E^4 = I$ at $n \equiv 0 \pmod 4$):} Advances $(i)^n$ through $S^0 \to S^1 \to S^2 \to T^2 \to T^3$, folds $T^3$ inward at the $5\mathrm{D} \equiv 0\mathrm{D}$ rank-4 barrier into the Archive, and \textbf{reseeds $2^4 = 16$ fresh 0D sub-roots} (Rayleigh--Taylor curvature rebound $\rho_K = 2^n / (V_0\epsilon^4) \to \infty$, \texttt{116*.tex} / Ch.~43 Eq.~43.6).
+        \item \emph{Shell II ($2.5\mathrm{D}$ Physical Frustration Membrane at $n = 4k + 2$, $d^* = 2.5$):} Where $F(d^*) = S_{\mathrm{topo}}(d^*) - S_{\mathrm{geom}}(d^*) = 0$ and $\Delta S_{\mathrm{space}} + \Delta S_{\mathrm{time}} = 0 \implies X_{\mathrm{total}} = 0$ (\texttt{043*.tex} Eqs.~15.16, 15.19), and Universe/Antiverse grinding stones balance $\kappa_U + \kappa_{\bar{U}} = 0$ (Eq.~15.22).
+        \item \emph{Shell III (Global Observer Capacity Bubble $n_* = \alpha^{-1} \approx 137$, $N_{\mathrm{obs}} = 2^{1/\alpha} \approx 2^{137}$):} Governed by continuous self-closure $x_* = \alpha^{x_*} \approx 0.267785$ (\texttt{292*.tex} Eq.~16.21) and conformal compaction $l = \frac{1}{\alpha}\ln(\tau/\tau_0)$ (in the market: the complete Market Universe Bubble $\mathcal{B}_{\mathrm{universe}}$ from Genesis $t=0$ to $P_{\mathrm{eq}}^{(\infty)} \approx \$296,992$).
+    \end{itemize}
+    By \textbf{Corollary 27 (\texttt{043*.tex})} and \textbf{Eq.~16.45 (\texttt{292*.tex})}, individual bubble formation and decay paths run \textbf{ALONG} lattice edges $[\lambda] = \mathrm{UTI}(Z,N)$, whereas the observed 1D price ticker is an \textbf{ACROSS} semantic projection $\mathcal{O}(\tau) = D_\tau[K(n)] = N_\tau(F_\tau(\{I_r\}))$ slicing across column $n$ and erasing all $2^n$ individual branch identities $[\lambda]$.
+
+    \item \textbf{Stage 3 --- From the Universal Multi-Level Hierarchical Aggregator (\texttt{292*.tex} Eq.~16.19) and Unified Complex Aggregator Kernel (\texttt{265*.tex} \& \texttt{298*.tex}) to Dual-Route Equivalence:}
+    In \texttt{292*.tex} Section 16.14, multi-level recursive aggregation across $N$ nested scale shells $L = 1, \dots, N$ takes the universal product-sum form:
+    \begin{equation}
+        K(n) = K_0 \prod_{L=1}^{N} A_\lambda^{(L)}(n)\!\left(\left| B_k^{(\lambda, L)}(n)\!\left(\gamma_L^{w_{\lambda, k}(n)} e^{i\phi_{\lambda, k}(n)}\right) \cdot S_{\mathrm{nested}}^{(\lambda, L)}(n) + b_\lambda(n) \right|^{p_L}\right) \qquad (\text{\texttt{292*.tex} Eq.~16.19}).
+    \end{equation}
+    In log-price space $x(n) = \ln K(n)$, the outer product $\prod_{L=1}^N$ across nested Proton--Compton shells ($m \in \{92, 95, 98, 101, 105\}$) becomes an exact \textbf{additive sum}. Within each shell, the \textbf{Seven Equivalent Forms of the Evolution Equation} (\texttt{265*.tex} / Ch.~61.6--61.7, Eqs.~61.14--61.24; \texttt{298*.tex} / Ch.~60 Eq.~60.19) reduce the inner branching sum to the closed-form \textbf{Unified Complex Aggregator Superposition Kernel}:
+    \begin{equation}
+        A(n) = \sum_{k=1}^{n} (-1)^{k-1} \, i^{n-k} \, \gamma^{\,n - k/d} + b, \qquad 2d = \alpha^{-1/2}, \quad \gamma = d \approx 5.853119, \quad b_{\mathrm{agg}} = \frac{1}{2}\gamma^{-1/d} \approx 0.369711 \leftrightarrow b_{F_4} = \frac{1-x_*}{2} \approx 0.366107.
+    \end{equation}
+    By the \textbf{Dual-Route Convergence Theorem (\texttt{298*.tex} / Ch.~60, Figure 60.2 \& Listing 60.1; \texttt{292*.tex} Sections 16.16--16.19, Eqs.~16.23--16.39)}, evaluating $A(n)$ across the open shells $n=1,2,3$ yields the Koide invariant $K_{\mathrm{agg}} = 0.666883 \approx \frac{2}{3}$ (to $0.032\%$), which is algebraically identical to the palindromic $F_4$ Cartan determinant polynomial $P(\mu) = \mu^4 - 4\mu^2 + 1 = 0$ ($\det A_{F_4} = 1$) and the discrete self-closure balance:
+    \begin{equation}
+        x + \frac{1}{x} = 4 \iff x^2 - 4x + 1 = 0 \implies x_{1,2} = 2 \pm \sqrt{3} \qquad (\text{\texttt{292*.tex} Eqs.~16.23, 16.36--16.39}).
+    \end{equation}
+    Thus the bottom-up Complex Aggregator $A(n)$ and the top-down $F_4$ Cartan invariants $(x_2, x_*, b)$ are identical projections of $U(n) = E(n)R(n)^{b(n)}$---no extra ad-hoc complex aggregator is needed!
+
+    \item \textbf{Stage 4 --- How the $4 \times 4$ Markov--Eversion Complex Aggregator Directly Generates Our 2nd-Order Damped Oscillator (\texttt{262*.tex} / Chapter 134, Theorem 498 \& Eq.~134.23):}
+    In \texttt{262*.tex} Section 134.7 (\textbf{Theorem 498}, Eqs.~134.38--134.47), the 4 phase-class populations $\mathbf{N}(n) = (N_0, N_1, N_2, N_3)^T$ evolve under the $4 \times 4$ Markov--Eversion transition matrix $\mathbf{N}(n+1) = [(1 - p_0)I_4 + p_0 E^{-1}]\mathbf{N}(n)$ (Eq.~134.45). Its complex oscillatory eigenmode ($m=1$),
+    \begin{equation}
+        Z(n) \equiv \sum_{k=0}^{3} i^k N_k(n) = \underbrace{\big(N_0(n) - N_2(n)\big)}_{\text{Real Static Detuning } \delta_n} + \, i \underbrace{\big(N_1(n) - N_3(n)\big)}_{\text{Imaginary Dynamic Dual-Flow } y_n \propto \Phi^+ - \Phi^-},
+    \end{equation}
+    obeys the \textbf{1st-order Complex Aggregator recurrence}:
+    \begin{equation}
+        Z(n+1) = r(p_0)\,e^{-i\theta(p_0)}\,Z(n), \qquad r(p_0) = \sqrt{(1-p_0)^2 + p_0^2}, \quad \tan\theta(p_0) = \frac{p_0}{1 - p_0} \qquad (\text{\texttt{262*.tex} Eqs.~134.46--134.47}).
+    \end{equation}
+    Eliminating the unobserved imaginary dynamic quadrature $y_n = \operatorname{Im} Z(n) = N_1(n) - N_3(n)$ between consecutive steps $n-1, n, n+1$ yields the \textbf{exact 2nd-order real oscillator difference equation} for the observable real projection $\delta_n = \operatorname{Re} Z(n) = N_0(n) - N_2(n)$ (verified to $1.8\times 10^{-13}$ in Figure 9A):
+    \begin{equation}
+        \delta_{n+1} - 2r\cos\theta\,\delta_n + r^2 \delta_{n-1} = 0 \iff v_{t+1} = v_t - \omega_{\mathrm{eff}}^2(\delta_t)\delta_t - 2(1-x_*)\zeta_{F_4}\omega_{\mathrm{eff}}(\delta_t)v_t,
+    \end{equation}
+    where half-cycle damping is fixed by the Complex Aggregator vacuum offset $r^{n_{1/2}} = b = \frac{1-x_*}{2} \approx 0.3661$, and topological pressure throttling $p_k(n) \propto \frac{P_{\mathrm{ref}}}{P_{\mathrm{ref}} + P_k(n)}$ (\texttt{262*.tex} Eq.~134.40) produces the Lorentzian softening factor $\omega_{\mathrm{eff}}^2(\delta_t) = \frac{\omega_{\mathrm{fast}}^2}{1 + 2(x_2 - x_*)\delta_t^2}$. Finally, replacing the continuum Taylor series with the \textbf{One-Step Dual-Flow $\delta$-Law} $S(n+1) = S(n) + \delta(\Phi^+(n) - \Phi^-(n))$ (\texttt{262*.tex} Eq.~134.23) gives our total log-price update and the 4-pole Oological Candlestick decomposition $\Delta x_t = \ln(C_t/O_t) = \Phi_t^+ - \Phi_t^-$ and $\ln(H_t/L_t) = \Phi_t^+ + \Phi_t^-$:
+    \begin{equation}
+        D_{\mathrm{candle}}(T) = \frac{|\Phi_T^+ - \Phi_T^-|}{\Phi_T^+ + \Phi_T^-} = \frac{|\ln(C_T / O_T)|}{\ln(H_T / L_T)} \in [0, 1], \qquad 1 - D_{\mathrm{candle}}(T) = \frac{w_T^{\mathrm{up}} + w_T^{\mathrm{down}}}{\ln(H_T / L_T)}.
+    \end{equation}
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig9_ontological_eversion_foam_and_multiverse.pdf}
+\caption{Ontological origin of market oscillations and multi-caliber candlestick foam: (A) 4-phase eversion cycle $E^4=I$ and failed annihilation rebound ($\Omega=2^4=16$, $N_{\mathrm{seeds}}(k)=16^k$), (B) nested $1\mathrm{h}$ ($m=90$), $1\mathrm{d}$ ($m=94$), and $6\mathrm{d}$ ($m=96$) oological candlestick bubbles blown from the 1D tube, (C) coherent foam attractors (shelves, walls $\pm 9.39\%$, supports $x_*, b$), and (D) empirical verification of body-to-range flow divergence $D$ and cancelled 5D wick share $1-D$ across 7 calibers ($1\mathrm{h}$ to $1\mathrm{mo}$, \texttt{RMSE=0.0232}).}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Caliber $\Delta t_m$} & \textbf{Hours} & \textbf{Real Range} & \textbf{$F_4$ Range} & \textbf{Real $D = \frac{|\ln(C/O)|}{\ln(H/L)}$} & \textbf{$F_4$ Sim $D = \frac{|\Phi^+-\Phi^-|}{\Phi^++\Phi^-}$} & \textbf{Real Wick $1-D$} & \textbf{$F_4$ Wick $1-D$} \\
+\midrule
+1 Hour ($m=90$) & $1$ & $0.95\%$ & $1.08\%$ & $\mathbf{0.4256}$ & $\mathbf{0.4249}$ & $0.5743$ & $0.5751$ \\
+4 Hours ($m=92$) & $4$ & $1.93\%$ & $2.18\%$ & $\mathbf{0.4088}$ & $\mathbf{0.4319}$ & $0.5912$ & $0.5681$ \\
+12 Hours ($m=93$) & $12$ & $3.43\%$ & $3.74\%$ & $\mathbf{0.4106}$ & $\mathbf{0.4353}$ & $0.5894$ & $0.5647$ \\
+1 Day ($m=94$) & $24$ & $4.95\%$ & $5.30\%$ & $\mathbf{0.4237}$ & $\mathbf{0.4360}$ & $0.5763$ & $0.5640$ \\
+3 Days ($m=96$) & $72$ & $8.82\%$ & $9.25\%$ & $\mathbf{0.4370}$ & $\mathbf{0.4634}$ & $0.5630$ & $0.5366$ \\
+1 Week ($m=97$) & $168$ & $13.54\%$ & $14.51\%$ & $\mathbf{0.4444}$ & $\mathbf{0.4852}$ & $0.5556$ & $0.5148$ \\
+1 Month ($m=99$) & $720$ & $29.81\%$ & $31.53\%$ & $\mathbf{0.4876}$ & $\mathbf{0.4980}$ & $0.5124$ & $0.5020$ \\
+\bottomrule
+\end{tabular}
+\caption{Multi-caliber candlestick foam verification across 7 scales ($1\mathrm{h}$ to $1\mathrm{mo}$), confirming that the hard-set $F_4$ oological candlestick foam matches real Binance BTCUSDT candlestick flow divergence $D$ and cancelled 5D wick share $1-D$ (\texttt{RMSE=0.0232}), converging onto the two-beam crossover resonance $\omega_{\mathrm{cross}}(b, 1-b) = 1/2 = 0.5000$ (Eq.~187.7).}
+\end{table}
+
+\section{20-Sample Trajectory Ensembles Over the Same Calendar Time (1 Day, 1 Week, 1 Month, Full 2017--2026) \& Treatise Three-Tier Corridor Hierarchy}
+
+Can the treatise define a corridor where \emph{everything} will be, or not really? Synthesizing \texttt{054*.tex} (\textbf{Chapter 186}), \texttt{223*.tex} (\textbf{Chapter 187}), \texttt{292*.tex} (\textbf{Chapter 16}), and \texttt{043*.tex} (\textbf{Chapter 15}) reveals a \textbf{Three-Tier Nested Topological Corridor Hierarchy}:
+\begin{enumerate}
+    \item \textbf{Tier 1 --- Inner Elastic Yield Corridor (\texttt{054*.tex} Theorem 763(i) Eq.~186.2 \& Theorem 774(ii) Eq.~186.44):}
+    At short/medium horizon $\tau$ ($1\mathrm{d}, 1\mathrm{w}, 1\mathrm{mo}$), the inner elastic order-book corridor around the oscillator drift path $\hat{x}(t_0+\tau)$ has radius $z_c = \sqrt{3} \approx 1.73205$ ($\mathcal{C}_{\mathrm{elastic}}(\tau) = [\hat{x} - \sqrt{3}\sigma_{\mathrm{eff}}(\tau), \; \hat{x} + \sqrt{3}\sigma_{\mathrm{eff}}(\tau)]$, where $T_{\mathrm{rel}}(\sqrt{3}) = \frac{1}{1+3} = \frac{1}{4} = \frac{1}{\mathrm{rank}(F_4)}$), and around the macro oscillator skeleton $P_{\mathrm{osc}}(t)$ has Lorentzian half-width $\Delta\rho_{1/2} = \frac{1}{\sqrt{2\kappa}} = \pm 9.390\%$. Because the elastic corridor yields at $z_c = \sqrt{3}$ into the power-law cascade $P(|r| > k\sigma) \propto k^{-(1+\sqrt{3})}$, Tier 1 is a \emph{soft/permeable core} containing $94.7\%\text{--}99.4\%$ of short/medium paths.
+    \item \textbf{Tier 2 --- Outer Spatial Expansion / Cascade Corridor ($x_2 = 2 + \sqrt{3} \approx 3.73205$, \texttt{292*.tex} Eq.~16.23 \& \texttt{054*.tex} Theorem 770):}
+    When a trajectory breaks out of $\pm\sqrt{3}\sigma_{\mathrm{eff}}(\tau)$, a single 4-step eversion shell's spatial credit/liquidation expansion ceiling is $x_2 = 2 + \sqrt{3} \approx 3.73205$ on the upside and $-(1 + \mathcal{A}_{23})x_2 = -\frac{14}{13}(2+\sqrt{3}) \approx -4.01913$ on the downside ($\mathcal{A}_{23} = 1/13$, Eq.~186.30):
+    \begin{equation}
+        \mathcal{C}_{\mathrm{cascade}}(\tau) = \Big[\hat{x}(t_0+\tau) - \tfrac{14}{13}(2+\sqrt{3})\,\sigma_{\mathrm{eff}}(\tau), \;\; \hat{x}(t_0+\tau) + (2+\sqrt{3})\,\sigma_{\mathrm{eff}}(\tau)\Big], \qquad \mathcal{C}_{x_2,\mathrm{macro}}(t) = P_{\mathrm{osc}}(t)\,\exp\!\left(\pm x_2\Delta\rho_{1/2}\right) \; (\pm 35.05\%\text{ log}),
+    \end{equation}
+    where the cubic Cartan restoring tether $d_{\mathrm{tether}, t} = -(1 + \frac{1}{13})\lambda_{\mathrm{annual}}(1 + b\kappa e_t^2)e_t$ turns on a $3.55\times$ restoring wall ($100.0\%$ containment across 1d/1w/1mo and $92.69\%$ across the 9-year macro ensemble).
+    \item \textbf{Tier 3 --- Hard Macro Epoch Triage \& Universe Saturation Envelope (\texttt{043*.tex} Theorem 26 Shells I--III, \texttt{292*.tex} Eq.~16.21, \texttt{223*.tex} Theorem 783 Table 187.4):}
+    Bounded below by the productive self-closure floor $x_* = \alpha^{x_*} \approx 0.2678$ ($x_{\mathrm{floor}}^{(k)} = \min(x_{\mathrm{eq}}^{(k)} - (1-x_*)\Delta x_k, \; x_{\mathrm{osc}}(t) - \frac{14}{13}x_2\Delta\rho_{1/2})$) and above by the epoch's speculative complement ceiling $x_{\mathrm{ceil}}^{(k)} = x_{\mathrm{eq}}^{(k)} + (1-x_*)\Delta x_k$ and the global saturation ceiling $P_{\mathrm{eq}}^{(\infty)} \approx \$296,992$ ($100.00\%$ containment of Real BTC 2017--2026 and $99.75\%$ of all 20 full-history trajectories).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig10_multi_sample_trajectories_and_corridors.pdf}
+\caption{20-sample $F_4$ trajectory ensembles generated over the exact same calendar time alongside Real Binance BTCUSDT and the Treatise Three-Tier Corridors: (A) 1 Calendar Day ($24\mathrm{h}$: 2021-03-01 to 2021-03-02 UTC), (B) 1 Calendar Week ($168\mathrm{h}$: 2021-03-01 to 2021-03-08 UTC), (C) 1 Calendar Month ($720\mathrm{h}$: March 2021), and (D) 20 unanchored Full-History trajectories over 2017--2026 ($80{,}580\mathrm{h}$).}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Calendar Horizon (Same Calendar Time)} & \textbf{Hours} & \textbf{Real in Inner (\%)} & \textbf{20-Sim in Inner (\%)} & \textbf{Real in Outer (\%)} & \textbf{20-Sim in Outer (\%)} \\
+\midrule
+1 Day (2021-03-01 to 2021-03-02 UTC) & $24$ & $\mathbf{100.00\%}$ & $\mathbf{97.29\%}$ & $\mathbf{100.00\%}$ & $\mathbf{100.00\%}$ \\
+1 Week (2021-03-01 to 2021-03-08 UTC) & $168$ & $\mathbf{100.00\%}$ & $\mathbf{99.43\%}$ & $\mathbf{100.00\%}$ & $\mathbf{100.00\%}$ \\
+1 Month (2021-03-01 to 2021-03-31 UTC) & $720$ & $\mathbf{100.00\%}$ & $\mathbf{94.66\%}$ & $\mathbf{100.00\%}$ & $\mathbf{100.00\%}$ \\
+Full History (2017--2026, 9 Years) & $80{,}580$ & $\mathbf{66.63\%}$ & $\mathbf{92.69\%}$ & $\mathbf{100.00\%}$ & $\mathbf{99.75\%}$ \\
+\bottomrule
+\end{tabular}
+\caption{Empirical and 20-sample simulated containment percentages inside the Treatise Inner Elastic / Spatial Oscillator Corridor and Outer Cascade / Hard Epoch Triage Envelope.}
+\end{table}
+
+\section{Methodological Audit: Non-Strawman Baselines (\texttt{GJR-GARCH-t} \& \texttt{2F-SV-t}), Natural Calendar Modulation ($24\mathrm{h}$ / $168\mathrm{h}$), and Frozen \texttt{ETHUSDT} Generalization}
+
+To move beyond strawman random-walk benchmarks (GBM and i.i.d.\ Exponential walks) and test whether the short-to-monthly volatility/tail architecture generalizes beyond BTC, we ran three empirical audits across 40 stochastic paths:
+\begin{enumerate}
+    \item \textbf{Non-Strawman Baselines on BTC 2023--2026 (Fit on 2017--2022):}
+    Exact MLE \texttt{GJR-GARCH(1,1)-t} ($\alpha=0.052, \gamma=0.064, \beta=0.915, \nu=3.28$, persistence $0.9990$) blows up multi-hour tails ($1\mathrm{h}$ kurt $102.5$ vs.\ Real $13.2$; $1\mathrm{d}$ kurt $40.8$ vs.\ Real $3.6$; $\mathrm{ACF}$ RMSE $0.1045$), refuting the claim that any standard fat-tailed clustered-volatility model performs equally well. A \texttt{2-Factor Log-Normal SV-t} ($\tau = 24\mathrm{h}, 720\mathrm{h}$, $s_1=0.45, s_2=0.50, \nu=6.0$, with/without empirical diurnal/weekend seasonality) avoids blowup, while F4's bounded short-root IG + log-normal slow-root split tracks the $1\mathrm{h}\text{--}1\mathrm{mo}$ kurtosis cascade ($16.8 \to 8.2 \to 5.0 \to 3.8 \to 2.2 \to 1.4 \to 0.5$ vs.\ Real $13.2 \to 8.0 \to 4.8 \to 3.6 \to 2.7 \to 1.9 \to 0.4$) and 90-day $\mathrm{ACF}(|r|)$ tighter ($\mathrm{RMSE}=0.0371$ vs.\ $0.0775$). \emph{(Caveat: GARCH/SV were fitted strictly on 2017--2022, whereas F4's architecture was refined with 2017--2026 BTC diagnostics in view; the macro \$297k ceiling rests on $\sim 2.5$ cycles and remains an untested hypothesis.)}
+    \item \textbf{Frozen Cross-Asset Generalization on \texttt{ETHUSDT-1h} (2017--2026, Zero Tuning):}
+    Freezing \texttt{f4\_oscillator\_generator.py} completely and scaling only $\sigma_0$ by $\sigma_{\mathrm{ETH}}/\sigma_{\mathrm{BTC}} = 1.244\times$, 40 frozen F4 paths cover Real \texttt{ETHUSDT-1h} across all 7 horizons ($1\mathrm{h}\text{--}1\mathrm{mo}$) with $\mathrm{ACF}(|r|, 1\mathrm{h}\text{--}90\mathrm{d})$ $\mathrm{RMSE}=0.0270$ ($R = 0.9798$) and burst concentration $C_{\max}(2\mathrm{h}\text{--}48\mathrm{h})$ $\mathrm{RMSE}=0.0130$.
+    \item \textbf{Natural Calendar Timescales ($24\mathrm{h}$ Diurnal \& $168\mathrm{h}$ Weekend Modulation):}
+    In Real \texttt{BTCUSDT}, calendar modulation strengthened from Pre-ETF 2017--2023 ($1.45\times$ diurnal, $1.24\times$ weekday/weekend) to ETF-Era 2024--2026 ($2.16\times$ diurnal peak/trough at 14:00 vs.\ 10:00 UTC, $1.70\times$ weekday/weekend, periodic $\mathrm{ACF}(|r|)$ spikes $+0.0546$ at $24\mathrm{h}$ and $+0.0935$ at $168\mathrm{h}$). While an optional unit-RMS exogenous calendar multiplier $M_{\mathrm{cal}}(t)$ (subordinated trading time on shells $m=94, 97$) is compatible with the treatise mechanics without altering the tail exponent or weekly variance, the core generator is intentionally kept frozen without hard-coding a fixed clock because its amplitude evolves unpredictably across market-structure regimes.
+\end{enumerate}
+
+\end{document}
