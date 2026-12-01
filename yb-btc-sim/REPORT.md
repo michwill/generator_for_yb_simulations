@@ -509,6 +509,26 @@ per start; blue: the live point.*
   at that tape's edge. Not tested here: pool reserves that already exist at the start (equivalent to trading before
   it).
 
+## 7. Donation APY × RPF over 2026 on 100 F4 variants
+
+The full scan is in `scans/don_rpf_2026/` (README, figures, an interactive explorer). It covers cbBTC with the live
+parameters except donation APY (0.10–2.00%) and RPF (0.20–0.60), a 39 × 41 grid. Each cell runs over
+2026-01-01 .. 2026-11-30 on the real tape and on 100 F4 variants: the section 6 continuations, cropped to 2026. It
+ran on the cluster in 12 minutes.
+
+![Yield vs price tracking, 2026](scans/don_rpf_2026/results/frontier.png)
+
+- **At the live cell, the real 2026 yield is typical, and its stress is on the high side.** The real tape gives
+  4.85% against an F4 median of 5.19% (real at the 44th percentile). Its worst gap, 32%, and redemption drawdown,
+  17%, are at the 70–77th percentile. The live cell keeps the gap within 15% on 27% of the variants.
+- **Yield and price tracking trade off across the whole plane.** Higher RPF and lower donation mean more yield and
+  less tracking.
+- **The best F4 median yield when 90% of variants keep the gap within 15% is −1.0%.** It rises to 2.9% when 50%
+  must keep it within 15%, and to 4.4% when 75% must keep it within 30%. fxopt's default mask, applied with 90%
+  confidence, rules out positive yield in this plane. Other parameters would have to move too.
+- **The real tape alone picks an edge cell again.** Its best cell under the 15% mask (donation 1.90%, RPF 0.56:
+  5.34%) keeps the gap within 15% on only 30% of the variants.
+
 ## What this means for using generated paths
 
 - **The comparison is on the fundamental value.** Every YB return in sections 3–6 is `yb_apy_par`, the fundamental
@@ -585,6 +605,8 @@ Files:
   - `start_shift.py`: the real finalist tape from later starts, with real crvUSD and with crvUSD = 1.
   - `param_neighbourhood.py`, `plot_param_neighbourhood.py`: the live parameters against 120 nearby sets on the
     fitting tape.
+- **Scans (`scans/`):** `don_rpf_2026/`, the donation × RPF scan over 2026 (section 7), with its own README.
+- **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
   - `windows.py`, `run_windows.py`: the two-year window (kline-built inputs, real and generated).
 - **Results (`results/`):** one JSON line per path, with fxopt metrics and path statistics; hourly paths in
   `*.paths.npz`. `results/f4-v1/` and `results/f4-v2/` hold the F4 results of the first two generator versions;
