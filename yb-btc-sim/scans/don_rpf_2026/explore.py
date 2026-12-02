@@ -4,8 +4,9 @@
   uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par --gap 1500 --share 0.9
 
 Panels
-  A  the real 2026 tape: the metric, blank where the real run fails the mask
-  B  F4 variants of 2026: a statistic of the metric over the paths, blank where fewer than `share` of them pass
+  A  the real 2026 tape: the metric, grey where the real run fails the mask
+  B  F4 variants of 2026: a statistic of the metric over the paths, grey where fewer than `share` of them pass
+     A and B share one colour scale (--cmap, default jet): low/negative blue, high red, zero mid-map when in range
   C  the share of F4 paths that pass the mask; the contour marks the required share
   D  the selected cell (default: the live one): the metric on every F4 path, the real value, the pass share
 The mask is fxopt's heatmap mask, applied per path: max_7d_rel_price_diff <= gap threshold, optionally
@@ -96,7 +97,7 @@ def build(scan: Scan, args, interactive: bool):
     dd, dr = d[1] - d[0], r[1] - r[0]
     extent = [d[0] - dd / 2, d[-1] + dd / 2, r[0] - dr / 2, r[-1] + dr / 2]
     state = {"metric": args.metric, "stat": args.stat, "gap": args.gap, "share": args.share, "final": args.final,
-             "over": args.over, "cell": scan.live}
+             "over": args.over, "cell": scan.live, "cmap": getattr(args, "cmap", "jet")}
 
     def draw():
         for ax in (axA, axB, axC, axD, cA, cB, cC):
@@ -107,11 +108,10 @@ def build(scan: Scan, args, interactive: bool):
         allv = np.concatenate([agg[np.isfinite(agg)].ravel()] + ([real[np.isfinite(real)].ravel()] if real is not None else []))
         lo, hi = (np.percentile(allv, [2, 98]) if allv.size else (0, 1))
         stress = mtr in ("yb_external_max_drawdown_hourly", "max_7d_rel_price_diff")
-        if lo < 0 < hi and not stress:
-            cmap, norm = plt.get_cmap("RdBu").copy(), TwoSlopeNorm(0, lo, hi)
-        else:
-            cmap, norm = plt.get_cmap("Oranges" if stress else "Blues").copy(), matplotlib.colors.Normalize(lo, hi)
-        cmap.set_bad("#d6d5d0")  # masked cells: mid grey, distinct from the white zero of the diverging map
+        # low -> blue, high -> red (jet by default); when the range spans zero, zero sits at the middle of the map
+        cmap = plt.get_cmap(state["cmap"]).copy()
+        norm = TwoSlopeNorm(0, lo, hi) if lo < 0 < hi and not stress else matplotlib.colors.Normalize(lo, hi)
+        cmap.set_bad("#d6d5d0")  # masked cells: grey, outside the map's colours
         for ax, data, title in [(axA, real, "A. Real 2026 tape"),
                                 (axB, shown, f"B. F4, {len(scan.f4)} paths: {state['stat']}"
                                              f"{' (passing only)' if state['over'] == 'passing' else ''}")]:
@@ -124,7 +124,8 @@ def build(scan: Scan, args, interactive: bool):
                            interpolation="nearest")
             if np.isfinite(data).any():
                 bi = np.unravel_index(np.nanargmax(data if not stress else -data), data.shape)
-                ax.plot(d[bi[0]], r[bi[1]], "o", ms=8, mfc="none", mec=INK, mew=1.6)
+                for mec, mew in ((SURFACE, 3.6), (INK, 1.6)):  # black ring with a white halo: visible on any colour
+                    ax.plot(d[bi[0]], r[bi[1]], "o", ms=8, mfc="none", mec=mec, mew=mew)
                 title += f"\nbest {d[bi[0]]:.2f}% / {r[bi[1]]:.2f}: {data[bi]:.2%}"
             ax.set_title(title)
             fig.colorbar(im, cax=cax[ax], format=matplotlib.ticker.PercentFormatter(1.0, decimals=1))
@@ -137,8 +138,9 @@ def build(scan: Scan, args, interactive: bool):
         ci = state["cell"]
         for ax in (axA, axB, axC):
             ax.plot(d[scan.live[0]], r[scan.live[1]], "*", ms=12, mfc=SURFACE, mec=INK, mew=1.2)
-            ax.add_patch(matplotlib.patches.Rectangle((d[ci[0]] - dd / 2, r[ci[1]] - dr / 2), dd, dr, fill=False,
-                                                      ec="#e5484d", lw=1.6))
+            for ec, lw in ((SURFACE, 3.4), (INK, 1.6)):  # selected cell: black box with a white halo
+                ax.add_patch(matplotlib.patches.Rectangle((d[ci[0]] - dd / 2, r[ci[1]] - dr / 2), dd, dr, fill=False,
+                                                          ec=ec, lw=lw))
             ax.set_xlabel("donation APY, %")
             ax.set_ylabel("RPF")
         # D: the selected cell
@@ -213,6 +215,7 @@ def main() -> None:
     ap.add_argument("--gap", type=float, default=1500.0, help="max 7-day price_scale gap, bps (fxopt default 1500)")
     ap.add_argument("--share", type=float, default=0.9, help="required share of F4 paths passing the mask")
     ap.add_argument("--final", type=float, default=0.0, help="max |final gap|, bps; 0 = off")
+    ap.add_argument("--cmap", default="jet", help="colour map for panels A and B, low to high (jet, turbo, ...)")
     ap.add_argument("--save", default="", help="write a static figure (no window)")
     args = ap.parse_args()
     scan = Scan(Path(args.scan))
