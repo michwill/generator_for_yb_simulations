@@ -22,6 +22,7 @@ Metrics
                   pool that does not follow the price in both directions, not only when debt exceeds its crvUSD
   yb_trd_avg / _max   TRD (clipped at 0): time average / maximum over the year
   yb_pressure_frac_avg / _max   that pressure as a share of the YB value: time average / maximum over the year
+  pool_reserve_avg / _min   the research reserve (scans/reserve_2026): its level, time average / lowest
   the others as fxopt reports them
 Panels
   A  the real tape of the window: the metric, grey where the real run fails the mask
@@ -50,7 +51,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gridscan import DON_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RPF_KEY, SLOW_KEY  # noqa: E402
+from gridscan import (DON_KEY, EMA_KEY, EMA_SCALE_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RESERVE_GAP_KEY,  # noqa: E402
+                      RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY)
 
 ADJ = "yb_apy_par_adj"
 MKT = "yb_market_apy"  # derived from yb_external_growth_eth: YB equity marked at the market price, return over BTC
@@ -58,12 +60,13 @@ TRD = "yb_apy_trd"  # yb_apy_par with the final value times the time-geometric m
 TRD_ADJ = "yb_apy_trd_adj"  # that, net of the pressure cost
 T0_2026, HOURS_2026 = 1767225600, 7992  # the window of scans saved without one (2026-01-01 .. 2026-11-30, 333 days)
 METRICS = [TRD_ADJ, TRD, ADJ, MKT, "yb_apy_par", "yb_trd_avg", "yb_trd_max", "yb_pressure_frac_avg",
-           "yb_pressure_frac_max", "yb_apy", "yb_apy_gm60", "yb_apy_gm60_worst", "apy_net",
-           "yb_external_max_drawdown_hourly", "max_7d_rel_price_diff"]
+           "yb_pressure_frac_max", "pool_reserve_avg", "pool_reserve_min", "yb_apy", "yb_apy_gm60", "yb_apy_gm60_worst",
+           "apy_net", "yb_external_max_drawdown_hourly", "max_7d_rel_price_diff"]
 LABELS = {TRD_ADJ: "par x GM(1-TRD) - pressure", TRD: "yb_apy_par x GM(1-TRD)",
           ADJ: "yb_apy_par - pressure cost", MKT: "market-marked APR vs BTC", "yb_trd_avg": "TRD, avg",
           "yb_trd_max": "TRD, max", "yb_pressure_frac_avg": "pressure / YB value, avg",
-          "yb_pressure_frac_max": "pressure / YB value, max"}
+          "yb_pressure_frac_max": "pressure / YB value, max", "pool_reserve_avg": "reserve level, avg",
+          "pool_reserve_min": "reserve level, min"}
 LOWER_IS_BETTER = {"yb_external_max_drawdown_hourly", "max_7d_rel_price_diff", "yb_pressure_frac_avg",
                    "yb_pressure_frac_max", "yb_trd_avg", "yb_trd_max"}
 INCENTIVES = {ADJ, TRD_ADJ}  # metrics that charge the pressure at the incentive rate
@@ -87,6 +90,14 @@ class Axis:
                    lambda v: f"{v / 3600:.2f} h"),
         GATE_KEY: ("trend gate, bp (log scale)", lambda v: np.log2(v * 1e4), [5, 10, 20, 50, 100, 200, 500],
                    lambda v: f"{v * 1e4:.0f} bp"),
+        EMA_KEY: ("EMA half-life (fast = slow), h (log scale)", lambda v: np.log2(v / 3600),
+                  [0.25, 1, 4, 16, 64], lambda v: f"{v / 3600:.3g} h"),
+        EMA_SCALE_KEY: ("driver half-lives x (live 2 h / 5 h), log scale", lambda v: np.log2(v),
+                        [0.25, 0.5, 1, 2, 4, 8, 16, 32], lambda v: f"x{v:g}"),
+        RESERVE_KEY: ("reserve, % of LP value", lambda v: v * 100, None, lambda v: f"{v:.1%}"),
+        RESERVE_STATIC_KEY: ("reserve, not refilled, % of LP value", lambda v: v * 100, None, lambda v: f"{v:.1%}"),
+        RESERVE_GAP_KEY: ("reserve gap, % (log scale)", lambda v: np.log2(v * 100), [0.5, 1, 2, 4, 8, 16, 32],
+                          lambda v: f"{v:.1%}"),
     }
 
     def __init__(self, key: str, values: np.ndarray):

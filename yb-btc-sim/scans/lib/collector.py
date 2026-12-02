@@ -26,6 +26,9 @@ def main(spec: ScanSpec) -> None:
     ids = [int(d.name) for d in dirs]
     nd, nr = len(X), len(Y)
     out = {m: np.full((len(ids), nd, nr), np.nan) for m in METRICS}
+    # fxopt orders the axes by name (the first one slow) and keeps each axis' values in the given order
+    swap = sorted([X_KEY, Y_KEY])[0] != X_KEY
+    as_grid = lambda a: (np.asarray(a).reshape(nr, nd).T if swap else np.asarray(a).reshape(nd, nr))  # noqa: E731
     status = np.zeros((len(ids), nd, nr), dtype=np.int64)
     logp = []
     for k, d in enumerate(dirs):
@@ -38,8 +41,8 @@ def main(spec: ScanSpec) -> None:
         assert len(m["status"]) == nd * nr, (d, len(m["status"]))
         for name in METRICS:
             if name in m:  # metrics added later are missing from older runs: left NaN
-                out[name][k] = np.asarray(m[name], dtype=float).reshape(nd, nr)  # ordinal = i_x * n_y + i_y
-        status[k] = np.asarray(m["status"]).reshape(nd, nr)
+                out[name][k] = as_grid(np.asarray(m[name], dtype=float))
+        status[k] = as_grid(m["status"])
         logp.append(np.load(d / "hourly.npz")["logp"])
     if X_KEY == DON_KEY:  # the donation axis is the slow one: donated APY must rise along it
         don = np.nanmedian(out["donated_apy"], axis=(0, 2))

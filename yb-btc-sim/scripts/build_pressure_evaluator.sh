@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Build the report_lean evaluator with the YB price-pressure and TRD metrics (patches/harness-yb-pressure.patch) without
-# touching the curve-fx-sim checkout: its harness sources are copied to build/curve-fx-arb-harness, patched and built
-# there, against the twocrypto-cpp install of the same checkout (build it first: scripts/cluster_build.sh on the
-# blades).
+# Build the report_lean evaluator with the research extensions, without touching the curve-fx-sim checkout:
+#   patches/harness-yb-pressure.patch  the YB price-pressure and TRD metrics
+#   patches/twocrypto-reserve.patch    the pool's research reserve (seeded headroom, dynamic RPF, gap gate)
+#   patches/harness-yb-reserve.patch   its pool fields (pool.reserve, dynamic_rpf, reserve_gap) and metrics
+# The checkout's twocrypto-cpp install (build it first: scripts/cluster_build.sh on the blades) and its policy headers
+# are copied to build/twocrypto-install and patched; the harness sources to build/curve-fx-arb-harness, patched and
+# built there against that copy.
 #   scripts/build_pressure_evaluator.sh [CURVE_FX_SIM]   (default: ./curve-fx-sim)
 #   -> build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64
-# The patch only adds metrics (yb_pressure_*, yb_trd_*); every other metric is bit-identical to the unpatched
-# evaluator.
+# With the reserve off (the default) the patches only add metrics (yb_pressure_*, yb_trd_*, pool_reserve_*); every
+# other metric is bit-identical to the unpatched evaluator.
 # On NixOS (the blades) the build runs under nix-shell with the dependencies of scripts/cluster_build.sh.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -14,13 +17,18 @@ cfs=$(realpath "${1:-$here/curve-fx-sim}")
 src=$here/build/curve-fx-arb-harness
 tc=$cfs/twocrypto-cpp
 [ -d "$tc/_install" ] || { echo "no twocrypto-cpp install at $tc/_install: build twocrypto-cpp first" >&2; exit 1; }
-rm -rf "$src"
-mkdir -p "$src"
+tci=$here/build/twocrypto-install
+rm -rf "$src" "$tci"
+mkdir -p "$src" "$tci"
+rsync -a "$tc/_install/" "$tci/"
+rsync -a "$tc/include/pools/twocrypto_fx/policies/" "$tci/include/pools/twocrypto_fx/policies/"
+patch -d "$tci" -p1 -s < "$here/patches/twocrypto-reserve.patch"
 rsync -a --exclude build --exclude .git "$cfs/curve-fx-arb-harness/" "$src/"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-reserve.patch"
 build="cmake -S $src -B $src/build/report-lean -DCMAKE_BUILD_TYPE=Release -DCURVE_FX_NATIVE_TUNING=OFF \
-  -DCURVE_FX_ENABLE_IPO=OFF -DCMAKE_PREFIX_PATH=$tc/_install -DPOLICY_ID=report_lean \
-  -DPOLICY_HEADER_PATH=$tc/include/pools/twocrypto_fx/policies/report_lean.hpp > $src/build-config.log \
+  -DCURVE_FX_ENABLE_IPO=OFF -DCMAKE_PREFIX_PATH=$tci -DPOLICY_ID=report_lean \
+  -DPOLICY_HEADER_PATH=$tci/include/pools/twocrypto_fx/policies/report_lean.hpp > $src/build-config.log \
   && cmake --build $src/build/report-lean --target arb_evaluator_f64 --parallel 16"
 if [ -e /etc/NIXOS ]; then
   nix-shell -p cmake gnumake boost minizip zlib pkg-config --run "set -euo pipefail; $build"

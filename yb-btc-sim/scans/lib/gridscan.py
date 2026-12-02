@@ -41,7 +41,19 @@ WIN_2Y = Window("2y", T_2Y, H_2Y)
 # capture, fallback_fee, relax_time_s, fast_half_life_s, slow_half_life_s, trend_gate, step_cap, report_lifetime_s)
 DON_KEY, RPF_KEY, FAST_KEY, SLOW_KEY, GATE_KEY = ("pool.donation_apy", "pool.reserved_profit_fraction",
                                                  "policy_params.4", "policy_params.5", "policy_params.6")
-LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042}
+# the research reserve (patches/twocrypto-reserve.patch): initial = target spendable headroom, and the gap from which
+# it may be spent; live: none
+RESERVE_KEY, RESERVE_GAP_KEY = "pool.reserve", "pool.reserve_gap"
+# grouped axes, one value setting several parameters (fxopt mapping values; the names only label and order them):
+# a single EMA target (fast = slow half-life, s; the trend gate then has no effect), and the live driver with both
+# half-lives scaled by a factor (live: 1)
+EMA_KEY, EMA_SCALE_KEY = "policy_params.4=5", "policy_params.4x5"
+RESERVE_STATIC_KEY = "pool.reserve/static"  # the reserve with a static RPF: spent once, never refilled
+GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
+           EMA_SCALE_KEY: lambda m: {FAST_KEY: int(round(7200 * m)), SLOW_KEY: int(round(18000 * m))},
+           RESERVE_STATIC_KEY: lambda r: {RESERVE_KEY: r, "pool.dynamic_rpf": 0}}
+LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, RESERVE_KEY: 0.0,
+               RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0}  # EMA_KEY: no live cell (live is 2 h / 5 h)
 
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
            "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
@@ -56,7 +68,10 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            "yb_external_growth_eth", "yb_exposure_return", "yb_exposure_rms",
            # temporary redemption discount, 1 - market-marked / fundamental value (harness/yb_trd.hpp in the patch):
            # time average of log(1 - TRD), of TRD (clipped at 0 and signed), its maximum and end value
-           "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final"]
+           "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final",
+           # the research reserve 1 - lp_xcp_profit / virtual_price (harness/yb_reserve.hpp): time average, minimum,
+           # end value, share of time below a quarter of the target, time-average effective RPF
+           "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share", "pool_rpf_eff_avg"]
 
 
 def real_price(t: int) -> float:
@@ -122,5 +137,10 @@ class ScanSpec:
             elif key == "batch_size":
                 line = "batch_size = 8"
             lines.append(line)
-        lines += ["", "[candidate.axes]", f'"{self.x_key}" = {self.x}', f'"{self.y_key}" = {self.y}']
+        def axis(key, values):  # a grouped axis as a list of inline tables
+            if key not in GROUPED:
+                return f'"{key}" = {values}'
+            return f'"{key}" = [' + ", ".join(
+                "{ " + ", ".join(f'"{k}" = {u}' for k, u in GROUPED[key](v).items()) + " }" for v in values) + "]"
+        lines += ["", "[candidate.axes]", axis(self.x_key, self.x), axis(self.y_key, self.y)]
         return "\n".join(lines) + "\n"

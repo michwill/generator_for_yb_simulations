@@ -631,10 +631,13 @@ Files:
 - **Scans (`scans/`), each with its own README:**
   - `don_rpf_2026/`: donation × RPF over 2026 (section 7), and from 2025-01-01;
   - `ema_gate_2026/`: the policy's fast EMA half-life × trend gate over 2026;
+  - `reserve_2026/`: a reserve for price_scale moves, refilled by dynamic RPF, against the driver and against a gap
+    from which it may be spent (research pool patch `patches/twocrypto-reserve.patch`);
   - `lib/`: what they share (windows and paths, the cluster runner, the collector, the interactive explorer).
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
-- **Price-pressure and TRD metrics:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and `yb_trd_*`
-  (temporary redemption discount) metrics to the harness;
+- **Price-pressure, TRD and reserve extensions:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and
+  `yb_trd_*` (temporary redemption discount) metrics to the harness, `patches/twocrypto-reserve.patch` and
+  `patches/harness-yb-reserve.patch` the research reserve (off by default);
   `scripts/build_pressure_evaluator.sh` copies the harness out of the curve-fx-sim checkout, patches and builds it
   (locally or on the blades) into `build/` (gitignored).
   - `windows.py`, `run_windows.py`: the two-year window (kline-built inputs, real and generated).

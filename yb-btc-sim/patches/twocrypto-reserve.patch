@@ -1,0 +1,113 @@
+diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-02 21:34:48.296513996 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-02 21:34:48.297622431 +0100
+@@ -2,6 +2,7 @@
+ // Mirrors contracts/twocrypto-ng/contracts/main/Twocrypto.vy (immutable reference).
+ #pragma once
+ 
++#include <algorithm>
+ #include <array>
+ #include <cstddef>
+ #include <optional>
+@@ -124,6 +125,55 @@
+     double step_cost_log_{0.0};
+     double step_gain_log_{0.0};
+     double donated_supply_log_{0.0};
++    // Research reserve (floating only; off while reserve_target is 0): spendable headroom of the LP value above the
++    // LP-protected floor, reserve_level() = 1 - lp_xcp_profit / virtual_price, which seed_reserve() gives the pool at
++    // the start (as wash-trading fees with nothing reserved would) and which it aims to keep at reserve_target.
++    //   dynamic_rpf  the share of new profit added to the floor is reserved_profit_fraction * min(1, level / target):
++    //                an emptied reserve refills first, a full one runs at the configured RPF
++    //   reserve_gap  > 0: a price_scale move may spend the reserve only while |price_oracle / price_scale - 1| is at
++    //                least reserve_gap; routine moves stop at the floor lp_xcp_profit / (1 - reserve_target). 0: any
++    //                move may spend all the headroom, as without a reserve
++    // Configuration only (set once before the first operation), so the snapshot below need not carry it.
++    T reserve_target = Traits::ZERO();
++    bool dynamic_rpf = true;
++    T reserve_gap = Traits::ZERO();
++    T reserve_level() const {
++        if constexpr (std::is_floating_point_v<T>) {
++            return virtual_price > lp_xcp_profit ? T(1) - lp_xcp_profit / virtual_price : T(0);
++        } else {
++            return Traits::ZERO();
++        }
++    }
++    T reserve_level_at(const T& vp) const {
++        if constexpr (std::is_floating_point_v<T>) {
++            return vp > lp_xcp_profit ? T(1) - lp_xcp_profit / vp : T(0);
++        } else {
++            return Traits::ZERO();
++        }
++    }
++    // The share of new profit added to the LP-protected floor at reserve level `level`.
++    T effective_rpf(const T& level) const {
++        if constexpr (std::is_floating_point_v<T>) {
++            if (reserve_target > T(0) && dynamic_rpf)
++                return reserved_profit_fraction * std::min(T(1), std::max(T(0), level) / reserve_target);
++        }
++        return reserved_profit_fraction;
++    }
++    // Start with reserve level r: the same balances and D, a supply smaller by (1 - r), so the virtual price (and the
++    // profit counter) is 1 / (1 - r) times higher while the floor stays. Call after the first deposit and before
++    // anyone else holds LP tokens.
++    void seed_reserve(T r) {
++        if constexpr (std::is_floating_point_v<T>) {
++            if (!(r > T(0)) || !(r < T(1)) || !(totalSupply > T(0))) throw std::invalid_argument("reserve must be in (0, 1)");
++            const T f = T(1) / (T(1) - r);
++            totalSupply /= f;
++            virtual_price *= f;
++            xcp_profit = std::max(xcp_profit, Traits::PRECISION()) * f;
++            reserve_target = r;
++        } else {
++            throw std::logic_error("the research reserve is floating-point only");
++        }
++    }
+     // Value-semantic transaction boundary for all mutable pool state. The
+     // policy snapshot preserves research context and only the active policy
+     // state's small mutable fields; immutable config and inactive states stay
+@@ -1332,13 +1382,15 @@
+             if (xcp_profit > Traits::PRECISION()) {
+                 T baseline = Traits::max(old_xcp_profit, Traits::PRECISION());
+                 T d_profit = (xcp_profit > baseline) ? (xcp_profit - baseline) : Traits::ZERO();
++                // Research: dynamic RPF from the reserve level before this profit (the configured RPF without a reserve)
++                const T rpf = effective_rpf(reserve_level_at(old_virtual_price));
+                 T denom = (
+                     Traits::FEE_PRECISION() * Traits::FEE_PRECISION() -
+-                    reserved_profit_fraction * admin_fee
++                    rpf * admin_fee
+                 );
+                 if (d_profit > Traits::ZERO() && denom > Traits::ZERO()) {
+                     lp_xcp_profit += (
+-                        d_profit * reserved_profit_fraction * (Traits::FEE_PRECISION() - admin_fee)
++                        d_profit * rpf * (Traits::FEE_PRECISION() - admin_fee)
+                     ) / denom;
+                 }
+             }
+@@ -1363,8 +1415,17 @@
+             throw std::runtime_error("negative donation");
+         }
+ 
++        // Research reserve: below the gap, a move may not spend the reserve (the floor sits above it)
++        T lp_floor = lp_xcp_profit;
++        if constexpr (std::is_floating_point_v<T>) {
++            if (reserve_target > T(0) && reserve_gap > T(0) && price_scale > T(0)) {
++                using std::abs;
++                if (abs(price_oracle / price_scale - T(1)) < reserve_gap)
++                    lp_floor = lp_xcp_profit / (T(1) - reserve_target);
++            }
++        }
+         // Rebalance liquidity if there's enough profit (once per block)
+-        const bool target_profit_ready = vp_boosted > lp_xcp_profit;
++        const bool target_profit_ready = vp_boosted > lp_floor;
+         const bool target_block_ready = last_ts < block_timestamp;
+         if (target_profit_ready && target_block_ready) {
+             const T p_policy = _policy_price_target(block_timestamp, price_oracle);
+@@ -1411,7 +1472,7 @@
+ 
+                 const bool lp_gate_passed =
+                     new_virtual_price > PoolTraits<T>::PRECISION() &&
+-                    new_virtual_price >= lp_xcp_profit;
++                    new_virtual_price >= lp_floor;
+ 
+                 // Commit only when the LP-protected threshold is preserved
+                 if (lp_gate_passed) {

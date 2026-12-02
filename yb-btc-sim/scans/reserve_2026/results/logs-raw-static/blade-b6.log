@@ -1,0 +1,18 @@
+blade-b6: reserve_2026 grid static, window 2026: 17 paths to run (0 done), 4 at a time, 16 evaluators each
+21:19:42  12: built 1s, grid 12s on blade-b6
+21:19:44   0: built 1s, grid 15s on blade-b6
+21:19:45   6: built 1s, grid 15s on blade-b6
+21:19:45  18: built 1s, grid 15s on blade-b6
+21:19:57  24: built 1s, grid 13s on blade-b6
+21:19:59  36: built 1s, grid 13s on blade-b6
+21:19:59  42: built 1s, grid 13s on blade-b6
+21:19:59  30: built 1s, grid 14s on blade-b6
+21:20:14  66: built 1s, grid 13s on blade-b6
+21:20:14  60: built 2s, grid 13s on blade-b6
+21:20:16  48: built 1s, grid 18s on blade-b6
+21:20:18  54: built 1s, grid 18s on blade-b6
+21:20:30  72: built 1s, grid 15s on blade-b6
+21:20:30  78: built 1s, grid 15s on blade-b6
+21:20:31  84: built 1s, grid 14s on blade-b6
+21:20:32  90: built 1s, grid 13s on blade-b6
+21:20:44  96: built 1s, grid 13s on blade-b6
