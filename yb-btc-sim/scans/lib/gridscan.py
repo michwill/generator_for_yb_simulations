@@ -49,11 +49,22 @@ RESERVE_KEY, RESERVE_GAP_KEY = "pool.reserve", "pool.reserve_gap"
 # half-lives scaled by a factor (live: 1)
 EMA_KEY, EMA_SCALE_KEY = "policy_params.4=5", "policy_params.4x5"
 RESERVE_STATIC_KEY = "pool.reserve/static"  # the reserve with a static RPF: spent once, never refilled
+# the research policy rate_lean (policies/rate_lean.hpp): params base_fee, capture, fallback_fee, relax_time_s,
+# report_lifetime_s, rate_per_hour, smooth_half_life_s, deadband; its axes are named apart from report_lean's
+RATE_KEY, SMOOTH_KEY, DEADBAND_KEY = "rate_lean.rate_per_hour", "rate_lean.smooth_half_life_s", "rate_lean.deadband"
+RATE_LEAN = {"id": "rate_lean", "header": ROOT / "build/twocrypto-install/include/pools/twocrypto_fx/policies/rate_lean.hpp",
+             "names": ["base_fee", "capture", "fallback_fee", "relax_time_s", "report_lifetime_s", "rate_per_hour",
+                       "smooth_half_life_s", "deadband"],
+             "defaults": [0.003, 0.875, 0.02, 90.0, 5400.0, 0.01, 0.0, 0.0],  # live fee; 1%/h, no smoothing or deadband
+             "evaluator": ROOT / "build/curve-fx-arb-harness/build/rate-lean/arb_evaluator_f64"}
 GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            EMA_SCALE_KEY: lambda m: {FAST_KEY: int(round(7200 * m)), SLOW_KEY: int(round(18000 * m))},
-           RESERVE_STATIC_KEY: lambda r: {RESERVE_KEY: r, "pool.dynamic_rpf": 0}}
+           RESERVE_STATIC_KEY: lambda r: {RESERVE_KEY: r, "pool.dynamic_rpf": 0},
+           RATE_KEY: lambda v: {"policy_params.5": v}, SMOOTH_KEY: lambda v: {"policy_params.6": v},
+           DEADBAND_KEY: lambda v: {"policy_params.7": v}}
 LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, RESERVE_KEY: 0.0,
-               RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0}  # EMA_KEY: no live cell (live is 2 h / 5 h)
+               RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0,
+               RATE_KEY: 0.01, SMOOTH_KEY: 0.0, DEADBAND_KEY: 0.0}  # rate_lean's: reference values, not a live policy  # EMA_KEY: no live cell (live is 2 h / 5 h)
 
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
            "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
@@ -105,8 +116,12 @@ class Grid:
 class ScanSpec:
     """A scan directory: its grids (the default one and SCAN_GRID's choice), run ids and results layout."""
 
-    def __init__(self, here: Path, run_prefix: str, grids: dict[str, Grid], default: str):
+    def __init__(self, here: Path, run_prefix: str, grids: dict[str, Grid], default: str, policy: dict | None = None):
+        """policy: another compiled policy (e.g. RATE_LEAN: id, header, parameter names, defaults, evaluator) in place
+        of the live config's report_lean."""
         self.here, self.run_prefix, self.grids, self.default = Path(here), run_prefix, grids, default
+        self.policy = policy
+        self.evaluator = Path(policy["evaluator"]) if policy else None
         self.results = self.here / "results"
         self.grid = os.environ.get("SCAN_GRID", default)
         if self.grid not in grids:
@@ -124,11 +139,22 @@ class ScanSpec:
     def config(self, tape: Path, feed: Path, template: Path, run_id: str, workers: int,
                evaluator: Path | None = None) -> str:
         """The fxopt config of one path: the live cbBTC config on this window's inputs, with this grid's axes."""
-        text = config_for(WIN, tape, feed, template, run_id)
-        lines = []
+        return self.adapt(config_for(WIN, tape, feed, template, run_id), workers, evaluator)
+
+    def adapt(self, text: str, workers: int, evaluator: Path | None = None) -> str:
+        """Any fxopt config text (e.g. sim/cbbtc-live-pyth-to-20261129.toml with absolute paths) with this scan's
+        policy, metrics, workers, evaluator and grid axes."""
+        lines, section = [], ""
         for line in text.splitlines():
             key = line.split("=")[0].strip()
-            if key == "evaluator" and evaluator is not None:
+            if line.startswith("["):
+                section = line.strip()
+            if self.policy and section == "[compiled_policy]" and key in ("id", "header", "parameter_names"):
+                line = {"id": f'id = "{self.policy["id"]}"', "header": f'header = "{self.policy["header"]}"',
+                        "parameter_names": "parameter_names = [" + ", ".join(f'"{n}"' for n in self.policy["names"]) + "]"}[key]
+            elif self.policy and section == "[candidate.defaults]" and key == "policy_params":
+                line = f"policy_params = {self.policy['defaults']}"
+            elif key == "evaluator" and evaluator is not None:
                 line = f'evaluator = "{evaluator}"'
             elif key == "metric_fields":
                 line = "metric_fields = [" + ", ".join(f'"{m}"' for m in METRICS) + "]"
@@ -137,6 +163,7 @@ class ScanSpec:
             elif key == "batch_size":
                 line = "batch_size = 8"
             lines.append(line)
+
         def axis(key, values):  # a grouped axis as a list of inline tables
             if key not in GROUPED:
                 return f'"{key}" = {values}'

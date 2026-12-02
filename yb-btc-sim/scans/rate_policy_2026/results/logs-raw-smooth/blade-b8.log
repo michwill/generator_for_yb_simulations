@@ -1,0 +1,18 @@
+blade-b8: rate_policy_2026 grid smooth, window 2026: 17 paths to run (0 done), 4 at a time, 16 evaluators each
+21:45:39   1: built 1s, grid 16s on blade-b8
+21:45:42   7: built 1s, grid 19s on blade-b8
+21:45:43  19: built 1s, grid 20s on blade-b8
+21:45:44  13: built 1s, grid 21s on blade-b8
+21:45:59  25: built 1s, grid 18s on blade-b8
+21:46:03  31: built 1s, grid 19s on blade-b8
+21:46:03  37: built 1s, grid 18s on blade-b8
+21:46:07  43: built 1s, grid 22s on blade-b8
+21:46:21  49: built 1s, grid 21s on blade-b8
+21:46:21  61: built 1s, grid 17s on blade-b8
+21:46:24  67: built 1s, grid 16s on blade-b8
+21:46:25  55: built 1s, grid 21s on blade-b8
+21:46:38  73: built 1s, grid 16s on blade-b8
+21:46:41  79: built 1s, grid 19s on blade-b8
+21:46:42  91: built 1s, grid 16s on blade-b8
+21:46:52  85: built 1s, grid 26s on blade-b8
+21:47:00  97: built 1s, grid 21s on blade-b8

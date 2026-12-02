@@ -52,7 +52,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gridscan import (DON_KEY, EMA_KEY, EMA_SCALE_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RESERVE_GAP_KEY,  # noqa: E402
-                      RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY)
+                      RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY, RATE_KEY, SMOOTH_KEY, DEADBAND_KEY)
 
 ADJ = "yb_apy_par_adj"
 MKT = "yb_market_apy"  # derived from yb_external_growth_eth: YB equity marked at the market price, return over BTC
@@ -96,6 +96,11 @@ class Axis:
                         [0.25, 0.5, 1, 2, 4, 8, 16, 32], lambda v: f"x{v:g}"),
         RESERVE_KEY: ("reserve, % of LP value", lambda v: v * 100, None, lambda v: f"{v:.1%}"),
         RESERVE_STATIC_KEY: ("reserve, not refilled, % of LP value", lambda v: v * 100, None, lambda v: f"{v:.1%}"),
+        RATE_KEY: ("price_scale speed cap, %/h (log scale)", lambda v: np.log2(v * 100), [0.02, 0.1, 0.5, 2, 10],
+                   lambda v: f"{v * 100:.3g}%/h"),
+        SMOOTH_KEY: ("target smoothing half-life, h (log scale)", lambda v: np.log2(v / 3600), [0.1, 0.5, 2, 8],
+                     lambda v: f"{v / 3600:.2g} h"),
+        DEADBAND_KEY: ("deadband, % (log scale)", lambda v: np.log2(v * 100), [0.1, 0.5, 2, 8], lambda v: f"{v:.2%}"),
         RESERVE_GAP_KEY: ("reserve gap, % (log scale)", lambda v: np.log2(v * 100), [0.5, 1, 2, 4, 8, 16, 32],
                           lambda v: f"{v:.1%}"),
     }

@@ -633,6 +633,8 @@ Files:
   - `ema_gate_2026/`: the policy's fast EMA half-life × trend gate over 2026;
   - `reserve_2026/`: a reserve for price_scale moves, refilled by dynamic RPF, against the driver and against a gap
     from which it may be spent (research pool patch `patches/twocrypto-reserve.patch`);
+  - `rate_policy_2026/`: a research policy (`policies/rate_lean.hpp`) whose target is the price at a capped speed,
+    with and without the reserve;
   - `lib/`: what they share (windows and paths, the cluster runner, the collector, the interactive explorer).
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
 - **Price-pressure, TRD and reserve extensions:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and

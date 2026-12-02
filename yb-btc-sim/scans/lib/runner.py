@@ -42,12 +42,13 @@ WRAPPER: Path | None = None
 SPEC: ScanSpec | None = None
 
 
-def evaluator_wrapper() -> Path:
+def evaluator_wrapper(evaluator: Path) -> Path:
     """The evaluator behind a wrapper that clears LD_LIBRARY_PATH. On NixOS blades with nix-ld, the Python that runs
     fxopt passes nix-ld's library path to its children, and that libstdc++ can need a newer glibc than the one the
-    evaluator was built against; without the variable the evaluator uses the libraries it was linked with."""
-    path = SCRATCH / "arb_evaluator_f64"
-    path.write_text(f"#!/bin/sh\nunset LD_LIBRARY_PATH\nexec {EVALUATOR} \"$@\"\n")
+    evaluator was built against; without the variable the evaluator uses the libraries it was linked with. One wrapper
+    per evaluator (its build directory names it), so scans of different policies can share a host."""
+    path = SCRATCH / f"arb_evaluator_f64-{evaluator.parent.name}"
+    path.write_text(f"#!/bin/sh\nunset LD_LIBRARY_PATH\nexec {evaluator} \"$@\"\n")
     path.chmod(0o755)
     return path
 
@@ -106,7 +107,7 @@ def local(ids: list[int], procs: int, workers: int) -> None:
     global LIB, WRAPPER
     LIB = Library.load(WIN)
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    WRAPPER = evaluator_wrapper()
+    WRAPPER = evaluator_wrapper(SPEC.evaluator or EVALUATOR)
     todo = [i for i in ids if not done(i)]
     print(f"{socket.gethostname()}: {SPEC.here.name} grid {SPEC.grid}, window {WINDOW}: {len(todo)} paths to run "
           f"({len(ids) - len(todo)} done), {procs} at a time, {max(1, workers // procs)} evaluators each", flush=True)
