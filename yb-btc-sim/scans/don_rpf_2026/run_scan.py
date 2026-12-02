@@ -5,6 +5,7 @@ skipped, so a run can be restarted.
   on one machine:  uv run python scans/don_rpf_2026/run_scan.py --ids 0-100 --procs 4 --workers 64
   over blades:     uv run python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-a2,blade-a3 \\
                        --procs 4 --workers 64        (ids split round-robin; nice 19; logs in results/logs/)
+  the wide grid:   SCAN_GRID=wide uv run python scans/don_rpf_2026/run_scan.py ...   (results/raw-wide/)
 
 --procs paths are built and run at once on a machine, each fxopt run with --workers / --procs evaluators.
 Scratch for the inputs (~0.35 GB per path in flight): $SYNTH_SCRATCH or /tmp.
@@ -27,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import RAW, ROOT, T0, T_2Y, WIN, Library, crop_path, downscale, grid_config, real_price, write_inputs  # noqa: E402
+from common import GRID, RAW, ROOT, T0, T_2Y, WIN, Library, crop_path, downscale, grid_config, real_price, write_inputs  # noqa: E402
 
 FXOPT = ROOT / "curve-fx-sim/curve-fx-optimization"
 # fxopt from its venv directly when present: `uv run` on some blades hands Python a corrupted PATH
@@ -121,7 +122,7 @@ def dispatch(ids: list[int], hosts: list[str], procs: int, workers: int) -> None
         mine = [i for j, i in enumerate(ids) if j % len(hosts) == k]
         if not mine:
             continue
-        cmd = (f"cd {ROOT} && SCAN_RAW={RAW} setsid -f nice -n 19 {sys.executable} {here} --ids {','.join(map(str, mine))} "
+        cmd = (f"cd {ROOT} && SCAN_GRID={GRID} SCAN_RAW={RAW} setsid -f nice -n 19 {sys.executable} {here} --ids {','.join(map(str, mine))} "
                f"--procs {procs} --workers {workers} < /dev/null >> {logs}/{host}.log 2>&1")  # append: a redispatch keeps the log
         subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, cmd], check=True, timeout=60)
         print(f"{host}: {len(mine)} paths, log {logs}/{host}.log")

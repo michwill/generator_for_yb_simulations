@@ -133,8 +133,81 @@ Circle: the best cell; star: the live cell. D: along RPF at the live donation, b
   0.65% / 0.57 at 30%. With 100 paths it is noisy: p10 rests on about 10 paths. At 20% the best cells beat the live
   cell's p10 by about 1.5 pp, but the bootstrap 90% interval includes zero (the improvement is positive in 76–90% of
   resamples), and the best cell wanders over donation 0.10–0.65%, RPF 0.50–0.60. More paths would pin it down.
+- **The percentile counts the bad paths but not their depth; averaging them moves the optimum to the real tape's.**
+  p10 is the APR of about the 10th-worst path, whatever the nine below it lost. The mean of the worst 10% of paths
+  (`explore.py --stat worst --pct 10`) peaks at 1.05% / 0.54 at 20%, next to the real tape's best (1.35% / 0.52),
+  though it is negative in every cell (−0.94% there, −1.93% at the live cell): in the worst tenth of years YB loses
+  money whatever the donation and RPF. Averaging more of the paths brings the corner back: the mean of the worst 25%
+  and the plain mean of all 100 peak at 0.10% / 0.60 at 20%. The mean leaves the corner only when incentives cost
+  75%/yr or more (1.25% / 0.52), while the real tape's best cell is interior at every rate from 20% up. In most F4
+  years the pressure that low donation and high RPF create is cheap at 20% next to the yield it adds; about one path
+  in ten looks like the real 2026 map, with a ridge inside the grid.
 - **The mask-based pick does worse here.** The real tape's best cell under the 15% mask (1.90% / 0.56) has an F4
   median of 3.74% net and a p10 of −0.43%, both below the live cell.
+
+## Out to RPF 1 and donation 0 (`wide.py`)
+
+The best cells sat at the corner of the first grid, so a second grid goes to the end of both ranges: donation 0 ..
+2.00% in 0.05% steps (41) × RPF 0.20 .. 1.00 in 0.025 steps (33), the same 101 paths (`SCAN_GRID=wide`,
+`results/scan-wide.npz`). With RPF 1 all profit is reserved for LPs, so only donations fund rebalancing. On the 351
+cells shared with the first grid every metric is identical. This run also records `yb_external_growth_eth`: the YB
+equity marked at the market price (the pool's balances at the CEX price, less the debt), in BTC. `yb_market_apy` is
+its annualised return over holding BTC. Unlike the pressure cost, it charges a pool that lags the price in either
+direction.
+
+![Wide grid](results/wide.png)
+
+*A: the net APR at 20% incentives; B: the market-marked APR over BTC. 1: the real tape; 2: the F4 median; 3: the mean of
+the worst 10% of F4 paths; 4: along RPF with no donation. Dashed box: the first grid.*
+
+- **The corner stays hot on F4, by both measures.** At donation 0 and RPF 1 the F4 median is 17.0% net at 20% and
+  16.9% market-marked (live: 4.2% and 4.0%); the mean is best there too. Rebalancing is where the profit goes:
+  with no donation, rebalances fall from about 19,600 a year at RPF 0.20 to 224 at RPF 1 (only rarely does the pool's
+  profit beat the LP floor), and `yb_apy_par` rises from −0.5% to 21%.
+- **The pressure cost cannot make the corner cold, even on the real tape.** The pressure levels off as the pool runs
+  out of crvUSD: about 20% of the YB value in the F4 median and 45% on the real tape at the corner, so at 20% it costs
+  at most about 9 pp while the yield keeps rising. The real tape nets 9.7% at the corner, and its best cell moves out
+  to 1.95% / 0.875 (11.1%).
+- **Marked at the market, the real tape loses at the corner:** −9.4% over BTC, against +4.8% at the live cell. The
+  pressure cost understated what 2026 cost there by about 19 pp: it is capped by the debt, while the market loss grows
+  with how far the price runs from `price_scale`.
+- **The F4 tail agrees, by the market-marked measure.** The mean of the worst 10% of paths is best at 0.40% / 0.25
+  (−1.4%), against −8.0% at the live cell and −12.7% at the corner. 17% of the F4 paths do worse at the corner than at
+  the live cell, and in the 17 paths where BTC fell more than 20%, a median 6.7 pp worse. The 20% pressure cost misses
+  this: its worst-10% mean is best at the corner.
+- **Why most F4 years reward not rebalancing.** A pool that does not rebalance holds crvUSD after the price rises and
+  BTC after it falls: it sells high and buys low, which pays when the price comes back. The P&L of that exposure
+  (`yb_exposure_return`) at the corner is +16% in the F4 median and −8% on the real tape. 2026 trended over weeks:
+  its variance ratio is 1.29 at two weeks and 1.46 at 30 days, against F4 medians of 1.06 and 1.14 (the 74th–76th
+  percentile). Over 2024-11 .. 2026-11 the real 30-day ratio was 0.96 against F4's 1.13 (REPORT.md section 6), so
+  this looks like a trending year rather than F4 lacking trend.
+
+### Paths that look like the real map (`lookalikes.py`)
+
+![F4 paths like the real map](results/lookalikes.png)
+
+*Net APR at 20%. The real map and the 11 F4 paths with a dip at least half as deep as the real one whose valley lies
+closest to it; each map has its own colour scale. Bottom: along RPF at the live donation, and the price paths.*
+
+On the wide grid the real map has three bands along RPF: a ridge, a valley above it, and a hot top.
+
+- **About one F4 path in ten shares them.** The score is the deepest dip along RPF at each donation (the smaller of
+  the highest values on either side, less the value there), taken as the median over donation. Real 2026 scores
+  4.1 pp. 10 F4 paths are at least as deep and 20 at least half as deep; 8 of those 20 have their valley within
+  0.10 RPF of the real one on average. Ids 7 and 88 are the closest. Id 60 (BTC −33%) has the cold top: 5.0% at RPF
+  0.45, −2.2% in the valley and −1.5% at RPF 1.
+- **The valley is where the pressure switches on.** On the real tape at 0.55% donation the pressure is 1% of the YB
+  value at RPF 0.40, 16% at 0.50 and 38% at 0.60, then stays near 41%, while `yb_apy_par` rises from 4.0% to 19.2% at
+  RPF 1. The net APR goes 3.8% → 0.0% → 9.9%. Across the F4 paths the dip correlates 0.81 with how sharply the
+  pressure jumps within 0.1 RPF.
+- **Why the percentile maps do not show it.** Each path's valley is a cliff at the RPF where its pool loses track of
+  the price, and that RPF differs from path to path: 0.275 to 0.825 at the live donation among the 20 paths with a
+  clear dip. At any one RPF only 3–7 of the 100 paths are near their valley. The percentile is taken cell by cell, so
+  the boundary is a different path from one cell to the next, and the few paths in their valley barely move it.
+  Aligned on their valleys, the 20 paths drop about 5 pp within one RPF step and climb back over the next 0.2; not
+  aligned, the cliffs fall in different places and blur. Only the bottom of the distribution keeps a trace: dips of
+  2–3 pp at p1–p2, 1 pp at p5, 0.7 pp at p10 and none from p20 up (1.9 pp in the mean of the worst 5%). Even there the
+  valley wanders (RPF 0.30–0.75 across donations at p2) instead of tracing a line.
 
 ## Run
 
@@ -147,6 +220,11 @@ scripts/build_pressure_evaluator.sh                          # the evaluator wit
 uv run --no-sync python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-b6,blade-b8,blade-b9 --procs 4 --workers 64
 uv run --no-sync python scans/don_rpf_2026/collect.py        # results/raw/<id>/ -> results/scan.npz
 uv run --no-sync python scans/don_rpf_2026/pressure.py       # results/pressure.png and the best-cell table
+# the wide grid (to RPF 1 and donation 0): results/raw-wide -> results/scan-wide.npz -> results/wide.png
+SCAN_GRID=wide uv run --no-sync python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-b6,blade-b8,blade-b9 --procs 4 --workers 64
+SCAN_GRID=wide uv run --no-sync python scans/don_rpf_2026/collect.py
+uv run --no-sync python scans/don_rpf_2026/wide.py
+uv run --no-sync python scans/don_rpf_2026/lookalikes.py     # results/lookalikes.png
 ```
 
 The current results come from the second run (with the pressure metrics). blade-b7 hung reading the shared /home
@@ -160,15 +238,22 @@ skipped on a restart.
 ## Explore
 
 ```sh
-uv run python scans/don_rpf_2026/explore.py        # interactive: net APR, percentile, incentive rate, optional mask
+uv run python scans/don_rpf_2026/explore.py        # interactive, the wide grid (RPF to 1, donation from 0)
 uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par_adj --rate 0.2 --pct 10
+uv run python scans/don_rpf_2026/explore.py --save out.png --stat worst --pct 10    # mean of the worst 10% of paths
 uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par --gap 1500 --share 0.9 --stat median
+uv run python scans/don_rpf_2026/explore.py --scan base     # the first grid, RPF 0.20 .. 0.60 in finer steps
 ```
 
-- **Metric:** the net APR `yb_apy_par_adj` (default), `yb_apy_par`, the pressure share (average, maximum) and others.
-- **Statistic over the F4 paths:** the percentile x, the value that x% of the paths fall below (slider; 50 = the
-  median, 10 = the 10%-worst level), or the mean.
-- **Incentive APR:** the rate r in the net APR (slider, default 20%).
+- **Metric:** the net APR `yb_apy_par_adj` (default), the market-marked APR over BTC `yb_market_apy` (wide grid
+  only), `yb_apy_par`, the pressure share (average, maximum) and others.
+- **Statistic over the F4 paths**, with x on the slider:
+  - the percentile x, the value that x% of the paths fall below (50 = the median, 10 = the 10%-worst level). It
+    counts the paths beyond the boundary but not how far beyond;
+  - the mean of the worst x% of the paths, which also weighs how bad they are (for the pressure, drawdown and gap
+    metrics the worst are the highest values);
+  - the mean of all paths.
+- **Incentive APR:** the rate r in the net APR (slider 0–150%, default 20%).
 - **Mask, optional** (gap threshold 0 = off, the default): fxopt's heatmap mask, applied path by path. A cell passes
   on a path when its worst 7-day price_scale gap (`max_7d_rel_price_diff`) is at most the threshold (fxopt's YB
   heatmaps use 1,500 bps); an optional limit on the final gap can be added. A cell is shown when at least the

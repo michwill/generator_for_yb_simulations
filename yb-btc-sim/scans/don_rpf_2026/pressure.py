@@ -5,6 +5,7 @@ measures it hourly as a share of the YB value (yb_pressure_frac_avg, patched eva
     yb_apy_par_adj = expm1(log1p(yb_apy_par) - rate * yb_pressure_frac_avg)
 
 usage: uv run python scans/don_rpf_2026/pressure.py [--rate 0.2]   -> results/pressure.png, and a table of best cells
+       uv run python scans/don_rpf_2026/pressure.py --scan results/scan-wide.npz   -> results/pressure-wide.png
 """
 
 import argparse
@@ -31,20 +32,25 @@ def best(scan: Scan, a: np.ndarray):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rate", type=float, default=0.20)
+    ap.add_argument("--scan", default=str(HERE / "results/scan.npz"))
     args = ap.parse_args()
-    s = Scan(HERE / "results/scan.npz")
+    scan_path = Path(args.scan) if Path(args.scan).is_absolute() or Path(args.scan).exists() else HERE / args.scan
+    s = Scan(scan_path)
+    suffix = scan_path.stem.removeprefix("scan")  # "" or "-wide"
     assert s.pressure, "scan.npz has no yb_pressure_* metrics: rerun the scan with the patched evaluator"
     raw, frac = s.m["yb_apy_par"], s.m["yb_pressure_frac_avg"]
     L = s.live
 
     print("best cells of the pressure-adjusted APR over the 100 F4 paths (no mask); live cell for comparison")
+    print("  pN: the value N% of the paths fall below; worstN: the mean of the worst N% of the paths")
     print(f"  {'rate':>5} {'statistic':>9}   {'best cell':>16}  {'value':>7}   {'live cell':>9}   real at best")
-    for rate in (0.0, 0.10, 0.20, 0.30):
+    for rate in (0.0, 0.10, 0.20, 0.30, 0.50, 0.75, 1.00):
         adj = s.values(ADJ, rate)
-        for stat, pct in (("mean", 0), ("percentile", 50), ("percentile", 25), ("percentile", 10)):
+        for stat, pct in (("mean", 0), ("percentile", 50), ("percentile", 25), ("percentile", 10), ("worst", 25),
+                          ("worst", 10)):
             a = summarize(adj[s.f4], stat, pct)
             dn, rp, v, i = best(s, a)
-            name = "mean" if stat == "mean" else f"p{pct}"
+            name = {"mean": "mean", "worst": f"worst{pct}"}.get(stat, f"p{pct}")
             print(f"  {rate:5.0%} {name:>9}   {dn:6.2%} / {rp:.2f}  {v:7.2%}   {a[L]:9.2%}   {adj[s.real][i]:7.2%}")
     rate = args.rate
     adj = s.values(ADJ, rate)
@@ -101,9 +107,10 @@ def main():
     ax.set_title("D. Along RPF at the live donation")
     ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.suptitle(f"cbBTC, 2026-01-01 .. 2026-11-30: YB APR (yb_apy_par) net of incentives at {rate:.0%}/yr on the "
-                 f"price pressure max(debt - crvUSD in pool, 0); no mask", x=0.01, ha="left", fontsize=12,
+                 f"price pressure max(debt - crvUSD in pool, 0); no mask; donation {s.don[0]:.2%}..{s.don[-1]:.2%}, "
+                 f"RPF {s.rpf[0]:.2f}..{s.rpf[-1]:.2f}", x=0.01, ha="left", fontsize=12,
                  fontweight="bold", color=INK)
-    out = HERE / "results/pressure.png"
+    out = HERE / f"results/pressure{suffix}.png"
     fig.savefig(out, dpi=130)
     print("wrote", out)
 

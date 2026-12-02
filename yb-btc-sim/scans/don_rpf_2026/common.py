@@ -6,9 +6,11 @@ Paths
   id 1..N    F4 seed = id: the two-year continuation from the real price at 2024-11-30 (exactly the paths of
              REPORT.md section 6; seeds 1-40 are those paths), cropped to 2026 and rescaled to open at the real
              2026-01-01 price. Sub-hour texture: the 2026 window's own real hours (synth/windows.py bootstrap).
-Grid
-  pool.donation_apy 0.10% .. 2.00% in 0.05% steps (39) x pool.reserved_profit_fraction 0.20 .. 0.60 in 0.01 steps
-  (41); every other parameter live (sim/cbbtc-live-pyth.toml). The live cell (0.55%, 0.45) is on the grid.
+Grids (SCAN_GRID; every other parameter live, sim/cbbtc-live-pyth.toml; the live cell 0.55%, 0.45 is on both)
+  base  pool.donation_apy 0.10% .. 2.00% in 0.05% steps (39) x pool.reserved_profit_fraction 0.20 .. 0.60 in 0.01
+        steps (41): results/raw, results/scan.npz
+  wide  donation 0 .. 2.00% in 0.05% steps (41) x RPF 0.20 .. 1.00 in 0.025 steps (33), out to the end of both
+        ranges (RPF 1 with no donation: the pool never rebalances): results/raw-wide, results/scan-wide.npz
 """
 
 from __future__ import annotations
@@ -32,8 +34,11 @@ K0 = (T0 - T_2Y) // 3600  # 9528: the 2026 crop starts at this hour of the two-y
 WIN = Window("y2026", T0, H)
 WIN_2Y = Window("2y", T_2Y, H_2Y)
 
-DONATION = [round(0.001 + 0.0005 * i, 6) for i in range(39)]
-RPF = [round(0.20 + 0.01 * i, 4) for i in range(41)]
+GRIDS = {"base": ([round(0.001 + 0.0005 * i, 6) for i in range(39)], [round(0.20 + 0.01 * i, 4) for i in range(41)]),
+         "wide": ([round(0.0005 * i, 6) for i in range(41)], [round(0.20 + 0.025 * i, 4) for i in range(33)])}
+GRID = os.environ.get("SCAN_GRID", "base")
+DONATION, RPF = GRIDS[GRID]
+SUFFIX = "" if GRID == "base" else f"-{GRID}"  # results/raw<SUFFIX>, results/scan<SUFFIX>.npz
 LIVE = (0.0055, 0.45)
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
            "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
@@ -42,8 +47,11 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            "early_stop_ts", "elapsed_ms",
            # price pressure, max(debt - crvUSD in the pool, 0): needs the patched evaluator (patches/harness-yb-pressure.patch)
            "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
-           "yb_pressure_time_share"]
-RAW = Path(os.environ.get("SCAN_RAW", HERE / "results/raw"))  # SCAN_RAW: elsewhere, e.g. for a cross-check run
+           "yb_pressure_time_share",
+           # YB equity marked at the market price, in BTC (growth vs holding 1 BTC), and its crvUSD exposure: in the
+           # wide run only (the base run's raw results lack them; collect.py leaves them NaN there)
+           "yb_external_growth_eth", "yb_exposure_return", "yb_exposure_rms"]
+RAW = Path(os.environ.get("SCAN_RAW", HERE / f"results/raw{SUFFIX}"))  # SCAN_RAW: elsewhere, e.g. for a cross-check run
 
 
 def real_price(t: int) -> float:
@@ -84,5 +92,5 @@ def grid_config(tape: Path, feed: Path, template: Path, run_id: str, workers: in
     return "\n".join(lines) + "\n"
 
 
-__all__ = ["DONATION", "RPF", "LIVE", "METRICS", "RAW", "WIN", "WIN_2Y", "T0", "H", "K0", "T_2Y", "H_2Y", "Library",
+__all__ = ["DONATION", "RPF", "GRID", "SUFFIX", "LIVE", "METRICS", "RAW", "WIN", "WIN_2Y", "T0", "H", "K0", "T_2Y", "H_2Y", "Library",
            "crop_path", "fresh_path", "downscale", "write_inputs", "grid_config", "real_price"]

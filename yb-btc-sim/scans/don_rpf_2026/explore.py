@@ -1,19 +1,27 @@
 """Interactive view of the donation x RPF scan (results/scan.npz, from collect.py).
 
   uv run python scans/don_rpf_2026/explore.py                  # window with controls; click a cell to inspect it
+                                                               # (the wide grid, RPF 0.20 .. 1.00, donation 0 .. 2%)
   uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par_adj --rate 0.2 --pct 10
+  uv run python scans/don_rpf_2026/explore.py --save out.png --stat worst --pct 10    # mean of the worst 10%
+  uv run python scans/don_rpf_2026/explore.py --scan base     # the first grid (RPF 0.20 .. 0.60 in 0.01 steps)
   uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par --gap 1500 --share 0.9 --stat median
 
 Metrics
   yb_apy_par_adj  the fundamental YB APR (yb_apy_par) net of the price-pressure cost: incentives paid at `rate` per year
                   on max(debt - crvUSD in the pool, 0), measured hourly as a share of the YB value
                   (yb_pressure_frac_avg): expm1(log1p(yb_apy_par) - rate * yb_pressure_frac_avg)
+  yb_market_apy   the YB equity marked at the market price (pool balances at the CEX price, less the debt), in BTC:
+                  its return over holding BTC, annualised (yb_external_growth_eth; wide scan only). It charges a
+                  pool that does not follow the price in both directions, not only when debt exceeds its crvUSD
   yb_pressure_frac_avg / _max   that pressure as a share of the YB value: time average / maximum over the year
   the others as fxopt reports them
 Panels
   A  the real 2026 tape: the metric, grey where the real run fails the mask
   B  F4 variants of 2026: a statistic of the metric over the paths, grey where fewer than `share` of them pass. The
-     statistic is the mean, or the percentile x: the value that x% of the paths fall below (x = 50: the median)
+     statistic is the percentile x: the value that x% of the paths fall below (x = 50: the median), which counts the
+     paths beyond it but not how far beyond; the mean of the worst x% of the paths (lowest values, highest for the
+     pressure, drawdown and gap metrics), which does; or the mean of all of them
      A and B share one colour scale (--cmap, default jet): low/negative blue, high red, zero mid-map when in range
   C  the share of F4 paths that pass the mask, the contour marking the required share; with no mask and an APR
      metric, the share of F4 paths below zero (the chance that the year loses money)
@@ -35,9 +43,11 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ADJ = "yb_apy_par_adj"
-METRICS = [ADJ, "yb_apy_par", "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_apy", "yb_apy_gm60",
+MKT = "yb_market_apy"  # derived from yb_external_growth_eth: YB equity marked at the market price, return over BTC
+WINDOW_DAYS = 333  # 2026-01-01 .. 2026-11-30, for annualising yb_external_growth_eth as the harness does its APRs
+METRICS = [ADJ, MKT, "yb_apy_par", "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_apy", "yb_apy_gm60",
            "yb_apy_gm60_worst", "apy_net", "yb_external_max_drawdown_hourly", "max_7d_rel_price_diff"]
-LABELS = {ADJ: "yb_apy_par - pressure cost", "yb_pressure_frac_avg": "pressure / YB value, avg",
+LABELS = {ADJ: "yb_apy_par - pressure cost", MKT: "market-marked APR vs BTC", "yb_pressure_frac_avg": "pressure / YB value, avg",
           "yb_pressure_frac_max": "pressure / YB value, max"}
 LOWER_IS_BETTER = {"yb_external_max_drawdown_hourly", "max_7d_rel_price_diff", "yb_pressure_frac_avg",
                    "yb_pressure_frac_max"}
@@ -45,19 +55,42 @@ STATS = {"median": lambda a: np.nanmedian(a, axis=0), "mean": lambda a: np.nanme
          "p10": lambda a: np.nanpercentile(a, 10, axis=0), "p25": lambda a: np.nanpercentile(a, 25, axis=0),
          "p75": lambda a: np.nanpercentile(a, 75, axis=0)}  # used by frontier.py
 PCT_ALIASES = {"median": 50.0, "p10": 10.0, "p25": 25.0, "p75": 75.0}
+STAT_LABELS = {"percentile": "percentile", "worst": "mean of worst x%", "mean": "mean"}
+PCT_LABEL = {"percentile": "percentile\n(% below)", "worst": "worst x%\n(averaged)"}
 LIVE = (0.0055, 0.45)
 INK, INK2, MUTED, SURFACE, REAL, GEN = "#191919", "#666666", "#b9b8b3", "#ffffff", "#257de0", "#f47230"
 
 
-def summarize(a: np.ndarray, stat: str, pct: float) -> np.ndarray:
-    """The statistic over paths (axis 0), NaN-aware: 'mean', or 'percentile' pct (0..100)."""
+def worst_mean(a: np.ndarray, pct: float, lower_better: bool = False) -> np.ndarray:
+    """Mean over the worst pct% of the paths (axis 0) in each cell: the lowest values, or the highest when lower is
+    better. At least one path; NaN paths are left out; pct = 100 gives the mean."""
+    s = np.sort(-a if lower_better else a, axis=0)  # NaN sorts last
+    n = np.isfinite(s).sum(axis=0)
+    k = np.clip(np.rint(n * pct / 100).astype(int), 1, None)
+    c = np.cumsum(np.where(np.isfinite(s), s, 0.0), axis=0)
+    out = np.take_along_axis(c, np.minimum(k, len(s))[None] - 1, axis=0)[0] / k
+    out = np.where(n > 0, out, np.nan)
+    return -out if lower_better else out
+
+
+def summarize(a: np.ndarray, stat: str, pct: float, lower_better: bool = False) -> np.ndarray:
+    """The statistic over paths (axis 0), NaN-aware: 'mean'; 'percentile' pct (0..100), the value pct% of the paths
+    fall below; or 'worst', the mean of the worst pct% of the paths."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN cells stay NaN
-        return np.nanmean(a, axis=0) if stat == "mean" else np.nanpercentile(a, pct, axis=0)
+        if stat == "mean":
+            return np.nanmean(a, axis=0)
+        if stat == "worst":
+            return worst_mean(a, pct, lower_better)
+        return np.nanpercentile(a, pct, axis=0)
 
 
 def stat_name(stat: str, pct: float) -> str:
-    return "mean" if stat == "mean" else ("median" if pct == 50 else f"p{pct:g} ({pct:g}% of paths below)")
+    if stat == "mean":
+        return "mean"
+    if stat == "worst":
+        return f"mean of the worst {pct:g}%"
+    return "median" if pct == 50 else f"p{pct:g} ({pct:g}% of paths below)"
 
 
 class Scan:
@@ -69,11 +102,17 @@ class Scan:
         self.f4 = np.where(self.ids > 0)[0]
         self.live = (int(np.argmin(np.abs(self.don - LIVE[0]))), int(np.argmin(np.abs(self.rpf - LIVE[1]))))
         self.pressure = "yb_pressure_frac_avg" in self.m
-        self.metrics = [k for k in METRICS if k in self.m or (k == ADJ and self.pressure)]
+        self.market = "yb_external_growth_eth" in self.m and np.isfinite(self.m["yb_external_growth_eth"]).any()
+        self.metrics = [k for k in METRICS if k in self.m or (k == ADJ and self.pressure) or (k == MKT and self.market)]
 
     def values(self, metric: str, rate: float) -> np.ndarray:
         if metric == ADJ:
             return np.expm1(np.log1p(self.m["yb_apy_par"]) - rate * self.m["yb_pressure_frac_avg"])
+        if metric == MKT:  # equity at or below zero: a total loss
+            g = self.m["yb_external_growth_eth"]
+            with np.errstate(invalid="ignore", divide="ignore"):
+                return np.where(g > 0, np.expm1(np.log(np.where(g > 0, g, 1.0)) * 365 / WINDOW_DAYS),
+                                np.where(np.isfinite(g), -1.0, np.nan))
         return self.m[metric]
 
     def valid(self, metric: str, rate: float) -> np.ndarray:
@@ -99,7 +138,8 @@ class Scan:
         ok = self.passes(metric, gap_bps, final_bps, rate)
         f4v = v[self.f4]
         pass_share = ok[self.f4].mean(axis=0)
-        agg = summarize(np.where((ok if over == "passing" else good)[self.f4], f4v, np.nan), stat, pct)
+        agg = summarize(np.where((ok if over == "passing" else good)[self.f4], f4v, np.nan), stat, pct,
+                        metric in LOWER_IS_BETTER)
         shown = np.where(pass_share >= share - 1e-12, agg, np.nan)
         real = np.where(ok[self.real], v[self.real], np.nan) if self.real is not None else None
         return shown, agg, pass_share, real
@@ -129,7 +169,7 @@ def build(scan: Scan, args, interactive: bool):
                               left=0.05, right=0.98, top=0.90, bottom=0.06)
         (axA, cA), (axB, cB), (axC, cC) = (heat(gs[0, k]) for k in range(3))
         axD = fig.add_subplot(gs[1, 0:2])
-        ctrl = gs[:, 3].subgridspec(11, 1, hspace=0.75)
+        ctrl = gs[:, 3].subgridspec(12, 1, hspace=0.75)
     else:
         gs = fig.add_gridspec(1, 4, width_ratios=[1, 1, 1, 1.05], wspace=0.45, left=0.05, right=0.98, top=0.84,
                               bottom=0.12)
@@ -212,7 +252,7 @@ def build(scan: Scan, args, interactive: bool):
                 axD.hist(vg, bins=bins, color=GEN, label=f"F4 paths ({vg.size})")
             sel = v[ok] if state["over"] == "passing" else vg
             if sel.size:
-                sv = float(summarize(sel[:, None], state["stat"], state["pct"])[0])
+                sv = float(summarize(sel[:, None], state["stat"], state["pct"], lower_better)[0])
                 axD.axvline(sv, color=INK, lw=1.4, ls="--", label=f"F4 {sname}: {sv:.2%}")
         if scan.real is not None:
             rv = scan.values(mtr, rate)[scan.real, ci[0], ci[1]]
@@ -248,20 +288,25 @@ def build(scan: Scan, args, interactive: bool):
     ax_m = fig.add_subplot(ctrl[0:4, 0])
     rb_m = RadioButtons(ax_m, labels, active=scan.metrics.index(state["metric"]))
     ax_m.set_title("metric", fontsize=9)
-    ax_s = fig.add_subplot(ctrl[4, 0])
-    rb_s = RadioButtons(ax_s, ["percentile", "mean"], active=["percentile", "mean"].index(state["stat"]))
+    ax_s = fig.add_subplot(ctrl[4:6, 0])
+    rb_s = RadioButtons(ax_s, list(STAT_LABELS.values()), active=list(STAT_LABELS).index(state["stat"]))
     ax_s.set_title("statistic over F4 paths", fontsize=9)
-    ax_o = fig.add_subplot(ctrl[5, 0])
+    ax_o = fig.add_subplot(ctrl[6, 0])
     rb_o = RadioButtons(ax_o, ["all", "passing"], active=["all", "passing"].index(state["over"]))
     ax_o.set_title("over", fontsize=9)
-    s_pct = Slider(fig.add_subplot(ctrl[6, 0]), "percentile\n(% below)", 0, 100, valinit=state["pct"], valstep=1,
-                   valfmt="%.0f%%")
-    s_rate = Slider(fig.add_subplot(ctrl[7, 0]), "incentive\nAPR", 0, 50, valinit=state["rate"] * 100, valstep=1,
+    s_pct = Slider(fig.add_subplot(ctrl[7, 0]), PCT_LABEL.get(state["stat"], PCT_LABEL["percentile"]), 0, 100,
+                   valinit=state["pct"], valstep=1, valfmt="%.0f%%")
+    s_rate = Slider(fig.add_subplot(ctrl[8, 0]), "incentive\nAPR", 0, 150, valinit=state["rate"] * 100, valstep=1,
                     valfmt="%.0f%%")
-    s_gap = Slider(fig.add_subplot(ctrl[8, 0]), "gap thr\n(bps, 0=off)", 0, 6000, valinit=state["gap"], valstep=50)
-    s_share = Slider(fig.add_subplot(ctrl[9, 0]), "required\nshare", 0.0, 1.0, valinit=state["share"], valstep=0.01)
-    s_final = Slider(fig.add_subplot(ctrl[10, 0]), "final thr\n(bps, 0=off)", 0, 2000, valinit=state["final"],
+    s_gap = Slider(fig.add_subplot(ctrl[9, 0]), "gap thr\n(bps, 0=off)", 0, 6000, valinit=state["gap"], valstep=50)
+    s_share = Slider(fig.add_subplot(ctrl[10, 0]), "required\nshare", 0.0, 1.0, valinit=state["share"], valstep=0.01)
+    s_final = Slider(fig.add_subplot(ctrl[11, 0]), "final thr\n(bps, 0=off)", 0, 2000, valinit=state["final"],
                      valstep=25)
+
+    def set_stat(lab):
+        state["stat"] = {v: k for k, v in STAT_LABELS.items()}[lab]
+        s_pct.label.set_text(PCT_LABEL.get(state["stat"], PCT_LABEL["percentile"]))
+        draw()
 
     def setter(key, cast=lambda x: x):
         def f(val):
@@ -269,7 +314,7 @@ def build(scan: Scan, args, interactive: bool):
             draw()
         return f
     rb_m.on_clicked(setter("metric", lambda lab: by_label[lab]))
-    rb_s.on_clicked(setter("stat"))
+    rb_s.on_clicked(set_stat)
     rb_o.on_clicked(setter("over"))
     s_pct.on_changed(setter("pct", float))
     s_rate.on_changed(setter("rate", lambda x: float(x) / 100))
@@ -290,11 +335,15 @@ def build(scan: Scan, args, interactive: bool):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scan", default=str(HERE / "results/scan.npz"))
+    ap.add_argument("--scan", default=None,
+                    help="wide (RPF to 1, donation from 0: results/scan-wide.npz, the default when present), base "
+                         "(the first, finer grid: results/scan.npz) or a path")
     ap.add_argument("--metric", default=None, choices=METRICS, help=f"default {ADJ} (yb_apy_par without pressure data)")
-    ap.add_argument("--stat", default="percentile", choices=["percentile", "mean", *PCT_ALIASES],
-                    help="percentile (see --pct) or mean; median / p10 / p25 / p75 are percentiles")
-    ap.add_argument("--pct", type=float, default=50.0, help="percentile: the value this %% of F4 paths fall below")
+    ap.add_argument("--stat", default="percentile", choices=["percentile", "worst", "mean", *PCT_ALIASES],
+                    help="percentile (see --pct), worst (the mean of the worst --pct %% of the paths) or mean; "
+                         "median / p10 / p25 / p75 are percentiles")
+    ap.add_argument("--pct", type=float, default=50.0,
+                    help="percentile: the value this %% of F4 paths fall below; worst: the share of paths averaged")
     ap.add_argument("--rate", type=float, default=0.20, help="incentive APR paid on the price pressure (default 0.20)")
     ap.add_argument("--over", default="all", choices=["all", "passing"])
     ap.add_argument("--gap", type=float, default=0.0,
@@ -306,7 +355,17 @@ def main() -> None:
     args = ap.parse_args()
     if args.stat in PCT_ALIASES:
         args.stat, args.pct = "percentile", PCT_ALIASES[args.stat]
-    scan = Scan(Path(args.scan))
+    named = {"wide": HERE / "results/scan-wide.npz", "base": HERE / "results/scan.npz"}
+    if args.scan is None:
+        args.scan = "wide" if named["wide"].exists() else "base"
+    path = named.get(args.scan) or next((q for q in (Path(args.scan), HERE / args.scan, HERE / "results" / args.scan)
+                                         if q.exists()), Path(args.scan))
+    if not path.exists():
+        ap.error(f"no scan at {args.scan}")
+    args.scan = str(path)
+    scan = Scan(path)
+    print(f"{path.name}: donation {scan.don[0]:.2%} .. {scan.don[-1]:.2%}, RPF {scan.rpf[0]:.2f} .. {scan.rpf[-1]:.2f}, "
+          f"{len(scan.ids)} paths")
     if args.metric is None:
         args.metric = ADJ if scan.pressure else "yb_apy_par"
     if args.metric not in scan.metrics:
