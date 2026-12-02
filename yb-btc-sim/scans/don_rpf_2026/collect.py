@@ -3,6 +3,7 @@ real 2026 tape, 1..N the F4 seeds), with the axes and ids; the hourly paths into
 
 usage: uv run python scans/don_rpf_2026/collect.py                  # results/raw -> results/scan.npz
        SCAN_GRID=wide uv run python scans/don_rpf_2026/collect.py   # results/raw-wide -> results/scan-wide.npz
+       SCAN_GRID=wide SCAN_WINDOW=2025-26 uv run python ...         # -> results/scan-wide-2025-26.npz, paths-wide-2025-26.npz
 """
 
 import json
@@ -12,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DONATION, HERE, METRICS, RAW, RPF, ROOT, SUFFIX  # noqa: E402
+from common import DONATION, HERE, METRICS, RAW, RPF, ROOT, SUFFIX, H, T0  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "synth"))
 from show import load_run  # noqa: E402
@@ -42,7 +43,7 @@ def main() -> None:
     don = np.nanmedian(out["donated_apy"], axis=(0, 2))
     assert np.all(np.diff(don) > 0), "axis order check failed"
     np.savez_compressed(HERE / f"results/scan{SUFFIX}.npz", ids=np.array(ids), donation=np.array(DONATION),
-                        rpf=np.array(RPF), status=status, **out)
+                        rpf=np.array(RPF), status=status, t0=np.int64(T0), hours=np.int64(H), **out)
     base = HERE / "results/paths.npz"
     if SUFFIX and base.exists() and np.array_equal(np.load(base)["ids"], ids) and \
             np.array_equal(np.load(base)["logp"], np.array(logp)):

@@ -1,11 +1,14 @@
 """Donation APY x RPF scan for cbBTC over 2026 (2026-01-01 .. 2026-11-30, the part of the year with real prices),
 on the real tape and on F4 variants of the year. Shared definitions.
 
+Windows (SCAN_WINDOW; both end at 2026-11-30 00:00, the end of the kline cache)
+  2026     2026-01-01 .. 2026-11-30, 333 days (the default)
+  2025-26  2025-01-01 .. 2026-11-30, 698 days: results/raw<grid>-2025-26, results/scan<grid>-2025-26.npz
 Paths
-  id 0       the real 2026 tape (Binance 1 s klines, crvUSD = 1), as synth/windows.py builds it
+  id 0       the real tape of the window (Binance 1 s klines, crvUSD = 1), as synth/windows.py builds it
   id 1..N    F4 seed = id: the two-year continuation from the real price at 2024-11-30 (exactly the paths of
-             REPORT.md section 6; seeds 1-40 are those paths), cropped to 2026 and rescaled to open at the real
-             2026-01-01 price. Sub-hour texture: the 2026 window's own real hours (synth/windows.py bootstrap).
+             REPORT.md section 6; seeds 1-40 are those paths), cropped to the window and rescaled to open at the
+             real price at its start. Sub-hour texture: the window's own real hours (synth/windows.py bootstrap).
 Grids (SCAN_GRID; every other parameter live, sim/cbbtc-live-pyth.toml; the live cell 0.55%, 0.45 is on both)
   base  pool.donation_apy 0.10% .. 2.00% in 0.05% steps (39) x pool.reserved_profit_fraction 0.20 .. 0.60 in 0.01
         steps (41): results/raw, results/scan.npz
@@ -28,17 +31,19 @@ from f4_paths import f4_hourly  # noqa: E402
 from windows import Library, Window, config_for, downscale, write_inputs  # noqa: E402
 
 T_2Y, H_2Y = 1732924800, 17520  # the two-year window of REPORT.md section 6: 2024-11-30 .. 2026-11-30
-T0 = 1767225600  # 2026-01-01 00:00 UTC
-H = (T_2Y + 3600 * H_2Y - T0) // 3600  # 7992 hours, to 2026-11-30 00:00 (the end of the kline cache)
-K0 = (T0 - T_2Y) // 3600  # 9528: the 2026 crop starts at this hour of the two-year path
-WIN = Window("y2026", T0, H)
+WINDOWS = {"2026": 1767225600, "2025-26": 1735689600}  # start: 2026-01-01 / 2025-01-01 00:00 UTC
+WINDOW = os.environ.get("SCAN_WINDOW", "2026")
+T0 = WINDOWS[WINDOW]
+H = (T_2Y + 3600 * H_2Y - T0) // 3600  # to 2026-11-30 00:00 (the end of the kline cache): 7992 hours for 2026
+K0 = (T0 - T_2Y) // 3600  # the crop starts at this hour of the two-year path: 9528 for 2026
+WIN = Window(f"y{WINDOW}", T0, H)
 WIN_2Y = Window("2y", T_2Y, H_2Y)
 
 GRIDS = {"base": ([round(0.001 + 0.0005 * i, 6) for i in range(39)], [round(0.20 + 0.01 * i, 4) for i in range(41)]),
          "wide": ([round(0.0005 * i, 6) for i in range(41)], [round(0.20 + 0.025 * i, 4) for i in range(33)])}
 GRID = os.environ.get("SCAN_GRID", "base")
 DONATION, RPF = GRIDS[GRID]
-SUFFIX = "" if GRID == "base" else f"-{GRID}"  # results/raw<SUFFIX>, results/scan<SUFFIX>.npz
+SUFFIX = ("" if GRID == "base" else f"-{GRID}") + ("" if WINDOW == "2026" else f"-{WINDOW}")  # results/raw<SUFFIX>, scan<SUFFIX>.npz
 LIVE = (0.0055, 0.45)
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
            "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
@@ -50,7 +55,10 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            "yb_pressure_time_share",
            # YB equity marked at the market price, in BTC (growth vs holding 1 BTC), and its crvUSD exposure: in the
            # wide run only (the base run's raw results lack them; collect.py leaves them NaN there)
-           "yb_external_growth_eth", "yb_exposure_return", "yb_exposure_rms"]
+           "yb_external_growth_eth", "yb_exposure_return", "yb_exposure_rms",
+           # temporary redemption discount, 1 - market-marked / fundamental value (harness/yb_trd.hpp in the patch):
+           # time average of log(1 - TRD), of TRD (clipped at 0 and signed), its maximum and end value; wide run only
+           "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final"]
 RAW = Path(os.environ.get("SCAN_RAW", HERE / f"results/raw{SUFFIX}"))  # SCAN_RAW: elsewhere, e.g. for a cross-check run
 
 
@@ -92,5 +100,5 @@ def grid_config(tape: Path, feed: Path, template: Path, run_id: str, workers: in
     return "\n".join(lines) + "\n"
 
 
-__all__ = ["DONATION", "RPF", "GRID", "SUFFIX", "LIVE", "METRICS", "RAW", "WIN", "WIN_2Y", "T0", "H", "K0", "T_2Y", "H_2Y", "Library",
+__all__ = ["DONATION", "RPF", "GRID", "WINDOW", "SUFFIX", "LIVE", "METRICS", "RAW", "WIN", "WIN_2Y", "T0", "H", "K0", "T_2Y", "H_2Y", "Library",
            "crop_path", "fresh_path", "downscale", "write_inputs", "grid_config", "real_price"]

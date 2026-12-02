@@ -5,20 +5,27 @@
   uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par_adj --rate 0.2 --pct 10
   uv run python scans/don_rpf_2026/explore.py --save out.png --stat worst --pct 10    # mean of the worst 10%
   uv run python scans/don_rpf_2026/explore.py --scan base     # the first grid (RPF 0.20 .. 0.60 in 0.01 steps)
+  uv run python scans/don_rpf_2026/explore.py --scan wide-2025-26   # the wide grid from 2025-01-01 (698 days)
   uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par --gap 1500 --share 0.9 --stat median
 
 Metrics
+  yb_apy_trd_adj  yb_apy_trd net of the price-pressure cost (as yb_apy_par_adj): the default when the scan has TRD
+  yb_apy_trd      the fundamental YB APR with the final value discounted by the time-geometric mean of 1 - TRD over
+                  the year, TRD (temporary redemption discount) = 1 - market-marked / fundamental value of the
+                  position, hourly: expm1(log1p(yb_apy_par) + yb_trd_log_avg * 365 / 333) (wide scan only). A soft
+                  penalty for the time spent away from price_scale, in place of a hard gap mask
   yb_apy_par_adj  the fundamental YB APR (yb_apy_par) net of the price-pressure cost: incentives paid at `rate` per year
                   on max(debt - crvUSD in the pool, 0), measured hourly as a share of the YB value
                   (yb_pressure_frac_avg): expm1(log1p(yb_apy_par) - rate * yb_pressure_frac_avg)
   yb_market_apy   the YB equity marked at the market price (pool balances at the CEX price, less the debt), in BTC:
                   its return over holding BTC, annualised (yb_external_growth_eth; wide scan only). It charges a
                   pool that does not follow the price in both directions, not only when debt exceeds its crvUSD
+  yb_trd_avg / _max   TRD (clipped at 0): time average / maximum over the year
   yb_pressure_frac_avg / _max   that pressure as a share of the YB value: time average / maximum over the year
   the others as fxopt reports them
 Panels
-  A  the real 2026 tape: the metric, grey where the real run fails the mask
-  B  F4 variants of 2026: a statistic of the metric over the paths, grey where fewer than `share` of them pass. The
+  A  the real tape of the window: the metric, grey where the real run fails the mask
+  B  F4 variants of the window: a statistic of the metric over the paths, grey where fewer than `share` of them pass. The
      statistic is the percentile x: the value that x% of the paths fall below (x = 50: the median), which counts the
      paths beyond it but not how far beyond; the mean of the worst x% of the paths (lowest values, highest for the
      pressure, drawdown and gap metrics), which does; or the mean of all of them
@@ -37,6 +44,7 @@ from __future__ import annotations
 import argparse
 import sys
 import warnings
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -44,13 +52,19 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ADJ = "yb_apy_par_adj"
 MKT = "yb_market_apy"  # derived from yb_external_growth_eth: YB equity marked at the market price, return over BTC
-WINDOW_DAYS = 333  # 2026-01-01 .. 2026-11-30, for annualising yb_external_growth_eth as the harness does its APRs
-METRICS = [ADJ, MKT, "yb_apy_par", "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_apy", "yb_apy_gm60",
-           "yb_apy_gm60_worst", "apy_net", "yb_external_max_drawdown_hourly", "max_7d_rel_price_diff"]
-LABELS = {ADJ: "yb_apy_par - pressure cost", MKT: "market-marked APR vs BTC", "yb_pressure_frac_avg": "pressure / YB value, avg",
+TRD = "yb_apy_trd"  # yb_apy_par with the final value times the time-geometric mean of 1 - TRD (yb_trd_log_avg)
+TRD_ADJ = "yb_apy_trd_adj"  # that, net of the pressure cost
+T0_2026, HOURS_2026 = 1767225600, 7992  # the window of scans saved without one (2026-01-01 .. 2026-11-30, 333 days)
+METRICS = [TRD_ADJ, TRD, ADJ, MKT, "yb_apy_par", "yb_trd_avg", "yb_trd_max", "yb_pressure_frac_avg",
+           "yb_pressure_frac_max", "yb_apy", "yb_apy_gm60", "yb_apy_gm60_worst", "apy_net",
+           "yb_external_max_drawdown_hourly", "max_7d_rel_price_diff"]
+LABELS = {TRD_ADJ: "par x GM(1-TRD) - pressure", TRD: "yb_apy_par x GM(1-TRD)",
+          ADJ: "yb_apy_par - pressure cost", MKT: "market-marked APR vs BTC", "yb_trd_avg": "TRD, avg",
+          "yb_trd_max": "TRD, max", "yb_pressure_frac_avg": "pressure / YB value, avg",
           "yb_pressure_frac_max": "pressure / YB value, max"}
 LOWER_IS_BETTER = {"yb_external_max_drawdown_hourly", "max_7d_rel_price_diff", "yb_pressure_frac_avg",
-                   "yb_pressure_frac_max"}
+                   "yb_pressure_frac_max", "yb_trd_avg", "yb_trd_max"}
+INCENTIVES = {ADJ, TRD_ADJ}  # metrics that charge the pressure at the incentive rate
 STATS = {"median": lambda a: np.nanmedian(a, axis=0), "mean": lambda a: np.nanmean(a, axis=0),
          "p10": lambda a: np.nanpercentile(a, 10, axis=0), "p25": lambda a: np.nanpercentile(a, 25, axis=0),
          "p75": lambda a: np.nanpercentile(a, 75, axis=0)}  # used by frontier.py
@@ -97,30 +111,43 @@ class Scan:
     def __init__(self, path: Path):
         z = np.load(path)
         self.ids, self.don, self.rpf = z["ids"], z["donation"], z["rpf"]
-        self.m = {k: z[k] for k in z.files if k not in ("ids", "donation", "rpf", "status")}
+        self.m = {k: z[k] for k in z.files if k not in ("ids", "donation", "rpf", "status", "t0", "hours")}
+        # the window: for annualising the market mark and the TRD discount as the harness does its APRs
+        self.t0 = int(z["t0"]) if "t0" in z.files else T0_2026
+        self.days = (int(z["hours"]) if "hours" in z.files else HOURS_2026) / 24
+        a, b = (datetime.fromtimestamp(t, timezone.utc) for t in (self.t0, self.t0 + 86400 * self.days))
+        self.span = f"{a:%Y-%m-%d} .. {b:%Y-%m-%d}"
+        self.name = f"{a.year}" if a.year == b.year else f"{a.year}-{b:%y}"  # 2026, 2025-26
         self.real = int(np.where(self.ids == 0)[0][0]) if 0 in self.ids else None
         self.f4 = np.where(self.ids > 0)[0]
         self.live = (int(np.argmin(np.abs(self.don - LIVE[0]))), int(np.argmin(np.abs(self.rpf - LIVE[1]))))
         self.pressure = "yb_pressure_frac_avg" in self.m
         self.market = "yb_external_growth_eth" in self.m and np.isfinite(self.m["yb_external_growth_eth"]).any()
-        self.metrics = [k for k in METRICS if k in self.m or (k == ADJ and self.pressure) or (k == MKT and self.market)]
+        self.trd = "yb_trd_log_avg" in self.m and np.isfinite(self.m["yb_trd_log_avg"]).any()
+        derived = {ADJ: self.pressure, MKT: self.market, TRD: self.trd, TRD_ADJ: self.trd and self.pressure}
+        self.metrics = [k for k in METRICS if derived.get(k, k in self.m and np.isfinite(self.m[k]).any())]
 
     def values(self, metric: str, rate: float) -> np.ndarray:
         if metric == ADJ:
             return np.expm1(np.log1p(self.m["yb_apy_par"]) - rate * self.m["yb_pressure_frac_avg"])
+        if metric in (TRD, TRD_ADJ):  # the final value times GM(1 - TRD), a one-off discount over the window
+            lg = np.log1p(self.m["yb_apy_par"]) + self.m["yb_trd_log_avg"] * 365 / self.days
+            return np.expm1(lg - rate * self.m["yb_pressure_frac_avg"] if metric == TRD_ADJ else lg)
         if metric == MKT:  # equity at or below zero: a total loss
             g = self.m["yb_external_growth_eth"]
             with np.errstate(invalid="ignore", divide="ignore"):
-                return np.where(g > 0, np.expm1(np.log(np.where(g > 0, g, 1.0)) * 365 / WINDOW_DAYS),
+                return np.where(g > 0, np.expm1(np.log(np.where(g > 0, g, 1.0)) * 365 / self.days),
                                 np.where(np.isfinite(g), -1.0, np.nan))
         return self.m[metric]
 
     def valid(self, metric: str, rate: float) -> np.ndarray:
         ok = np.isfinite(self.values(metric, rate))
-        if (metric.startswith("yb_apy_par") or metric == ADJ) and "yb_par_valid" in self.m:
+        if (metric.startswith("yb_apy_par") or metric in (ADJ, TRD, TRD_ADJ)) and "yb_par_valid" in self.m:
             ok &= self.m["yb_par_valid"] == 1
-        if metric == ADJ or metric.startswith("yb_pressure"):
+        if metric in INCENTIVES or metric.startswith("yb_pressure"):
             ok &= self.m["yb_pressure_frac_avg"] >= 0
+        if metric in (TRD, TRD_ADJ) or metric.startswith("yb_trd"):
+            ok &= self.m["yb_trd_log_avg"] <= 0  # 1.0: no samples
         return ok
 
     def passes(self, metric: str, gap_bps: float, final_bps: float, rate: float = 0.2) -> np.ndarray:
@@ -169,7 +196,7 @@ def build(scan: Scan, args, interactive: bool):
                               left=0.05, right=0.98, top=0.90, bottom=0.06)
         (axA, cA), (axB, cB), (axC, cC) = (heat(gs[0, k]) for k in range(3))
         axD = fig.add_subplot(gs[1, 0:2])
-        ctrl = gs[:, 3].subgridspec(12, 1, hspace=0.75)
+        ctrl = gs[:, 3].subgridspec(13, 1, hspace=0.75)
     else:
         gs = fig.add_gridspec(1, 4, width_ratios=[1, 1, 1, 1.05], wspace=0.45, left=0.05, right=0.98, top=0.84,
                               bottom=0.12)
@@ -197,7 +224,7 @@ def build(scan: Scan, args, interactive: bool):
         norm = TwoSlopeNorm(0, lo, hi) if lo < 0 < hi and not lower_better else matplotlib.colors.Normalize(lo, hi)
         cmap.set_bad("#d6d5d0")  # masked cells: grey, outside the map's colours
         sname = stat_name(state["stat"], state["pct"])
-        for ax, data, title in [(axA, real, "A. Real 2026 tape"),
+        for ax, data, title in [(axA, real, f"A. Real {scan.name} tape"),
                                 (axB, shown, f"B. F4, {len(scan.f4)} paths: {sname}"
                                              f"{', passing only' if state['over'] == 'passing' else ''}")]:
             if data is None:
@@ -257,16 +284,23 @@ def build(scan: Scan, args, interactive: bool):
         if scan.real is not None:
             rv = scan.values(mtr, rate)[scan.real, ci[0], ci[1]]
             rok = scan.passes(mtr, state["gap"], state["final"], rate)[scan.real, ci[0], ci[1]]
-            axD.axvline(rv, color=REAL, lw=2.2, label=f"real 2026: {rv:.2%}" + ("" if rok else " (fails the mask)"))
+            axD.axvline(rv, color=REAL, lw=2.2, label=f"real {scan.name}: {rv:.2%}" + ("" if rok else " (fails the mask)"))
         axD.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=1))
         sub = f"10-90%: {np.percentile(vg, 10):.2%} .. {np.percentile(vg, 90):.2%}" if vg.size else "no valid paths"
-        if mtr == ADJ and vg.size:
-            cost = (scan.m["yb_apy_par"] - scan.values(ADJ, rate))[scan.f4, ci[0], ci[1]][good]
-            sub += f"\ncost at {rate:.0%}: median {np.median(cost):.2%}, p90 {np.percentile(cost, 90):.2%}"
+        if mtr in (ADJ, TRD, TRD_ADJ) and vg.size:
+            costs = []
+            if mtr in (TRD, TRD_ADJ):
+                costs.append(("TRD", scan.m["yb_apy_par"] - scan.values(TRD, rate)))
+            if mtr in INCENTIVES:
+                costs.append((f"pressure at {rate:.0%}", scan.values(TRD if mtr == TRD_ADJ else "yb_apy_par", rate)
+                              - scan.values(mtr, rate)))
+            for name, c in costs:  # as legend lines without a mark: the title stays short
+                cc = c[scan.f4, ci[0], ci[1]][good]
+                axD.plot([], [], " ", label=f"{name} cost: median {np.median(cc):.2%}, p90 {np.percentile(cc, 90):.2%}")
         axD.set_title(f"D. Cell {d[ci[0]]:.2f}% / {r[ci[1]]:.2f}{' (live)' if tuple(ci) == scan.live else ''}, "
                       f"F4 paths\n{sub}")
         axD.set_ylabel("paths")
-        axD.legend(frameon=False, fontsize=8, loc="upper right")
+        axD.legend(frameon=True, facecolor=SURFACE, edgecolor="none", framealpha=0.85, fontsize=8, loc="upper right")
         parts = []
         if state["gap"] > 0:
             parts.append(f"gap <= {state['gap'] / 100:.0f}%")
@@ -274,8 +308,8 @@ def build(scan: Scan, args, interactive: bool):
             parts.append(f"final <= {state['final'] / 100:.1f}%")
         mask = ("mask " + ", ".join(parts) + f", shown where >= {state['share']:.0%} of F4 paths pass") if parts \
             else "no mask"
-        what = LABELS.get(mtr, mtr) + (f" (incentives {rate:.0%}/yr on the pressure)" if mtr == ADJ else "")
-        fig.suptitle(f"cbBTC, 2026-01-01 .. 2026-11-30, live parameters except donation / RPF: {what}; {mask}",
+        what = LABELS.get(mtr, mtr) + (f" (incentives {rate:.0%}/yr on the pressure)" if mtr in INCENTIVES else "")
+        fig.suptitle(f"cbBTC, {scan.span}, live parameters except donation / RPF: {what}; {mask}",
                      x=0.01, ha="left", fontsize=11, fontweight="bold", color=INK)
         fig.canvas.draw_idle()
 
@@ -285,22 +319,22 @@ def build(scan: Scan, args, interactive: bool):
     widgets = []
     labels = [LABELS.get(k, k) for k in scan.metrics]
     by_label = dict(zip(labels, scan.metrics))
-    ax_m = fig.add_subplot(ctrl[0:4, 0])
+    ax_m = fig.add_subplot(ctrl[0:5, 0])
     rb_m = RadioButtons(ax_m, labels, active=scan.metrics.index(state["metric"]))
     ax_m.set_title("metric", fontsize=9)
-    ax_s = fig.add_subplot(ctrl[4:6, 0])
+    ax_s = fig.add_subplot(ctrl[5:7, 0])
     rb_s = RadioButtons(ax_s, list(STAT_LABELS.values()), active=list(STAT_LABELS).index(state["stat"]))
     ax_s.set_title("statistic over F4 paths", fontsize=9)
-    ax_o = fig.add_subplot(ctrl[6, 0])
+    ax_o = fig.add_subplot(ctrl[7, 0])
     rb_o = RadioButtons(ax_o, ["all", "passing"], active=["all", "passing"].index(state["over"]))
     ax_o.set_title("over", fontsize=9)
-    s_pct = Slider(fig.add_subplot(ctrl[7, 0]), PCT_LABEL.get(state["stat"], PCT_LABEL["percentile"]), 0, 100,
+    s_pct = Slider(fig.add_subplot(ctrl[8, 0]), PCT_LABEL.get(state["stat"], PCT_LABEL["percentile"]), 0, 100,
                    valinit=state["pct"], valstep=1, valfmt="%.0f%%")
-    s_rate = Slider(fig.add_subplot(ctrl[8, 0]), "incentive\nAPR", 0, 150, valinit=state["rate"] * 100, valstep=1,
+    s_rate = Slider(fig.add_subplot(ctrl[9, 0]), "incentive\nAPR", 0, 150, valinit=state["rate"] * 100, valstep=1,
                     valfmt="%.0f%%")
-    s_gap = Slider(fig.add_subplot(ctrl[9, 0]), "gap thr\n(bps, 0=off)", 0, 6000, valinit=state["gap"], valstep=50)
-    s_share = Slider(fig.add_subplot(ctrl[10, 0]), "required\nshare", 0.0, 1.0, valinit=state["share"], valstep=0.01)
-    s_final = Slider(fig.add_subplot(ctrl[11, 0]), "final thr\n(bps, 0=off)", 0, 2000, valinit=state["final"],
+    s_gap = Slider(fig.add_subplot(ctrl[10, 0]), "gap thr\n(bps, 0=off)", 0, 6000, valinit=state["gap"], valstep=50)
+    s_share = Slider(fig.add_subplot(ctrl[11, 0]), "required\nshare", 0.0, 1.0, valinit=state["share"], valstep=0.01)
+    s_final = Slider(fig.add_subplot(ctrl[12, 0]), "final thr\n(bps, 0=off)", 0, 2000, valinit=state["final"],
                      valstep=25)
 
     def set_stat(lab):
@@ -337,8 +371,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scan", default=None,
                     help="wide (RPF to 1, donation from 0: results/scan-wide.npz, the default when present), base "
-                         "(the first, finer grid: results/scan.npz) or a path")
-    ap.add_argument("--metric", default=None, choices=METRICS, help=f"default {ADJ} (yb_apy_par without pressure data)")
+                         "(the first, finer grid: results/scan.npz), wide-2025-26 (results/scan-wide-2025-26.npz: "
+                         "from 2025-01-01) or a path")
+    ap.add_argument("--metric", default=None, choices=METRICS,
+                    help=f"default {TRD_ADJ} ({ADJ} without TRD data, yb_apy_par without pressure data)")
     ap.add_argument("--stat", default="percentile", choices=["percentile", "worst", "mean", *PCT_ALIASES],
                     help="percentile (see --pct), worst (the mean of the worst --pct %% of the paths) or mean; "
                          "median / p10 / p25 / p75 are percentiles")
@@ -358,16 +394,17 @@ def main() -> None:
     named = {"wide": HERE / "results/scan-wide.npz", "base": HERE / "results/scan.npz"}
     if args.scan is None:
         args.scan = "wide" if named["wide"].exists() else "base"
-    path = named.get(args.scan) or next((q for q in (Path(args.scan), HERE / args.scan, HERE / "results" / args.scan)
-                                         if q.exists()), Path(args.scan))
+    path = named.get(args.scan) or next((q for q in (Path(args.scan), HERE / args.scan, HERE / "results" / args.scan,
+                                                     HERE / f"results/scan-{args.scan}.npz") if q.exists()),
+                                        Path(args.scan))
     if not path.exists():
         ap.error(f"no scan at {args.scan}")
     args.scan = str(path)
     scan = Scan(path)
-    print(f"{path.name}: donation {scan.don[0]:.2%} .. {scan.don[-1]:.2%}, RPF {scan.rpf[0]:.2f} .. {scan.rpf[-1]:.2f}, "
+    print(f"{path.name}: {scan.span} ({scan.days:.0f} days), donation {scan.don[0]:.2%} .. {scan.don[-1]:.2%}, RPF {scan.rpf[0]:.2f} .. {scan.rpf[-1]:.2f}, "
           f"{len(scan.ids)} paths")
     if args.metric is None:
-        args.metric = ADJ if scan.pressure else "yb_apy_par"
+        args.metric = TRD_ADJ if TRD_ADJ in scan.metrics else ADJ if scan.pressure else "yb_apy_par"
     if args.metric not in scan.metrics:
         ap.error(f"{args.metric} is not in {args.scan}")
     fig = build(scan, args, interactive=not args.save)

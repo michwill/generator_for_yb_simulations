@@ -157,8 +157,9 @@ direction.
 
 ![Wide grid](results/wide.png)
 
-*A: the net APR at 20% incentives; B: the market-marked APR over BTC. 1: the real tape; 2: the F4 median; 3: the mean of
-the worst 10% of F4 paths; 4: along RPF with no donation. Dashed box: the first grid.*
+*A: the net APR at 20% incentives; B: the market-marked APR over BTC; C: the APR with the final value discounted by
+TRD and net of the same incentives (next section). 1: the real tape; 2: the F4 median; 3: the mean of the worst 10% of
+F4 paths; 4: along RPF with no donation. Dashed box: the first grid.*
 
 - **The corner stays hot on F4, by both measures.** At donation 0 and RPF 1 the F4 median is 17.0% net at 20% and
   16.9% market-marked (live: 4.2% and 4.0%); the mean is best there too. Rebalancing is where the profit goes:
@@ -209,6 +210,140 @@ On the wide grid the real map has three bands along RPF: a ridge, a valley above
   2–3 pp at p1–p2, 1 pp at p5, 0.7 pp at p10 and none from p20 up (1.9 pp in the mean of the worst 5%). Even there the
   valley wanders (RPF 0.30–0.75 across donations at p2) instead of tracing a line.
 
+## Discounting the final value by TRD (`yb_apy_trd_adj`)
+
+When the price is away from `price_scale`, the position redeems to less than its fundamental value: (1 − TRD) x BTC
+instead of x, TRD being the temporary redemption discount. Instead of a hard mask, the final value can be discounted
+by the time-geometric mean of 1 − TRD over the path. The APR then falls smoothly with the time and depth of the
+departures, and the pressure cost can be taken off on top.
+
+- **Measured in the simulator.** The harness patch (`harness/yb_trd.hpp`) records each hour
+  TRD = 1 − R/F, both in BTC:
+  - R is the position marked at the market price: the LP's balances at the CEX price, less the debt, plus pending
+    LT cash (the `yb_external_growth_eth` mark);
+  - F is the fundamental value behind `yb_apy_par` plus the same cash, at `price_scale`.
+
+  TRD grows with the square of the gap (about 1.6 × (log price_scale/price)² on the real tape). New metrics:
+  - `yb_trd_log_avg`: the time average of log(1 − TRD), with TRD clipped at 0 (a premium earns nothing) and R/F
+    floored at 10⁻⁶;
+  - `yb_trd_avg` and `yb_trd_signed_avg`: the average TRD, clipped and signed;
+  - `yb_trd_max` and `yb_trd_final`: its maximum and its value at the end.
+
+  The wide grid was rerun with this evaluator: the 35 earlier arrays are identical in all 136,653 cell-runs, and no
+  cell fails. The signed average TRD is never below −0.007%, a rounding level.
+- **The APRs.**
+  - `yb_apy_trd = expm1(log1p(yb_apy_par) + yb_trd_log_avg · 365/333)`: the final value times GM(1 − TRD),
+    annualised over the window. The discount is charged once, at exit, not per year.
+  - `yb_apy_trd_adj` also takes off the pressure cost: `− r · yb_pressure_frac_avg` inside the expm1, as in
+    `yb_apy_par_adj`. It is `explore.py`'s default metric on the wide scan.
+
+![TRD-discounted APR net of the pressure cost, p10](results/yb_apy_trd_adj-rate20-p10.png)
+
+*`yb_apy_trd_adj` at 20%, no mask. A: the real tape; B: the F4 p10; C: the share of F4 paths below zero; D: the live
+cell over the F4 paths, with both costs. Row C of the wide-grid figure above shows the median and the worst-10% mean.*
+
+**At 20% incentives**
+
+| | pressure cost only: real / F4 median / p10 / worst-10% mean | TRD and pressure: real / F4 median / p10 / worst-10% mean |
+| --- | --- | --- |
+| live, 0.55% / 0.45 | 1.97% / 4.18% / 0.89% / −1.93% | −0.87% / 2.73% / −4.80% / −10.86% |
+| corner, 0 / 1.00 | 9.71% / 16.92% / 4.65% / 0.21% | −0.46% / 9.64% / −5.85% / −19.21% |
+
+| best cell of `yb_apy_trd_adj` | cell | value | at the live cell |
+| --- | --- | --- | --- |
+| real 2026 | 1.75% / 0.85 | 7.82% | −0.87% |
+| F4 median | 0.05% / 1.00 | 10.50% | 2.73% |
+| F4 mean | 0.05% / 1.00 | 10.39% | 2.15% |
+| F4 p10 | 0.60% / 0.425 | −0.91% | −4.80% |
+| F4 mean of the worst 10% | 1.30% / 0.325 | −2.83% | −10.86% |
+| F4 mean of the worst 25% | 1.30% / 0.325 | −1.88% | −4.94% |
+
+- **TRD makes the corner cold in the tail.** At the corner the mean of the worst 10% of F4 paths is −19.2%, against
+  +0.2% with the pressure cost alone. The tail optima leave the corner:
+  - the F4 p10 is best at 0.60% / 0.425, next to the live cell;
+  - the worst-10% and worst-25% means are best at 1.30% / 0.325.
+
+  The mean of the worst 25% is about −1.9% there, against −4.9% at the live cell.
+- **TRD costs more than the pressure.** At the live cell it takes a median 1.20 pp off the F4 APR (p90 6.5 pp) and
+  2.9 pp off the real tape's. The pressure then takes another 0.5 pp (real: 2.8 pp). At the corner it is 6.0 pp
+  (p90 15.5 pp; real 11.1 pp), with 4.8 pp of pressure on top. GM(1 − TRD) at the corner: 0.955 in the F4 median,
+  0.878 at p10, 0.915 on the real tape.
+- **The median and the mean stay at the corner** (10.5%, 10.4%). In most F4 years the yield of not rebalancing
+  (`yb_apy_par` about 21% at the corner) still outweighs both costs.
+- **On the real tape the corner nets −0.5%.** The valley deepens (dip score 9.6 pp, against 4.1 pp with the pressure
+  cost alone). The best cell stays in the upper right, 1.75% / 0.85 (7.8%), a small hot spot. The ridge below the
+  valley (RPF 0.35 at no donation, rising to 0.575 at 2%) nets 1.5–4.5%.
+- **TRD tracks the market-marked loss only partly** (rank correlation 0.52 over the F4 cell-runs, 0.46 for the
+  pressure cost). TRD is averaged over the path and never pays out, while the market mark is taken at the end and
+  credits a pool that held the right side of a move.
+- In 662 cell-runs, all on paths 85 and 89, the market-marked equity reaches zero for at least an hour (TRD ≥ 1).
+  Their log is floored at 10⁻⁶, so a single such hour costs about 13.8/8,000 of log growth.
+
+## From 2025-01-01: 698 days (`SCAN_WINDOW=2025-26`)
+
+On 2026 alone most F4 paths come back to where they started, which favours a pool that does not rebalance. A longer
+window, 2025-01-01 .. 2026-11-30, takes in more paths where the price does not come back. Everything else is the
+same as the 2026 scan:
+- the same 101 paths: the real tape, and F4 seeds 1–100 cropped from 2025-01-01 and rescaled to the real price then
+  ($93,576);
+- the wide grid and the TRD evaluator, with a fresh pool on 2025-01-01;
+- outputs `results/raw-wide-2025-26/`, `results/scan-wide-2025-26.npz` and `results/paths-wide-2025-26.npz`.
+
+The 2026 results are unchanged.
+
+![Wide grid from 2025-01-01](results/wide-2025-26.png)
+
+*As the 2026 figure above: A, the net APR at 20%; B, the market-marked APR over BTC; C, TRD and pressure.*
+
+**The F4 paths mostly fall in this window.**
+- BTC returns: median −24%; 62 of 100 paths fall more than 20% and none rise more than 20%.
+- The median path is 30% down after six months and then stays 20–25% below the start; the median low is −47%.
+- The 698-day return varies little across paths: sd 0.18 in log, against 0.62 for a random walk at the same hourly
+  volatility. The fall is F4's common cycle path, and the noise around it does not accumulate.
+- The real tape falls 35.9%; 15 F4 paths fall further. It rose 35% to October 2025 and reached its low at the very
+  end.
+
+**`yb_apy_trd_adj` at 20%: 2025–26 against 2026**
+
+| | 2025–26: real / F4 median / mean / p10 / worst-10% mean | 2026: real / F4 median / mean / p10 / worst-10% mean |
+| --- | --- | --- |
+| live, 0.55% / 0.45 | 5.54% / 2.97% / 1.80% / −6.02% / −11.34% | −0.87% / 2.73% / 2.15% / −4.80% / −10.86% |
+| corner, 0 / 1.00 | 9.84% / −1.40% / −0.92% / −16.08% / −25.39% | −0.46% / 9.64% / 10.36% / −5.85% / −19.21% |
+
+| best cell, 2025–26 | cell | value | at the live cell |
+| --- | --- | --- | --- |
+| real | 0.15% / 0.925 | 13.46% | 5.54% |
+| F4 median | 1.60% / 0.925 | 6.81% | 2.97% |
+| F4 mean | 2.00% / 0.975 | 4.24% | 1.80% |
+| F4 p10 | 1.90% / 0.475 | −1.35% | −6.02% |
+| F4 mean of the worst 10% | 0.50% / 0.20 | −3.42% | −11.34% |
+
+- **The corner turns cold on F4.** The F4 median nets −1.4% there and the mean −0.9%, against +9.6% and +10.4% over
+  2026. At the corner:
+
+  | | 2025–26 | 2026 |
+  | --- | --- | --- |
+  | average gap from the price | 32% | 15% |
+  | average TRD | 13.4% | 4.5% |
+  | average pressure, share of the YB value | 53% | 20% |
+  | F4 paths where the corner beats the live cell | 35% | 81% |
+
+  Among the paths that fall more than 20%, the corner beats the live cell on 18%.
+- **The median now prefers donations with a high RPF.** Its best cell is 1.60% / 0.925 (6.8%, against 3.0% live), in
+  the upper right of the map. Along RPF with no donation it peaks at 0.70 (5.6%) and falls to −1.4% at 1.
+  - The mean is best at 2.00% / 0.975 (4.2%).
+  - The tail stays negative everywhere: p10 is best at 1.90% / 0.475 (−1.35%, live −6.0%), the worst-10% mean at
+    0.50% / 0.20 (−3.4%, live −11.3%).
+- **The real 2025–26 tape keeps a hot corner** (+9.8%; best 0.15% / 0.925 at 13.5%). Its excursion was milder than
+  F4's: TRD averages 7.3% (24th percentile of F4) and pressure 31% (8th). The rest of it came at the end: the tape
+  ends 60% from the price with TRD at 31% (87th–88th percentile), which the metric charges only through the average.
+  Marked at the market, the real corner returns 0.65% a year, against 6.75% at the live cell. A metric that starts
+  from the final fundamental value assumes that the last gap closes.
+- **Marked at the market, the F4 median still prefers the high-RPF edge** (1.70% / 1.00: 15.0%; corner 10.6%). Its
+  worst 10% lose 15.3% a year at the corner.
+- **The TRD discount is spread over the whole window.** It is charged once, so here it weighs 0.52× per year, against
+  1.10× over 2026. Charged per year, it would make the corner colder still.
+
 ## Run
 
 On the cluster (blade-a2, workspace `~/generator_for_yb_simulations`; the evaluator is built by
@@ -216,7 +351,7 @@ On the cluster (blade-a2, workspace `~/generator_for_yb_simulations`; the evalua
 
 ```sh
 cd ~/generator_for_yb_simulations/yb-btc-sim
-scripts/build_pressure_evaluator.sh                          # the evaluator with the yb_pressure_* metrics
+scripts/build_pressure_evaluator.sh                          # the evaluator with the yb_pressure_* and yb_trd_* metrics
 uv run --no-sync python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-b6,blade-b8,blade-b9 --procs 4 --workers 64
 uv run --no-sync python scans/don_rpf_2026/collect.py        # results/raw/<id>/ -> results/scan.npz
 uv run --no-sync python scans/don_rpf_2026/pressure.py       # results/pressure.png and the best-cell table
@@ -225,9 +360,14 @@ SCAN_GRID=wide uv run --no-sync python scans/don_rpf_2026/run_scan.py --ids 0-10
 SCAN_GRID=wide uv run --no-sync python scans/don_rpf_2026/collect.py
 uv run --no-sync python scans/don_rpf_2026/wide.py
 uv run --no-sync python scans/don_rpf_2026/lookalikes.py     # results/lookalikes.png
+# from 2025-01-01 (698 days): results/raw-wide-2025-26 -> results/scan-wide-2025-26.npz -> results/wide-2025-26.png
+SCAN_GRID=wide SCAN_WINDOW=2025-26 uv run --no-sync python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-b6,blade-b8,blade-b9 --procs 4 --workers 64
+SCAN_GRID=wide SCAN_WINDOW=2025-26 uv run --no-sync python scans/don_rpf_2026/collect.py
+uv run --no-sync python scans/don_rpf_2026/wide.py --scan wide-2025-26
 ```
 
-The current results come from the second run (with the pressure metrics). blade-b7 hung reading the shared /home
+The current results of the first grid come from its second run (with the pressure metrics); those of the wide grid
+from its second run (with the TRD metrics; every earlier metric unchanged). blade-b7 hung reading the shared /home
 (`results/logs/blade-b7-hung.log` is empty); its 25 paths were rerun on b6, b8 and b9. `SCAN_RAW` sends a run to
 another directory, on the remote hosts too.
 
@@ -243,22 +383,25 @@ uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par_a
 uv run python scans/don_rpf_2026/explore.py --save out.png --stat worst --pct 10    # mean of the worst 10% of paths
 uv run python scans/don_rpf_2026/explore.py --save out.png --metric yb_apy_par --gap 1500 --share 0.9 --stat median
 uv run python scans/don_rpf_2026/explore.py --scan base     # the first grid, RPF 0.20 .. 0.60 in finer steps
+uv run python scans/don_rpf_2026/explore.py --scan wide-2025-26   # the wide grid from 2025-01-01 (698 days)
 ```
 
-- **Metric:** the net APR `yb_apy_par_adj` (default), the market-marked APR over BTC `yb_market_apy` (wide grid
-  only), `yb_apy_par`, the pressure share (average, maximum) and others.
+- **Metric:** the APR discounted by TRD and net of the pressure cost `yb_apy_trd_adj` (default on the wide grid),
+  the same without the pressure cost `yb_apy_trd`, the net APR `yb_apy_par_adj` (the default on the first grid), the
+  market-marked APR over BTC `yb_market_apy` (wide grid only), `yb_apy_par`, TRD (average, maximum), the pressure
+  share (average, maximum) and others.
 - **Statistic over the F4 paths**, with x on the slider:
   - the percentile x, the value that x% of the paths fall below (50 = the median, 10 = the 10%-worst level). It
     counts the paths beyond the boundary but not how far beyond;
   - the mean of the worst x% of the paths, which also weighs how bad they are (for the pressure, drawdown and gap
     metrics the worst are the highest values);
   - the mean of all paths.
-- **Incentive APR:** the rate r in the net APR (slider 0–150%, default 20%).
+- **Incentive APR:** the rate r in the net APRs (slider 0–150%, default 20%).
 - **Mask, optional** (gap threshold 0 = off, the default): fxopt's heatmap mask, applied path by path. A cell passes
   on a path when its worst 7-day price_scale gap (`max_7d_rel_price_diff`) is at most the threshold (fxopt's YB
   heatmaps use 1,500 bps); an optional limit on the final gap can be added. A cell is shown when at least the
   required share of paths pass, and its statistic is over all paths or over the passing ones only.
 
 Panel C shows the share of paths passing; panel D one cell's distribution over paths against the real value, with
-the pressure cost for the net APR. With no mask, panel C shows instead the share of paths below zero, the chance
+the TRD and pressure costs for the discounted and net APRs. With no mask, panel C shows instead the share of paths below zero, the chance
 that the year loses money (`results/yb_apy_par_adj-rate20-p10.png`). Panels A and B use jet: low and negative values blue, high red, zero mid-scale.

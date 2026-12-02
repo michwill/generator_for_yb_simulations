@@ -630,7 +630,8 @@ Files:
     fitting tape.
 - **Scans (`scans/`):** `don_rpf_2026/`, the donation × RPF scan over 2026 (section 7), with its own README.
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
-- **Price-pressure metrics:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` metrics to the harness;
+- **Price-pressure and TRD metrics:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and `yb_trd_*`
+  (temporary redemption discount) metrics to the harness;
   `scripts/build_pressure_evaluator.sh` copies the harness out of the curve-fx-sim checkout, patches and builds it
   (locally or on the blades) into `build/` (gitignored).
   - `windows.py`, `run_windows.py`: the two-year window (kline-built inputs, real and generated).

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Build the report_lean evaluator with the YB price-pressure metrics (patches/harness-yb-pressure.patch) without touching
-# the curve-fx-sim checkout: its harness sources are copied to build/curve-fx-arb-harness, patched and built there,
-# against the twocrypto-cpp install of the same checkout (build it first: scripts/cluster_build.sh on the blades).
+# Build the report_lean evaluator with the YB price-pressure and TRD metrics (patches/harness-yb-pressure.patch) without
+# touching the curve-fx-sim checkout: its harness sources are copied to build/curve-fx-arb-harness, patched and built
+# there, against the twocrypto-cpp install of the same checkout (build it first: scripts/cluster_build.sh on the
+# blades).
 #   scripts/build_pressure_evaluator.sh [CURVE_FX_SIM]   (default: ./curve-fx-sim)
 #   -> build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64
-# The patch only adds metrics (yb_pressure_*); every other metric is bit-identical to the unpatched evaluator.
+# The patch only adds metrics (yb_pressure_*, yb_trd_*); every other metric is bit-identical to the unpatched
+# evaluator.
 # On NixOS (the blades) the build runs under nix-shell with the dependencies of scripts/cluster_build.sh.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)

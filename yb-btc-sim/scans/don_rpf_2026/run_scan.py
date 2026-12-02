@@ -6,9 +6,10 @@ skipped, so a run can be restarted.
   over blades:     uv run python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-a2,blade-a3 \\
                        --procs 4 --workers 64        (ids split round-robin; nice 19; logs in results/logs/)
   the wide grid:   SCAN_GRID=wide uv run python scans/don_rpf_2026/run_scan.py ...   (results/raw-wide/)
+  from 2025-01-01: SCAN_GRID=wide SCAN_WINDOW=2025-26 uv run python ...           (results/raw-wide-2025-26/)
 
 --procs paths are built and run at once on a machine, each fxopt run with --workers / --procs evaluators.
-Scratch for the inputs (~0.35 GB per path in flight): $SYNTH_SCRATCH or /tmp.
+Scratch for the inputs (~0.35 GB per path in flight for 2026, ~0.75 GB from 2025): $SYNTH_SCRATCH or /tmp.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import GRID, RAW, ROOT, T0, T_2Y, WIN, Library, crop_path, downscale, grid_config, real_price, write_inputs  # noqa: E402
+from common import GRID, RAW, ROOT, T0, T_2Y, WIN, WINDOW, Library, crop_path, downscale, grid_config, real_price, write_inputs  # noqa: E402
 
 FXOPT = ROOT / "curve-fx-sim/curve-fx-optimization"
 # fxopt from its venv directly when present: `uv run` on some blades hands Python a corrupted PATH
@@ -36,7 +37,7 @@ FXOPT_CMD = ([str(FXOPT / ".venv/bin/fxopt")] if (FXOPT / ".venv/bin/fxopt").exi
              else ["uv", "run", "--project", str(FXOPT), "--no-sync", "fxopt"])
 SCRATCH = Path(os.environ.get("SYNTH_SCRATCH", tempfile.gettempdir())) / "yb-scan-2026"
 LIB: Library | None = None
-# the evaluator with the price-pressure metrics: scripts/build_pressure_evaluator.sh
+# the evaluator with the price-pressure and TRD metrics: scripts/build_pressure_evaluator.sh
 EVALUATOR = ROOT / "build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64"
 WRAPPER: Path | None = None
 
@@ -78,7 +79,7 @@ def run_one(task: tuple[int, int]) -> str:
     shutil.rmtree(work, ignore_errors=True)
     tape, feed, template = write_inputs(WIN, S, work)
     cfg = work / "grid.toml"
-    cfg.write_text(grid_config(tape, feed, template, f"don-rpf-2026-{i:03d}", workers, WRAPPER))
+    cfg.write_text(grid_config(tape, feed, template, f"don-rpf-{WINDOW}-{i:03d}", workers, WRAPPER))
     t_build = time.time() - t0
     proc = subprocess.run(FXOPT_CMD + ["run", str(cfg), "--output", str(work / "run")], capture_output=True, text=True,
                           env={**os.environ, "MPLBACKEND": "Agg"})
@@ -122,7 +123,7 @@ def dispatch(ids: list[int], hosts: list[str], procs: int, workers: int) -> None
         mine = [i for j, i in enumerate(ids) if j % len(hosts) == k]
         if not mine:
             continue
-        cmd = (f"cd {ROOT} && SCAN_GRID={GRID} SCAN_RAW={RAW} setsid -f nice -n 19 {sys.executable} {here} --ids {','.join(map(str, mine))} "
+        cmd = (f"cd {ROOT} && SCAN_GRID={GRID} SCAN_WINDOW={WINDOW} SCAN_RAW={RAW} setsid -f nice -n 19 {sys.executable} {here} --ids {','.join(map(str, mine))} "
                f"--procs {procs} --workers {workers} < /dev/null >> {logs}/{host}.log 2>&1")  # append: a redispatch keeps the log
         subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, cmd], check=True, timeout=60)
         print(f"{host}: {len(mine)} paths, log {logs}/{host}.log")
