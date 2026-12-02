@@ -14,6 +14,9 @@ cbBTC with its live parameters, except donation APY and RPF, which are scanned. 
   - **ids 1..100, F4 seeds 1..100:** the two-year continuations from the real price on 2024-11-30 (REPORT.md
     section 6; seeds 1–40 are exactly those paths), cropped to 2026 and rescaled to open at the real 2026-01-01
     price ($87,648). The sub-hour texture comes from 2026's own real hours.
+- **Code:** the windows, paths, runner, collector and explorer are shared with the other scans (`scans/lib/`); this
+  directory defines its grids in `common.py`. The policy's EMA half-life and trend gate are scanned in
+  `scans/ema_gate_2026/`.
 
 ## Windowing check (`verify_window.py`)
 

@@ -20,8 +20,8 @@ import numpy as np  # noqa: E402
 from matplotlib.colors import Normalize, TwoSlopeNorm  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from explore import ADJ, GEN, INK, INK2, MKT, MUTED, REAL, SURFACE, TRD_ADJ, Scan, summarize  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "lib"))
+from explorer import ADJ, GEN, INK, INK2, MKT, MUTED, REAL, SURFACE, TRD_ADJ, Scan, summarize  # noqa: E402
 
 
 def best(s: Scan, a: np.ndarray):

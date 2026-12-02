@@ -25,8 +25,8 @@ from scipy.ndimage import uniform_filter1d  # noqa: E402
 from scipy.stats import spearmanr  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from explore import ADJ, GEN, INK, INK2, MUTED, REAL, SURFACE, Scan, summarize  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "lib"))
+from explorer import ADJ, GEN, INK, INK2, MUTED, REAL, SURFACE, Scan, summarize  # noqa: E402
 
 
 def dips(m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

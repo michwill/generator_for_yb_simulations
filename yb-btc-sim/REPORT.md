@@ -628,7 +628,10 @@ Files:
   - `start_shift.py`: the real finalist tape from later starts, with real crvUSD and with crvUSD = 1.
   - `param_neighbourhood.py`, `plot_param_neighbourhood.py`: the live parameters against 120 nearby sets on the
     fitting tape.
-- **Scans (`scans/`):** `don_rpf_2026/`, the donation × RPF scan over 2026 (section 7), with its own README.
+- **Scans (`scans/`), each with its own README:**
+  - `don_rpf_2026/`: donation × RPF over 2026 (section 7), and from 2025-01-01;
+  - `ema_gate_2026/`: the policy's fast EMA half-life × trend gate over 2026;
+  - `lib/`: what they share (windows and paths, the cluster runner, the collector, the interactive explorer).
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
 - **Price-pressure and TRD metrics:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and `yb_trd_*`
   (temporary redemption discount) metrics to the harness;

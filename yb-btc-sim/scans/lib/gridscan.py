@@ -1,0 +1,126 @@
+"""Grid scans of yb-cbBTC (YieldBasis market 8) on the real tape and 100 F4 variants: the shared definitions. A scan
+directory (scans/<name>/) defines its grids in its common.py (a ScanSpec) and keeps its results in its results/.
+
+Windows (SCAN_WINDOW; both end at 2026-11-30 00:00, the end of the kline cache)
+  2026     2026-01-01 .. 2026-11-30, 333 days (the default)
+  2025-26  2025-01-01 .. 2026-11-30, 698 days: results/raw<grid>-2025-26, results/scan<grid>-2025-26.npz
+Paths
+  id 0       the real tape of the window (Binance 1 s klines, crvUSD = 1), as synth/windows.py builds it
+  id 1..N    F4 seed = id: the two-year continuation from the real price at 2024-11-30 (exactly the paths of
+             REPORT.md section 6; seeds 1-40 are those paths), cropped to the window and rescaled to open at the
+             real price at its start. Sub-hour texture: the window's own real hours (synth/windows.py bootstrap).
+Grids (SCAN_GRID, from the scan's ScanSpec; its default grid writes results/raw and results/scan.npz, another one
+results/raw-<grid> and results/scan-<grid>.npz): two fxopt axes, the first one slow; every other parameter live
+(sim/cbbtc-live-pyth.toml), and the live cell on every grid. SCAN_RAW sends a run's raw results elsewhere.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]  # yb-btc-sim
+sys.path.insert(0, str(ROOT / "synth"))
+from f4_paths import f4_hourly  # noqa: E402
+from windows import Library, Window, config_for, downscale, write_inputs  # noqa: E402
+
+T_2Y, H_2Y = 1732924800, 17520  # the two-year window of REPORT.md section 6: 2024-11-30 .. 2026-11-30
+WINDOWS = {"2026": 1767225600, "2025-26": 1735689600}  # start: 2026-01-01 / 2025-01-01 00:00 UTC
+WINDOW = os.environ.get("SCAN_WINDOW", "2026")
+T0 = WINDOWS[WINDOW]
+H = (T_2Y + 3600 * H_2Y - T0) // 3600  # to 2026-11-30 00:00 (the end of the kline cache): 7992 hours for 2026
+K0 = (T0 - T_2Y) // 3600  # the crop starts at this hour of the two-year path: 9528 for 2026
+WIN = Window(f"y{WINDOW}", T0, H)
+WIN_2Y = Window("2y", T_2Y, H_2Y)
+
+# fxopt axes: pool fields, and the report_lean policy's parameters by index (sim/cbbtc-live-pyth.toml: base_fee,
+# capture, fallback_fee, relax_time_s, fast_half_life_s, slow_half_life_s, trend_gate, step_cap, report_lifetime_s)
+DON_KEY, RPF_KEY, FAST_KEY, SLOW_KEY, GATE_KEY = ("pool.donation_apy", "pool.reserved_profit_fraction",
+                                                 "policy_params.4", "policy_params.5", "policy_params.6")
+LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042}
+
+METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
+           "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
+           "max_7d_rel_price_diff", "max_rel_price_diff", "final_rel_price_diff", "avg_rel_price_diff", "n_rebalances",
+           "pool_nav_vs_hold", "xcp_growth_apy", "donated_apy", "tw_avg_pool_fee", "yb_releverage_trades",
+           "early_stop_ts", "elapsed_ms",
+           # price pressure, max(debt - crvUSD in the pool, 0): needs the patched evaluator (patches/harness-yb-pressure.patch)
+           "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+           "yb_pressure_time_share",
+           # YB equity marked at the market price, in BTC (growth vs holding 1 BTC), and its crvUSD exposure (missing
+           # from don_rpf_2026's first, base run: collect leaves them NaN there)
+           "yb_external_growth_eth", "yb_exposure_return", "yb_exposure_rms",
+           # temporary redemption discount, 1 - market-marked / fundamental value (harness/yb_trd.hpp in the patch):
+           # time average of log(1 - TRD), of TRD (clipped at 0 and signed), its maximum and end value
+           "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final"]
+
+
+def real_price(t: int) -> float:
+    """The real BTCUSDT price at time t: the close of the kline of second t - 1 (as windows.Library reads it)."""
+    from windows import CACHE, E0, E1
+    return float(np.memmap(CACHE, mode="r", dtype=np.float64, shape=(E1 - E0,))[t - 1 - E0])
+
+
+def crop_path(seed: int, p0_2y: float, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
+    """Hourly log prices (H + 1) and sigmas (H) of F4 seed `seed` over the window: the two-year continuation cropped
+    and rescaled to open at p0_window."""
+    out = f4_hourly(T_2Y, H_2Y, p0_2y, seed, "conditional")
+    logp = out["logp"][K0:K0 + H + 1]
+    return logp - logp[0] + np.log(p0_window), out["sigma"][K0:K0 + H]
+
+
+def fresh_path(seed: int, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
+    """F4 continued from the real price at the window's start directly (for don_rpf_2026's windowing check only)."""
+    out = f4_hourly(T0, H, p0_window, seed, "conditional")
+    return out["logp"], out["sigma"]
+
+
+@dataclass(frozen=True)
+class Grid:
+    x_key: str
+    x: list
+    y_key: str
+    y: list
+
+
+class ScanSpec:
+    """A scan directory: its grids (the default one and SCAN_GRID's choice), run ids and results layout."""
+
+    def __init__(self, here: Path, run_prefix: str, grids: dict[str, Grid], default: str):
+        self.here, self.run_prefix, self.grids, self.default = Path(here), run_prefix, grids, default
+        self.results = self.here / "results"
+        self.grid = os.environ.get("SCAN_GRID", default)
+        if self.grid not in grids:
+            raise SystemExit(f"SCAN_GRID={self.grid}: {self.here.name} has the grids {', '.join(grids)}")
+        g = grids[self.grid]
+        self.x_key, self.x, self.y_key, self.y = g.x_key, g.x, g.y_key, g.y
+        # results/raw<suffix>, results/scan<suffix>.npz: the default grid over 2026 has none
+        self.suffix = ("" if self.grid == default else f"-{self.grid}") + ("" if WINDOW == "2026" else f"-{WINDOW}")
+        self.raw = Path(os.environ.get("SCAN_RAW", self.results / f"raw{self.suffix}"))
+        self.live = (LIVE_VALUES[self.x_key], LIVE_VALUES[self.y_key])
+
+    def run_id(self, i: int) -> str:
+        return f"{self.run_prefix}-{WINDOW}-{i:03d}"
+
+    def config(self, tape: Path, feed: Path, template: Path, run_id: str, workers: int,
+               evaluator: Path | None = None) -> str:
+        """The fxopt config of one path: the live cbBTC config on this window's inputs, with this grid's axes."""
+        text = config_for(WIN, tape, feed, template, run_id)
+        lines = []
+        for line in text.splitlines():
+            key = line.split("=")[0].strip()
+            if key == "evaluator" and evaluator is not None:
+                line = f'evaluator = "{evaluator}"'
+            elif key == "metric_fields":
+                line = "metric_fields = [" + ", ".join(f'"{m}"' for m in METRICS) + "]"
+            elif key == "workers":
+                line = f"workers = {workers}"
+            elif key == "batch_size":
+                line = "batch_size = 8"
+            lines.append(line)
+        lines += ["", "[candidate.axes]", f'"{self.x_key}" = {self.x}', f'"{self.y_key}" = {self.y}']
+        return "\n".join(lines) + "\n"

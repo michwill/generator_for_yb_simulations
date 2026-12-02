@@ -16,8 +16,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from explore import INK, INK2, MUTED, REAL, STATS, SURFACE, Scan  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "lib"))
+from explorer import INK, INK2, MUTED, REAL, STATS, SURFACE, Scan  # noqa: E402
 
 THRESHOLDS = [(0.15, "#257de0"), (0.20, "#f47230"), (0.30, "#00b894")]  # fixed categorical order
 

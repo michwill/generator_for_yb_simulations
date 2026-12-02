@@ -1,147 +1,16 @@
-"""Run the donation x RPF grid on each path: build its 1 s feed and 12 s tape, run fxopt locally on this machine,
-keep run.json + results.npz (and the hourly path) under results/raw/<id>/, delete the inputs. Ids already done are
-skipped, so a run can be restarted.
+"""Run this scan's grid on each path (scans/lib/runner.py: inputs, fxopt, results/raw<suffix>/<id>/).
 
-  on one machine:  uv run python scans/don_rpf_2026/run_scan.py --ids 0-100 --procs 4 --workers 64
-  over blades:     uv run python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-a2,blade-a3 \\
-                       --procs 4 --workers 64        (ids split round-robin; nice 19; logs in results/logs/)
-  the wide grid:   SCAN_GRID=wide uv run python scans/don_rpf_2026/run_scan.py ...   (results/raw-wide/)
-  from 2025-01-01: SCAN_GRID=wide SCAN_WINDOW=2025-26 uv run python ...           (results/raw-wide-2025-26/)
-
---procs paths are built and run at once on a machine, each fxopt run with --workers / --procs evaluators.
-Scratch for the inputs (~0.35 GB per path in flight for 2026, ~0.75 GB from 2025): $SYNTH_SCRATCH or /tmp.
+  uv run python scans/don_rpf_2026/run_scan.py --ids 0-100 --dispatch blade-b6,blade-b8,blade-b9 --procs 4 --workers 64
+  SCAN_GRID=wide uv run python scans/don_rpf_2026/run_scan.py ...                  (results/raw-wide/)
+  SCAN_GRID=wide SCAN_WINDOW=2025-26 uv run python scans/don_rpf_2026/run_scan.py ...  (results/raw-wide-2025-26/)
 """
 
-from __future__ import annotations
-
-import argparse
-import json
-import multiprocessing as mp
-import os
-import shutil
-import socket
-import subprocess
 import sys
-import tempfile
-import time
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import GRID, RAW, ROOT, T0, T_2Y, WIN, WINDOW, Library, crop_path, downscale, grid_config, real_price, write_inputs  # noqa: E402
-
-FXOPT = ROOT / "curve-fx-sim/curve-fx-optimization"
-# fxopt from its venv directly when present: `uv run` on some blades hands Python a corrupted PATH
-FXOPT_CMD = ([str(FXOPT / ".venv/bin/fxopt")] if (FXOPT / ".venv/bin/fxopt").exists()
-             else ["uv", "run", "--project", str(FXOPT), "--no-sync", "fxopt"])
-SCRATCH = Path(os.environ.get("SYNTH_SCRATCH", tempfile.gettempdir())) / "yb-scan-2026"
-LIB: Library | None = None
-# the evaluator with the price-pressure and TRD metrics: scripts/build_pressure_evaluator.sh
-EVALUATOR = ROOT / "build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64"
-WRAPPER: Path | None = None
-
-
-def evaluator_wrapper() -> Path:
-    """The evaluator behind a wrapper that clears LD_LIBRARY_PATH. On NixOS blades with nix-ld, the Python that runs
-    fxopt passes nix-ld's library path to its children, and that libstdc++ can need a newer glibc than the one the
-    evaluator was built against; without the variable the evaluator uses the libraries it was linked with."""
-    path = SCRATCH / "arb_evaluator_f64"
-    path.write_text(f"#!/bin/sh\nunset LD_LIBRARY_PATH\nexec {EVALUATOR} \"$@\"\n")
-    path.chmod(0o755)
-    return path
-
-
-def parse_ids(text: str) -> list[int]:
-    out = []
-    for part in text.split(","):
-        a, _, b = part.partition("-")
-        out += list(range(int(a), int(b) + 1)) if b else [int(a)]
-    return out
-
-
-def done(i: int) -> bool:
-    return (RAW / f"{i:03d}" / "results.npz").exists()
-
-
-def run_one(task: tuple[int, int]) -> str:
-    i, workers = task
-    if done(i):
-        return f"{i:3d}: already done"
-    t0 = time.time()
-    p0 = float(np.exp(LIB.L[0]))
-    if i == 0:
-        S, logp = LIB.L, LIB.L[::3600].copy()
-    else:
-        logp, sig = crop_path(i, real_price(T_2Y), p0)
-        S = downscale(LIB, logp, sig, np.random.default_rng([i, 104729]))
-    work = SCRATCH / f"{i:03d}-{socket.gethostname()}-{os.getpid()}"
-    shutil.rmtree(work, ignore_errors=True)
-    tape, feed, template = write_inputs(WIN, S, work)
-    cfg = work / "grid.toml"
-    cfg.write_text(grid_config(tape, feed, template, f"don-rpf-{WINDOW}-{i:03d}", workers, WRAPPER))
-    t_build = time.time() - t0
-    proc = subprocess.run(FXOPT_CMD + ["run", str(cfg), "--output", str(work / "run")], capture_output=True, text=True,
-                          env={**os.environ, "MPLBACKEND": "Agg"})
-    if proc.returncode:
-        shutil.rmtree(work, ignore_errors=True)
-        return f"{i:3d}: FAILED\n{proc.stdout[-1500:]}\n{proc.stderr[-3000:]}"
-    dest = RAW / f"{i:03d}"
-    tmp = RAW / f".{i:03d}.{os.getpid()}"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
-    for name in ("run.json", "results.npz"):
-        shutil.copy2(work / "run" / name, tmp / name)
-    np.savez(tmp / "hourly.npz", logp=logp.astype(np.float64))
-    (tmp / "path.json").write_text(json.dumps({"id": i, "kind": "real" if i == 0 else "f4", "seed": i, "T0": T0,
-                                               "p0": p0, "host": socket.gethostname(), "build_s": t_build,
-                                               "run_s": time.time() - t0 - t_build}))
-    shutil.rmtree(dest, ignore_errors=True)
-    tmp.rename(dest)
-    shutil.rmtree(work, ignore_errors=True)
-    return f"{i:3d}: built {t_build:.0f}s, grid {time.time() - t0 - t_build:.0f}s on {socket.gethostname()}"
-
-
-def local(ids: list[int], procs: int, workers: int) -> None:
-    global LIB, WRAPPER
-    LIB = Library.load(WIN)
-    SCRATCH.mkdir(parents=True, exist_ok=True)
-    WRAPPER = evaluator_wrapper()
-    todo = [i for i in ids if not done(i)]
-    print(f"{socket.gethostname()}: {len(todo)} paths to run ({len(ids) - len(todo)} done), {procs} at a time, "
-          f"{max(1, workers // procs)} evaluators each", flush=True)
-    with mp.get_context("fork").Pool(procs) as pool:
-        for msg in pool.imap_unordered(run_one, [(i, max(1, workers // procs)) for i in todo]):
-            print(time.strftime("%H:%M:%S"), msg, flush=True)
-
-
-def dispatch(ids: list[int], hosts: list[str], procs: int, workers: int) -> None:
-    logs = RAW.parent / ("logs" if RAW.name == "raw" else f"logs-{RAW.name}")
-    logs.mkdir(parents=True, exist_ok=True)
-    here = Path(__file__).resolve()
-    for k, host in enumerate(hosts):
-        mine = [i for j, i in enumerate(ids) if j % len(hosts) == k]
-        if not mine:
-            continue
-        cmd = (f"cd {ROOT} && SCAN_GRID={GRID} SCAN_WINDOW={WINDOW} SCAN_RAW={RAW} setsid -f nice -n 19 {sys.executable} {here} --ids {','.join(map(str, mine))} "
-               f"--procs {procs} --workers {workers} < /dev/null >> {logs}/{host}.log 2>&1")  # append: a redispatch keeps the log
-        subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, cmd], check=True, timeout=60)
-        print(f"{host}: {len(mine)} paths, log {logs}/{host}.log")
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--ids", default="0-100")
-    ap.add_argument("--procs", type=int, default=4)
-    ap.add_argument("--workers", type=int, default=32)
-    ap.add_argument("--dispatch", default="", help="comma-separated hosts; ids split round-robin")
-    args = ap.parse_args()
-    ids = parse_ids(args.ids)
-    if args.dispatch:
-        dispatch(ids, args.dispatch.split(","), args.procs, args.workers)
-    else:
-        local(ids, args.procs, args.workers)
-
+from common import SPEC  # noqa: E402  (puts scans/lib on the path)
+from runner import main  # noqa: E402
 
 if __name__ == "__main__":
-    main()
+    main(SPEC, Path(__file__))
