@@ -1,0 +1,215 @@
+diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-02 01:27:39.256567725 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-02 01:25:29.503099125 +0100
+@@ -1,6 +1,7 @@
+ // Event loop for processing price events and executing arb trades
+ #pragma once
+ #include "harness/yb_external_equity.hpp"
++#include "harness/yb_pressure.hpp"
+ 
+ #include <algorithm>
+ #include <cstddef>
+@@ -104,6 +105,7 @@
+     Yb2LApyTracker<T> apy_tracker;
+     Yb2LApyTracker<T> apy_par_tracker;
+     YbExternalEquity external_equity;
++    YbPressure pressure;  // debt - crvUSD in the pool, on the par tracker's hourly clock
+     // Bounded queues, advanced once per hour on the valuation clock and never
+     // scanned across the simulation history.
+     RollingGeoApy<F> apy_gm;
+@@ -1096,6 +1098,10 @@
+         // validity and endpoint cannot depend on the trace interval.
+         if (initialized && (hourly_due || !yb->apy_par_tracker.initialized()))
+             yb->apy_par_tracker.sample_par(pool, market, ts);
++        if (hourly_due && yb->apy_par_tracker.valid())
++            yb->pressure.sample(ts, static_cast<double>(market.projected_debt(ts)),
++                                static_cast<double>(pool.balances[0]),
++                                static_cast<double>(yb->apy_par_tracker.value()));
+         const F growth_now = initialized
+             ? yb->apy_tracker.growth()
+             : F(0);
+@@ -1292,6 +1298,10 @@
+                     yb->last_valuation_ts = result.t_end;
+                 }
+                 if (par_due && yb->apy_tracker.initialized()) yb->apy_par_tracker.sample_par(pool, market, result.t_end);
++                if (yb->apy_par_tracker.valid())
++                    yb->pressure.sample(result.t_end, static_cast<double>(market.projected_debt(result.t_end)),
++                                        static_cast<double>(pool.balances[0]),
++                                        static_cast<double>(yb->apy_par_tracker.value()));
+             };
+             if (yb_2l_on) {
+                 sample_yb_endpoint(yb->actor);
+@@ -1303,6 +1313,11 @@
+         result.yb_external_max_drawdown_hourly = yb_2l_on ? yb->external_equity.max_drawdown : -1;
+         result.yb_exposure_return = yb_2l_on ? yb->external_equity.exposure_return : -1;
+         result.yb_exposure_rms = yb_2l_on ? yb->external_equity.exposure_rms() : -1;
++        result.yb_pressure_frac_avg = yb_2l_on ? yb->pressure.frac_avg() : -1;
++        result.yb_pressure_frac_max = yb_2l_on ? yb->pressure.frac_max() : -1;
++        result.yb_pressure_signed_frac_avg = yb_2l_on ? yb->pressure.signed_frac_avg() : -1;
++        result.yb_pressure_usd_avg = yb_2l_on ? yb->pressure.usd_avg() : -1;
++        result.yb_pressure_time_share = yb_2l_on ? yb->pressure.time_share() : -1;
+         result.yb_releverage_fee = yb_2l_on ? yb->actor.state().fee : T(0);
+         result.yb_releverage_apy =
+             yb_2l_on ? yb->apy_tracker.apy() : -1.0;
+diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-02 01:27:39.256868580 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-02 01:25:29.503293751 +0100
+@@ -638,6 +638,13 @@
+     double yb_external_max_drawdown_hourly{-1.0};
+     double yb_exposure_return{-1.0};
+     double yb_exposure_rms{-1.0};
++    // Price pressure, max(debt - crvUSD in the pool, 0): time averages as a fraction of the par-marked value and in
++    // crvUSD, its maximum, the signed average, and the share of time it is positive (harness/yb_pressure.hpp).
++    double yb_pressure_frac_avg{-1.0};
++    double yb_pressure_frac_max{-1.0};
++    double yb_pressure_signed_frac_avg{-1.0};
++    double yb_pressure_usd_avg{-1.0};
++    double yb_pressure_time_share{-1.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     double yb_releverage_final_growth{-1.0};
+     uint64_t yb_releverage_trades{0};
+diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-02 01:27:39.257288730 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-02 01:25:38.921313659 +0100
+@@ -113,6 +113,11 @@
+     double yb_external_max_drawdown_hourly{-1.0};
+     double yb_exposure_return{-1.0};
+     double yb_exposure_rms{-1.0};
++    double yb_pressure_frac_avg{-1.0};
++    double yb_pressure_frac_max{-1.0};
++    double yb_pressure_signed_frac_avg{-1.0};
++    double yb_pressure_usd_avg{-1.0};
++    double yb_pressure_time_share{-1.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     std::array<double,3> policy_price_counters{-1,-1,-1};
+     double yb_releverage_final_growth{-1.0};
+@@ -335,6 +340,11 @@
+         result.yb_external_max_drawdown_hourly = loop_result.yb_external_max_drawdown_hourly;
+         result.yb_exposure_return = loop_result.yb_exposure_return;
+         result.yb_exposure_rms = loop_result.yb_exposure_rms;
++        result.yb_pressure_frac_avg = loop_result.yb_pressure_frac_avg;
++        result.yb_pressure_frac_max = loop_result.yb_pressure_frac_max;
++        result.yb_pressure_signed_frac_avg = loop_result.yb_pressure_signed_frac_avg;
++        result.yb_pressure_usd_avg = loop_result.yb_pressure_usd_avg;
++        result.yb_pressure_time_share = loop_result.yb_pressure_time_share;
+         result.yb_price_scale_hourly_qv = loop_result.yb_price_scale_hourly_qv;
+ #ifdef TWOCRYPTO_POLICY_HEADER
+         result.policy_price_counters = policy_price_diagnostics<pools::twocrypto_fx::ChallengeFeePolicy<T>>(pool.policy,0);
+diff -ruN a/cpp/include/harness/yb_2l_apy.hpp b/cpp/include/harness/yb_2l_apy.hpp
+--- a/cpp/include/harness/yb_2l_apy.hpp	2026-12-02 01:27:39.257584400 +0100
++++ b/cpp/include/harness/yb_2l_apy.hpp	2026-12-02 01:25:29.502693118 +0100
+@@ -40,6 +40,8 @@
+     }
+ 
+     F growth() const { return valid() ? last_growth_ : F(-1); }
++    // The position's value (crvUSD) at the last committed sample: the numerator of growth() before price normalisation.
++    F value() const { return valid() ? last_value_ : F(-1); }
+     uint64_t last_time() const { return last_t_; }
+ 
+     double final_growth() const { return static_cast<double>(growth()); }
+@@ -65,6 +67,7 @@
+     F initial_value_{F(0)};
+     F initial_price_scale_{F(0)};
+     F last_growth_{F(-1)};
++    F last_value_{F(0)};
+ 
+     template <bool Strict, typename Pool, typename Actor>
+     void sample_with_oracle(const Pool& pool, const Actor& actor, uint64_t ts, F oracle) {
+@@ -100,6 +103,7 @@
+             initial_value_ = value;
+             initial_price_scale_ = price_scale;
+             last_growth_ = F(1);
++            last_value_ = value;
+             return;
+         }
+         const F price_factor = std::pow(
+@@ -113,6 +117,7 @@
+                 !(last_growth_ > F(0)) || !std::isfinite(last_growth_)) invalid_ = true;
+         }
+         last_t_ = ts;
++        last_value_ = value;
+     }
+ 
+     static F marked_value(F oracle, F collateral, F debt, F lev_ratio) {
+diff -ruN a/cpp/include/harness/yb_pressure.hpp b/cpp/include/harness/yb_pressure.hpp
+--- a/cpp/include/harness/yb_pressure.hpp	1970-01-01 01:00:00.000000000 +0100
++++ b/cpp/include/harness/yb_pressure.hpp	2026-12-02 01:25:05.131869795 +0100
+@@ -0,0 +1,51 @@
++// Price pressure of the YB position on crvUSD: debt - crvUSD in the pool. When positive, crvUSD has been borrowed into
++// the pool and taken out of it, and the protocol pays incentives on that amount to hold the peg; when negative, nothing.
++// Sampled on the hourly valuation clock and held until the next sample (and the endpoint), as a fraction of the YB
++// position's fundamental value (its mark with crvUSD at par, the value behind yb_apy_par) and in crvUSD.
++// An incentive rate r (per year, paid on the positive pressure) then lowers the YB growth by exp(-r * frac_integral):
++//     pressure-adjusted APY = expm1(log1p(yb_apy_par) - r * frac_avg)
++// Metric-only: reads the state and changes nothing.
++#pragma once
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++
++namespace arb::harness {
++struct YbPressure {
++    double frac_s{0};         // integral of max(debt - pool crvUSD, 0) / value dt, seconds
++    double signed_frac_s{0};  // integral of (debt - pool crvUSD) / value dt
++    double usd_s{0};          // integral of max(debt - pool crvUSD, 0) dt, crvUSD * seconds
++    double positive_s{0};     // time with debt above the pool's crvUSD
++    double sampled_s{0};
++    double max_frac{0};
++    double last_frac{0}, last_signed{0}, last_usd{0};
++    uint64_t last_ts{0};
++    bool have{false};
++
++    // debt and the pool's crvUSD in crvUSD; value is the position's fundamental value in crvUSD (must be positive).
++    void sample(uint64_t ts, double debt, double pool_crvusd, double value) {
++        if (!(value > 0) || !std::isfinite(debt) || !std::isfinite(pool_crvusd)) return;
++        if (have && ts > last_ts) {
++            const double dt = static_cast<double>(ts - last_ts);
++            frac_s += last_frac * dt;
++            signed_frac_s += last_signed * dt;
++            usd_s += last_usd * dt;
++            if (last_usd > 0) positive_s += dt;
++            sampled_s += dt;
++        }
++        if (have && ts < last_ts) return;
++        const double gap = debt - pool_crvusd;
++        last_usd = std::max(gap, 0.0);
++        last_frac = last_usd / value;
++        last_signed = gap / value;
++        max_frac = std::max(max_frac, last_frac);
++        last_ts = ts;
++        have = true;
++    }
++    double frac_avg() const { return sampled_s > 0 ? frac_s / sampled_s : -1.0; }
++    double signed_frac_avg() const { return sampled_s > 0 ? signed_frac_s / sampled_s : -1.0; }
++    double usd_avg() const { return sampled_s > 0 ? usd_s / sampled_s : -1.0; }
++    double time_share() const { return sampled_s > 0 ? positive_s / sampled_s : -1.0; }
++    double frac_max() const { return have ? max_frac : -1.0; }
++};
++} // namespace arb::harness
+diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-02 01:27:39.258740039 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-02 01:25:29.503437817 +0100
+@@ -220,6 +220,11 @@
+     m["yb_external_max_drawdown_hourly"] = res.yb_external_max_drawdown_hourly;
+     m["yb_exposure_return"] = res.yb_exposure_return;
+     m["yb_exposure_rms"] = res.yb_exposure_rms;
++    m["yb_pressure_frac_avg"] = res.yb_pressure_frac_avg;
++    m["yb_pressure_frac_max"] = res.yb_pressure_frac_max;
++    m["yb_pressure_signed_frac_avg"] = res.yb_pressure_signed_frac_avg;
++    m["yb_pressure_usd_avg"] = res.yb_pressure_usd_avg;
++    m["yb_pressure_time_share"] = res.yb_pressure_time_share;
+     m["yb_price_scale_hourly_qv"] = res.yb_price_scale_hourly_qv;
+     m["policy_target_calls"] = res.policy_price_counters[0];
+     m["policy_actuator_holds"] = res.policy_price_counters[1];
+diff -ruN a/cpp/src/main.cpp b/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-02 01:27:39.258971984 +0100
++++ b/cpp/src/main.cpp	2026-12-02 01:25:29.503603027 +0100
+@@ -132,6 +132,8 @@
+     "yb_external_equity_eth",
+     "yb_external_growth_eth",
+     "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
++    "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
++    "yb_pressure_time_share",
+ 
+     "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",

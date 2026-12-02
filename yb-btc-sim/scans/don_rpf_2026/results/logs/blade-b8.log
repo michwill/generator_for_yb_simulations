@@ -1,1 +1,9 @@
-blade-b8: 0 paths to run (25 done), 4 at a time, 16 evaluators each
+blade-b8: 8 paths to run (0 done), 4 at a time, 16 evaluators each
+00:41:23  29: built 1s, grid 55s on blade-b8
+00:41:23   5: built 1s, grid 55s on blade-b8
+00:41:26  41: built 1s, grid 57s on blade-b8
+00:41:29  17: built 2s, grid 60s on blade-b8
+00:42:14  65: built 1s, grid 50s on blade-b8
+00:42:27  53: built 2s, grid 62s on blade-b8
+00:42:40  89: built 1s, grid 69s on blade-b8
+00:42:42  77: built 1s, grid 75s on blade-b8

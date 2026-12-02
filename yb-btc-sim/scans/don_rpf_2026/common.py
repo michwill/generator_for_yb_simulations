@@ -39,7 +39,10 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
            "max_7d_rel_price_diff", "max_rel_price_diff", "final_rel_price_diff", "avg_rel_price_diff", "n_rebalances",
            "pool_nav_vs_hold", "xcp_growth_apy", "donated_apy", "tw_avg_pool_fee", "yb_releverage_trades",
-           "early_stop_ts", "elapsed_ms"]
+           "early_stop_ts", "elapsed_ms",
+           # price pressure, max(debt - crvUSD in the pool, 0): needs the patched evaluator (patches/harness-yb-pressure.patch)
+           "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+           "yb_pressure_time_share"]
 RAW = Path(os.environ.get("SCAN_RAW", HERE / "results/raw"))  # SCAN_RAW: elsewhere, e.g. for a cross-check run
 
 

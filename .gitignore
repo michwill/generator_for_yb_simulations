@@ -17,5 +17,8 @@ yb-btc-sim/data/*
 yb-btc-sim/runs/*/trace/
 yb-btc-sim/runs/*/shiftclick.err
 
+# The patched harness copy and its build (scripts/build_pressure_evaluator.sh)
+yb-btc-sim/build/
+
 # An archived copy of btc_f4_oscillator_simulator/ (generator e8c0a47d, superseded by the tracked directory)
 btc_f4_oscillator_simulator.tar.bz2

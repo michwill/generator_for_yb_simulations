@@ -35,7 +35,8 @@ FXOPT_CMD = ([str(FXOPT / ".venv/bin/fxopt")] if (FXOPT / ".venv/bin/fxopt").exi
              else ["uv", "run", "--project", str(FXOPT), "--no-sync", "fxopt"])
 SCRATCH = Path(os.environ.get("SYNTH_SCRATCH", tempfile.gettempdir())) / "yb-scan-2026"
 LIB: Library | None = None
-EVALUATOR = ROOT / "curve-fx-sim/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64"
+# the evaluator with the price-pressure metrics: scripts/build_pressure_evaluator.sh
+EVALUATOR = ROOT / "build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64"
 WRAPPER: Path | None = None
 
 
@@ -113,15 +114,15 @@ def local(ids: list[int], procs: int, workers: int) -> None:
 
 
 def dispatch(ids: list[int], hosts: list[str], procs: int, workers: int) -> None:
-    logs = RAW.parent / "logs"
+    logs = RAW.parent / ("logs" if RAW.name == "raw" else f"logs-{RAW.name}")
     logs.mkdir(parents=True, exist_ok=True)
     here = Path(__file__).resolve()
     for k, host in enumerate(hosts):
         mine = [i for j, i in enumerate(ids) if j % len(hosts) == k]
         if not mine:
             continue
-        cmd = (f"cd {ROOT} && setsid -f nice -n 19 {sys.executable} {here} --ids {','.join(map(str, mine))} "
-               f"--procs {procs} --workers {workers} < /dev/null > {logs}/{host}.log 2>&1")
+        cmd = (f"cd {ROOT} && SCAN_RAW={RAW} setsid -f nice -n 19 {sys.executable} {here} --ids {','.join(map(str, mine))} "
+               f"--procs {procs} --workers {workers} < /dev/null >> {logs}/{host}.log 2>&1")  # append: a redispatch keeps the log
         subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, cmd], check=True, timeout=60)
         print(f"{host}: {len(mine)} paths, log {logs}/{host}.log")
 

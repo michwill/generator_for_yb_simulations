@@ -59,6 +59,12 @@ versions are kept in `results/f4-v1/` and `results/f4-v2/`.*
   - Higher yield comes with higher stress. The live point is where maximizing yield under a gap cap on this one tape
     lands.
   - The larger stress on F4 paths may well be realistic (section 6).
+- **Over 2026, donation and RPF trade yield against price tracking (section 7).**
+  - fxopt's 15% gap mask, required on 90% of 100 F4 variants, leaves no positive yield.
+  - Charging the price pressure (debt above the pool's crvUSD) at a 20% incentive APR instead: the live cell nets
+    4.18% at the F4 median and 0.89% for the worst 10%, and 1.97% on the real tape (4.85% before the cost).
+  - The cost is small in most years and large in falling ones such as 2026. Lower donation and higher RPF raise the
+    median net APR up to the edge of the grid (9.00% at 0.10% / 0.60).
 
 The rest of this report is cbBTC with crvUSD fixed at 1, unless it says otherwise.
 
@@ -529,6 +535,23 @@ ran on the cluster in 12 minutes.
 - **The real tape alone picks an edge cell again.** Its best cell under the 15% mask (donation 1.90%, RPF 0.56:
   5.34%) keeps the gap within 15% on only 30% of the variants.
 
+**Price pressure instead of a mask.** The YB position puts pressure on crvUSD when its debt exceeds the crvUSD in the
+pool; the protocol pays incentives on that amount (about 20% APR) and nothing otherwise. A harness patch
+(`patches/harness-yb-pressure.patch`, a separate evaluator; the other metrics are bit-identical) records it hourly as a
+share of the YB value, and the APR net of incentives at rate r is `expm1(log1p(yb_apy_par) − r × average share)`.
+
+![YB APR net of the price-pressure cost, 2026](scans/don_rpf_2026/results/pressure.png)
+
+- **At the live cell, the pressure averages 2.4% of the YB value at the F4 median, 13.9% on the real tape** (84th
+  percentile). At 20% the net APR is 4.18% at the F4 median (from 5.19%), 0.89% for the worst 10%, and 1.97% on the
+  real tape (from 4.85%).
+- **The cost comes from falling years.** At donation 0.10%, RPF 0.60 it is a median 6.5 pp in the paths where BTC
+  fell more than 20% and 1.5 pp where it rose. Real 2026 (−31.5%) is such a year: its pressure is at the 84th–93rd
+  percentile of the F4 paths.
+- **The median net APR is highest at the corner of the grid** (0.10% / 0.60: 9.00% at 20%) and still rising there;
+  the grid should extend past it. The 10%-worst level prefers 0.45% / 0.58 at 20% (2.44% against the live 0.89%), but
+  with 100 paths that difference is not yet significant (bootstrap 90% interval includes zero).
+
 ## What this means for using generated paths
 
 - **The comparison is on the fundamental value.** Every YB return in sections 3–6 is `yb_apy_par`, the fundamental
@@ -607,6 +630,9 @@ Files:
     fitting tape.
 - **Scans (`scans/`):** `don_rpf_2026/`, the donation × RPF scan over 2026 (section 7), with its own README.
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
+- **Price-pressure metrics:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` metrics to the harness;
+  `scripts/build_pressure_evaluator.sh` copies the harness out of the curve-fx-sim checkout, patches and builds it
+  (locally or on the blades) into `build/` (gitignored).
   - `windows.py`, `run_windows.py`: the two-year window (kline-built inputs, real and generated).
 - **Results (`results/`):** one JSON line per path, with fxopt metrics and path statistics; hourly paths in
   `*.paths.npz`. `results/f4-v1/` and `results/f4-v2/` hold the F4 results of the first two generator versions;
