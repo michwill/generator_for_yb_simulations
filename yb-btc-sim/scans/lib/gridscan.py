@@ -13,6 +13,10 @@ Oracle (SCAN_ORACLE)
   binance  the oracle feed is the tape's own series (the default; every scan to 2026-12-03)
   pyth     the real path takes the real Pyth feed (scans/oracle_2026), the F4 paths a synthetic Pyth oracle: their series
            as Pyth's aggregation follows it (synth/windows.py pyth_filter); results/raw<...>-pyth, scan<...>-pyth.npz
+  shift<x> a diagnostic only: the series times exp(x bp), e.g. shift+6 / shift-3, the report x bp above / below the price
+           arbitrageurs trade at (scans/oracle_2026); results/raw<...>-shift+6
+Mirror (SCAN_MIRROR=1): each path upside down in log price, 2 ln p0 - ln p (a diagnostic of up/down asymmetry);
+  results/raw<...>-mirror
 Grids (SCAN_GRID, from the scan's ScanSpec; its default grid writes results/raw and results/scan.npz, another one
 results/raw-<grid> and results/scan-<grid>.npz): two fxopt axes, the first one slow; every other parameter live
 (sim/cbbtc-live-pyth.toml), and the live cell on every grid. SCAN_RAW sends a run's raw results elsewhere.
@@ -40,13 +44,18 @@ H = (T_2Y + 3600 * H_2Y - T0) // 3600  # to 2026-11-30 00:00 (the end of the F4 
 K0 = (T0 - T_2Y) // 3600  # the crop starts at this hour of the two-year path: 9528 for 2026
 WIN = Window(f"y{WINDOW}", T0, H)
 ORACLE = os.environ.get("SCAN_ORACLE", "binance")
-if ORACLE not in ("binance", "pyth"):
-    raise SystemExit(f"SCAN_ORACLE={ORACLE}: binance or pyth")
+SHIFT_BP = float(ORACLE[5:]) if ORACLE.startswith("shift") and ORACLE[5:6] in "+-" and ORACLE[6:] else None
+if ORACLE not in ("binance", "pyth") and SHIFT_BP is None:
+    raise SystemExit(f"SCAN_ORACLE={ORACLE}: binance, pyth or shift<+-bp>")
+MIRROR = os.environ.get("SCAN_MIRROR", "0") == "1"
 
 
 def oracle_for(i: int, S) -> "np.ndarray | None":
     """The oracle feed of path i with per-second series S: None (the series itself) unless SCAN_ORACLE=pyth, then the
-    real Pyth feed for the real path (filling its gaps from the filter) and pyth_filter(S) for an F4 path."""
+    real Pyth feed for the real path (filling its gaps from the filter) and pyth_filter(S) for an F4 path; with
+    SCAN_ORACLE=shift<x>, S times exp(x bp) for every path."""
+    if SHIFT_BP is not None:
+        return S + SHIFT_BP * 1e-4
     if ORACLE != "pyth":
         return None
     syn = pyth_filter(S)
@@ -149,7 +158,7 @@ class ScanSpec:
         self.x_key, self.x, self.y_key, self.y = g.x_key, g.x, g.y_key, g.y
         # results/raw<suffix>, results/scan<suffix>.npz: the default grid over 2026 has none
         self.suffix = (("" if self.grid == default else f"-{self.grid}") + ("" if WINDOW == "2026" else f"-{WINDOW}")
-                       + ("" if ORACLE == "binance" else f"-{ORACLE}"))
+                       + ("" if ORACLE == "binance" else f"-{ORACLE}") + ("-mirror" if MIRROR else ""))
         self.raw = Path(os.environ.get("SCAN_RAW", self.results / f"raw{self.suffix}"))
         self.live = (LIVE_VALUES[self.x_key], LIVE_VALUES[self.y_key])
 
