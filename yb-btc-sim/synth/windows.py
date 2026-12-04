@@ -7,6 +7,8 @@ close of the previous second's kline), s = 0 .. NSEC. From any such series S (re
          (crvUSD = 1); the aggregator 1.0 and fresh; volume 1 (the harness carries it, the arbitrage does not use it)
   pool   the cbBTC template at the window's opening price, the same $69.6M (34.8M crvUSD + its worth in BTC)
 Generated paths take the window's own hours as sub-hour texture (downscale.py's bootstrap, basis 0).
+An oracle feed other than the tape's series (write_inputs(oracle=)): the real Pyth feed (pyth_log), or a synthetic Pyth
+oracle (pyth_filter): the series as Pyth's aggregation follows it, with no noise added.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/klines-cache/btcusdt-1s-close.f64"
-E0, E1 = 1730419200, 1795996800  # the cache: 2024-11-01 .. 2026-11-30
+E0, E1 = 1730419200, 1796392800  # the cache: 2024-11-01 .. 2026-12-04 14:00 (until 2026-12-04: to 2026-11-30)
 TEMPLATE = ROOT / "curve-fx-sim/curve-fx-optimization/configs/templates/btcusd-yb-wbtc-live-20250324.json"
 POOL_USD = 34_819_959.0  # crvUSD side of the template's initial liquidity
 K_NEIGHBOURS = 20
@@ -69,7 +71,7 @@ class Library:
 
 
 def downscale(lib: Library, logp: np.ndarray, sigma: np.ndarray, rng: np.random.Generator,
-              exclude_within: int = 0) -> np.ndarray:
+              exclude_within: int = 0, return_choice: bool = False):
     """Per-second log path (NSEC + 1) for an hourly path (H + 1 log prices, H sigmas): each hour takes the second-by-
     second shape of one of the 20 real hours of the window nearest in (ln vol, return / vol), scaled to sigma and
     pinned to the hourly closes."""
@@ -89,10 +91,50 @@ def downscale(lib: Library, logp: np.ndarray, sigma: np.ndarray, rng: np.random.
     inc *= s
     u = np.arange(3600) / 3600.0
     inc += logp[:-1, None] + (r[:, None] - s * rj[:, None]) * u[None, :]
-    return np.concatenate([inc.reshape(-1), logp[-1:]])
+    out = np.concatenate([inc.reshape(-1), logp[-1:]])
+    return (out, j, s[:, 0]) if return_choice else out  # the real hour each hour took its texture from, and its scale
 
 
-def write_inputs(win: Window, S: np.ndarray, out: Path) -> tuple[Path, Path, Path]:
+# ---------------------------------------------------------------- the Pyth oracle
+PYTH_FEED = ROOT / "data/extended/btcusd-feed-20250324-20261129.npz"  # Pyth Pro per second (Binance less 0.93 bp after
+PYTH_END = 1794182388  # the finalist inputs' end, 2026-11-08 23:59:48 UTC; the real Pyth data stops here)
+# Pyth's 1 s return on Binance's (BTCUSDT, the last trade before each second) at t - k, k = -2 .. 5, least squares over
+# 2026-01-01 .. 2026-11-08 (R2 0.81; what is left, sd 0.27 bp against Pyth's 0.62 bp, reverts within seconds:
+# autocorrelation -0.34); normalised to sum 1 so the filtered series keeps the level. Pyth is a cross-venue aggregate:
+# mostly Binance's second, a little of the one before, and a trace of the next two (venues that move first).
+PYTH_LAGS = np.arange(-2, 6)
+PYTH_WEIGHTS = np.array([0.010, 0.024, 0.842, 0.110, -0.003, -0.001, -0.001, -0.001])
+PYTH_WEIGHTS = PYTH_WEIGHTS / PYTH_WEIGHTS.sum()
+
+
+def pyth_filter(S: np.ndarray) -> np.ndarray:
+    """A synthetic Pyth oracle for the per-second log series S: its increments through PYTH_WEIGHTS (leads and lags past
+    the ends taken as zero increments), cumulated from S[0]. Deterministic: how Pyth's aggregation follows the price,
+    without its residual cross-venue noise or the USD-vs-USDT level."""
+    d = np.diff(S)
+    out = np.zeros_like(d)
+    for k, w in zip(PYTH_LAGS, PYTH_WEIGHTS):
+        if k >= 0:
+            out[k:] += w * d[:len(d) - k]
+        else:
+            out[:k] += w * d[-k:]
+    return np.concatenate([S[:1], S[0] + np.cumsum(out)])
+
+
+def pyth_log(t0: int, nsec: int) -> np.ndarray:
+    """ln of the feed's latest price at each second t0 .. t0 + nsec - 1 (NaN before the feed starts): the real Pyth
+    feed to 2026-11-08, then the file's Binance-based extension."""
+    f = np.load(PYTH_FEED)
+    ts, price = f["ts"], f["price"]
+    i = np.searchsorted(ts, np.arange(t0, t0 + nsec), side="right") - 1
+    out = np.log(price[np.maximum(i, 0)])
+    out[i < 0] = np.nan
+    return out
+
+
+def write_inputs(win: Window, S: np.ndarray, out: Path, oracle: np.ndarray | None = None) -> tuple[Path, Path, Path]:
+    """The tape (12 s slots) from S; the feed from oracle when given (an oracle other than the tape's series), else
+    from S."""
     out.mkdir(parents=True, exist_ok=True)
     n = win.n_slots
     sec = 11 + 12 * np.arange(n)[:, None] + np.arange(5)[None, :]
@@ -103,7 +145,8 @@ def write_inputs(win: Window, S: np.ndarray, out: Path) -> tuple[Path, Path, Pat
              price_offsets_s=np.arange(5, dtype=np.int64), volume_offsets_s=np.arange(3, dtype=np.int64),
              price=price, volume=np.ones((n, 3)), arb_price=price[:, 1].copy(), oracle_live=np.ones(n),
              oracle_cached=np.ones(n), oracle_cached_ts=B, oracle_rule=np.array([14400.0, 14400.0, 0.002]))
-    np.savez(feed, ts=np.arange(win.T0, win.T0 + win.nsec, dtype=np.int64), price=np.exp(S[:win.nsec]))
+    np.savez(feed, ts=np.arange(win.T0, win.T0 + win.nsec, dtype=np.int64),
+             price=np.exp((S if oracle is None else oracle)[:win.nsec]))
     p0 = float(np.exp(S[0]))
     t = json.loads(TEMPLATE.read_text())
     pool = t["pools"][0]

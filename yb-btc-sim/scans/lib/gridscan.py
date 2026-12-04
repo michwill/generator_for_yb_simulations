@@ -1,7 +1,7 @@
 """Grid scans of yb-cbBTC (YieldBasis market 8) on the real tape and 100 F4 variants: the shared definitions. A scan
 directory (scans/<name>/) defines its grids in its common.py (a ScanSpec) and keeps its results in its results/.
 
-Windows (SCAN_WINDOW; both end at 2026-11-30 00:00, the end of the kline cache)
+Windows (SCAN_WINDOW; both end at 2026-11-30 00:00, where the F4 paths end; the kline cache now runs to 2026-12-04 14:00)
   2026     2026-01-01 .. 2026-11-30, 333 days (the default)
   2025-26  2025-01-01 .. 2026-11-30, 698 days: results/raw<grid>-2025-26, results/scan<grid>-2025-26.npz
 Paths
@@ -9,6 +9,10 @@ Paths
   id 1..N    F4 seed = id: the two-year continuation from the real price at 2024-11-30 (exactly the paths of
              REPORT.md section 6; seeds 1-40 are those paths), cropped to the window and rescaled to open at the
              real price at its start. Sub-hour texture: the window's own real hours (synth/windows.py bootstrap).
+Oracle (SCAN_ORACLE)
+  binance  the oracle feed is the tape's own series (the default; every scan to 2026-12-03)
+  pyth     the real path takes the real Pyth feed (scans/oracle_2026), the F4 paths a synthetic Pyth oracle: their series
+           as Pyth's aggregation follows it (synth/windows.py pyth_filter); results/raw<...>-pyth, scan<...>-pyth.npz
 Grids (SCAN_GRID, from the scan's ScanSpec; its default grid writes results/raw and results/scan.npz, another one
 results/raw-<grid> and results/scan-<grid>.npz): two fxopt axes, the first one slow; every other parameter live
 (sim/cbbtc-live-pyth.toml), and the live cell on every grid. SCAN_RAW sends a run's raw results elsewhere.
@@ -26,15 +30,30 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]  # yb-btc-sim
 sys.path.insert(0, str(ROOT / "synth"))
 from f4_paths import f4_hourly  # noqa: E402
-from windows import Library, Window, config_for, downscale, write_inputs  # noqa: E402
+from windows import Library, Window, config_for, downscale, pyth_filter, pyth_log, write_inputs  # noqa: E402
 
 T_2Y, H_2Y = 1732924800, 17520  # the two-year window of REPORT.md section 6: 2024-11-30 .. 2026-11-30
 WINDOWS = {"2026": 1767225600, "2025-26": 1735689600}  # start: 2026-01-01 / 2025-01-01 00:00 UTC
 WINDOW = os.environ.get("SCAN_WINDOW", "2026")
 T0 = WINDOWS[WINDOW]
-H = (T_2Y + 3600 * H_2Y - T0) // 3600  # to 2026-11-30 00:00 (the end of the kline cache): 7992 hours for 2026
+H = (T_2Y + 3600 * H_2Y - T0) // 3600  # to 2026-11-30 00:00 (the end of the F4 paths): 7992 hours for 2026
 K0 = (T0 - T_2Y) // 3600  # the crop starts at this hour of the two-year path: 9528 for 2026
 WIN = Window(f"y{WINDOW}", T0, H)
+ORACLE = os.environ.get("SCAN_ORACLE", "binance")
+if ORACLE not in ("binance", "pyth"):
+    raise SystemExit(f"SCAN_ORACLE={ORACLE}: binance or pyth")
+
+
+def oracle_for(i: int, S) -> "np.ndarray | None":
+    """The oracle feed of path i with per-second series S: None (the series itself) unless SCAN_ORACLE=pyth, then the
+    real Pyth feed for the real path (filling its gaps from the filter) and pyth_filter(S) for an F4 path."""
+    if ORACLE != "pyth":
+        return None
+    syn = pyth_filter(S)
+    if i != 0:
+        return syn
+    real = pyth_log(T0, len(S))
+    return np.where(np.isfinite(real), real, syn)
 WIN_2Y = Window("2y", T_2Y, H_2Y)
 
 # fxopt axes: pool fields, and the report_lean policy's parameters by index (sim/cbbtc-live-pyth.toml: base_fee,
@@ -129,7 +148,8 @@ class ScanSpec:
         g = grids[self.grid]
         self.x_key, self.x, self.y_key, self.y = g.x_key, g.x, g.y_key, g.y
         # results/raw<suffix>, results/scan<suffix>.npz: the default grid over 2026 has none
-        self.suffix = ("" if self.grid == default else f"-{self.grid}") + ("" if WINDOW == "2026" else f"-{WINDOW}")
+        self.suffix = (("" if self.grid == default else f"-{self.grid}") + ("" if WINDOW == "2026" else f"-{WINDOW}")
+                       + ("" if ORACLE == "binance" else f"-{ORACLE}"))
         self.raw = Path(os.environ.get("SCAN_RAW", self.results / f"raw{self.suffix}"))
         self.live = (LIVE_VALUES[self.x_key], LIVE_VALUES[self.y_key])
 

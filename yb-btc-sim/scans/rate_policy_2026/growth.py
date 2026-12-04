@@ -5,8 +5,12 @@ Each candidate is run with fxopt and replayed with a full trace (fxopt shiftclic
   rate_lean  speed cap 0.32%/h and 1.28%/h x reserve 0 / 0.4% / 1% (refilled by dynamic RPF)
 on two feeds:
   2026       the scans' real tape: Binance 1 s klines over 2026-01-01 .. 2026-11-30, crvUSD = 1, a fresh pool
+  dec2026    the same tape through the fall of 2026-12-03, to 2026-12-04 14:00 (the end of the kline cache)
   live       the REPORT's live-feed run (sim/cbbtc-live-pyth-to-20261129.toml): the Pyth feed and Binance blocks from
              2025-03-24 to 2026-11-29, the on-chain crvUSD aggregator, a fresh pool at the start
+  pyth2026   the same inputs, a fresh pool on 2026-01-01 (as the 2026 tape)
+  pyth2026c1 the same with crvUSD fixed at 1 (the tape's arbitrage price and aggregator columns set to the USD price
+             and 1, as the 2026 tape and the F4 paths have it)
 Writes results/growth-<feed>.npz (hourly series per candidate and their end metrics) and results/growth.png.
 Run scratch (inputs, run dirs and traces, ~1 GB): $SYNTH_SCRATCH or /tmp.
 
@@ -29,7 +33,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 from explorer import GEN, INK, INK2, MUTED, REAL, SURFACE  # noqa: E402
 from gridscan import (GATE_KEY, RATE_KEY, RATE_LEAN, RESERVE_KEY, ROOT, WIN, Grid, Library, ScanSpec,  # noqa: E402
-                      config_for, write_inputs)
+                      Window, config_for, write_inputs)
+from windows import E1  # noqa: E402
 from runner import EVALUATOR, FXOPT_CMD  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "synth"))
@@ -57,11 +62,23 @@ def label(group: str, k: int) -> str:
 
 def base_config(feed: str, work: Path) -> tuple[str, int, int]:
     """The feed's config text with absolute paths, and its start and end times."""
-    if feed == "2026":
-        lib = Library.load(WIN)
-        tape, feed_path, template = write_inputs(WIN, lib.L, work / "inputs")
-        return config_for(WIN, tape, feed_path, template, "growth-2026"), WIN.T0, WIN.end_time()
+    if feed in ("2026", "dec2026"):
+        win = WIN if feed == "2026" else Window("y2026dec", WIN.T0, (E1 - WIN.T0) // 3600)
+        lib = Library.load(win)
+        tape, feed_path, template = write_inputs(win, lib.L, work / "inputs")
+        return config_for(win, tape, feed_path, template, f"growth-{feed}"), win.T0, win.end_time()
     text = (ROOT / "sim/cbbtc-live-pyth-to-20261129.toml").read_text().replace('"../', f'"{ROOT}/')
+    if feed.startswith("pyth2026"):
+        text = "\n".join(f"start_time = {WIN.T0}" if ln.startswith("start_time") else ln for ln in text.splitlines())
+    if feed == "pyth2026c1":  # crvUSD = 1: the arbitrage price is the USD price, the aggregator 1
+        src = ROOT / "data/extended/btc-tape-20250324-20261129.npz"
+        z = dict(np.load(src))
+        z["arb_price"] = z["price"][:, 1].copy()
+        for key in ("oracle_live", "oracle_cached"):
+            z[key] = np.ones_like(z[key])
+        tape = work / "tape-crvusd1.npz"
+        np.savez(tape, **z)
+        text = text.replace(str(src), str(tape))
     t0 = int(next(ln for ln in text.splitlines() if ln.startswith("start_time")).split("=")[1].split("#")[0])
     t1 = int(next(ln for ln in text.splitlines() if ln.startswith("end_time")).split("=")[1].split("#")[0])
     return text, t0, t1
@@ -125,7 +142,7 @@ def summary(z) -> list[str]:
     return lines
 
 
-def plot(feeds: list[str]) -> None:
+def plot(feeds: list[str], figname: str = "growth.png") -> None:
     import datetime as dt
     import matplotlib
     matplotlib.use("Agg")
@@ -140,7 +157,10 @@ def plot(feeds: list[str]) -> None:
     fig, axes = plt.subplots(4, len(feeds), figsize=(9.5 * len(feeds), 15), squeeze=False,
                              gridspec_kw={"height_ratios": [1, 1.2, 1.2, 0.7], "hspace": 0.32, "wspace": 0.14})
     titles = {"2026": "Real 2026 tape (Binance, crvUSD = 1), 2026-01-01 .. 2026-11-30",
-              "live": "Live feed (Pyth, on-chain crvUSD), 2025-03-24 .. 2026-11-29"}
+              "dec2026": "Real tape (Binance, crvUSD = 1), 2026-01-01 .. 2026-12-04 14:00",
+              "live": "Live feed (Pyth, on-chain crvUSD), 2025-03-24 .. 2026-11-29",
+              "pyth2026": "Live feed (Pyth, on-chain crvUSD), fresh pool 2026-01-01 .. 2026-11-29",
+              "pyth2026c1": "Live feed (Pyth), crvUSD = 1, fresh pool 2026-01-01 .. 2026-11-29"}
     for c, feed in enumerate(feeds):
         z = np.load(HERE / f"results/growth-{feed}.npz")
         days = (int(z["t1"]) - int(z["t0"])) / 86400
@@ -172,11 +192,13 @@ def plot(feeds: list[str]) -> None:
             axes[r, c].legend(frameon=True, facecolor=SURFACE, edgecolor="none", framealpha=0.85, fontsize=8,
                               loc="upper left")
             axes[r, c].xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
-    fig.suptitle("cbBTC YB position on the real feeds: the live policy against rate_lean (target = the price, "
+    sep = "\n" if len(feeds) == 1 else " "  # one column is too narrow for the title on one line
+    fig.suptitle(f"cbBTC YB position on the real feeds: the live policy against rate_lean{sep}(target = the price, "
                  "price_scale speed capped), live pool parameters", x=0.01, y=0.995, ha="left", fontsize=12.5,
                  fontweight="bold", color=INK)
-    fig.subplots_adjust(left=0.05, right=0.99, top=0.95, bottom=0.03)
-    out = HERE / "results/growth.png"
+    fig.subplots_adjust(left=0.07 if len(feeds) == 1 else 0.05, right=0.99, top=0.94 if len(feeds) == 1 else 0.95,
+                        bottom=0.03)
+    out = HERE / f"results/{figname}"
     fig.savefig(out, dpi=110)
     print("wrote", out)
 
@@ -185,6 +207,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--feeds", default="2026,live")
     ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--out", default="growth.png", help="figure name in results/")
     args = ap.parse_args()
     feeds = args.feeds.split(",")
     if not args.plot_only:
@@ -193,7 +216,7 @@ def main() -> None:
     for feed in feeds:
         print(f"\n{feed}:")
         print("\n".join(summary(np.load(HERE / f"results/growth-{feed}.npz"))))
-    plot(feeds)
+    plot(feeds, args.out)
 
 
 if __name__ == "__main__":

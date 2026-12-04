@@ -315,6 +315,29 @@ Every horizon and statistic is in `results/distributions/distribution_compare.cs
     4.7).
   - The kurtosis itself is inside F4's band at every horizon, with real at the 8th–35th percentile.
 
+**The fall of 2026-12-03** (`synth/dec2026_move.py`, `results/dec2026_move/`). BTC fell from $59.4k to $51.4k in nine
+hours (−13.4%; −14.3% over 24 hours), out of a month at 58% volatility, and was at $51.9k at 2026-12-04 14:00. It
+is set against episodes at least as deep (merged within 7 days) in the real history since 2017, in 300 F4 paths from
+2016 over the same dates, and in 2000 F4 continuations from 2024-11-30.
+
+![The fall of 2026-12-03 against F4](results/dec2026_move/move.png)
+
+- **The shock is inside F4.**
+  - Falls this deep in nine hours: real 1.2 a year since 2017 (the last in 2021-05), F4 1.1. Over 24 hours: real 2.7
+    (the last 2024-08-05), F4 1.9.
+  - F4's continuations, in its calmer 2024–26 regime, have one every 3–8 years (0.13 a year over nine hours, 0.37
+    over 24).
+  - Measured against the volatility of the month before, F4 has half to two thirds as many as real: 0.38 against
+    0.75 a year over nine hours, 1.05 against 1.61 over 24. A fall out of calm is in F4's tail, a little thinner than
+    real's.
+- **The price level is at the edge.**
+  - $51.9k is at the 0.3% quantile of the continuations (median $76k, 10–90% $64–90k).
+  - It is at the 0.7% quantile of the F4 paths from 2016.
+  - Since 2026-01-01, BTC is down 41% against an F4 median of −5%, at the 0.7% quantile (4.3% on 2026-11-30).
+  - What excludes it is F4's pull back toward its $75k equilibrium (section 6): BTC is now 31% below it.
+- **The scans are unchanged.** Their windows end at 2026-11-30, where their F4 paths end. F4 does not keep a seed's
+  path when the run is longer, so extending a window means new paths. The kline cache now runs to 2026-12-04 14:00.
+
 ## 5. Generated paths through the pool
 
 The finalist window 2025-03-24 .. 2026-11-08, with the bootstrap downscaling on the Pyth texture, run as cbBTC with
@@ -596,7 +619,7 @@ fx fxopt run sim/cbbtc-live-pyth.toml --output runs/cbbtc-live-pyth             
 uv run python scripts/build_extended_inputs.py                                          # needs data/binance-1s, data/crvusd-aggregator-202611.csv
 fx fxopt run sim/cbbtc-live-pyth-to-20261129.toml --output runs/cbbtc-live-pyth-to-20261129
 uv run python scripts/show_results.py runs/cbbtc-live-pyth runs/cbbtc-live-pyth-to-20261129
-scripts/fetch_klines.sh && uv run python scripts/build_klines_cache.py                 # 2024-11 .. 2026-11, ~2 GB
+scripts/fetch_klines.sh && uv run python scripts/build_klines_cache.py                 # 2024-11 .. 2026-12-04 14:00, ~2 GB
 SYNTH_SCRATCH=/some/scratch uv run python synth/run_windows.py --window 2y --gen real --method identity
 SYNTH_SCRATCH=/some/scratch uv run python synth/run_windows.py --window 2y --gen real --seeds 1-3 --workers 3
 SYNTH_SCRATCH=/some/scratch WORKERS=4 synth/run_f4.sh                                   # F4 pool runs, sections 5-6, ~20 min
@@ -604,6 +627,7 @@ uv run python synth/plot_window.py 2y f4 && uv run python synth/plot_window.py 2
 uv run python synth/plot_trajectories.py f4 && uv run python synth/plot_trajectories.py f4slice  # section 5
 uv run python synth/yearly_compare.py 40                                                # section 4, per year
 uv run python synth/distribution_compare.py                                             # section 4, return distributions
+uv run python synth/dec2026_move.py                                                     # section 4, the fall of 2026-12-03, ~15 min
 SYNTH_SCRATCH=/some/scratch uv run python synth/start_shift.py                          # section 6, real tape from later starts, ~2 min
 SYNTH_SCRATCH=/some/scratch uv run python synth/param_neighbourhood.py                  # section 6, nearby parameters, ~10 min
 uv run python synth/plot_param_neighbourhood.py
@@ -625,6 +649,7 @@ Files:
   - `run_mc.py`: the Monte Carlo.
   - `yearly_compare.py`, `distribution_compare.py`, `plot_trajectories.py`, `plot_window.py`, `plot_drawdowns.py`:
     the comparisons and figures.
+  - `dec2026_move.py`: the fall of 2026-12-03 against the real history and F4 (shock frequency and price level).
   - `start_shift.py`: the real finalist tape from later starts, with real crvUSD and with crvUSD = 1.
   - `param_neighbourhood.py`, `plot_param_neighbourhood.py`: the live parameters against 120 nearby sets on the
     fitting tape.
@@ -635,6 +660,8 @@ Files:
     from which it may be spent (research pool patch `patches/twocrypto-reserve.patch`);
   - `rate_policy_2026/`: a research policy (`policies/rate_lean.hpp`) whose target is the price at a capped speed,
     with and without the reserve;
+  - `oracle_2026/`: which oracle feed (Binance, Pyth, a synthetic Pyth) and crvUSD: how a few bp between the
+    report and the arbitrage price change the pool;
   - `lib/`: what they share (windows and paths, the cluster runner, the collector, the interactive explorer).
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
 - **Price-pressure, TRD and reserve extensions:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and

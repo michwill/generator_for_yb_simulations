@@ -115,7 +115,36 @@ The data is in `results/growth-<feed>.npz`.
   - The reserve itself is not what is spent: 1% never falls below 0.4%. Dynamic RPF diverts profit into paying for
     the 30,000–52,000 moves.
 
-## Run
+## Through the fall of 2026-12-03 (`growth.py --feeds dec2026`)
+
+The 2026 tape is extended through the fall to 2026-12-04 14:00, the end of the kline cache. BTC went from $59.4k to
+$51.4k in nine hours on 2026-12-03, then to $50.2k the next morning. The table covers 2026-12-03 00:00 ..
+2026-12-04 14:00:
+
+| policy | worst gap | gap at the end | worst withdrawal value | fundamental value | reserve |
+| --- | --- | --- | --- | --- | --- |
+| **live `report_lean`** | **4.3%** | **+0.1%** | **−0.17%** | **+0.24%** | — |
+| `rate_lean` 1.28%/h, no reserve | 10.9% | +7.7% | −1.53% | +0.30% | — |
+| `rate_lean` 0.32%/h, no reserve | 13.5% | +10.2% | −2.29% | +0.36% | — |
+| `rate_lean` 1.28%/h, reserve 0.4% | 4.7% | −0.4% | −0.49% | −0.19% | 0.20% → 0.17% |
+| `rate_lean` 0.32%/h, reserve 0.4% | 10.5% | +3.2% | −1.91% | −0.79% | 0.26% → 0.01% |
+| `rate_lean` 0.32%/h, reserve 1% | 10.5% | +2.8% | −1.91% | −0.85% | 0.57% → 0.28% |
+
+The withdrawal value and the fundamental value are changes from 2026-12-03 00:00.
+
+![YB growth on the 2026 tape through the fall](results/growth-dec2026.png)
+
+- **The live policy followed the fall.** A fast fall pays the arbitrage fees that fund price_scale's moves. The live
+  policy's drawdowns come from slow declines (February to April) that do not pay enough.
+- **A speed cap brakes in the wrong place.** A cap of 1.28%/h cannot follow −13% in nine hours. Without a reserve,
+  `rate_lean` lagged by 11–14% and ends 8–10% detached.
+- **With a reserve, `rate_lean` catches up but pays for it.** At 0.32%/h it lost 0.8% of fundamental value in a day
+  and a half, and spent the 0.4% reserve to nothing.
+- **The live policy's 2026 figures barely change:** `yb_apy_par` 5.17%, TRD+pressure −0.45%, max drawdown still
+  17.3% (from February).
+
+The brake that would help binds on slow drifts, which do not pay for the moves, not on fast falls, which do.
+
 
 ```sh
 cd ~/generator_for_yb_simulations/yb-btc-sim
@@ -126,6 +155,8 @@ SCAN_GRID=smooth .venv/bin/python scans/rate_policy_2026/run_scan.py --ids 0-100
 uv run --no-sync python scans/rate_policy_2026/collect.py    # and SCAN_GRID=static / smooth
 uv run --no-sync python scans/rate_policy_2026/overview.py   # and --scan static / smooth
 uv run --no-sync python scans/rate_policy_2026/growth.py     # traced runs on the real feeds -> results/growth.png (local, ~1 h)
+uv run --no-sync python scans/rate_policy_2026/growth.py --feeds dec2026 --out growth-dec2026.png   # through the fall of 2026-12-03
+uv run --no-sync python scans/rate_policy_2026/growth.py --feeds pyth2026,pyth2026c1 --out growth-feeds.png   # the live Pyth feed, on-chain crvUSD / crvUSD = 1 (scans/oracle_2026)
 ```
 
 ## Explore
