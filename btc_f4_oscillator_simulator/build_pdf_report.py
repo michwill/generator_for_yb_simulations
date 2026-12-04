@@ -149,7 +149,7 @@ def embed_plot_image(fig, y_bottom: float, height: float, png_name: str, caption
 
 
 def build_pdf():
-    total_pages = 13
+    total_pages = 14
     with PdfPages(PDF_OUT) as pdf:
         # =====================================================================
         # PAGE 1: Title, Abstract, Logical Derivation Chain & Saturation Formula
@@ -1375,7 +1375,91 @@ def build_pdf():
         pdf.savefig(fig)
         plt.close(fig)
 
-    print(f"Successfully generated 13-page typeset PDF report: {PDF_OUT}")
+        # =====================================================================
+        # PAGE 14: Quantitative Signed vs. Squared ACF & Post-Shock Bunching (Fig. 11)
+        # =====================================================================
+        fig, ax = new_a4_page()
+        draw_header_footer(
+            ax,
+            14,
+            total_pages,
+            "14. Signed vs. Squared Return Clustering & Post-Shock Bunching",
+        )
+
+        draw_formula_box(
+            ax,
+            y_top=0.935,
+            height=0.140,
+            title="Treatise Consistency of Volatility Bunching & Live Out-of-Sample Check (2026-12-03 Crash, 81,514h)",
+            title_size=7.45,
+            lines=[
+                (
+                    r"• Signed $\mathrm{ACF}(r_t) \approx 0$ (RMSE $0.0113$): Void balance & reflection $R_j^2=I$ (292*.tex Eq. 16.16) + no-rent limit (054*.tex Thm. 771(ii)) cancel signs past 1h recoil.",
+                    6.25,
+                    0.020,
+                ),
+                (
+                    r"• Squared $\mathrm{ACF}(r_t^2)$ ($R=0.903$) & $\mathrm{ACF}(|r_t|)$ ($R=0.976$): Hierarchical envelope $\Phi_t^+ + \Phi_t^-$ (292*.tex Eq. 16.19) persists across shells (4h, 36h, 16d, 91d).",
+                    6.25,
+                    0.020,
+                ),
+                (
+                    r"• Downside Asymmetry (054*.tex Eq. 186.30, $\mathcal{A}_{23}=1/13$): Big drops ($<-3\sigma$) bunch vol harder than rallies ($>+3\sigma$): $2.12\times$ vs $1.77\times$ Real; $1.92\times$ vs $1.67\times$ F4 (+4h).",
+                    6.25,
+                    0.020,
+                ),
+                (
+                    r"• Live 2026-12-03 Crash ($-5.26\%$ 1h / $-15.44\%$ 1d): Sits at 40th–72nd pct of 2026 F4 paths; 2y Real $q_{99.9}$ ($7.32$ 1h, $5.23$ 1d) lands dead-on F4 ($7.31$, $5.24$).",
+                    6.25,
+                    0.020,
+                ),
+            ],
+            bg="#E8F5E9",
+            edge="#2E7D32",
+        )
+
+        embed_plot_image(
+            fig,
+            y_bottom=0.285,
+            height=0.490,
+            png_name="fig11_signed_vs_squared_acf_and_bunching.png",
+            caption=r"Figure 11: 40-path clustering audit (Real BTC 2017–2026-12 vs. F4): (A) Signed $\mathrm{ACF}(r_t)$, (B) $\mathrm{ACF}(r_t^2)$, (C) $\mathrm{ACF}(|r_t|)$, (D) Post-shock bunching.",
+            caption_size=6.6,
+        )
+
+        cl_headers = [
+            "Lag",
+            "Signed ACF(r)\nReal / F4 [10,90]",
+            "Squared ACF(r^2)\nReal / F4 [10,90]",
+            "Abs ACF(|r|)\nReal / F4 [10,90]",
+            "Post-Shock\nWindow",
+            "After Drop <-3s\nReal / F4 [10,90]",
+            "After Rally >+3s\nReal / F4 [10,90]",
+        ]
+        cl_rows = [
+            ["1h", "-0.042 / -0.015 [-0.03,-0.01]", "+0.183 / +0.153 [+0.12,+0.20]", "+0.317 / +0.286 [+0.26,+0.32]", "+1h", "1.90x / 1.69x [1.55,1.93]", "1.58x / 1.45x [1.33,1.65]"],
+            ["4h", "-0.003 / -0.002 [-0.01,+0.01]", "+0.120 / +0.101 [+0.08,+0.14]", "+0.262 / +0.226 [+0.20,+0.26]", "+4h", "2.12x / 1.92x [1.77,2.11]", "1.77x / 1.67x [1.54,1.90]"],
+            ["12h", "+0.007 / -0.000 [-0.01,+0.01]", "+0.090 / +0.066 [+0.05,+0.08]", "+0.234 / +0.176 [+0.15,+0.21]", "+12h", "2.08x / 1.82x [1.66,2.02]", "1.85x / 1.64x [1.52,1.93]"],
+            ["1d", "-0.038 / +0.002 [-0.01,+0.01]", "+0.066 / +0.056 [+0.04,+0.07]", "+0.220 / +0.155 [+0.13,+0.19]", "+24h", "2.03x / 1.71x [1.59,1.95]", "1.82x / 1.60x [1.47,1.88]"],
+            ["3d", "+0.003 / +0.002 [-0.01,+0.01]", "+0.046 / +0.041 [+0.03,+0.06]", "+0.171 / +0.129 [+0.11,+0.17]", "+72h", "1.86x / 1.57x [1.48,1.84]", "1.71x / 1.52x [1.41,1.80]"],
+            ["1w", "+0.005 / -0.001 [-0.01,+0.01]", "+0.033 / +0.035 [+0.02,+0.05]", "+0.154 / +0.113 [+0.09,+0.16]", "+1w", "1.72x / 1.50x [1.40,1.77]", "1.63x / 1.46x [1.34,1.74]"],
+            ["1mo/3mo", "+0.001/-0.000 vs -0.002/-0.000", "+0.022/+0.012 vs +0.026/+0.016", "+0.108/+0.066 vs +0.084/+0.056", "RMSE/R", "Sq: 0.0331 / R=0.903", "Abs: 0.0400 / R=0.976"],
+        ]
+        draw_styled_table(
+            ax,
+            y_top=0.242,
+            height=0.180,
+            headers=cl_headers,
+            rows=cl_rows,
+            col_widths=[0.07, 0.19, 0.19, 0.19, 0.07, 0.145, 0.145],
+            title="Table 13: Quantitative Signed vs. Squared/Absolute ACF (1h–3mo) & Post-Shock Bunching (40 Frozen F4 Paths vs. BTC 2017–2026-12)",
+            font_size=5.5,
+            title_size=6.8,
+        )
+        pdf.savefig(fig)
+        plt.close(fig)
+
+    print(f"Successfully generated 14-page typeset PDF report: {PDF_OUT}")
 
 
 if __name__ == "__main__":

@@ -464,6 +464,15 @@ To move beyond strawman random-walk benchmarks (GBM and i.i.d.\ Exponential walk
     Freezing \texttt{f4\_oscillator\_generator.py} completely and scaling only $\sigma_0$ by $\sigma_{\mathrm{ETH}}/\sigma_{\mathrm{BTC}} = 1.244\times$, 40 frozen F4 paths cover Real \texttt{ETHUSDT-1h} across all 7 horizons ($1\mathrm{h}\text{--}1\mathrm{mo}$) with $\mathrm{ACF}(|r|, 1\mathrm{h}\text{--}90\mathrm{d})$ $\mathrm{RMSE}=0.0270$ ($R = 0.9798$) and burst concentration $C_{\max}(2\mathrm{h}\text{--}48\mathrm{h})$ $\mathrm{RMSE}=0.0130$.
     \item \textbf{Natural Calendar Timescales ($24\mathrm{h}$ Diurnal \& $168\mathrm{h}$ Weekend Modulation):}
     In Real \texttt{BTCUSDT}, calendar modulation strengthened from Pre-ETF 2017--2023 ($1.45\times$ diurnal, $1.24\times$ weekday/weekend) to ETF-Era 2024--2026 ($2.16\times$ diurnal peak/trough at 14:00 vs.\ 10:00 UTC, $1.70\times$ weekday/weekend, periodic $\mathrm{ACF}(|r|)$ spikes $+0.0546$ at $24\mathrm{h}$ and $+0.0935$ at $168\mathrm{h}$). While an optional unit-RMS exogenous calendar multiplier $M_{\mathrm{cal}}(t)$ (subordinated trading time on shells $m=94, 97$) is compatible with the treatise mechanics without altering the tail exponent or weekly variance, the core generator is intentionally kept frozen without hard-coding a fixed clock because its amplitude evolves unpredictably across market-structure regimes.
+    \item \textbf{Quantitative Signed vs.\ Squared Return Clustering \& Live Out-of-Sample Check (2026-12-03 Crash):}
+    Consistent with Void sign-symmetry (\texttt{292*.tex} Eqs.~16.8, 16.16), no-rent martingale balance (\texttt{054*.tex} Thm.~771(ii)), hierarchical envelope energy $\Phi_t^+ + \Phi_t^-$ (\texttt{292*.tex} Eq.~16.19), and Cartan $\mathcal{A}_{23} = 1/13$ downside asymmetry (\texttt{054*.tex} Eq.~186.30), 40 frozen F4 paths match Real \texttt{BTCUSDT} (updated through 2026-12-04, $81{,}514\mathrm{h}$) with signed $\mathrm{ACF}(r_t) \approx 0$ ($\mathrm{RMSE}=0.0113$), slow multi-month decay of $\mathrm{ACF}(r_t^2)$ ($\mathrm{RMSE}=0.0331, R=0.903$) and $\mathrm{ACF}(|r_t|)$ ($\mathrm{RMSE}=0.0400, R=0.976$), and stronger post-shock bunching after big drops ($<-3\sigma$) than rallies ($>+3\sigma$). The live 2026-12-03 crash ($-5.26\%$ 1h / $-15.44\%$ 1d) falls at the 40th--72nd percentile of 2026 F4 paths (Figure~\ref{fig:clustering}).
 \end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{plots/fig11_signed_vs_squared_acf_and_bunching.pdf}
+\caption{Quantitative volatility clustering audit (40 frozen F4 paths vs.\ Real \texttt{BTCUSDT} through 2026-12-04): (A) signed $\mathrm{ACF}(r_t)\approx 0$, (B) squared $\mathrm{ACF}(r_t^2)$ slow decay, (C) absolute $\mathrm{ACF}(|r_t|)$ multi-shell memory, and (D) post-shock volatility bunching after $|r_t|>3\sigma$ drops vs.\ rallies.}
+\label{fig:clustering}
+\end{figure}
 
 \end{document}

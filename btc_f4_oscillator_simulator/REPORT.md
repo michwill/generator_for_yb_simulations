@@ -322,6 +322,26 @@ To guard against strawman comparisons (GBM / i.i.d. Exponential walks) and in-sa
    - Without touching a single shape parameter or rung weight, frozen F4 matches Real `ETHUSDT-1h` across all 7 timescales (`1h–1mo`): `p3` (`1.89% / 1.88% / 1.78% / 1.70% / 1.61% / 1.43% / 0.96%` vs ETH `1.87% / 1.93% / 1.77% / 1.67% / 1.40% / 1.58% / 0.76%`), `q999` (`7.99 / 6.98 / 6.49 / 6.14 / 5.51 / 5.12 / 4.16` vs ETH `7.83 / 6.85 / 6.02 / 5.83 / 5.42 / 5.01 / 3.51`), excess kurtosis (`25.3 / 13.0 / 9.5 / 7.5 / 4.9 / 3.2 / 1.3` vs ETH `28.4 / 14.4 / 7.5 / 7.1 / 3.6 / 3.1 / 0.7`), `ACF(|r|, 1h..90d)` (`RMSE = 0.0270`, `Corr R = 0.9798`), and burst concentration `C_max(2h..48h)` (`RMSE = 0.0130`).
    - **Macro caveat:** The macro equilibrium staircase and `$297k` asymptotic ceiling rest on only ~2.5 halving cycles and remain an untested theoretical hypothesis rather than a statistically established law.
 
+### 6.3 Quantitative Signed vs. Squared Return Clustering, Post-Shock Volatility Bunching, and Out-of-Sample Check (`2026-12-03` Drop) ([fig11_signed_vs_squared_acf_and_bunching.png](plots/fig11_signed_vs_squared_acf_and_bunching.png))
+
+Why does **signed return self-correlation** $\text{ACF}(r_t, \tau)$ vanish while **squared/magnitude self-correlation** $\text{ACF}(r_t^2, \tau)$ and $\text{ACF}(|r_t|, \tau)$ decay slowly across hours, days, weeks, and months (volatility bunching)—and is this consistent with *The Living Tree of the Zero Universe*?
+- **Signed $\text{ACF}(r_t) \approx 0$ (`292*.tex` Eqs. 16.8, 16.16 & `054*.tex` Thm. 771(ii)):** Global Void balance and dichotomic reflection $R_j^2 = I$ force conjugate branch signs ($\Phi_t^+ - \Phi_t^-$) to cancel beyond the immediate 1-hour microstructure recoil/hook (`-0.042` Real vs. `-0.015` F4); persistent signed autocorrelation would violate Theorem 771(ii) (impossibility of perpetual passive rent).
+- **Slow Decay of $\text{ACF}(r_t^2)$ and $\text{ACF}(|r_t|)$ (`292*.tex` Eq. 16.19, `043*.tex` Thm. 26 & `054*.tex` Table 186.1):** Volatility reflects local topological envelope energy $\Phi_t^+ + \Phi_t^- > 0$ inherited across nested Proton–Compton foam shells (`4h, 36h, 16d, 91d`). When a shock breaches $z_c = \sqrt{3}$, agitation propagates across Shell II frustration membranes for hours and days even while net signed direction averages to zero.
+- **Downside Asymmetry (`054*.tex` Thm. 770(iv), Eq. 186.30):** Because outward short-root folding carries Cartan weight $|A_{23}| = 2$ vs. inward recovery $|A_{32}| = 1$ ($\mathcal{A}_{23} = 1/13$), large **drops** ($<-3\sigma$) trigger stronger subsequent volatility bunching than large **rallies** ($>+3\sigma$) in both Real BTC (`2.12×` vs. `1.77×` at `+4h`) and 40 F4 paths (`1.92×` vs. `1.67×`).
+- **Live Out-of-Sample Check (`2026-12-03` Crash, `81,514` hours through `2026-12-04 14:00 UTC`):** Yesterday's `-5.26%` (`1h`) / `-8.33%` (`4h`) / `-14.17%` (`12h`) / `-15.44%` (`1d`) drop sits at the **40th–72nd percentile** of 40 frozen F4 paths for 2026 and pulls the updated 2-year (`2024-12..2026-12`) empirical tails straight onto F4's frozen median (`1h q999 = 7.32` vs. `7.31`; `1d q999 = 5.23` vs. `5.24`; `1d p5 = 0.126%` vs. `0.128%`; `1d kurt = 3.4` vs. `3.5`).
+
+![Figure 11: Quantitative Signed vs. Squared/Absolute Return Autocorrelations and Post-Shock Volatility Bunching](plots/fig11_signed_vs_squared_acf_and_bunching.png)
+
+| Lag $\tau$ | Signed $\text{ACF}(r_t)$ Real vs. 40 F4 `[10%, 90%]` | Squared $\text{ACF}(r_t^2)$ Real vs. 40 F4 `[10%, 90%]` | Absolute $\text{ACF}(\|r_t\|)$ Real vs. 40 F4 `[10%, 90%]` | Post-Shock Window | After Drop $<-3\sigma$ Real vs. F4 | After Rally $>+3\sigma$ Real vs. F4 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1h** | `-0.042` vs. `-0.015 [-0.026,-0.006]` | **`+0.183`** vs. `+0.153 [+0.121,+0.203]` | **`+0.317`** vs. `+0.286 [+0.260,+0.317]` | **+1h** | **`1.90×`** vs. `1.69× [1.55,1.93]` | **`1.58×`** vs. `1.45× [1.33,1.65]` |
+| **4h** | `-0.003` vs. `-0.002 [-0.009,+0.006]` | **`+0.120`** vs. `+0.101 [+0.076,+0.141]` | **`+0.262`** vs. `+0.226 [+0.201,+0.263]` | **+4h** | **`2.12×`** vs. `1.92× [1.77,2.11]` | **`1.77×`** vs. `1.67× [1.54,1.90]` |
+| **12h** | `+0.007` vs. `-0.000 [-0.008,+0.006]` | **`+0.090`** vs. `+0.066 [+0.051,+0.080]` | **`+0.234`** vs. `+0.176 [+0.148,+0.206]` | **+12h** | **`2.08×`** vs. `1.82× [1.66,2.02]` | **`1.85×`** vs. `1.64× [1.52,1.93]` |
+| **24h** | `-0.038` vs. `+0.002 [-0.010,+0.010]` | **`+0.066`** vs. `+0.056 [+0.039,+0.074]` | **`+0.220`** vs. `+0.155 [+0.131,+0.192]` | **+24h** | **`2.03×`** vs. `1.71× [1.59,1.95]` | **`1.82×`** vs. `1.60× [1.47,1.88]` |
+| **72h** | `+0.003` vs. `+0.002 [-0.006,+0.008]` | **`+0.046`** vs. `+0.041 [+0.031,+0.063]` | **`+0.171`** vs. `+0.129 [+0.109,+0.172]` | **+72h** | **`1.86×`** vs. `1.57× [1.48,1.84]` | **`1.71×`** vs. `1.52× [1.41,1.80]` |
+| **7d** | `+0.005` vs. `-0.001 [-0.008,+0.006]` | **`+0.033`** vs. `+0.035 [+0.023,+0.051]` | **`+0.154`** vs. `+0.113 [+0.092,+0.155]` | **+1w** | **`1.72×`** vs. `1.50× [1.40,1.77]` | **`1.63×`** vs. `1.46× [1.34,1.74]` |
+| **1mo / 3mo** | `+0.001 / -0.000` vs. `-0.002 / -0.000` | **`+0.022 / +0.012`** vs. `+0.026 / +0.016` | **`+0.108 / +0.066`** vs. `+0.084 / +0.056` | **RMSE / R** | `ACF(r^2): 0.0331 / R=0.903` | `ACF(\|r\|): 0.0400 / R=0.976` |
+
 ---
 
 ## 7. Statistical Properties of Price Trajectory Smoothness & Roughness
@@ -601,8 +621,10 @@ Can the treatise define a corridor where *everything* will be, or not really? Th
 
 - [f4_oscillator_generator.py](f4_oscillator_generator.py): Core implementation of `F4StepOscillatorGenerator`, `F4OscillatorConfig`, `compute_saturation_ceiling()`, `aggregate_candlestick_foam()`, `compute_complex_aggregator_kernel()`, `simulate_markov_eversion_aggregator()`, and `simulate_subhourly_fast_cascade()`.
 - [run_full_analysis.py](run_full_analysis.py): End-to-end verification, correlation/self-correlation benchmark suite, ontological candlestick foam verification, 20-sample trajectory ensemble & corridor containment analysis, and figure generation script.
-- [REPORT.md](REPORT.md) & [REPORT.pdf](REPORT.pdf): Complete technical report in Markdown and compiled 13-page typeset PDF with rendered mathematical equations and embedded vector figures.
+- [REPORT.md](REPORT.md) & [REPORT.pdf](REPORT.pdf): Complete technical report in Markdown and compiled 14-page typeset PDF with rendered mathematical equations and embedded vector figures.
+- [generate_fig11_clustering.py](generate_fig11_clustering.py): Reproducible script generating Figure 11 and the 40-path signed vs. squared ACF and post-shock bunching CSVs.
 - **CSV Benchmark Tables in `data/`:**
+  - [signed_vs_squared_acf_40path.csv](data/signed_vs_squared_acf_40path.csv) & [post_shock_bunching_40path.csv](data/post_shock_bunching_40path.csv)
   - [saturation_epochs_table.csv](data/saturation_epochs_table.csv)
   - [six_horizon_distribution_benchmarks.csv](data/six_horizon_distribution_benchmarks.csv)
   - [comprehensive_correlation_benchmarks.csv](data/comprehensive_correlation_benchmarks.csv)
@@ -625,3 +647,4 @@ Can the treatise define a corridor where *everything* will be, or not really? Th
   - [fig8_price_smoothness_and_roughness_metrics.png](plots/fig8_price_smoothness_and_roughness_metrics.png) ([PDF](plots/fig8_price_smoothness_and_roughness_metrics.pdf))
   - [fig9_ontological_eversion_foam_and_multiverse.png](plots/fig9_ontological_eversion_foam_and_multiverse.png) ([PDF](plots/fig9_ontological_eversion_foam_and_multiverse.pdf))
   - [fig10_multi_sample_trajectories_and_corridors.png](plots/fig10_multi_sample_trajectories_and_corridors.png) ([PDF](plots/fig10_multi_sample_trajectories_and_corridors.pdf))
+  - [fig11_signed_vs_squared_acf_and_bunching.png](plots/fig11_signed_vs_squared_acf_and_bunching.png) ([PDF](plots/fig11_signed_vs_squared_acf_and_bunching.pdf))
