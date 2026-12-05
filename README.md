@@ -5,6 +5,8 @@ choose pool parameters on.
 
 - `btc_f4_oscillator_simulator/`: the F4 step-equilibrium oscillator, an hourly BTC path generator
   (`f4_oscillator_generator.py`), with its own report (`REPORT.md`, `REPORT.pdf`) and figures.
+- [Generator A and synthetic Pyth feeds](generator_a/README.md) produces joint one-second BTC/ETH
+  paths and report feeds with the correlated Pyth errors used in the YieldBasis studies.
 - `yb-btc-sim/`: the BTC YieldBasis pools (cbBTC, WBTC, tBTC) under their live policies in the curve-fx-sim
   harness, run on the real history and on F4 paths turned into one-second feeds and 12 s block tapes. Findings and
   the full reproduction steps are in `yb-btc-sim/REPORT.md`.
