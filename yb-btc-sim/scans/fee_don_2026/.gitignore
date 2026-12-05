@@ -1,0 +1,3 @@
+# The raw per-path results are not tracked (LFS budget): they are in the cluster workspace, run_scan.py rebuilds
+# them, and collect.py turns them into results/scan<...>.npz, which are tracked
+results/raw*/
