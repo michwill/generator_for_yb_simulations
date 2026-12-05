@@ -15,6 +15,11 @@ Oracle (SCAN_ORACLE)
            as Pyth's aggregation follows it (synth/windows.py pyth_filter); results/raw<...>-pyth, scan<...>-pyth.npz
   shift<x> a diagnostic only: the series times exp(x bp), e.g. shift+6 / shift-3, the report x bp above / below the price
            arbitrageurs trade at (scans/oracle_2026); results/raw<...>-shift+6
+F4 variant (SCAN_F4)
+  chop     the generator as it is (post-shock choppiness and breakout drift, enable_post_shock_chop; from commit
+           4af1923; the default)
+  nochop   the same seeds with enable_post_shock_chop off: the paths every scan before scans/chop_2026 ran on;
+           results/raw<...>-nochop
 Mirror (SCAN_MIRROR=1): each path upside down in log price, 2 ln p0 - ln p (a diagnostic of up/down asymmetry);
   results/raw<...>-mirror
 Grids (SCAN_GRID, from the scan's ScanSpec; its default grid writes results/raw and results/scan.npz, another one
@@ -26,14 +31,14 @@ from __future__ import annotations
 
 import os
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]  # yb-btc-sim
 sys.path.insert(0, str(ROOT / "synth"))
-from f4_paths import f4_hourly  # noqa: E402
+from f4_paths import F4OscillatorConfig, f4_hourly  # noqa: E402
 from windows import Library, Window, config_for, downscale, pyth_filter, pyth_log, write_inputs  # noqa: E402
 
 T_2Y, H_2Y = 1732924800, 17520  # the two-year window of REPORT.md section 6: 2024-11-30 .. 2026-11-30
@@ -48,6 +53,9 @@ SHIFT_BP = float(ORACLE[5:]) if ORACLE.startswith("shift") and ORACLE[5:6] in "+
 if ORACLE not in ("binance", "pyth") and SHIFT_BP is None:
     raise SystemExit(f"SCAN_ORACLE={ORACLE}: binance, pyth or shift<+-bp>")
 MIRROR = os.environ.get("SCAN_MIRROR", "0") == "1"
+F4_VARIANT = os.environ.get("SCAN_F4", "chop")
+if F4_VARIANT not in ("chop", "nochop"):
+    raise SystemExit(f"SCAN_F4={F4_VARIANT}: chop or nochop")
 
 
 def oracle_for(i: int, S) -> "np.ndarray | None":
@@ -95,6 +103,19 @@ REGIME_HOT8_KEY = "pool.regime_hot/8h"                 # with an 8 h short half-
 REGIME_TREND1_KEY = "pool.regime_trend/r1"             # the trend override, with a 1% reserve
 REGIME_HL1_KEY = "pool.regime_short_hl/r1"             # the short half-life (s), with a 1% reserve
 RATE1_KEY = "rate_lean.rate_per_hour/r1"               # rate_lean's speed cap, with a 1% reserve
+# the research shock gate (patches/twocrypto-reserve.patch): after a 4 h move of ln price_oracle above shock_k sigma of
+# the 10-day variance EMA, the reserve may be spent for shock_follow s (4 h unless set), then not for shock_hold s; with
+# shock_quiet = 1 not outside shocks either. A hold of 0 (and shock_quiet 0) never closes: the reserve ungated.
+SHOCK_HOLD_KEY = "pool.shock_hold"                     # alone: needs shock_k (and a reserve) from the other axis
+SHOCK_HOLD3_KEY = "pool.shock_hold/k3"                 # with shock_k = 3
+SHOCK_HOLDQ_KEY = "pool.shock_hold/k3q"                # with shock_k = 3 and shock_quiet = 1 (shocks only)
+SHOCK_FOLLOW1_KEY = "pool.shock_follow/r1"             # the follow time (s), with a 1% reserve
+SHOCK_K1_KEY = "pool.shock_k/r1"                       # the threshold (sigma), with a 1% reserve
+# ... and with gate_static_rpf = 1: while the gate is closed the pool runs the configured RPF (no dynamic refill), so a
+# closed pool behaves as the live one
+SHOCK_HOLD3S_KEY = "pool.shock_hold/k3s"               # shock_k = 3, static RPF while closed
+SHOCK_HOLDQS_KEY = "pool.shock_hold/k3qs"              # shock_k = 3, kept outside shocks too, static RPF while closed
+REGIME_HOT8S_KEY = "pool.regime_hot/8hs"               # the volatility gate (8 h), static RPF while closed
 GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            EMA_SCALE_KEY: lambda m: {FAST_KEY: int(round(7200 * m)), SLOW_KEY: int(round(18000 * m))},
            RESERVE_STATIC_KEY: lambda r: {RESERVE_KEY: r, "pool.dynamic_rpf": 0},
@@ -103,14 +124,26 @@ GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            REGIME_HOT8_KEY: lambda v: {REGIME_HOT_KEY: v, "pool.regime_short_hl": 28800},
            REGIME_TREND1_KEY: lambda v: {"pool.regime_trend": v, RESERVE_KEY: 0.01},
            REGIME_HL1_KEY: lambda v: {"pool.regime_short_hl": int(v), RESERVE_KEY: 0.01},
-           RATE1_KEY: lambda v: {"policy_params.5": v, RESERVE_KEY: 0.01}}
+           RATE1_KEY: lambda v: {"policy_params.5": v, RESERVE_KEY: 0.01},
+           SHOCK_HOLD3_KEY: lambda v: {SHOCK_HOLD_KEY: int(v), "pool.shock_k": 3},
+           SHOCK_HOLDQ_KEY: lambda v: {SHOCK_HOLD_KEY: int(v), "pool.shock_k": 3, "pool.shock_quiet": 1},
+           SHOCK_FOLLOW1_KEY: lambda v: {"pool.shock_follow": int(v), RESERVE_KEY: 0.01},
+           SHOCK_K1_KEY: lambda v: {"pool.shock_k": v, RESERVE_KEY: 0.01},
+           SHOCK_HOLD3S_KEY: lambda v: {SHOCK_HOLD_KEY: int(v), "pool.shock_k": 3, "pool.gate_static_rpf": 1},
+           SHOCK_HOLDQS_KEY: lambda v: {SHOCK_HOLD_KEY: int(v), "pool.shock_k": 3, "pool.shock_quiet": 1,
+                                        "pool.gate_static_rpf": 1},
+           REGIME_HOT8S_KEY: lambda v: {REGIME_HOT_KEY: v, "pool.regime_short_hl": 28800, "pool.gate_static_rpf": 1}}
 LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, BASE_FEE_KEY: 0.003,
                RESERVE_KEY: 0.0,
                RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0,
                RATE_KEY: 0.01, SMOOTH_KEY: 0.0, DEADBAND_KEY: 0.0,
                # the regime gate's reference: ungated (with the 1% reserve of its grids, or none: the live pool)
                REGIME_HOT_KEY: REGIME_OFF, REGIME_HOT8_KEY: REGIME_OFF, REGIME_TREND1_KEY: 0.0, REGIME_HL1_KEY: 28800,
-               RATE1_KEY: 0.0128}  # rate_lean's: reference values, not a live policy  # EMA_KEY: no live cell (live is 2 h / 5 h)
+               RATE1_KEY: 0.0128,  # rate_lean's: reference values, not a live policy
+               # the shock gate's reference: ungated (hold 0), 3 sigma, 4 h follow
+               SHOCK_HOLD_KEY: 0, SHOCK_HOLD3_KEY: 0, SHOCK_HOLDQ_KEY: 0, SHOCK_FOLLOW1_KEY: 14400, SHOCK_K1_KEY: 3.0,
+               SHOCK_HOLD3S_KEY: 0, SHOCK_HOLDQS_KEY: 0, REGIME_HOT8S_KEY: REGIME_OFF}
+# EMA_KEY: no live cell (live is 2 h / 5 h)
 
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
            "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
@@ -129,8 +162,10 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            # the research reserve 1 - lp_xcp_profit / virtual_price (harness/yb_reserve.hpp): time average, minimum,
            # end value, share of time below a quarter of the target, time-average effective RPF
            "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share", "pool_rpf_eff_avg",
-           # the share of time the regime gate is closed (-1 without one)
-           "pool_regime_closed_share"]
+           # the share of time a regime gate (volatility or shock) is closed (-1 without one)
+           "pool_regime_closed_share",
+           # the shocks the shock gate saw (-1 without one)
+           "pool_shock_count"]
 
 
 def real_price(t: int) -> float:
@@ -142,7 +177,8 @@ def real_price(t: int) -> float:
 def crop_path(seed: int, p0_2y: float, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
     """Hourly log prices (H + 1) and sigmas (H) of F4 seed `seed` over the window: the two-year continuation cropped
     and rescaled to open at p0_window."""
-    out = f4_hourly(T_2Y, H_2Y, p0_2y, seed, "conditional")
+    config = None if F4_VARIANT == "chop" else replace(F4OscillatorConfig(), enable_post_shock_chop=False)
+    out = f4_hourly(T_2Y, H_2Y, p0_2y, seed, "conditional", config)
     logp = out["logp"][K0:K0 + H + 1]
     return logp - logp[0] + np.log(p0_window), out["sigma"][K0:K0 + H]
 
@@ -178,7 +214,8 @@ class ScanSpec:
         self.x_key, self.x, self.y_key, self.y = g.x_key, g.x, g.y_key, g.y
         # results/raw<suffix>, results/scan<suffix>.npz: the default grid over 2026 has none
         self.suffix = (("" if self.grid == default else f"-{self.grid}") + ("" if WINDOW == "2026" else f"-{WINDOW}")
-                       + ("" if ORACLE == "binance" else f"-{ORACLE}") + ("-mirror" if MIRROR else ""))
+                       + ("" if ORACLE == "binance" else f"-{ORACLE}") + ("-mirror" if MIRROR else "")
+                       + ("" if F4_VARIANT == "chop" else f"-{F4_VARIANT}"))
         self.raw = Path(os.environ.get("SCAN_RAW", self.results / f"raw{self.suffix}"))
         self.live = (LIVE_VALUES[self.x_key], LIVE_VALUES[self.y_key])
 

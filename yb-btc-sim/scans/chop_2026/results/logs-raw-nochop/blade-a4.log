@@ -1,0 +1,14 @@
+blade-a4: chop_2026 grid hold, window 2026, oracle binance, F4 nochop: 13 paths to run (0 done), 2 at a time, 2 evaluators each
+17:35:17   8: built 1s, grid 9s on blade-a4
+17:35:17   0: built 1s, grid 10s on blade-a4
+17:35:29  24: built 1s, grid 10s on blade-a4
+17:35:29  16: built 1s, grid 10s on blade-a4
+17:35:42  40: built 2s, grid 11s on blade-a4
+17:35:42  32: built 2s, grid 12s on blade-a4
+17:35:56  56: built 2s, grid 12s on blade-a4
+17:35:56  48: built 2s, grid 13s on blade-a4
+17:36:10  72: built 2s, grid 11s on blade-a4
+17:36:10  64: built 2s, grid 13s on blade-a4
+17:36:24  80: built 2s, grid 13s on blade-a4
+17:36:27  88: built 2s, grid 15s on blade-a4
+17:36:37  96: built 2s, grid 11s on blade-a4

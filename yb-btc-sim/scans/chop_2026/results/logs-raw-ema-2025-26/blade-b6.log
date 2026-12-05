@@ -1,0 +1,14 @@
+blade-b6: chop_2026 grid ema, window 2025-26, oracle binance: 13 paths to run (0 done), 2 at a time, 2 evaluators each
+17:26:53   3: built 3s, grid 43s on blade-b6
+17:27:00  11: built 3s, grid 50s on blade-b6
+17:27:39  19: built 3s, grid 43s on blade-b6
+17:27:41  27: built 3s, grid 38s on blade-b6
+17:28:24  43: built 3s, grid 40s on blade-b6
+17:28:26  35: built 3s, grid 44s on blade-b6
+17:29:06  51: built 3s, grid 39s on blade-b6
+17:29:07  59: built 3s, grid 38s on blade-b6
+17:29:47  75: built 3s, grid 37s on blade-b6
+17:29:50  67: built 2s, grid 41s on blade-b6
+17:30:18  83: built 2s, grid 29s on blade-b6
+17:30:24  91: built 2s, grid 32s on blade-b6
+17:30:53  99: built 3s, grid 32s on blade-b6

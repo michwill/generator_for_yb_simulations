@@ -1,6 +1,7 @@
 """Collect a scan's results/raw<suffix>/<id>/ into results/scan<suffix>.npz: every metric as an array [path, x, y]
 (x, y: the grid's axes; path 0 is the real tape, 1..N the F4 seeds), with the axes, their fxopt names, ids and
-window; the hourly paths into results/paths<suffix>.npz (not written again when identical to results/paths.npz).
+window; the hourly paths into results/paths<suffix>.npz (not written again when identical to the default grid's of the
+same window and variant, e.g. results/paths-2025-26.npz).
 Called by each scan's collect.py:
 
   uv run python scans/<scan>/collect.py                        # the default grid over 2026
@@ -53,8 +54,10 @@ def main(spec: ScanSpec) -> None:
         axes |= {"donation": np.array(X), "rpf": np.array(Y)}
     np.savez_compressed(results / f"scan{suffix}.npz", ids=np.array(ids), status=status, t0=np.int64(T0),
                         hours=np.int64(H), **axes, **out)
-    base = results / "paths.npz"
-    if suffix and base.exists() and np.array_equal(np.load(base)["ids"], ids) and \
+    # the window's (and variant's) default-grid paths: another grid on the same paths does not write them again
+    base_suffix = suffix[len("" if spec.grid == spec.default else f"-{spec.grid}"):]
+    base = results / f"paths{base_suffix}.npz"
+    if suffix != base_suffix and base.exists() and np.array_equal(np.load(base)["ids"], ids) and \
             np.array_equal(np.load(base)["logp"], np.array(logp)):
         print(f"hourly paths identical to {base.name}: not written again")
     else:

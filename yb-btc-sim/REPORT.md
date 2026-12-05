@@ -665,11 +665,14 @@ Files:
   - `fee_don_2026/`: the policy's base fee × the pool's donation APY over 2026 and 2025–26;
   - `regime_2026/`: a reserve kept through aftershocks (a gate closed while short-term volatility is high), and
     whether BTC is choppier after big moves (it is, on real data from 2018 to 2024; F4 does not reproduce it);
+  - `chop_2026/`: what works on F4 with post-shock choppiness (`enable_post_shock_chop`): every earlier lever
+    re-baselined, a reserve gate anchored on shocks, the same grids with the chop off (an A/B on the generator), and
+    whether the real tape is consistent with F4;
   - `lib/`: what they share (windows and paths, the cluster runner, the collector, the interactive explorer).
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
 - **Price-pressure, TRD and reserve extensions:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and
   `yb_trd_*` (temporary redemption discount) metrics to the harness, `patches/twocrypto-reserve.patch` and
-  `patches/harness-yb-reserve.patch` the research reserve and its regime gate (off by default);
+  `patches/harness-yb-reserve.patch` the research reserve and its regime and shock gates (off by default);
   `scripts/build_pressure_evaluator.sh` copies the harness out of the curve-fx-sim checkout, patches and builds it
   (locally or on the blades) into `build/` (gitignored).
   - `windows.py`, `run_windows.py`: the two-year window (kline-built inputs, real and generated).

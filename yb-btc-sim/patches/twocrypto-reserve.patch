@@ -1,6 +1,6 @@
 diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_fx/twocrypto.hpp
---- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-11-24 21:31:27.000000000 +0100
-+++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-04 22:41:47.117785997 +0100
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-05 18:13:53.084868852 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-05 18:47:34.743813064 +0100
 @@ -2,6 +2,7 @@
  // Mirrors contracts/twocrypto-ng/contracts/main/Twocrypto.vy (immutable reference).
  #pragma once
@@ -9,7 +9,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
  #include <array>
  #include <cstddef>
  #include <optional>
-@@ -124,6 +125,106 @@
+@@ -124,6 +125,170 @@
      double step_cost_log_{0.0};
      double step_gain_log_{0.0};
      double donated_supply_log_{0.0};
@@ -42,6 +42,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +    // The share of new profit added to the LP-protected floor at reserve level `level`.
 +    T effective_rpf(const T& level) const {
 +        if constexpr (std::is_floating_point_v<T>) {
++            if (regime_closed() && gate_static_rpf > T(0)) return reserved_profit_fraction;  // a closed gate: no refill
 +            if (reserve_target > T(0) && dynamic_rpf)
 +                return reserved_profit_fraction * std::min(T(1), std::max(T(0), level) / reserve_target);
 +        }
@@ -62,30 +63,58 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +            throw std::logic_error("the research reserve is floating-point only");
 +        }
 +    }
-+    // Research regime gate (floating only; off while regime_short_hl is 0 or there is no reserve): the reserve is not
-+    // spent in aftershocks, hot and choppy stretches where the pool earns well and the price tends to come back.
-+    // Once per block, from x = ln price_oracle:
-+    //   v_s, v_l   EMAs of the variance rate (dx^2 / dt) with half-lives regime_short_hl and regime_long_hl
-+    //   m_s        EMA of x with half-life regime_short_hl; z2 = (x - m_s)^2 / (v_s tau / 2), tau = short_hl / ln 2,
-+    //              about 1 for a random walk and large in a sustained move
++    // Research regime gates (floating only; off without a reserve): the reserve is not spent in aftershocks, hot and
++    // choppy stretches where the pool earns well and the price tends to come back. Once per block, from
++    // x = ln price_oracle (both start at 45% a year):
++    //   v_l        EMA of the variance rate (dx^2 / dt) with half-life regime_long_hl
++    // The volatility gate (off while regime_short_hl is 0):
++    //   v_s, m_s   EMAs of the variance rate and of x with half-life regime_short_hl; z2 = (x - m_s)^2 / (v_s tau / 2),
++    //              tau = short_hl / ln 2, about 1 for a random walk and large in a sustained move
 +    //   closed     v_s >= regime_hot * v_l (hot) and not (regime_trend > 0 and z2 >= regime_trend) (not trending)
-+    // While closed, a move may not take the reserve below its level when the gate closed (capped at the target):
-+    // the pool spends only what it earns meanwhile. Both EMAs start at 45% a year.
++    // The shock gate (off while shock_k is 0), anchored on big moves instead of on heat:
++    //   shock      the 4 h move of x (against x at the quarter-hour mark 16 quarters back) exceeds shock_k sigma,
++    //              sigma^2 the EMA (half-life regime_long_hl) of the squared 4 h move at each quarter-hour mark (the
++    //              same statistic, so price_oracle's smoothing does not bias it); shocks counts those 24 h apart
++    //   follow     while the shock holds and for shock_follow s after it last held: the reserve may be spent
++    //   hold       the next shock_hold s: closed
++    //   quiet      after that: open, or closed too if shock_quiet > 0 (the reserve then serves shocks only)
++    // While a gate is closed, a move may not take the reserve below its level when it closed (capped at the target):
++    // the pool spends only what it earns meanwhile. With gate_static_rpf > 0 it also runs at the configured RPF (no
++    // dynamic refill), so a closed pool behaves as the pool without a reserve.
 +    T regime_short_hl = Traits::ZERO();
 +    T regime_long_hl = Traits::ZERO();
 +    T regime_hot = Traits::ZERO();
 +    T regime_trend = Traits::ZERO();
++    T shock_k = Traits::ZERO();
++    T shock_follow = Traits::ZERO();
++    T shock_hold = Traits::ZERO();
++    T shock_quiet = Traits::ZERO();
++    T gate_static_rpf = Traits::ZERO();
++    static constexpr int kShockSlots = 16;    // 4 h in quarter hours
++    static constexpr uint64_t kShockSlotS = 900;
 +    struct RegimeState {
 +        double x{0}, m{0}, vs{0}, vl{0}, lock{0};
 +        uint64_t ts{0};
 +        bool init{false}, closed{false};
++        std::array<double, kShockSlots + 1> ring{};  // x at the last 17 quarter-hour marks, oldest first
++        uint64_t slot{0};                            // the quarter hour of the last update (ts / 900)
++        double v4{0};                                // EMA of the squared 4 h move per second, at quarter marks
++        double t_shock{-1e18};                       // the last time the shock condition held
++        bool shock{false};                           // it held at the last update
++        uint32_t shocks{0};                          // times it started holding
 +    };
 +    RegimeState regime_{};
-+    bool regime_on() const {
++    bool regime_vol_on() const {
 +        if constexpr (std::is_floating_point_v<T>) return regime_short_hl > T(0) && reserve_target > T(0);
 +        return false;
 +    }
++    bool shock_on() const {
++        if constexpr (std::is_floating_point_v<T>) return shock_k > T(0) && reserve_target > T(0);
++        return false;
++    }
++    bool regime_on() const { return regime_vol_on() || shock_on(); }  // any gate
 +    bool regime_closed() const { return regime_on() && regime_.closed; }
++    double shock_count() const { return shock_on() ? static_cast<double>(regime_.shocks) : -1.0; }
 +    void regime_update(uint64_t ts, const T& price_oracle) {
 +        if constexpr (std::is_floating_point_v<T>) {
 +            if (!regime_on() || !(price_oracle > T(0))) return;
@@ -93,21 +122,56 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +            const double x = std::log(static_cast<double>(price_oracle));
 +            const double hs = static_cast<double>(regime_short_hl), hl = static_cast<double>(regime_long_hl);
 +            if (!g.init) {
-+                g = RegimeState{x, x, 0.45 * 0.45 / 31536000.0, 0.45 * 0.45 / 31536000.0, 0.0, ts, true, false};
++                g = RegimeState{};
++                g.x = g.m = x;
++                g.vs = g.vl = g.v4 = 0.45 * 0.45 / 31536000.0;
++                g.ts = ts;
++                g.init = true;
++                g.ring.fill(x);
++                g.slot = ts / kShockSlotS;
 +                return;
 +            }
 +            if (ts <= g.ts) return;
 +            const double dt = static_cast<double>(ts - g.ts), dx = x - g.x, ln2 = 0.693147180559945309;
-+            const double as = std::exp(-dt * ln2 / hs), al = std::exp(-dt * ln2 / hl);
-+            g.vs = as * g.vs + (1.0 - as) * dx * dx / dt;
++            const double al = std::exp(-dt * ln2 / hl);
 +            g.vl = al * g.vl + (1.0 - al) * dx * dx / dt;
-+            g.m = as * g.m + (1.0 - as) * x;
++            bool closed = false;
++            if (regime_vol_on()) {
++                const double as = std::exp(-dt * ln2 / hs);
++                g.vs = as * g.vs + (1.0 - as) * dx * dx / dt;
++                g.m = as * g.m + (1.0 - as) * x;
++                const double z2 = g.vs > 0 ? (x - g.m) * (x - g.m) / (g.vs * hs / ln2 / 2.0) : 0.0;
++                const bool hot = g.vs >= static_cast<double>(regime_hot) * g.vl;
++                const bool trending = regime_trend > T(0) && z2 >= static_cast<double>(regime_trend);
++                closed = hot && !trending;
++            }
 +            g.x = x;
 +            g.ts = ts;
-+            const double z2 = g.vs > 0 ? (x - g.m) * (x - g.m) / (g.vs * hs / ln2 / 2.0) : 0.0;
-+            const bool hot = g.vs >= static_cast<double>(regime_hot) * g.vl;
-+            const bool trending = regime_trend > T(0) && z2 >= static_cast<double>(regime_trend);
-+            const bool closed = hot && !trending;
++            if (shock_on()) {
++                const uint64_t slot = ts / kShockSlotS;
++                const double a4 = std::exp(-static_cast<double>(kShockSlotS) * ln2 / hl);
++                for (uint64_t k = g.slot; k < slot && k < g.slot + kShockSlots + 1; ++k) {  // a new quarter hour
++                    std::copy(g.ring.begin() + 1, g.ring.end(), g.ring.begin());
++                    g.ring.back() = x;
++                    const double m4 = g.ring.back() - g.ring.front();
++                    g.v4 = a4 * g.v4 + (1.0 - a4) * m4 * m4 / 14400.0;
++                }
++                g.slot = slot;
++                const double move = x - g.ring.front();
++                const double kk = static_cast<double>(shock_k);
++                const bool shock = move * move > kk * kk * g.v4 * 14400.0;
++                if (shock) {
++                    if (static_cast<double>(ts) - g.t_shock >= 86400.0) ++g.shocks;
++                    g.t_shock = static_cast<double>(ts);
++                }
++                g.shock = shock;
++                const double since = static_cast<double>(ts) - g.t_shock;
++                const double follow = static_cast<double>(shock_follow), hold = static_cast<double>(shock_hold);
++                const bool following = shock || since < follow;
++                const bool holding = !following && since < follow + hold;
++                const bool quiet = !following && !holding;
++                closed = closed || holding || (quiet && shock_quiet > T(0));
++            }
 +            if (closed && !g.closed)
 +                g.lock = std::min(static_cast<double>(reserve_level()), static_cast<double>(reserve_target));
 +            g.closed = closed;
@@ -116,7 +180,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
      // Value-semantic transaction boundary for all mutable pool state. The
      // policy snapshot preserves research context and only the active policy
      // state's small mutable fields; immutable config and inactive states stay
-@@ -157,6 +258,7 @@
+@@ -157,6 +322,7 @@
          double step_cost_log_{0.0};
          double step_gain_log_{0.0};
          double donated_supply_log_{0.0};
@@ -124,7 +188,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
  
          typename PolicyModel<T>::MutableSnapshot policy{};
      };
-@@ -187,6 +289,7 @@
+@@ -187,6 +353,7 @@
          snapshot.step_cost_log_ = step_cost_log_;
          snapshot.step_gain_log_ = step_gain_log_;
          snapshot.donated_supply_log_ = donated_supply_log_;
@@ -132,7 +196,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          snapshot.policy = policy.mutable_snapshot();
          return snapshot;
      }
-@@ -216,6 +319,7 @@
+@@ -216,6 +383,7 @@
          step_cost_log_ = snapshot.step_cost_log_;
          step_gain_log_ = snapshot.step_gain_log_;
          donated_supply_log_ = snapshot.donated_supply_log_;
@@ -140,7 +204,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          policy.restore_mutable(snapshot.policy);
      }
  
-@@ -1295,6 +1399,7 @@
+@@ -1295,6 +1463,7 @@
              }
              cached_price_oracle = price_oracle;
              last_timestamp      = block_timestamp;
@@ -148,7 +212,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          }
  
          // Update last_prices from current state
-@@ -1332,13 +1437,15 @@
+@@ -1332,13 +1501,15 @@
              if (xcp_profit > Traits::PRECISION()) {
                  T baseline = Traits::max(old_xcp_profit, Traits::PRECISION());
                  T d_profit = (xcp_profit > baseline) ? (xcp_profit - baseline) : Traits::ZERO();
@@ -166,7 +230,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
                      ) / denom;
                  }
              }
-@@ -1363,8 +1470,20 @@
+@@ -1363,8 +1534,20 @@
              throw std::runtime_error("negative donation");
          }
  
@@ -188,7 +252,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          const bool target_block_ready = last_ts < block_timestamp;
          if (target_profit_ready && target_block_ready) {
              const T p_policy = _policy_price_target(block_timestamp, price_oracle);
-@@ -1411,7 +1530,7 @@
+@@ -1411,7 +1594,7 @@
  
                  const bool lp_gate_passed =
                      new_virtual_price > PoolTraits<T>::PRECISION() &&

@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gridscan import (MIRROR, ORACLE, ROOT, T0, T_2Y, WIN, WINDOW, Library, ScanSpec, crop_path, downscale,  # noqa: E402
+from gridscan import (F4_VARIANT, MIRROR, ORACLE, ROOT, T0, T_2Y, WIN, WINDOW, Library, ScanSpec, crop_path, downscale,  # noqa: E402
                       oracle_for, real_price, write_inputs)
 
 FXOPT = ROOT / "curve-fx-sim/curve-fx-optimization"
@@ -104,7 +104,7 @@ def run_one(task: tuple[int, int]) -> str:
         shutil.copy2(work / "run" / name, tmp / name)
     np.savez(tmp / "hourly.npz", logp=logp.astype(np.float64))
     (tmp / "path.json").write_text(json.dumps({"id": i, "kind": "real" if i == 0 else "f4", "seed": i, "T0": T0,
-                                               "p0": p0, "oracle": ORACLE, "mirror": MIRROR, "host": socket.gethostname(), "build_s": t_build,
+                                               "p0": p0, "oracle": ORACLE, "mirror": MIRROR, "f4": F4_VARIANT, "host": socket.gethostname(), "build_s": t_build,
                                                "run_s": time.time() - t0 - t_build}))
     shutil.rmtree(dest, ignore_errors=True)
     tmp.rename(dest)
@@ -118,7 +118,7 @@ def local(ids: list[int], procs: int, workers: int) -> None:
     SCRATCH.mkdir(parents=True, exist_ok=True)
     WRAPPER = evaluator_wrapper(SPEC.evaluator or EVALUATOR)
     todo = [i for i in ids if not done(i)]
-    print(f"{socket.gethostname()}: {SPEC.here.name} grid {SPEC.grid}, window {WINDOW}, oracle {ORACLE}{', mirrored' if MIRROR else ''}: {len(todo)} paths to run "
+    print(f"{socket.gethostname()}: {SPEC.here.name} grid {SPEC.grid}, window {WINDOW}, oracle {ORACLE}{', mirrored' if MIRROR else ''}, F4 {F4_VARIANT}: {len(todo)} paths to run "
           f"({len(ids) - len(todo)} done), {procs} at a time, {max(1, workers // procs)} evaluators each", flush=True)
     with mp.get_context("fork").Pool(procs) as pool:
         for msg in pool.imap_unordered(run_one, [(i, max(1, workers // procs)) for i in todo]):
@@ -133,7 +133,7 @@ def dispatch(script: Path, ids: list[int], hosts: list[str], procs: int, workers
         mine = [i for j, i in enumerate(ids) if j % len(hosts) == k]
         if not mine:
             continue
-        cmd = (f"cd {ROOT} && SCAN_GRID={SPEC.grid} SCAN_WINDOW={WINDOW} SCAN_ORACLE={ORACLE} SCAN_MIRROR={int(MIRROR)} SCAN_RAW={raw} setsid -f nice -n 19 "
+        cmd = (f"cd {ROOT} && SCAN_GRID={SPEC.grid} SCAN_WINDOW={WINDOW} SCAN_ORACLE={ORACLE} SCAN_MIRROR={int(MIRROR)} SCAN_F4={F4_VARIANT} SCAN_RAW={raw} setsid -f nice -n 19 "
                f"{sys.executable} {script} --ids {','.join(map(str, mine))} --procs {procs} --workers {workers} "
                f"< /dev/null >> {logs}/{host}.log 2>&1")  # append: a redispatch keeps the log
         subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, cmd], check=True, timeout=60)

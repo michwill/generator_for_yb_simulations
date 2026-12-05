@@ -1,0 +1,13 @@
+blade-a6: chop_2026 grid fee, window 2025-26, oracle binance, F4 nochop: 12 paths to run (0 done), 2 at a time, 2 evaluators each
+17:35:57   5: built 3s, grid 26s on blade-a6
+17:36:01  13: built 3s, grid 29s on blade-a6
+17:36:33  21: built 4s, grid 32s on blade-a6
+17:36:39  29: built 4s, grid 34s on blade-a6
+17:37:08  37: built 4s, grid 31s on blade-a6
+17:37:12  45: built 4s, grid 29s on blade-a6
+17:37:41  53: built 3s, grid 30s on blade-a6
+17:37:44  61: built 3s, grid 29s on blade-a6
+17:38:14  69: built 3s, grid 29s on blade-a6
+17:38:19  77: built 3s, grid 32s on blade-a6
+17:38:49  85: built 3s, grid 32s on blade-a6
+17:38:50  93: built 3s, grid 28s on blade-a6

@@ -1,0 +1,323 @@
+blade-a8: chop_2026 grid fee2, window 2025-26, oracle binance, F4 nochop: 63 paths to run (0 done), 4 at a time, 2 evaluators each
+17:44:46   2: built 3s, grid 16s on blade-a8
+17:44:47  10: built 3s, grid 17s on blade-a8
+17:44:47  18: built 3s, grid 17s on blade-a8
+17:44:48  26: built 3s, grid 17s on blade-a8
+17:45:04  34: built 3s, grid 15s on blade-a8
+17:45:05  42: built 3s, grid 15s on blade-a8
+17:45:06  58: built 3s, grid 16s on blade-a8
+17:45:10  50: built 3s, grid 20s on blade-a8
+17:45:23  66: built 3s, grid 16s on blade-a8
+17:45:24  74: built 3s, grid 16s on blade-a8
+17:45:26  82: built 2s, grid 18s on blade-a8
+17:45:28  90: built 3s, grid 15s on blade-a8
+17:45:42 106: built 3s, grid 16s on blade-a8
+17:45:43  98: built 3s, grid 17s on blade-a8
+17:45:47 122: built 2s, grid 17s on blade-a8
+17:45:49 114: built 3s, grid 20s on blade-a8
+17:46:00 130: built 3s, grid 15s on blade-a8
+17:46:03 138: built 3s, grid 17s on blade-a8
+17:46:05 146: built 3s, grid 15s on blade-a8
+17:46:08 154: built 3s, grid 16s on blade-a8
+17:46:22 178: built 3s, grid 15s on blade-a8
+17:46:23 170: built 3s, grid 18s on blade-a8
+17:46:23 162: built 3s, grid 21s on blade-a8
+17:46:33 186: built 3s, grid 23s on blade-a8
+17:46:41 202: built 3s, grid 15s on blade-a8
+17:46:42 210: built 3s, grid 16s on blade-a8
+17:46:43 194: built 3s, grid 18s on blade-a8
+17:46:52 218: built 2s, grid 16s on blade-a8
+17:47:01 234: built 3s, grid 16s on blade-a8
+17:47:01 242: built 3s, grid 15s on blade-a8
+17:47:02 226: built 3s, grid 19s on blade-a8
+17:47:13 250: built 2s, grid 19s on blade-a8
+17:47:18 258: built 2s, grid 15s on blade-a8
+17:47:19 266: built 2s, grid 16s on blade-a8
+17:47:20 274: built 2s, grid 15s on blade-a8
+17:47:34 282: built 2s, grid 19s on blade-a8
+17:47:37 298: built 3s, grid 16s on blade-a8
+17:47:38 290: built 2s, grid 17s on blade-a8
+17:47:40 306: built 3s, grid 17s on blade-a8
+17:47:56 314: built 2s, grid 19s on blade-a8
+17:47:57 330: built 2s, grid 17s on blade-a8
+17:47:57 322: built 2s, grid 17s on blade-a8
+17:47:59 338: built 2s, grid 17s on blade-a8
+17:48:14 346: built 2s, grid 16s on blade-a8
+17:48:14 354: built 3s, grid 14s on blade-a8
+17:48:15 362: built 2s, grid 16s on blade-a8
+17:48:19 370: built 2s, grid 17s on blade-a8
+17:48:32 386: built 2s, grid 15s on blade-a8
+17:48:34 378: built 3s, grid 18s on blade-a8
+17:48:37 394: built 3s, grid 19s on blade-a8
+17:48:39 402: built 2s, grid 18s on blade-a8
+17:48:50 410: built 2s, grid 16s on blade-a8
+17:48:51 418: built 2s, grid 15s on blade-a8
+17:48:56 426: built 2s, grid 17s on blade-a8
+17:48:57 434: built 2s, grid 15s on blade-a8
+17:48:59 458: FAILED
+
+ocess_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 1353, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 907, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/cli.py", line 261, in run_command
+    paths = run_config(
+            ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 954, in run_config
+    return _run(
+           ^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 401, in _run
+    fleet.start()
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/placement.py", line 326, in start
+    future.result()
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/engine.py", line 144, in start
+    hello = self._client.start()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 155, in start
+    return self._start_unlocked()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 107, in _start_unlocked
+    line = self._read_line()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 188, in _read_line
+    raise EvaluatorProcessError(
+curve_fx_harness_client.exceptions.EvaluatorProcessError: Evaluator process exited unexpectedly (code 127).
+Stderr tail:
+/tmp/yb-scan-2026/arb_evaluator_f64-report-lean: line 3: /home/michwill/generator_for_yb_simulations/yb-btc-sim/build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64: No such file or directory
+
+17:49:00 466: FAILED
+
+ocess_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 1353, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 907, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/cli.py", line 261, in run_command
+    paths = run_config(
+            ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 954, in run_config
+    return _run(
+           ^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 401, in _run
+    fleet.start()
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/placement.py", line 326, in start
+    future.result()
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/engine.py", line 144, in start
+    hello = self._client.start()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 155, in start
+    return self._start_unlocked()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 107, in _start_unlocked
+    line = self._read_line()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 188, in _read_line
+    raise EvaluatorProcessError(
+curve_fx_harness_client.exceptions.EvaluatorProcessError: Evaluator process exited unexpectedly (code 127).
+Stderr tail:
+/tmp/yb-scan-2026/arb_evaluator_f64-report-lean: line 3: /home/michwill/generator_for_yb_simulations/yb-btc-sim/build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64: No such file or directory
+
+17:49:02 474: FAILED
+
+ocess_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 1353, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 907, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/cli.py", line 261, in run_command
+    paths = run_config(
+            ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 954, in run_config
+    return _run(
+           ^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 401, in _run
+    fleet.start()
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/placement.py", line 326, in start
+    future.result()
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/engine.py", line 144, in start
+    hello = self._client.start()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 155, in start
+    return self._start_unlocked()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 107, in _start_unlocked
+    line = self._read_line()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 188, in _read_line
+    raise EvaluatorProcessError(
+curve_fx_harness_client.exceptions.EvaluatorProcessError: Evaluator process exited unexpectedly (code 127).
+Stderr tail:
+/tmp/yb-scan-2026/arb_evaluator_f64-report-lean: line 3: /home/michwill/generator_for_yb_simulations/yb-btc-sim/build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64: No such file or directory
+
+17:49:03 482: FAILED
+
+ocess_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 1353, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 907, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/cli.py", line 261, in run_command
+    paths = run_config(
+            ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 954, in run_config
+    return _run(
+           ^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 401, in _run
+    fleet.start()
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/placement.py", line 326, in start
+    future.result()
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/engine.py", line 144, in start
+    hello = self._client.start()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 155, in start
+    return self._start_unlocked()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 107, in _start_unlocked
+    line = self._read_line()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 188, in _read_line
+    raise EvaluatorProcessError(
+curve_fx_harness_client.exceptions.EvaluatorProcessError: Evaluator process exited unexpectedly (code 127).
+Stderr tail:
+/tmp/yb-scan-2026/arb_evaluator_f64-report-lean: line 3: /home/michwill/generator_for_yb_simulations/yb-btc-sim/build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64: No such file or directory
+
+17:49:05 490: FAILED
+
+ocess_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 1353, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 907, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/cli.py", line 261, in run_command
+    paths = run_config(
+            ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 954, in run_config
+    return _run(
+           ^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 401, in _run
+    fleet.start()
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/placement.py", line 326, in start
+    future.result()
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/engine.py", line 144, in start
+    hello = self._client.start()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 155, in start
+    return self._start_unlocked()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 107, in _start_unlocked
+    line = self._read_line()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 188, in _read_line
+    raise EvaluatorProcessError(
+curve_fx_harness_client.exceptions.EvaluatorProcessError: Evaluator process exited unexpectedly (code 127).
+Stderr tail:
+/tmp/yb-scan-2026/arb_evaluator_f64-report-lean: line 3: /home/michwill/generator_for_yb_simulations/yb-btc-sim/build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64: No such file or directory
+
+17:49:06 498: FAILED
+
+ocess_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 1353, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/.venv/lib/python3.12/site-packages/click/core.py", line 907, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/cli.py", line 261, in run_command
+    paths = run_config(
+            ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 954, in run_config
+    return _run(
+           ^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/run.py", line 401, in _run
+    fleet.start()
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/placement.py", line 326, in start
+    future.result()
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/michwill/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-optimization/src/fxopt/engine.py", line 144, in start
+    hello = self._client.start()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 155, in start
+    return self._start_unlocked()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 107, in _start_unlocked
+    line = self._read_line()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/curve-fx-sim/curve-fx-arb-harness/python/src/curve_fx_harness_client/client.py", line 188, in _read_line
+    raise EvaluatorProcessError(
+curve_fx_harness_client.exceptions.EvaluatorProcessError: Evaluator process exited unexpectedly (code 127).
+Stderr tail:
+/tmp/yb-scan-2026/arb_evaluator_f64-report-lean: line 3: /home/michwill/generator_for_yb_simulations/yb-btc-sim/build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64: No such file or directory
+
+17:49:09 442: built 2s, grid 17s on blade-a8
+17:49:13 450: built 2s, grid 20s on blade-a8
+blade-a8: chop_2026 grid fee2, window 2025-26, oracle binance, F4 nochop: 6 paths to run (57 done), 2 at a time, 4 evaluators each
+17:55:26 466: built 2s, grid 11s on blade-a8
+17:55:27 458: built 2s, grid 11s on blade-a8
+17:55:40 474: built 2s, grid 12s on blade-a8
+17:55:40 482: built 3s, grid 11s on blade-a8
+17:55:54 498: built 2s, grid 11s on blade-a8
+17:55:54 490: built 2s, grid 12s on blade-a8

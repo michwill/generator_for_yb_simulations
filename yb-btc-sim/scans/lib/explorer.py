@@ -53,7 +53,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gridscan import (BASE_FEE_KEY, RATE1_KEY, REGIME_HL1_KEY, REGIME_HOT8_KEY, REGIME_HOT_KEY, REGIME_OFF,  # noqa: E402
                       REGIME_TREND1_KEY, DON_KEY, EMA_KEY, EMA_SCALE_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RESERVE_GAP_KEY,  # noqa: E402
-                      RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY, RATE_KEY, SMOOTH_KEY, DEADBAND_KEY)
+                      RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY, RATE_KEY, SMOOTH_KEY, DEADBAND_KEY,
+                      SHOCK_FOLLOW1_KEY, SHOCK_HOLD3_KEY, SHOCK_HOLD_KEY, SHOCK_HOLDQ_KEY, SHOCK_K1_KEY,
+                      SHOCK_HOLD3S_KEY, SHOCK_HOLDQS_KEY, REGIME_HOT8S_KEY)
 
 ADJ = "yb_apy_par_adj"
 MKT = "yb_market_apy"  # derived from yb_external_growth_eth: YB equity marked at the market price, return over BTC
@@ -118,6 +120,17 @@ class Axis:
                          [2, 4, 8, 16, 32], lambda v: f"{v / 3600:g} h"),
         RATE1_KEY: ("price_scale speed cap, %/h (log scale), 1% reserve", lambda v: np.log2(v * 100),
                     [0.05, 0.2, 1, 5], lambda v: f"{v * 100:.3g}%/h"),
+        # the shock gate: the hold after a shock (0: never closed, the reserve ungated), follow time, threshold
+        SHOCK_HOLD_KEY: ("hold after a shock, h", lambda v: v / 3600, None, lambda v: "none" if v <= 0 else f"{v / 3600:g} h"),
+        SHOCK_HOLD3_KEY: ("hold after a 3-sigma shock, h", lambda v: v / 3600, None, lambda v: "none" if v <= 0 else f"{v / 3600:g} h"),
+        SHOCK_HOLDQ_KEY: ("hold after a 3-sigma shock, h; closed outside shocks too", lambda v: v / 3600, None, lambda v: "none" if v <= 0 else f"{v / 3600:g} h"),
+        SHOCK_HOLD3S_KEY: ("hold after a 3-sigma shock, h; live RPF while held", lambda v: v / 3600, None, lambda v: "none" if v <= 0 else f"{v / 3600:g} h"),
+        SHOCK_HOLDQS_KEY: ("hold after a 3-sigma shock, h; kept outside shocks too, live RPF while kept", lambda v: v / 3600, None, lambda v: "none" if v <= 0 else f"{v / 3600:g} h"),
+        REGIME_HOT8S_KEY: ("gate closes at short/long variance >=, x (log scale; 8 = off); live RPF while closed",
+                           lambda v: np.log2(np.where(v >= REGIME_OFF, 8, v)), [0.5, 1, 2, 4, 8],
+                           lambda v: "off" if v >= REGIME_OFF else f"{v:.2g}x"),
+        SHOCK_FOLLOW1_KEY: ("follow after a shock, h, 1% reserve", lambda v: v / 3600, None, lambda v: f"{v / 3600:g} h"),
+        SHOCK_K1_KEY: ("shock threshold, sigma of 4 h, 1% reserve", lambda v: v, None, lambda v: f"{v:g} sigma"),
         RESERVE_GAP_KEY: ("reserve gap, % (log scale)", lambda v: np.log2(v * 100), [0.5, 1, 2, 4, 8, 16, 32],
                           lambda v: f"{v:.1%}"),
     }

@@ -1,0 +1,13 @@
+blade-a7: chop_2026 grid regimes, window 2026, oracle binance, F4 chop: 12 paths to run (0 done), 2 at a time, 2 evaluators each
+17:50:04  14: built 1s, grid 11s on blade-a7
+17:50:04   6: built 1s, grid 12s on blade-a7
+17:50:16  30: built 1s, grid 10s on blade-a7
+17:50:17  22: built 1s, grid 12s on blade-a7
+17:50:29  46: built 1s, grid 11s on blade-a7
+17:50:30  38: built 1s, grid 12s on blade-a7
+17:50:42  54: built 1s, grid 12s on blade-a7
+17:50:45  62: built 2s, grid 14s on blade-a7
+17:50:56  70: built 1s, grid 12s on blade-a7
+17:50:58  78: built 2s, grid 12s on blade-a7
+17:51:07  86: built 1s, grid 10s on blade-a7
+17:51:11  94: built 1s, grid 11s on blade-a7

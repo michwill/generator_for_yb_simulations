@@ -1,0 +1,13 @@
+blade-a10: chop_2026 grid quiet, window 2025-26, oracle binance: 12 paths to run (0 done), 2 at a time, 2 evaluators each
+17:26:21   7: built 3s, grid 26s on blade-a10
+17:26:21  15: built 3s, grid 26s on blade-a10
+17:26:51  31: built 4s, grid 26s on blade-a10
+17:26:52  23: built 4s, grid 28s on blade-a10
+17:27:21  47: built 4s, grid 24s on blade-a10
+17:27:21  39: built 4s, grid 26s on blade-a10
+17:27:47  55: built 3s, grid 24s on blade-a10
+17:27:52  63: built 3s, grid 28s on blade-a10
+17:28:10  71: built 3s, grid 20s on blade-a10
+17:28:17  79: built 3s, grid 23s on blade-a10
+17:28:33  87: built 3s, grid 21s on blade-a10
+17:28:41  95: built 3s, grid 21s on blade-a10
