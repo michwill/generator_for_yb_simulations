@@ -1,0 +1,242 @@
+[
+  {
+    "start": "2025-01-06",
+    "days": 28,
+    "donors": "before-start",
+    "seed": 0,
+    "sha256": {
+      "close": "5df3e8407c3147dac7bbbf314e0993cd549ebd0c46ac4288550342c4966576c2",
+      "high": "e9b4afd4f8b70cd92e451658a72b89b27e9cc647c4e7c6211245cc47c4752504",
+      "low": "0ffff36c685730c675651d0e1b06df78786a936f02b95be3a0cdd50fcef62b53",
+      "log_returns": "6e618fa14524b3b8e27b027a76c062df434a0f15af7bd5c7d5ab2e5b837b35ee",
+      "high_offset": "c6b251befc29d97ceeb65013567eaaddef5ba3cf4730101ebdc793c6d88b17d7",
+      "low_offset": "b3d03ea1047a46c372ac24cf3d2f6d0c33e80847854d35af7684d5b283c66da1"
+    },
+    "lineage_sha256": "3fc22378f6f0aa1c86078e0c28985fd1474f0cfc827a2488a68fd4dd59803b4a"
+  },
+  {
+    "start": "2025-01-06",
+    "days": 28,
+    "donors": "before-start",
+    "seed": 3,
+    "sha256": {
+      "close": "1782ccd569ffe098fd331f28e12739ec08621b63a15c6896bfbdcc9d3f46b797",
+      "high": "82d374353ebb1d1ae5ff808edaaf7cf9826248365f7afd3599f99b124631e327",
+      "low": "eb94cc268f010b609676beda54e13ce5ea84697bbfc9f4eff5f6f1a30ab25b15",
+      "log_returns": "7b2306229b8ad20d1e48ac73b783b80f584a9ef3ffd24ed92561dac4a0913714",
+      "high_offset": "18efa41852efbf3018281556a397dd3668b038cae63fa0274d9ebc6d716df51a",
+      "low_offset": "bd1e3737f349e2782a87c77b601eedefeff9796150badeee96e06f2df2e959e8"
+    },
+    "lineage_sha256": "3c0cf836f70d017d689f529e89c7f3494ebc3778783cb57c8fe37853c3bffbbd"
+  },
+  {
+    "start": "2025-01-06",
+    "days": 28,
+    "donors": "outside-window",
+    "seed": 0,
+    "sha256": {
+      "close": "7b93bac7bed83d0471eca8d8aaf68cf725863bf0252a1b5dfe3e5adcb6a616b4",
+      "high": "4ab51db9145a8778cceaa72c2a942a9781a83729955dc2217e23da4143ea31e7",
+      "low": "9a57e3a4d53acc3919ffe51dad272d7469a25a3cd1c4966f9e103c6e5430092d",
+      "log_returns": "bb6f2175c147319adc499e065444d6e9bf9a519ca75b9e64505370b3e0985d1d",
+      "high_offset": "c7e6b166e5cfc9957819b4e6036434cf987fe2320e60f08fb6c0b85a5c45b5b0",
+      "low_offset": "7c6f387f94b70ebdc222037567edd1eb7f2b4db0bcb4dfe0f40e50acb4427a22"
+    },
+    "lineage_sha256": "66e1cbbba642283dafd08d0366d3c2c5ac0732e4e050a5104a2b3aa1b3b68901"
+  },
+  {
+    "start": "2025-01-06",
+    "days": 28,
+    "donors": "outside-window",
+    "seed": 3,
+    "sha256": {
+      "close": "5d52877f771e2d6322eaa663d05d84fb6d3334e5279a17ea4ba5b16ad3d12cca",
+      "high": "46fc0042c6dada7025e453a5947da81bd6c55647727ddfc3aa908fae6ff233e9",
+      "low": "1b2c4c566c4c2fe335d8c7247c24eb4bf75fde92edf5a0a0f15cfa43e328e8d8",
+      "log_returns": "20274012552244e3b7d4efef9d171282bb5057ebc5f132511519f50e12d16b9d",
+      "high_offset": "b18d2b2529949590b94ae7ddb38d8c8534593da1c8759a4fea9b2bc8f4c5fb02",
+      "low_offset": "fa01194bd3847b5ca989b6697cab75caa03332cf8477fe7f99ea9f22c533480c"
+    },
+    "lineage_sha256": "caea2f8ffedd982dc1cefab1cc4a589ec701d0ec0d84f0cf741a3585b51cb31d"
+  },
+  {
+    "start": "2025-03-03",
+    "days": 28,
+    "donors": "before-start",
+    "seed": 0,
+    "sha256": {
+      "close": "dc1bdfe03f2d42e08707b07c3b6c8c3f61cb4823dd07e2e97c011167944fd9ee",
+      "high": "b6647c6f599512275f8a971761eb08aa9451b9ebe578e88f36e14cc2c507fef7",
+      "low": "65ab4e0d340038da61adf83117f12451e374d59c9ef082e19cbea2478fe066c3",
+      "log_returns": "4f9c6e368673bbd7c6e578683da2baaade67ba8af23464c0ac414d2cb444391b",
+      "high_offset": "8013a39e62515d77bfb770d92372910d2508f7cb127b07fb8f6fade43f4abbe7",
+      "low_offset": "d7550dfb0676f27e0501a0cf329b6bf42272fe0ced73ebe8bf298471c7b2ee08"
+    },
+    "lineage_sha256": "562e908cde0aa2f8531df1248d22b40576923c42ae7be60490e6322618580f07"
+  },
+  {
+    "start": "2025-03-03",
+    "days": 28,
+    "donors": "before-start",
+    "seed": 3,
+    "sha256": {
+      "close": "705896dc5c88c4dc3212ae3c1213ba199f75ef44a727200adc8e457c367531fb",
+      "high": "ec685bf01ac845642be32e476197a9c97c13a7ff8996d0cdf1cc17f32487986c",
+      "low": "eae3ba81472188ea9fb06244a2e5c567f116858fa84965941f11ba8fe9ea595f",
+      "log_returns": "605499f82061bc21fdeea66186a38af9e05651b9328be7ab6997587d74325153",
+      "high_offset": "1d3190bb257137bba295522484b8821e6d4355f4a5c731df7bd37e02ca36a934",
+      "low_offset": "5a47d7b75d08b57cd6c4b8f8945213218f6d773b907a3cf9b90841fe6f2a6914"
+    },
+    "lineage_sha256": "5cec96774ba480ce7d00179430cbc2cfb5b5e669ecd824822f859aa5a7f6d5af"
+  },
+  {
+    "start": "2025-03-03",
+    "days": 28,
+    "donors": "outside-window",
+    "seed": 0,
+    "sha256": {
+      "close": "96f5b60145ea6b1c0939067c01a911bf137996dfd125ed66a5da820a32bed914",
+      "high": "30a9e1c416c275c1d69144999ea38d89882787b14eea39faa5222c617448688e",
+      "low": "58c161b713f8990c70859e76c85fa4700e69b5a1ec3cbfce26e4ef53c59cfff0",
+      "log_returns": "8bf322a1beb46910fafcc7350f798096075c63ba5263212f89aab895ca308d2a",
+      "high_offset": "d493863e468e63910dc7bd06606dd7b3d2dc03eaab5777d914bd1e7d4707604c",
+      "low_offset": "29e8eb9c338a92bcbcb2936a19851bfa2105ea60033efe3166fbe3e4dfcd57ba"
+    },
+    "lineage_sha256": "fc4f4d2ad05845911d1f9bc672a484323d7b50da257e4a350824e85f77d5e514"
+  },
+  {
+    "start": "2025-03-03",
+    "days": 28,
+    "donors": "outside-window",
+    "seed": 3,
+    "sha256": {
+      "close": "55fe1c534fe66deb2f91b93aa83d313bcd01dd31fbec1ff2bcea926403b1cb96",
+      "high": "61a013cfd8021d0ac9fd02541d0712451b6a644c918af48e2f35cd10d052b1ce",
+      "low": "34f11f8988e94e021ac729ac1bd209b3eef345613a674618e24ca8d1d535fe86",
+      "log_returns": "cdb46da73c6cf32faa75d0d95d847730f7fbd17285b8d6ce3c857c91878238d0",
+      "high_offset": "e6f633895be811fefe211898b9e5b75800d31e4437e49a46b7468271d27369ef",
+      "low_offset": "58a2348bfc113613fc672e6c05f7503f5864e529038f39dad6b474af3640c2f2"
+    },
+    "lineage_sha256": "20ff77480cddeabe517cf93268936c6ea99a06f1041394969db05d524459183a"
+  },
+  {
+    "start": "2025-06-30",
+    "days": 28,
+    "donors": "before-start",
+    "seed": 0,
+    "sha256": {
+      "close": "6b8b2ad39313e80ce128ca5b1a8eb8d8f98ae03481c83d462cd7cdc7bf6ef086",
+      "high": "9c753e0ff83a521c077d0a2a810c7e73670febfe4d368b2155e331de0217b0a8",
+      "low": "184713527792d1ba40cb443404edd3afcbbef5d3d42bd03b0ad5433300215657",
+      "log_returns": "fed9c8e9f5fb7894a164f19cdcff0033fbae863139bb20ded5b7de1d0a6f32ad",
+      "high_offset": "cae31c6c15eb2ccf60d04fe054e5002e96f43208c60048028a1f074e7815ab04",
+      "low_offset": "e9462ebede9b3af46d5c9769e4e7ba71b87005186fe355b88ed0d7462eb76c28"
+    },
+    "lineage_sha256": "304e24ff7ecd693f0fd495722e3459d469d373e83a540035d61ea527ccf329ba"
+  },
+  {
+    "start": "2025-06-30",
+    "days": 28,
+    "donors": "before-start",
+    "seed": 3,
+    "sha256": {
+      "close": "8e17b980b1235accce808245cb0ad519d39ac5b31e211f32e8dc66cef4cea4a8",
+      "high": "d3136aae92fd6778a9e77c911c9995ffb037996178ee91a9699e264c75226477",
+      "low": "3dfa663c8ae8b933f1dbd2f964bffaf3eec343cefec23e13e2857900664e8d94",
+      "log_returns": "fdefb6b8e0a56fef6a5ba505b7dc03ae23ab6b76dcf2b3efb1a9c9920edc7ae7",
+      "high_offset": "d7b62864d33c94cee48189a0ed4ec75b47317853c64a9c33141708e10479c470",
+      "low_offset": "a9dee60b3a6cc1f06254f57aab7918933837dcf0ae7b3a91919fd1e90a2d9634"
+    },
+    "lineage_sha256": "10bb5ea607694afc752294d496a42c40ee7b1511d5b28ca0bbdcf8a7c204d54c"
+  },
+  {
+    "start": "2025-06-30",
+    "days": 28,
+    "donors": "outside-window",
+    "seed": 0,
+    "sha256": {
+      "close": "104794325a5f1f20c1ad306e1b3d3d0e34e11711793176ef39f7cc39e5a1b721",
+      "high": "b13781a5f83344ccc338d3d6be2483300f76443405c6ac6f8a072b8177ea1f81",
+      "low": "5bf4500ed3b4216aec4b9dc255efd8016884cb6be0ff9cce369e672eec0b8573",
+      "log_returns": "fe8e5497554726c59615528c8a9b24a1bd54b3e849f3b197ec9e76239a1f1de3",
+      "high_offset": "a152ae46f5d3d579ca581c7f8ea937e2529a3946a18a8dc33eccc8a8d0783dc5",
+      "low_offset": "1b02273c7d2f18723f3c237aa850d97743419c657a5a1c58677f5126f0c41e73"
+    },
+    "lineage_sha256": "fb34efad84c943aa9e0d44eb44de1a67be1da751039d5b94e2e27fb50104595b"
+  },
+  {
+    "start": "2025-06-30",
+    "days": 28,
+    "donors": "outside-window",
+    "seed": 3,
+    "sha256": {
+      "close": "ca4341b7d1159adcae35b924ff91d64c8ed135826c4ea3943ac85be25ffc9533",
+      "high": "53c2ea233884f7d5871fbd35ea3180b7f75626468ecd38a0c65859a1faf754ee",
+      "low": "6d449c99a8a4a1d4d14e17748d036ccc6cdde0784d3e0cc06a5c955564cfa277",
+      "log_returns": "a7b7e94013bdb270356b8d040f8d84a0da06686a9edb31fb61372367e9fc6524",
+      "high_offset": "1fa9258f8d11621456803dcba9cd40e9983f42ed61c5076ebaedafc7ed3455bb",
+      "low_offset": "f8dbc2698916aea2c965c41a49fbe3bdf53cd3c804579a86347dda96574a4441"
+    },
+    "lineage_sha256": "dcc51aafe0c5f08ec8265a0203123732f21e11ee8e0c0ff1424af3d2692ad8e9"
+  },
+  {
+    "start": "2025-03-03",
+    "days": 112,
+    "seed": 3,
+    "donors": "before-start",
+    "sha256": {
+      "close": "6fa494812ea42bcbec16b96721f4ea068e7f3d7a0c58097e383d5c16f1bc8813",
+      "high": "c7f5f832bad0e2581cba3ab5ebd3fe2ed497e8e7b715765291282e1870e66546",
+      "low": "5a43f22cac2d53a7c85cb1f4d722526ea1aa9a838baeee454abf81534b075066",
+      "log_returns": "121bc7e7c7352a4fd066c8070857958d51054749ce08b73f7a9bb961d3020768",
+      "high_offset": "7b08b3852adae3fb15d879267325dbcbf2ab02865463f582f3def6cc7b5d0d74",
+      "low_offset": "c8dc1de29945dd93a691d2e9edfcf7a6f954bbd82f91c3ad1c8e90677f873db3"
+    },
+    "lineage_sha256": "75d6bebcf2ecad28a5c5223ebae72da47a0f12e27cb887cab3d98c53a030fdef"
+  },
+  {
+    "start": "2025-03-03",
+    "days": 112,
+    "seed": 3,
+    "donors": "outside-window",
+    "sha256": {
+      "close": "57c4947d283e83a7d48667a2802083d919580491050968303701ec1772d8d5b7",
+      "high": "d8a0292b32bb6960160d60434a985776816ea7095b848cd629693e94d439edf1",
+      "low": "8739ebe5f28dd7ba5adfea0ae4f547e61789948a66a2ded3a0d7b0c106e4e28c",
+      "log_returns": "c318f26656cacd6cfca1291199c34f27ca019738dd529d65eae31e1d8bc5bb13",
+      "high_offset": "2ebc42423beb10b91f818c72f02673dc16f1764a6dba37a1f384f2adf38f0df7",
+      "low_offset": "91f0254c4d8ee22eec40f35bcbb500554123ec806972c58d2b609b350df362f6"
+    },
+    "lineage_sha256": "76bc97409eb63829b2ec97f27b3e13fb537a2f6bc791892d59d61ac5ba87fd31"
+  },
+  {
+    "start": "2025-06-30",
+    "days": 28,
+    "seed": 2,
+    "donors": "full-history",
+    "sha256": {
+      "close": "7bcc31b688c2ebb5ae1a60dab529c2eb6d5fba6e9f24938335fa1c1df1d2ce46",
+      "high": "428f8b311a07d0d9cff4432b0f8ae508039a884d13fcd54c4464ef36f4c214d0",
+      "low": "cd7933baa0c66a814b55db68998f72a65a1da66c05c828deee3c30bc231999e1",
+      "log_returns": "7fadfcf4998e162b5785cfcd1cf517d8b7bf13bbba5aea463279b45cf32ecff4",
+      "high_offset": "0ad4c09ec922961d14f63547027e5e45b232f08add47aa3fba1442ed202fd37f",
+      "low_offset": "11868d8f345fd8e80a4371fa2b6932cfe26c16ca95d0b5c6ef3f20825e6e3498"
+    },
+    "lineage_sha256": "ccf8f488be1c7bcdc4ad0dcaf4c5210a76db6943cff8a7af07f4b00ec638e2b6"
+  },
+  {
+    "start": "2025-03-03",
+    "days": 112,
+    "seed": 3,
+    "donors": "full-history",
+    "sha256": {
+      "close": "40e1ebb1cefa7051e832b892fe088d3e9e821e95230743b4be450051715c924b",
+      "high": "51882db31d5834d95fb6a05c9a11505c6ed6659c6768430f63bd140f0a802814",
+      "low": "4b4f22b739e60d705ab287a6e3df2c9c5e783296003b12ab80298502ade955fb",
+      "log_returns": "53b827e4f4b9e7c9cc963a97eed94ae5a0afccbd13e6f0d7daaf32f311091102",
+      "high_offset": "5769028d74633b085a60e03489a8d2eb0a722ea60401815649d6e01b600aeb4b",
+      "low_offset": "f243070bfe1579bb21686e219981fb404347ea127978ceb9d281ce731a71de5b"
+    },
+    "lineage_sha256": "a22f31d532f1c8d5ac8946d32ba299e8eec9d49330f6ca368ecf41378e5a5aad"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "start": "2024-01-02",
+  "days": 1033,
+  "seed": 0,
+  "donors": "full-history",
+  "fit_sha256": "b25c19d13e954ad9165b976a199430020cd609eb76c0d63d0dcaade72f014d68",
+  "sha256": {
+    "close": "8628acfca70bb7c5c095d2a7ba92d4b0b3564f729c338e17415897f5dd625790",
+    "high": "9a1d768996243305b0205dd77aeb6ac22ff5b1496c780cbfde66635083d3ffd0",
+    "low": "abbf510b012049cde8047393cc6a6cf86ab8e9d80cb6089a0bdb767b115db6f1",
+    "log_returns": "0e45334ec333dec76df9c8a7ad1a8aed48dd4257bbe741536dd07635070c8623",
+    "high_offset": "d9246d99cb7162d1812469580374435345c662e1529578a19e0e18155f0489c0",
+    "low_offset": "abeef3530116245c729353760bc586babbe68a12f7ca8f4c0f0b2079fb48f82f"
+  },
+  "lineage_sha256": "d831c30d2de63c9cc7d030c8f8a2dc489cb036c0864b7ff0fb77d4a66b6ca680"
+}
