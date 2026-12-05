@@ -51,7 +51,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gridscan import (DON_KEY, EMA_KEY, EMA_SCALE_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RESERVE_GAP_KEY,  # noqa: E402
+from gridscan import (BASE_FEE_KEY, RATE1_KEY, REGIME_HL1_KEY, REGIME_HOT8_KEY, REGIME_HOT_KEY, REGIME_OFF,  # noqa: E402
+                      REGIME_TREND1_KEY, DON_KEY, EMA_KEY, EMA_SCALE_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RESERVE_GAP_KEY,  # noqa: E402
                       RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY, RATE_KEY, SMOOTH_KEY, DEADBAND_KEY)
 
 ADJ = "yb_apy_par_adj"
@@ -94,6 +95,8 @@ class Axis:
                   [0.25, 1, 4, 16, 64], lambda v: f"{v / 3600:.3g} h"),
         EMA_SCALE_KEY: ("driver half-lives x (live 2 h / 5 h), log scale", lambda v: np.log2(v),
                         [0.25, 0.5, 1, 2, 4, 8, 16, 32], lambda v: f"x{v:g}"),
+        BASE_FEE_KEY: ("base fee, bp (log scale)", lambda v: np.log2(v * 1e4), [10, 15, 20, 30, 50, 70, 100],
+                       lambda v: f"{v * 1e4:.3g} bp"),
         RESERVE_KEY: ("reserve, % of LP value", lambda v: v * 100, None, lambda v: f"{v:.1%}"),
         RESERVE_STATIC_KEY: ("reserve, not refilled, % of LP value", lambda v: v * 100, None, lambda v: f"{v:.1%}"),
         RATE_KEY: ("price_scale speed cap, %/h (log scale)", lambda v: np.log2(v * 100), [0.02, 0.1, 0.5, 2, 10],
@@ -101,6 +104,20 @@ class Axis:
         SMOOTH_KEY: ("target smoothing half-life, h (log scale)", lambda v: np.log2(v / 3600), [0.1, 0.5, 2, 8],
                      lambda v: f"{v / 3600:.2g} h"),
         DEADBAND_KEY: ("deadband, % (log scale)", lambda v: np.log2(v * 100), [0.1, 0.5, 2, 8], lambda v: f"{v:.2%}"),
+        # the regime gate: "off" (REGIME_OFF, never hot) drawn one step past 4x / 16
+        REGIME_HOT_KEY: ("gate closes at short/long variance >=, x (log scale; 8 = off)",
+                         lambda v: np.log2(np.where(v >= REGIME_OFF, 8, v)), [0.5, 1, 2, 4, 8],
+                         lambda v: "off" if v >= REGIME_OFF else f"{v:.2g}x"),
+        REGIME_HOT8_KEY: ("gate closes at short/long variance >=, x (log scale; 8 = off)",
+                          lambda v: np.log2(np.where(v >= REGIME_OFF, 8, v)), [0.5, 1, 2, 4, 8],
+                          lambda v: "off" if v >= REGIME_OFF else f"{v:.2g}x"),
+        REGIME_TREND1_KEY: ("trend override z^2 >= (log scale; 0.5 = none), 1% reserve",
+                            lambda v: np.log2(np.where(v <= 0, 0.5, v)), [0.5, 1, 2, 4, 8, 16],
+                            lambda v: "none" if v <= 0 else f"{v:g}"),
+        REGIME_HL1_KEY: ("short variance half-life, h (log scale), 1% reserve", lambda v: np.log2(v / 3600),
+                         [2, 4, 8, 16, 32], lambda v: f"{v / 3600:g} h"),
+        RATE1_KEY: ("price_scale speed cap, %/h (log scale), 1% reserve", lambda v: np.log2(v * 100),
+                    [0.05, 0.2, 1, 5], lambda v: f"{v * 100:.3g}%/h"),
         RESERVE_GAP_KEY: ("reserve gap, % (log scale)", lambda v: np.log2(v * 100), [0.5, 1, 2, 4, 8, 16, 32],
                           lambda v: f"{v:.1%}"),
     }

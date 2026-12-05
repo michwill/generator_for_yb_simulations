@@ -1,6 +1,6 @@
 diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
---- a/cpp/include/harness/event_loop.hpp	2026-12-02 18:42:27.084277128 +0100
-+++ b/cpp/include/harness/event_loop.hpp	2026-12-02 21:35:29.630884826 +0100
+--- a/cpp/include/harness/event_loop.hpp	2026-12-04 22:40:51.272982898 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-04 22:42:15.287364782 +0100
 @@ -3,6 +3,7 @@
  #include "harness/yb_external_equity.hpp"
  #include "harness/yb_pressure.hpp"
@@ -17,19 +17,20 @@ diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.
      // Bounded queues, advanced once per hour on the valuation clock and never
      // scanned across the simulation history.
      RollingGeoApy<F> apy_gm;
-@@ -1083,6 +1085,11 @@
+@@ -1083,6 +1085,12 @@
      };
      // The par mark plus pending LT cash at price_scale, in coin1: the fundamental value YbTrd compares the
      // market-marked equity with (which includes the same pending cash).
 +    const auto yb_sample_reserve = [&](uint64_t t) {
 +        const double level = static_cast<double>(pool.reserve_level());
 +        yb->reserve.sample(t, level, static_cast<double>(pool.reserve_target),
-+                           static_cast<double>(pool.effective_rpf(pool.reserve_level())));
++                           static_cast<double>(pool.effective_rpf(pool.reserve_level())),
++                           pool.regime_on() ? (pool.regime_closed() ? 1 : 0) : -1);
 +    };
      const auto yb_fundamental_coin1 = [&](const auto& market) -> double {
          return (static_cast<double>(yb->apy_par_tracker.value()) +
                  static_cast<double>(market.state().lt_stable_balance)) /
-@@ -1112,6 +1119,7 @@
+@@ -1112,6 +1120,7 @@
                                  static_cast<double>(pool.balances[0]),
                                  static_cast<double>(yb->apy_par_tracker.value()));
              yb->trd.sample(ts, yb->external_equity.equity, yb_fundamental_coin1(market));
@@ -37,7 +38,7 @@ diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.
          }
          const F growth_now = initialized
              ? yb->apy_tracker.growth()
-@@ -1314,6 +1322,7 @@
+@@ -1314,6 +1323,7 @@
                                          static_cast<double>(pool.balances[0]),
                                          static_cast<double>(yb->apy_par_tracker.value()));
                      yb->trd.sample(result.t_end, yb->external_equity.equity, yb_fundamental_coin1(market));
@@ -45,7 +46,7 @@ diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.
                  }
              };
              if (yb_2l_on) {
-@@ -1332,6 +1341,11 @@
+@@ -1332,6 +1342,12 @@
          result.yb_pressure_usd_avg = yb_2l_on ? yb->pressure.usd_avg() : -1;
          result.yb_pressure_time_share = yb_2l_on ? yb->pressure.time_share() : -1;
          result.yb_trd_log_avg = yb_2l_on ? yb->trd.log_avg() : 1;
@@ -54,13 +55,14 @@ diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.
 +        result.pool_reserve_final = yb_2l_on ? yb->reserve.last() : -1;
 +        result.pool_reserve_low_share = yb_2l_on ? yb->reserve.low_share() : -1;
 +        result.pool_rpf_eff_avg = yb_2l_on ? yb->reserve.rpf_avg() : -1;
++        result.pool_regime_closed_share = yb_2l_on ? yb->reserve.closed_share() : -1;
          result.yb_trd_avg = yb_2l_on ? yb->trd.avg() : -1;
          result.yb_trd_signed_avg = yb_2l_on ? yb->trd.signed_avg() : -2;
          result.yb_trd_max = yb_2l_on ? yb->trd.max() : -1;
 diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
---- a/cpp/include/harness/metrics.hpp	2026-12-02 18:42:11.555198797 +0100
-+++ b/cpp/include/harness/metrics.hpp	2026-12-02 21:35:29.629956123 +0100
-@@ -645,6 +645,13 @@
+--- a/cpp/include/harness/metrics.hpp	2026-12-04 22:40:51.273502102 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-04 22:42:15.287031460 +0100
+@@ -645,6 +645,14 @@
      double yb_pressure_signed_frac_avg{-1.0};
      double yb_pressure_usd_avg{-1.0};
      double yb_pressure_time_share{-1.0};
@@ -71,13 +73,14 @@ diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
 +    double pool_reserve_final{-1.0};
 +    double pool_reserve_low_share{-1.0};
 +    double pool_rpf_eff_avg{-1.0};
++    double pool_regime_closed_share{-1.0};  // share of time the research regime gate is closed (-1: no gate)
      // Temporary redemption discount, 1 - market-marked / fundamental value (harness/yb_trd.hpp): the time average of
      // log(1 - TRD) (TRD clipped at 0), of TRD clipped and signed, its maximum and its value at the end.
      double yb_trd_log_avg{1.0};
 diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
---- a/cpp/include/harness/runner.hpp	2026-12-02 18:42:11.555660318 +0100
-+++ b/cpp/include/harness/runner.hpp	2026-12-02 21:37:32.075551086 +0100
-@@ -118,6 +118,11 @@
+--- a/cpp/include/harness/runner.hpp	2026-12-04 22:40:51.273642691 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-04 22:42:15.286807512 +0100
+@@ -118,6 +118,12 @@
      double yb_pressure_signed_frac_avg{-1.0};
      double yb_pressure_usd_avg{-1.0};
      double yb_pressure_time_share{-1.0};
@@ -86,10 +89,11 @@ diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
 +    double pool_reserve_final{-1.0};
 +    double pool_reserve_low_share{-1.0};
 +    double pool_rpf_eff_avg{-1.0};
++    double pool_regime_closed_share{-1.0};
      double yb_trd_log_avg{1.0};
      double yb_trd_avg{-1.0};
      double yb_trd_signed_avg{-2.0};
-@@ -300,6 +305,18 @@
+@@ -300,6 +306,22 @@
              ucfg.init(init_ts);
          }
  
@@ -99,6 +103,10 @@ diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
 +            if constexpr (std::is_floating_point_v<T>) {
 +                pool.dynamic_rpf = pool_init.dynamic_rpf != T(0);
 +                pool.reserve_gap = pool_init.reserve_gap;
++                pool.regime_short_hl = pool_init.regime_short_hl;
++                pool.regime_long_hl = pool_init.regime_long_hl;
++                pool.regime_hot = pool_init.regime_hot;
++                pool.regime_trend = pool_init.regime_trend;
 +                pool.seed_reserve(pool_init.reserve);
 +            } else {
 +                throw std::invalid_argument("the research reserve is floating-point only");
@@ -108,7 +116,7 @@ diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
          result.initial_virtual_price = pool.virtual_price;
          result.initial_lp_xcp_profit = pool.lp_xcp_profit;
          // the ledger counts from here, as virtual price and supply do (the seed donation is before)
-@@ -350,6 +367,11 @@
+@@ -350,6 +372,12 @@
          result.yb_pressure_signed_frac_avg = loop_result.yb_pressure_signed_frac_avg;
          result.yb_pressure_usd_avg = loop_result.yb_pressure_usd_avg;
          result.yb_pressure_time_share = loop_result.yb_pressure_time_share;
@@ -117,13 +125,14 @@ diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
 +        result.pool_reserve_final = loop_result.pool_reserve_final;
 +        result.pool_reserve_low_share = loop_result.pool_reserve_low_share;
 +        result.pool_rpf_eff_avg = loop_result.pool_rpf_eff_avg;
++        result.pool_regime_closed_share = loop_result.pool_regime_closed_share;
          result.yb_trd_log_avg = loop_result.yb_trd_log_avg;
          result.yb_trd_avg = loop_result.yb_trd_avg;
          result.yb_trd_signed_avg = loop_result.yb_trd_signed_avg;
 diff -ruN a/cpp/include/harness/yb_reserve.hpp b/cpp/include/harness/yb_reserve.hpp
 --- a/cpp/include/harness/yb_reserve.hpp	1970-01-01 01:00:00.000000000 +0100
-+++ b/cpp/include/harness/yb_reserve.hpp	2026-12-02 21:35:29.599915211 +0100
-@@ -0,0 +1,40 @@
++++ b/cpp/include/harness/yb_reserve.hpp	2026-12-04 22:42:15.287849503 +0100
+@@ -0,0 +1,45 @@
 +// The research reserve of the pool (patches/twocrypto-reserve.patch): spendable headroom 1 - lp_xcp_profit /
 +// virtual_price, sampled on the hourly valuation clock with sample-and-hold like YbPressure: its time average, minimum
 +// and end value, the share of time below a quarter of the target, and the time-average share of new profit reserved
@@ -135,24 +144,28 @@ diff -ruN a/cpp/include/harness/yb_reserve.hpp b/cpp/include/harness/yb_reserve.
 +
 +namespace arb::harness {
 +struct YbReserve {
-+    double level_s{0}, low_s{0}, rpf_s{0}, sampled_s{0};
++    double level_s{0}, low_s{0}, rpf_s{0}, sampled_s{0}, closed_s{0};
 +    double min_level{1}, last_level{0}, last_rpf{0};
-+    bool last_low{false}, have{false};
++    bool last_low{false}, have{false}, last_closed{false}, gated{false};
 +    uint64_t last_ts{0};
 +
-+    void sample(uint64_t ts, double level, double target, double rpf) {
++    // closed: the regime gate (1 closed, 0 open, -1 no gate)
++    void sample(uint64_t ts, double level, double target, double rpf, int closed = -1) {
 +        if (!std::isfinite(level) || !std::isfinite(rpf)) return;
 +        if (have && ts > last_ts) {
 +            const double dt = static_cast<double>(ts - last_ts);
 +            level_s += last_level * dt;
 +            rpf_s += last_rpf * dt;
 +            if (last_low) low_s += dt;
++            if (last_closed) closed_s += dt;
 +            sampled_s += dt;
 +        }
 +        if (have && ts < last_ts) return;
 +        last_level = level;
 +        last_rpf = rpf;
 +        last_low = target > 0 && level < target / 4;
++        last_closed = closed == 1;
++        gated = gated || closed >= 0;
 +        min_level = std::min(min_level, level);
 +        last_ts = ts;
 +        have = true;
@@ -162,21 +175,23 @@ diff -ruN a/cpp/include/harness/yb_reserve.hpp b/cpp/include/harness/yb_reserve.
 +    double last() const { return have ? last_level : -1.0; }
 +    double low_share() const { return sampled_s > 0 ? low_s / sampled_s : -1.0; }
 +    double rpf_avg() const { return sampled_s > 0 ? rpf_s / sampled_s : -1.0; }
++    double closed_share() const { return gated && sampled_s > 0 ? closed_s / sampled_s : -1.0; }
 +};
 +} // namespace arb::harness
 diff -ruN a/cpp/include/pools/pool_config_parse.hpp b/cpp/include/pools/pool_config_parse.hpp
---- a/cpp/include/pools/pool_config_parse.hpp	2026-11-24 21:31:28.000000000 +0100
-+++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-02 21:35:29.629672308 +0100
-@@ -298,7 +298,7 @@
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-11-24 21:31:28.444392344 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-04 22:42:15.286531185 +0100
+@@ -298,7 +298,8 @@
              "donation_frequency", "donation_duration", "initial_donation_days",
              "donation_coins_ratio", "donation_shares_max_ratio", "user_swap_size_frac",
              "lp_profit_fraction", "allowed_extra_profit", "adjustment_step",
 -            "fee_params", "fee_model_name"
-+            "fee_params", "fee_model_name", "reserve", "dynamic_rpf", "reserve_gap"
++            "fee_params", "fee_model_name", "reserve", "dynamic_rpf", "reserve_gap",
++            "regime_short_hl", "regime_long_hl", "regime_hot", "regime_trend"
          },
          "pool override"
      );
-@@ -382,6 +382,15 @@
+@@ -382,6 +383,22 @@
          if (!(out_pool.donation_shares_max_ratio > T(0) && out_pool.donation_shares_max_ratio < T(1)))
              throw std::runtime_error("donation_shares_max_ratio must be in (0, 1)");
      }
@@ -189,43 +204,62 @@ diff -ruN a/cpp/include/pools/pool_config_parse.hpp b/cpp/include/pools/pool_con
 +        out_pool.reserve_gap = parse_plain_real<T>(*v);
 +        if (!(out_pool.reserve_gap >= T(0))) throw std::runtime_error("reserve_gap must be >= 0");
 +    }
++    if (auto* v = pool.if_contains("regime_short_hl")) out_pool.regime_short_hl = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("regime_long_hl")) out_pool.regime_long_hl = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("regime_hot")) out_pool.regime_hot = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("regime_trend")) out_pool.regime_trend = parse_plain_real<T>(*v);
++    if (!(out_pool.regime_short_hl >= T(0) && out_pool.regime_long_hl > T(0) && out_pool.regime_hot >= T(0) &&
++          out_pool.regime_trend >= T(0)))
++        throw std::runtime_error("regime gate parameters must be >= 0 (regime_long_hl > 0)");
      if (auto* v = pool.if_contains("user_swap_size_frac")) {
          out_pool.user_swap_size_frac = std::clamp<T>(
              parse_plain_real<T>(*v), T(0), T(1));
-@@ -439,6 +448,9 @@
+@@ -439,6 +456,13 @@
          DonationCoinsRatio = 1u << 20,
          UserSwapSizeFrac = 1u << 21,
          DonationSharesMaxRatio = 1u << 22,
 +        Reserve = 1u << 23,
 +        DynamicRpf = 1u << 24,
 +        ReserveGap = 1u << 25,
++        RegimeShortHl = 1u << 26,
++        RegimeLongHl = 1u << 27,
++        RegimeHot = 1u << 28,
++        RegimeTrend = 1u << 29,
      };
      enum CostField : uint32_t {
          ArbFeeBps = 1u << 0,
-@@ -489,6 +501,9 @@
+@@ -489,6 +513,13 @@
          if (pool_fields & DonationCoinsRatio) target_pool.donation_coins_ratio = pool.donation_coins_ratio;
          if (pool_fields & UserSwapSizeFrac) target_pool.user_swap_size_frac = pool.user_swap_size_frac;
          if (pool_fields & DonationSharesMaxRatio) target_pool.donation_shares_max_ratio = pool.donation_shares_max_ratio;
 +        if (pool_fields & Reserve) target_pool.reserve = pool.reserve;
 +        if (pool_fields & DynamicRpf) target_pool.dynamic_rpf = pool.dynamic_rpf;
 +        if (pool_fields & ReserveGap) target_pool.reserve_gap = pool.reserve_gap;
++        if (pool_fields & RegimeShortHl) target_pool.regime_short_hl = pool.regime_short_hl;
++        if (pool_fields & RegimeLongHl) target_pool.regime_long_hl = pool.regime_long_hl;
++        if (pool_fields & RegimeHot) target_pool.regime_hot = pool.regime_hot;
++        if (pool_fields & RegimeTrend) target_pool.regime_trend = pool.regime_trend;
  
          if (cost_fields & ArbFeeBps) target_costs.arb_fee_bps = costs.arb_fee_bps;
          if (cost_fields & GasCoin0) target_costs.gas_coin0 = costs.gas_coin0;
-@@ -554,6 +569,9 @@
+@@ -554,6 +585,13 @@
      if (has("donation_coins_ratio")) out.pool_fields |= PoolOverride<T>::DonationCoinsRatio;
      if (has("user_swap_size_frac")) out.pool_fields |= PoolOverride<T>::UserSwapSizeFrac;
      if (has("donation_shares_max_ratio")) out.pool_fields |= PoolOverride<T>::DonationSharesMaxRatio;
 +    if (has("reserve")) out.pool_fields |= PoolOverride<T>::Reserve;
 +    if (has("dynamic_rpf")) out.pool_fields |= PoolOverride<T>::DynamicRpf;
 +    if (has("reserve_gap")) out.pool_fields |= PoolOverride<T>::ReserveGap;
++    if (has("regime_short_hl")) out.pool_fields |= PoolOverride<T>::RegimeShortHl;
++    if (has("regime_long_hl")) out.pool_fields |= PoolOverride<T>::RegimeLongHl;
++    if (has("regime_hot")) out.pool_fields |= PoolOverride<T>::RegimeHot;
++    if (has("regime_trend")) out.pool_fields |= PoolOverride<T>::RegimeTrend;
  
      if (auto* costs = pool_entry.if_contains("costs"); costs != nullptr) {
          const auto& co = costs->as_object();
 diff -ruN a/cpp/include/pools/pool_init.hpp b/cpp/include/pools/pool_init.hpp
---- a/cpp/include/pools/pool_init.hpp	2026-11-24 21:31:28.000000000 +0100
-+++ b/cpp/include/pools/pool_init.hpp	2026-12-02 21:35:29.629477694 +0100
-@@ -91,6 +91,12 @@
+--- a/cpp/include/pools/pool_init.hpp	2026-11-24 21:31:28.447725681 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-04 22:42:15.286007977 +0100
+@@ -91,6 +91,19 @@
      // Optional per-pool user-swap size (fraction of from-side balance); when
      // unset the run-level RunConfig::user_swap_size_frac applies.
      std::optional<T> user_swap_size_frac{};
@@ -235,13 +269,20 @@ diff -ruN a/cpp/include/pools/pool_init.hpp b/cpp/include/pools/pool_init.hpp
 +    T reserve{T(0)};
 +    T dynamic_rpf{T(1)};
 +    T reserve_gap{T(0)};
++    // Research regime gate (off while regime_short_hl is 0): the reserve is not spent while the short-term variance
++    // rate of ln price_oracle is at least regime_hot times the long-term one, unless the move is trending
++    // (z^2 >= regime_trend > 0). Half-lives in seconds.
++    T regime_short_hl{T(0)};
++    T regime_long_hl{T(864000)};
++    T regime_hot{T(1)};
++    T regime_trend{T(0)};
  };
  
  } // namespace pools
 diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
---- a/cpp/src/evaluator_core.cpp	2026-12-02 18:42:11.556006591 +0100
-+++ b/cpp/src/evaluator_core.cpp	2026-12-02 21:35:29.630111769 +0100
-@@ -225,6 +225,11 @@
+--- a/cpp/src/evaluator_core.cpp	2026-12-04 22:40:51.273951025 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-04 22:42:15.288103843 +0100
+@@ -225,6 +225,12 @@
      m["yb_pressure_signed_frac_avg"] = res.yb_pressure_signed_frac_avg;
      m["yb_pressure_usd_avg"] = res.yb_pressure_usd_avg;
      m["yb_pressure_time_share"] = res.yb_pressure_time_share;
@@ -250,19 +291,20 @@ diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
 +    m["pool_reserve_final"] = res.pool_reserve_final;
 +    m["pool_reserve_low_share"] = res.pool_reserve_low_share;
 +    m["pool_rpf_eff_avg"] = res.pool_rpf_eff_avg;
++    m["pool_regime_closed_share"] = res.pool_regime_closed_share;
      m["yb_trd_log_avg"] = res.yb_trd_log_avg;
      m["yb_trd_avg"] = res.yb_trd_avg;
      m["yb_trd_signed_avg"] = res.yb_trd_signed_avg;
 diff -ruN a/cpp/src/main.cpp b/cpp/src/main.cpp
---- a/cpp/src/main.cpp	2026-12-02 18:42:11.556462698 +0100
-+++ b/cpp/src/main.cpp	2026-12-02 21:35:29.630319455 +0100
+--- a/cpp/src/main.cpp	2026-12-04 22:40:51.274094736 +0100
++++ b/cpp/src/main.cpp	2026-12-04 22:42:15.288469693 +0100
 @@ -133,7 +133,8 @@
      "yb_external_growth_eth",
      "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
      "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
 -    "yb_pressure_time_share", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final",
 +    "yb_pressure_time_share", "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share",
-+    "pool_rpf_eff_avg", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final",
++    "pool_rpf_eff_avg", "pool_regime_closed_share", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final",
  
      "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
      "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",

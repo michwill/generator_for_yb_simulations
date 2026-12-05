@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build the report_lean evaluator with the research extensions, without touching the curve-fx-sim checkout:
 #   patches/harness-yb-pressure.patch  the YB price-pressure and TRD metrics
-#   patches/twocrypto-reserve.patch    the pool's research reserve (seeded headroom, dynamic RPF, gap gate)
-#   patches/harness-yb-reserve.patch   its pool fields (pool.reserve, dynamic_rpf, reserve_gap) and metrics
+#   patches/twocrypto-reserve.patch    the pool's research reserve (seeded headroom, dynamic RPF, gap and regime gates)
+#   patches/harness-yb-reserve.patch   its pool fields (pool.reserve, dynamic_rpf, reserve_gap, regime_*) and metrics
 # and two evaluators: report_lean (the live policy) and rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed).
 # The checkout's twocrypto-cpp install (build it first: scripts/cluster_build.sh on the blades) and its policy headers

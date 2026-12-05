@@ -661,12 +661,15 @@ Files:
   - `rate_policy_2026/`: a research policy (`policies/rate_lean.hpp`) whose target is the price at a capped speed,
     with and without the reserve;
   - `oracle_2026/`: which oracle feed (Binance, Pyth, a synthetic Pyth) and crvUSD: how a few bp between the
-    report and the arbitrage price change the pool;
+    report and the arbitrage price change the pool (a one-sided fee; on clean paths no lever in either direction);
+  - `fee_don_2026/`: the policy's base fee × the pool's donation APY over 2026 and 2025–26;
+  - `regime_2026/`: a reserve kept through aftershocks (a gate closed while short-term volatility is high), and
+    whether BTC is choppier after big moves (it is, on real data from 2018 to 2024; F4 does not reproduce it);
   - `lib/`: what they share (windows and paths, the cluster runner, the collector, the interactive explorer).
 - **Cluster:** `scripts/cluster_build.sh` builds the evaluator on the NixOS blades.
 - **Price-pressure, TRD and reserve extensions:** `patches/harness-yb-pressure.patch` adds the `yb_pressure_*` and
   `yb_trd_*` (temporary redemption discount) metrics to the harness, `patches/twocrypto-reserve.patch` and
-  `patches/harness-yb-reserve.patch` the research reserve (off by default);
+  `patches/harness-yb-reserve.patch` the research reserve and its regime gate (off by default);
   `scripts/build_pressure_evaluator.sh` copies the harness out of the curve-fx-sim checkout, patches and builds it
   (locally or on the blades) into `build/` (gitignored).
   - `windows.py`, `run_windows.py`: the two-year window (kline-built inputs, real and generated).

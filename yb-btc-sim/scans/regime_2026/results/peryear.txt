@@ -1,0 +1,24 @@
+
+shocks: |4 h move| > 3.0 sigma of the trailing month; VR after the shock vs any time in that year; vol after vs before
+   year    n VR 24h after   any VR 72h after   any  vol 72h retraced 72h
+   2018   45         0.74  0.85         0.48  0.79    1.66x         -15%
+   2019   48         0.64  1.08         0.69  1.02    1.56x          -4%
+   2020   52         1.21  0.90         0.76  0.92    2.19x         -40%
+   2021   47         0.51  0.94         0.56  0.83    1.30x           5%
+   2022   52         0.91  1.00         0.77  1.03    1.57x         -22%
+   2023   56         1.46  1.10         1.29  1.22    1.37x         -12%
+   2024   64         0.64  0.95         0.77  0.97    1.28x         -10%
+   2025   58         0.63  0.91         0.70  0.79    1.29x          11%
+   2026   55         0.87  1.01         0.78  1.02    1.45x          -5%
+
+shocks: |4 h move| > 2.5 sigma of the trailing month; VR after the shock vs any time in that year; vol after vs before
+   year    n VR 24h after   any VR 72h after   any  vol 72h retraced 72h
+   2018   63         0.65  0.85         0.48  0.79    1.51x         -10%
+   2019   74         0.75  1.08         0.86  1.02    1.44x          -7%
+   2020   80         1.15  0.90         0.80  0.92    1.90x           3%
+   2021   80         0.68  0.94         0.54  0.83    1.24x         -10%
+   2022   74         0.93  1.00         0.84  1.03    1.44x         -17%
+   2023   82         1.39  1.10         1.48  1.22    1.29x          -4%
+   2024   99         0.80  0.95         0.77  0.97    1.23x         -19%
+   2025   89         0.65  0.91         0.66  0.79    1.24x           0%
+   2026   86         0.86  1.01         0.83  1.02    1.32x         -16%

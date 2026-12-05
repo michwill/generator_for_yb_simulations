@@ -1,0 +1,66 @@
+real hourly 81513 h, 0 gaps filled
+F4 40 paths generated
+
+real BTC 2017-08..2026-12: 488 shocks (|4 h move| > 3 trailing-30d sigma, 24 h apart)
+      H  VR after shock  VR any time  retraced  vol vs before
+     6h            0.77         0.88     -0.5%          1.87x
+    24h            0.79         0.90     -5.7%          1.77x
+    72h            0.67         0.86     -9.0%          1.54x
+   168h            0.78         0.90    -28.2%          1.45x
+
+real BTC 2024-11..2026-12: 117 shocks (|4 h move| > 3 trailing-30d sigma, 24 h apart)
+      H  VR after shock  VR any time  retraced  vol vs before
+     6h            0.83         0.97      2.1%          1.67x
+    24h            0.72         0.95      5.0%          1.49x
+    72h            0.71         0.91      1.6%          1.36x
+   168h            0.74         0.93    -17.5%          1.30x
+
+F4, 40 paths, same hours: 19177 shocks (|4 h move| > 3 trailing-30d sigma, 24 h apart)
+      H  VR after shock  VR any time  retraced  vol vs before
+     6h            0.72         0.90     -0.4%          1.76x
+    24h            0.67         0.88     -7.7%          1.49x
+    72h            0.69         0.92    -13.9%          1.36x
+   168h            0.80         0.98    -12.3%          1.30x
+  F4 per-path VR after shock at 72 h: median 0.69, 10-90% 0.61-0.79
+
+real BTC 2017-26: the next day / 3 days' VR (net move^2 / realized variance), by the past day's state
+  past day                     next 24 h next 72 h  share
+  choppy (VR < 0.17)                0.96      0.95    33%
+  middle                            0.97      0.90    33%
+  trending (VR > 0.87)              0.80      0.81    33%
+  calm (var < 0.43x month)          1.15      1.19    33%
+  normal                            0.97      0.85    33%
+  hot (var > 0.94x month)           0.75      0.75    33%
+  hot and choppy                    0.78      0.87     9%
+  hot and trending                  0.65      0.64    14%
+  calm and trending                 1.01      1.14     8%
+
+F4 40 paths: the next day / 3 days' VR (net move^2 / realized variance), by the past day's state
+  past day                     next 24 h next 72 h  share
+  choppy (VR < 0.20)                0.89      0.93    33%
+  middle                            0.87      0.91    33%
+  trending (VR > 0.94)              0.87      0.92    33%
+  calm (var < 0.44x month)          0.99      1.04    33%
+  normal                            0.93      0.97    33%
+  hot (var > 1.02x month)           0.78      0.81    33%
+  hot and choppy                    0.81      0.83    11%
+  hot and trending                  0.76      0.79    11%
+  calm and trending                 1.01      1.08    12%
+
+per year, real: next-24h VR after calm / hot days, next-72h VR after calm / hot days
+  2018: 24 h 1.10 / 0.69   72 h 1.27 / 0.62
+  2019: 24 h 1.41 / 0.75   72 h 1.39 / 0.75
+  2020: 24 h 1.16 / 0.62   72 h 1.18 / 0.78
+  2021: 24 h 1.25 / 0.71   72 h 1.02 / 0.69
+  2022: 24 h 1.18 / 1.00   72 h 1.19 / 0.82
+  2023: 24 h 1.04 / 1.04   72 h 0.98 / 1.26
+  2024: 24 h 1.20 / 0.74   72 h 1.07 / 0.84
+  2025: 24 h 0.99 / 0.86   72 h 0.90 / 0.75
+  2026: 24 h 0.92 / 0.95   72 h 0.87 / 0.90
+F4 per path (9 years each): median [10-90%]
+  24 h after calm: 0.99 [0.92, 1.05]
+  24 h after hot: 0.78 [0.73, 0.84]
+  72 h after calm: 1.04 [0.94, 1.13]
+  72 h after hot: 0.81 [0.75, 0.87]
+  72 h calm minus hot: F4 median +0.25 [+0.11, +0.33], max +0.40; real +0.44
+  72 h calm minus hot, F4 one-year slices: median +0.25 [-0.03, +0.52], share above +0.3: 38%

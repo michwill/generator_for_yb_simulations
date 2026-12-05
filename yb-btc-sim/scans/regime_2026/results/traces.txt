@@ -1,0 +1,22 @@
+
+growth-2026: 7992 h; regime by the past day's variance / the past month's: calm < 0.54 <= normal < 0.99 <= hot
+  per regime: share of hours; fundamental growth (log, sum over the regime's hours, %); |gap| average; reserve change (sum, % of LP)
+  live report_lean, no reserve       calm  33%: fund  +1.21, gap  8.9%, reserve +0.18 | normal  33%: fund  +1.26, gap  9.7%, reserve +0.00 | hot  33%: fund  +1.84, gap  9.5%, reserve -0.18
+  rate_lean 1.28%/h, reserve 0.0%    calm  33%: fund  +0.49, gap  8.3%, reserve +0.02 | normal  33%: fund  +1.41, gap  8.1%, reserve -0.02 | hot  33%: fund  +3.42, gap  8.1%, reserve +0.00
+  rate_lean 1.28%/h, reserve 0.4%    calm  33%: fund  +0.78, gap  0.1%, reserve +0.33 | normal  33%: fund  +0.15, gap  0.2%, reserve +0.14 | hot  33%: fund  -1.15, gap  0.2%, reserve -0.70
+  rate_lean 1.28%/h, reserve 1.0%    calm  33%: fund  +0.78, gap  0.1%, reserve +0.30 | normal  33%: fund  +0.15, gap  0.2%, reserve +0.07 | hot  33%: fund  -1.15, gap  0.2%, reserve -0.86
+  following (rate_lean 1.28%/h, 1% reserve) minus live, fundamental growth by regime, pp: calm -0.43, normal -1.11, hot -2.99
+
+growth-live: 14784 h; regime by the past day's variance / the past month's: calm < 0.50 <= normal < 0.98 <= hot
+  per regime: share of hours; fundamental growth (log, sum over the regime's hours, %); |gap| average; reserve change (sum, % of LP)
+  live report_lean, no reserve       calm  33%: fund  +1.80, gap  0.9%, reserve +0.19 | normal  33%: fund  +2.02, gap  1.3%, reserve -0.08 | hot  33%: fund  +5.37, gap  2.3%, reserve -0.10
+  rate_lean 1.28%/h, reserve 0.0%    calm  33%: fund  +1.30, gap  2.5%, reserve +0.19 | normal  33%: fund  +1.81, gap  2.9%, reserve -0.04 | hot  33%: fund  +4.62, gap  3.6%, reserve -0.15
+  rate_lean 1.28%/h, reserve 0.4%    calm  33%: fund  +0.73, gap  0.1%, reserve +0.48 | normal  33%: fund  +0.41, gap  0.2%, reserve +0.32 | hot  33%: fund  -1.02, gap  0.2%, reserve -0.99
+  rate_lean 1.28%/h, reserve 1.0%    calm  33%: fund  +0.73, gap  0.1%, reserve +0.44 | normal  33%: fund  +0.41, gap  0.2%, reserve +0.24 | hot  33%: fund  -1.02, gap  0.2%, reserve -1.07
+  following (rate_lean 1.28%/h, 1% reserve) minus live, fundamental growth by regime, pp: calm -1.08, normal -1.60, hot -6.39
+
+Hot hours split by the past day's shape: trending (net move^2 > realized variance, VR > 1) or choppy
+  growth-2026  hot, trending   12% of hours: live fund +1.62, follower fund -0.73, following costs -2.35 pp, reserve spent -0.54
+  growth-2026  hot, choppy     21% of hours: live fund +0.22, follower fund -0.42, following costs -0.64 pp, reserve spent -0.32
+  growth-live  hot, trending   12% of hours: live fund +2.40, follower fund +0.23, following costs -2.17 pp, reserve spent -0.43
+  growth-live  hot, choppy     21% of hours: live fund +2.96, follower fund -1.25, following costs -4.22 pp, reserve spent -0.64

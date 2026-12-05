@@ -69,6 +69,7 @@ WIN_2Y = Window("2y", T_2Y, H_2Y)
 # capture, fallback_fee, relax_time_s, fast_half_life_s, slow_half_life_s, trend_gate, step_cap, report_lifetime_s)
 DON_KEY, RPF_KEY, FAST_KEY, SLOW_KEY, GATE_KEY = ("pool.donation_apy", "pool.reserved_profit_fraction",
                                                  "policy_params.4", "policy_params.5", "policy_params.6")
+BASE_FEE_KEY = "policy_params.0"  # the fee floor over which the report capture applies; live 30 bp
 # the research reserve (patches/twocrypto-reserve.patch): initial = target spendable headroom, and the gap from which
 # it may be spent; live: none
 RESERVE_KEY, RESERVE_GAP_KEY = "pool.reserve", "pool.reserve_gap"
@@ -85,14 +86,31 @@ RATE_LEAN = {"id": "rate_lean", "header": ROOT / "build/twocrypto-install/includ
                        "smooth_half_life_s", "deadband"],
              "defaults": [0.003, 0.875, 0.02, 90.0, 5400.0, 0.01, 0.0, 0.0],  # live fee; 1%/h, no smoothing or deadband
              "evaluator": ROOT / "build/curve-fx-arb-harness/build/rate-lean/arb_evaluator_f64"}
+# the research regime gate (patches/twocrypto-reserve.patch): the reserve is not spent while the short-term variance
+# rate of ln price_oracle is at least regime_hot times the long-term one (10-day half-life) unless the move is trending
+# (z^2 >= regime_trend > 0). REGIME_OFF as regime_hot: never hot, the reserve ungated.
+REGIME_OFF = 1e6
+REGIME_HOT_KEY = "pool.regime_hot"                     # alone: needs the short half-life set by the other axis
+REGIME_HOT8_KEY = "pool.regime_hot/8h"                 # with an 8 h short half-life
+REGIME_TREND1_KEY = "pool.regime_trend/r1"             # the trend override, with a 1% reserve
+REGIME_HL1_KEY = "pool.regime_short_hl/r1"             # the short half-life (s), with a 1% reserve
+RATE1_KEY = "rate_lean.rate_per_hour/r1"               # rate_lean's speed cap, with a 1% reserve
 GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            EMA_SCALE_KEY: lambda m: {FAST_KEY: int(round(7200 * m)), SLOW_KEY: int(round(18000 * m))},
            RESERVE_STATIC_KEY: lambda r: {RESERVE_KEY: r, "pool.dynamic_rpf": 0},
            RATE_KEY: lambda v: {"policy_params.5": v}, SMOOTH_KEY: lambda v: {"policy_params.6": v},
-           DEADBAND_KEY: lambda v: {"policy_params.7": v}}
-LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, RESERVE_KEY: 0.0,
+           DEADBAND_KEY: lambda v: {"policy_params.7": v},
+           REGIME_HOT8_KEY: lambda v: {REGIME_HOT_KEY: v, "pool.regime_short_hl": 28800},
+           REGIME_TREND1_KEY: lambda v: {"pool.regime_trend": v, RESERVE_KEY: 0.01},
+           REGIME_HL1_KEY: lambda v: {"pool.regime_short_hl": int(v), RESERVE_KEY: 0.01},
+           RATE1_KEY: lambda v: {"policy_params.5": v, RESERVE_KEY: 0.01}}
+LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, BASE_FEE_KEY: 0.003,
+               RESERVE_KEY: 0.0,
                RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0,
-               RATE_KEY: 0.01, SMOOTH_KEY: 0.0, DEADBAND_KEY: 0.0}  # rate_lean's: reference values, not a live policy  # EMA_KEY: no live cell (live is 2 h / 5 h)
+               RATE_KEY: 0.01, SMOOTH_KEY: 0.0, DEADBAND_KEY: 0.0,
+               # the regime gate's reference: ungated (with the 1% reserve of its grids, or none: the live pool)
+               REGIME_HOT_KEY: REGIME_OFF, REGIME_HOT8_KEY: REGIME_OFF, REGIME_TREND1_KEY: 0.0, REGIME_HL1_KEY: 28800,
+               RATE1_KEY: 0.0128}  # rate_lean's: reference values, not a live policy  # EMA_KEY: no live cell (live is 2 h / 5 h)
 
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
            "yb_apy_gm60_worst", "yb_final_growth_par", "yb_external_max_drawdown_hourly", "apy", "apy_net",
@@ -110,7 +128,9 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final",
            # the research reserve 1 - lp_xcp_profit / virtual_price (harness/yb_reserve.hpp): time average, minimum,
            # end value, share of time below a quarter of the target, time-average effective RPF
-           "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share", "pool_rpf_eff_avg"]
+           "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share", "pool_rpf_eff_avg",
+           # the share of time the regime gate is closed (-1 without one)
+           "pool_regime_closed_share"]
 
 
 def real_price(t: int) -> float:
