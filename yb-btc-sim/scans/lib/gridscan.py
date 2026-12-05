@@ -116,6 +116,10 @@ SHOCK_K1_KEY = "pool.shock_k/r1"                       # the threshold (sigma), 
 SHOCK_HOLD3S_KEY = "pool.shock_hold/k3s"               # shock_k = 3, static RPF while closed
 SHOCK_HOLDQS_KEY = "pool.shock_hold/k3qs"              # shock_k = 3, kept outside shocks too, static RPF while closed
 REGIME_HOT8S_KEY = "pool.regime_hot/8hs"               # the volatility gate (8 h), static RPF while closed
+# the reserve's refill speed s (patches/twocrypto-reserve.patch): dynamic RPF adds RPF * (1 - s (1 - min(1, level /
+# target))) of profit to the floor; 1 is dynamic RPF (an empty reserve takes the whole floor share), 0 never refills
+REFILL_KEY = "pool.reserve_refill"
+REFILLH_KEY = "pool.reserve_refill/h72"                # with a 72 h hold after 3-sigma shocks, live RPF while held
 GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            EMA_SCALE_KEY: lambda m: {FAST_KEY: int(round(7200 * m)), SLOW_KEY: int(round(18000 * m))},
            RESERVE_STATIC_KEY: lambda r: {RESERVE_KEY: r, "pool.dynamic_rpf": 0},
@@ -132,7 +136,8 @@ GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            SHOCK_HOLD3S_KEY: lambda v: {SHOCK_HOLD_KEY: int(v), "pool.shock_k": 3, "pool.gate_static_rpf": 1},
            SHOCK_HOLDQS_KEY: lambda v: {SHOCK_HOLD_KEY: int(v), "pool.shock_k": 3, "pool.shock_quiet": 1,
                                         "pool.gate_static_rpf": 1},
-           REGIME_HOT8S_KEY: lambda v: {REGIME_HOT_KEY: v, "pool.regime_short_hl": 28800, "pool.gate_static_rpf": 1}}
+           REGIME_HOT8S_KEY: lambda v: {REGIME_HOT_KEY: v, "pool.regime_short_hl": 28800, "pool.gate_static_rpf": 1},
+           REFILLH_KEY: lambda v: {REFILL_KEY: v, SHOCK_HOLD_KEY: 259200, "pool.shock_k": 3, "pool.gate_static_rpf": 1}}
 LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, BASE_FEE_KEY: 0.003,
                RESERVE_KEY: 0.0,
                RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0,
@@ -142,7 +147,8 @@ LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, 
                RATE1_KEY: 0.0128,  # rate_lean's: reference values, not a live policy
                # the shock gate's reference: ungated (hold 0), 3 sigma, 4 h follow
                SHOCK_HOLD_KEY: 0, SHOCK_HOLD3_KEY: 0, SHOCK_HOLDQ_KEY: 0, SHOCK_FOLLOW1_KEY: 14400, SHOCK_K1_KEY: 3.0,
-               SHOCK_HOLD3S_KEY: 0, SHOCK_HOLDQS_KEY: 0, REGIME_HOT8S_KEY: REGIME_OFF}
+               SHOCK_HOLD3S_KEY: 0, SHOCK_HOLDQS_KEY: 0, REGIME_HOT8S_KEY: REGIME_OFF,
+               REFILL_KEY: 1.0, REFILLH_KEY: 1.0}  # the refill's reference: dynamic RPF
 # EMA_KEY: no live cell (live is 2 h / 5 h)
 
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",

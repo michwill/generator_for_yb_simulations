@@ -27,6 +27,9 @@ Grids (every other parameter live; a reserve refilled by dynamic RPF)
   ema2    finer, for 500 paths: half-lives x0.25 .. x1 (5) x trend gate 42 .. 119 bp (7): results/raw-ema2
   static2 finer, for 500 paths: a reserve never refilled 0 .. 0.5% (5) x hold after a 3-sigma shock 0 .. 168 h (4):
           results/raw-static2
+  refill  for 500 paths: reserve 0 .. 2% (6) x refill speed s 0 .. 1 (8): dynamic RPF adds RPF (1 - s (1 - level /
+          target)) of profit to the floor, so s = 1 is dynamic RPF and s = 0 never refills: results/raw-refill
+  refillh as refill, with a 72 h hold after 3-sigma shocks and the live RPF while held: results/raw-refillh
   fee2    finer, for 500 paths: donation 0 .. 0.55% (4) x base fee 30 .. 60 bp in steps of 2^(1/8) (9): results/raw-fee2
 SCAN_F4=nochop runs any grid on the same seeds with the post-shock chop off (the earlier F4): results/raw<...>-nochop
 """
@@ -39,8 +42,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 from gridscan import (BASE_FEE_KEY, DON_KEY, EMA_SCALE_KEY, GATE_KEY, RATE1_KEY, RATE_LEAN, REGIME_HOT8_KEY,  # noqa: E402
                       REGIME_OFF, RESERVE_KEY, SHOCK_FOLLOW1_KEY, SHOCK_HOLD3_KEY, SHOCK_HOLD_KEY, SHOCK_HOLDQ_KEY,
-                      SHOCK_K1_KEY, SHOCK_HOLD3S_KEY, SHOCK_HOLDQS_KEY, REGIME_HOT8S_KEY, RESERVE_STATIC_KEY, Grid,
-                      ScanSpec)
+                      SHOCK_K1_KEY, SHOCK_HOLD3S_KEY, SHOCK_HOLDQS_KEY, REGIME_HOT8S_KEY, RESERVE_STATIC_KEY, REFILL_KEY,
+                      REFILLH_KEY, Grid, ScanSpec)
 
 HOLDS = [3600 * h for h in (0, 12, 24, 48, 72, 120, 168)]
 RESERVES = [0.0, 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02]
@@ -66,6 +69,9 @@ SPEC = ScanSpec(HERE, "chop", {
     "ema2": Grid(EMA_SCALE_KEY, [round(2 ** (k / 2), 6) for k in range(-4, 1)],
                  GATE_KEY, [round(0.0042 * 2 ** (k / 4), 7) for k in range(7)]),
     "static2": Grid(RESERVE_STATIC_KEY, [0.0, 0.001, 0.002, 0.003, 0.005], SHOCK_HOLD3_KEY, [3600 * h for h in (0, 24, 72, 168)]),
+    # the refill speed, for 500 paths: reserve x s (0 never refilled .. 1 dynamic RPF), without and with a 72 h hold
+    "refill": Grid(RESERVE_KEY, [0.0, 0.001, 0.002, 0.005, 0.01, 0.02], REFILL_KEY, [0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]),
+    "refillh": Grid(RESERVE_KEY, [0.0, 0.001, 0.002, 0.005, 0.01, 0.02], REFILLH_KEY, [0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]),
     "fee2": Grid(DON_KEY, [0.0, 0.0015, 0.0035, 0.0055], BASE_FEE_KEY, [round(0.003 * 2 ** (k / 8), 7) for k in range(9)]),
     "test": Grid(RESERVE_KEY, [0.0, 0.01], SHOCK_HOLD3_KEY, [0, 259200]),
 }, default="hold", policy=RATE_LEAN if os.environ.get("SCAN_GRID") == "rate" else None)

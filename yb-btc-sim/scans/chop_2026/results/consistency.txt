@@ -1,3 +1,5 @@
+/home/michwill/Projects/generator_for_yb_simulations/yb-btc-sim/scans/lib/explorer.py:217: RuntimeWarning: divide by zero encountered in log1p
+  lg = np.log1p(self.m["yb_apy_par"]) + self.m["yb_trd_log_avg"] * 365 / self.days
 window   grid    paths live real pct corr F4 med corr look-alike |gap| pp in 10-90%
 2026     hold      100            17        0.38            0.03     0.38      100%
 2026     quiet     100            17        0.70           -0.58     1.27      100%
@@ -14,6 +16,8 @@ window   grid    paths live real pct corr F4 med corr look-alike |gap| pp in 10-
 2026     ema2      500            17       -0.18           -0.28     1.42       94%
 2026     fee2      500            17       -0.75            0.02     2.06       89%
 2026     static2   500            17        0.88            0.29     5.14       25%
+2026     refill    500            17        0.98            0.19     2.22       82%
+2026     refillh   500            17        0.97           -0.19     2.61       78%
 2025-26  hold      100            80       -0.25           -0.06     0.86       98%
 2025-26  quiet     100            80       -0.45            0.06     0.84      100%
 2025-26  follow    100            28        0.04            0.00     0.25       83%
@@ -29,3 +33,5 @@ window   grid    paths live real pct corr F4 med corr look-alike |gap| pp in 10-
 2025-26  ema2      500            78        0.13            0.04     1.13       97%
 2025-26  fee2      500            78        0.59            0.63     0.91       97%
 2025-26  static2   500            78        0.15            0.26     1.64       44%
+2025-26  refill    500            78        0.98            0.98     0.47       80%
+2025-26  refillh   500            78        0.89            0.89     1.51       45%

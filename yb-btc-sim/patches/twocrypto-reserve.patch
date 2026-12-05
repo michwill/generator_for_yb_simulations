@@ -1,6 +1,6 @@
 diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_fx/twocrypto.hpp
 --- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-05 18:13:53.084868852 +0100
-+++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-05 18:47:34.743813064 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-05 19:36:57.963938585 +0100
 @@ -2,6 +2,7 @@
  // Mirrors contracts/twocrypto-ng/contracts/main/Twocrypto.vy (immutable reference).
  #pragma once
@@ -9,7 +9,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
  #include <array>
  #include <cstddef>
  #include <optional>
-@@ -124,6 +125,170 @@
+@@ -124,6 +125,176 @@
      double step_cost_log_{0.0};
      double step_gain_log_{0.0};
      double donated_supply_log_{0.0};
@@ -25,6 +25,9 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +    T reserve_target = Traits::ZERO();
 +    bool dynamic_rpf = true;
 +    T reserve_gap = Traits::ZERO();
++    // refill speed of dynamic RPF: the share added to the floor is RPF * (1 - reserve_refill * (1 - min(1, level /
++    // target))); 1 is dynamic RPF as above (an empty reserve takes all of the profit's floor share), 0 never refills
++    T reserve_refill = T(1);
 +    T reserve_level() const {
 +        if constexpr (std::is_floating_point_v<T>) {
 +            return virtual_price > lp_xcp_profit ? T(1) - lp_xcp_profit / virtual_price : T(0);
@@ -43,8 +46,11 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +    T effective_rpf(const T& level) const {
 +        if constexpr (std::is_floating_point_v<T>) {
 +            if (regime_closed() && gate_static_rpf > T(0)) return reserved_profit_fraction;  // a closed gate: no refill
-+            if (reserve_target > T(0) && dynamic_rpf)
-+                return reserved_profit_fraction * std::min(T(1), std::max(T(0), level) / reserve_target);
++            if (reserve_target > T(0) && dynamic_rpf) {
++                const T full = std::min(T(1), std::max(T(0), level) / reserve_target);
++                if (reserve_refill == T(1)) return reserved_profit_fraction * full;
++                return reserved_profit_fraction * (T(1) - reserve_refill * (T(1) - full));  // a slower refill
++            }
 +        }
 +        return reserved_profit_fraction;
 +    }
@@ -180,7 +186,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
      // Value-semantic transaction boundary for all mutable pool state. The
      // policy snapshot preserves research context and only the active policy
      // state's small mutable fields; immutable config and inactive states stay
-@@ -157,6 +322,7 @@
+@@ -157,6 +328,7 @@
          double step_cost_log_{0.0};
          double step_gain_log_{0.0};
          double donated_supply_log_{0.0};
@@ -188,7 +194,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
  
          typename PolicyModel<T>::MutableSnapshot policy{};
      };
-@@ -187,6 +353,7 @@
+@@ -187,6 +359,7 @@
          snapshot.step_cost_log_ = step_cost_log_;
          snapshot.step_gain_log_ = step_gain_log_;
          snapshot.donated_supply_log_ = donated_supply_log_;
@@ -196,7 +202,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          snapshot.policy = policy.mutable_snapshot();
          return snapshot;
      }
-@@ -216,6 +383,7 @@
+@@ -216,6 +389,7 @@
          step_cost_log_ = snapshot.step_cost_log_;
          step_gain_log_ = snapshot.step_gain_log_;
          donated_supply_log_ = snapshot.donated_supply_log_;
@@ -204,7 +210,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          policy.restore_mutable(snapshot.policy);
      }
  
-@@ -1295,6 +1463,7 @@
+@@ -1295,6 +1469,7 @@
              }
              cached_price_oracle = price_oracle;
              last_timestamp      = block_timestamp;
@@ -212,7 +218,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          }
  
          // Update last_prices from current state
-@@ -1332,13 +1501,15 @@
+@@ -1332,13 +1507,15 @@
              if (xcp_profit > Traits::PRECISION()) {
                  T baseline = Traits::max(old_xcp_profit, Traits::PRECISION());
                  T d_profit = (xcp_profit > baseline) ? (xcp_profit - baseline) : Traits::ZERO();
@@ -230,7 +236,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
                      ) / denom;
                  }
              }
-@@ -1363,8 +1534,20 @@
+@@ -1363,8 +1540,20 @@
              throw std::runtime_error("negative donation");
          }
  
@@ -252,7 +258,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          const bool target_block_ready = last_ts < block_timestamp;
          if (target_profit_ready && target_block_ready) {
              const T p_policy = _policy_price_target(block_timestamp, price_oracle);
-@@ -1411,7 +1594,7 @@
+@@ -1411,7 +1600,7 @@
  
                  const bool lp_gate_passed =
                      new_virtual_price > PoolTraits<T>::PRECISION() &&

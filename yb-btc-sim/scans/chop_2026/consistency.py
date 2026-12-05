@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE.parent / "lib"))
 from explorer import TRD_ADJ, Scan  # noqa: E402
 from paired import name, own_live  # noqa: E402
 
-GRIDS = "hold,quiet,follow,k,rate,regime,holds,quiets,regimes,static,fee,ema,ema2,fee2,static2"
+GRIDS = "hold,quiet,follow,k,rate,regime,holds,quiets,regimes,static,fee,ema,ema2,fee2,static2,refill,refillh"
 
 
 def main():
@@ -41,7 +41,7 @@ def main():
                 continue
             s = Scan(path)
             lc = own_live(s)
-            src, li = (s, lc) if lc is not None and s.x.key != "pool.reserve" else (hold, (0, 0))
+            src, li = (s, lc) if lc is not None else (hold, (0, 0))
             if src is hold:
                 assert np.array_equal(s.ids, hold.ids)
             live = src.values(TRD_ADJ, 0.2)[:, li[0], li[1]]

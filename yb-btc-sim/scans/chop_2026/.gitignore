@@ -1,6 +1,10 @@
 # Not tracked (rebuildable, and too large for the LFS budget):
-# - the raw per-path results, ~1.7 GB: kept in the cluster workspace, rebuilt by run_scan.py; collect.py turns them into
+# - the raw per-path results, ~2 GB: kept in the cluster workspace, rebuilt by run_scan.py; collect.py turns them into
 #   results/scan<...>.npz, which are tracked
-# - the 500-path grids' hourly paths (ema2, fee2 and static2 share them): the F4 generator rebuilds them per seed
+# - the 500-path grids' hourly paths (all the 500-path grids share them): the F4 generator rebuilds them per seed; only
+#   the 100-path sets' are tracked
 results/raw*/
-results/paths-ema2*.npz
+results/paths-*.npz
+!results/paths-2025-26.npz
+!results/paths-nochop.npz
+!results/paths-2025-26-nochop.npz

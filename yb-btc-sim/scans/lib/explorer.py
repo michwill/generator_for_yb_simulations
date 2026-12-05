@@ -55,7 +55,7 @@ from gridscan import (BASE_FEE_KEY, RATE1_KEY, REGIME_HL1_KEY, REGIME_HOT8_KEY, 
                       REGIME_TREND1_KEY, DON_KEY, EMA_KEY, EMA_SCALE_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RESERVE_GAP_KEY,  # noqa: E402
                       RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY, RATE_KEY, SMOOTH_KEY, DEADBAND_KEY,
                       SHOCK_FOLLOW1_KEY, SHOCK_HOLD3_KEY, SHOCK_HOLD_KEY, SHOCK_HOLDQ_KEY, SHOCK_K1_KEY,
-                      SHOCK_HOLD3S_KEY, SHOCK_HOLDQS_KEY, REGIME_HOT8S_KEY)
+                      SHOCK_HOLD3S_KEY, SHOCK_HOLDQS_KEY, REGIME_HOT8S_KEY, REFILL_KEY, REFILLH_KEY)
 
 ADJ = "yb_apy_par_adj"
 MKT = "yb_market_apy"  # derived from yb_external_growth_eth: YB equity marked at the market price, return over BTC
@@ -129,6 +129,10 @@ class Axis:
         REGIME_HOT8S_KEY: ("gate closes at short/long variance >=, x (log scale; 8 = off); live RPF while closed",
                            lambda v: np.log2(np.where(v >= REGIME_OFF, 8, v)), [0.5, 1, 2, 4, 8],
                            lambda v: "off" if v >= REGIME_OFF else f"{v:.2g}x"),
+        REFILL_KEY: ("refill speed (log scale; 1 = dynamic RPF, 0.001 = never)", lambda v: np.log10(np.maximum(v, 1e-3)),
+                     [0.001, 0.01, 0.1, 1], lambda v: "never" if v <= 0 else f"{v:g}"),
+        REFILLH_KEY: ("refill speed (log scale; 1 = dynamic RPF, 0.001 = never), 72 h hold after shocks",
+                      lambda v: np.log10(np.maximum(v, 1e-3)), [0.001, 0.01, 0.1, 1], lambda v: "never" if v <= 0 else f"{v:g}"),
         SHOCK_FOLLOW1_KEY: ("follow after a shock, h, 1% reserve", lambda v: v / 3600, None, lambda v: f"{v / 3600:g} h"),
         SHOCK_K1_KEY: ("shock threshold, sigma of 4 h, 1% reserve", lambda v: v, None, lambda v: f"{v:g} sigma"),
         RESERVE_GAP_KEY: ("reserve gap, % (log scale)", lambda v: np.log2(v * 100), [0.5, 1, 2, 4, 8, 16, 32],

@@ -53,6 +53,8 @@ volatility or ungated, and with a 1% reserve and a hold of 0.
   when the gate closed, so the pool spends only what it earns meanwhile.
 - **Quiet:** after that the reserve may be spent freely (`shock_quiet` 0). With `shock_quiet` 1 it stays kept, and the
   reserve then serves shocks only.
+- **`reserve_refill` (s, 0–1; default 1):** the refill speed of dynamic RPF. The share added to the floor is
+  RPF × (1 − s (1 − level / target)). s = 1 is bit-identical to dynamic RPF; s = 0 never refills.
 - **`gate_static_rpf` (added after the first pass):** with 1, while any gate is closed the pool runs the configured RPF
   instead of dynamic RPF, so a closed pool behaves as the live one. With 0, the default, nothing changes.
 - **Metrics:** `pool_shock_count` counts shocks at least 24 h apart; `pool_regime_closed_share` is the share of time
@@ -75,6 +77,7 @@ volatility or ungated, and with a 1% reserve and a hold of 0.
 | `ema2` (500 paths) | half-lives ×0.25–×1 (5) | trend gate 42–119 bp (7) | `results/scan-ema2.npz` |
 | `fee2` (500 paths) | donation 0–0.55% (4) | base fee 30–60 bp (9) | `results/scan-fee2.npz` |
 | `static2` (500 paths) | reserve never refilled 0–0.5% (5) | hold 0–168 h (4) | `results/scan-static2.npz` |
+| `refill`, `refillh` (500 paths) | reserve 0–2% (6) | refill speed s 0–1 (8); `refillh` with the 72 h hold and live RPF while held | `results/scan-refill.npz`, `scan-refillh.npz` |
 
 A reserve of 0 is the live pool; a hold of 0 is the ungated reserve. The 2025–26 window adds `-2025-26` to each name.
 
@@ -135,6 +138,46 @@ grids (`ema2`, `fee2`, `static2`) unless marked. Live on 500 F4 paths: median 2.
   500 paths). The faster half-lives (×0.35–×0.5, about 0.7–1 h / 1.8–2.5 h) do slightly better than live's. The
   100-path grid showed three cells beating live on both counts over 2025–26; at 500 paths they do not.
 
+**How fast to refill the reserve** (`refill`, `refillh`, 500 paths)
+
+The reserve that is never refilled is small and short-lived:
+- it is 0.1–0.5% of LP value (about 0.2–1% of YB equity);
+- it sits below a quarter of its size 70–88% of the time, and 2–15% of it is left at the end of the window;
+- so it is mostly one early spend.
+
+The refill speed s is a dial between that and dynamic RPF. The share of profit added to the floor is
+RPF × (1 − s (1 − level / target)): s = 1 is dynamic RPF, s = 0 never refills.
+
+| reserve / s | 2026, no hold | 2026, 72 h hold | 2025–26, no hold | 2025–26, 72 h hold | effective RPF | real 2026 / 2025–26, hold |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.1% / never | −0.35 / +2.48 | −0.24 / +3.06 | −0.18 / +1.09 | −0.11 / +1.27 | 0.45 | +5.15 / −2.32 |
+| 0.1% / 0.05 | −0.77 / +3.23 | −0.46 / +3.42 | −0.62 / +1.74 | −0.39 / +1.86 | 0.43–0.44 | +5.49 / −2.49 |
+| 0.1% / 0.2 | −1.80 / +5.19 | −1.03 / +4.36 | −1.64 / +4.13 | −0.95 / +3.09 | 0.38–0.41 | +4.49 / −1.75 |
+| 0.1% / 1 (dynamic RPF) | −3.66 / +8.43 | −2.51 / +7.06 | −3.63 / +7.69 | −2.44 / +6.75 | 0.30–0.33 | +1.52 / −5.01 |
+| 0.5% / 0.2 | −2.78 / +6.86 | −1.97 / +6.11 | −2.34 / +5.25 | −1.41 / +2.66 | 0.37–0.41 | +3.29 / −1.91 |
+| 2% / 0.2 | −3.65 / +8.69 | −3.05 / +9.28 | −3.25 / +5.25 | −2.60 / +6.86 | 0.39–0.43 | +0.33 / −4.02 |
+
+Change against live in pp (median / worst 10%). The hold is the shock gate (3σ, 72 h) with the live RPF while held.
+The effective RPF is the range over windows and hold.
+
+- **The refill speed is a smooth trade, with no sweet spot.**
+  - As s rises, the median cost rises steadily: from 0.1–0.35 pp (never) to 2.4–3.7 pp (dynamic RPF).
+  - So does the tail gain: from +1–3 pp to +7–8 pp. Paths that depeg go from 60–90% down to 2–45%.
+  - Tail bought per pp of median is highest with no refill (6–13×) and falls with s: about 2.5–7× at s = 0.05–0.2,
+    2–3× at dynamic RPF.
+  - That is the base fee's range: 3–7× at 50–60 bp with 0.15–0.55% donation.
+  - Nothing beats live on the median.
+- **Here the aftershock hold pays.** For reserves of 0.1–0.5% it cuts the median cost by 30–45% at every refill speed
+  (less at 2%): at 0.1% and s = 0.2, from
+  1.80 to 1.03 pp over 2026 and from 1.64 to 0.95 pp over 2025–26. It gives up a little of the tail gain at fast
+  refills. Holding through aftershocks makes a refilled reserve cheaper, but not free.
+- **The size matters more than the refill once the reserve is large.** At 1–2% the reserve rarely runs low, and the
+  pool simply follows the price.
+- **Real tape:**
+  - Over 2026 the small held reserves with s ≤ 0.2 gain 4–5.5 pp, because they head off live's depeg there.
+  - Over 2025–26 they lose 1.7–2.8 pp. Without the hold, the real changes match the F4 look-alikes (80% inside the
+    band, correlation 0.98); with it, real does worse than F4 (45%).
+
 **What the chop changes** (`abtest.py`: the same seeds with `enable_post_shock_chop` off, i.e. the earlier F4)
 
 - **Live hardly moves:** 2.87% / −11.62% with the chop against 2.81% / −11.72% without over 2026; 2.93% / −10.47%
@@ -183,7 +226,7 @@ done; done
 # then, locally (after copying results/raw* back): collect each, and the tables
 SCAN_GRID=quiet SCAN_WINDOW=2025-26 uv run --no-sync python scans/chop_2026/collect.py   # likewise each grid / window
 uv run --no-sync python scans/chop_2026/paired.py > scans/chop_2026/results/paired.txt
-uv run --no-sync python scans/chop_2026/paired.py --grids ema2,fee2,static2 > scans/chop_2026/results/paired-500.txt
+uv run --no-sync python scans/chop_2026/paired.py --grids ema2,fee2,static2,refill,refillh > scans/chop_2026/results/paired-500.txt
 uv run --no-sync python scans/chop_2026/abtest.py > scans/chop_2026/results/abtest.txt
 uv run --no-sync python scans/chop_2026/consistency.py > scans/chop_2026/results/consistency.txt
 ```
