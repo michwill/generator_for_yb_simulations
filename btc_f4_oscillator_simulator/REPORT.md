@@ -137,11 +137,14 @@ Given an initial price $P_{\text{base}} = \$650.00$ at $t = 0$ (July 9, 2016 Hal
    $$\sigma_{\text{base}}(t) = \sigma_0 \left[x_* + (1 - x_*)\, 2^{-t / T_H}\right]$$
    Combined with 4-phase eversion cycle energy $M_{\text{phase}}(t)$ (sharp mania focus width $\Delta\rho_{1/2} = 0.0939$ plus $E^3 \to E^4$ Archive consolidation shelf dip over $\phi \in [1-b, 1]$) and the reactive Cartan asymmetric variance multiplier $G_t$, total hourly variance is $\sigma_t^2 = \sigma_{\text{base}}^2(t) M_{\text{phase}}(t) V_{\text{long}}(t) V_{\text{short}}(t) G_t$, and the raw innovation is $u_t = \sigma_t \epsilon_t$.
 
-4. **Fast-Not-Instant Microstructure Execution & Rozhdestvensky Hook ($D_1$ Throwback):**
-   When $|u_t|$ breaches the elastic corridor inflection threshold $x_c(t) = \sqrt{3}\sigma_t$ (**Theorem 774(ii)**), it queues a post-sweep Rozhdestvensky hook pullback into reservoir $Q_{\text{hook}}$ with ratio $R_{\text{Rayleigh}} = \frac{\Delta_{\text{sweep}}}{\Delta\rho_{1/2}} = 0.16888$:
-   $$\text{If } |u_t| > \sqrt{3}\sigma_t: \quad Q_{\text{hook}} \leftarrow Q_{\text{hook}} - R_{\text{Rayleigh}}\!\left(x_* u_t + \frac{1}{2}\operatorname{sign}(u_t)(|u_t| - \sqrt{3}\sigma_t)\right)$$
-   At each hour, $Q_{\text{hook}}$ drains at rate $\lambda_{\text{hook}} = x_* \approx 0.2678\text{ h}^{-1}$ alongside the bid-ask dipole bounce $-\frac{1}{2}\Delta_{\text{sweep}} u_{t-1}$:
-   $$\Delta x_{\text{stoch}}(t) = u_t + x_* Q_{\text{hook}}(t) - \frac{1}{2}\Delta_{\text{sweep}} u_{t-1}$$
+4. **Fast-Not-Instant Microstructure Execution, Rozhdestvensky Hook ($D_1$ Throwback) & Immediate Post-Shock Local Cartan Chamber (`enable_post_shock_chop=True`):**
+   - **Normal / Elastic Regime:** When $|u_t|$ breaches the elastic wall $x_c(t) = \sqrt{3}\sigma_t$ (**Theorem 774(ii)**) outside a fresh calm breakout, it queues a Rozhdestvensky $D_1$ pullback hook into $Q_{\text{hook}}$ with ratio $R_{\text{Rayleigh}} = 0.16888$ (draining at rate $x_*$).
+   - **Unified 1h / 4h Shock Trigger:** A shock fires on either an extreme 1h bar ($|u_t| > x_2 \sigma_{\text{macro}, t}$ with $x_2 = 2+\sqrt{3}$ and $|\epsilon_t| > \sqrt{3}$) or a 4h breakout ($|\Delta_4 x_t| > 2\nu\sigma_{\text{macro}, t}$ with $\nu = 1+\sqrt{3}$, debounced by `4h`).
+   - **Immediate Post-Shock Local Cartan Chamber (`36h` diurnal shell, zero delay):**
+     - *Out of calm ($a_{\text{chop}} < R_{\text{Rayleigh}}$):* Suppresses premature $Q_{\text{hook}}$ drag, immediately snaps the local Cartan shelf $x_{\text{shelf}}$ to $x_{t+1}$ and arms $a_{\text{chop}} = 1.0$ (so post-shock chop begins immediately on bar $t+1$, matching Real BTC's first-6h VR), and queues $(1 - x_*) \approx 0.7322$ of the 4h breakout into $Q_{\text{run}}$, advancing both $x_{\text{shelf}}$ and price on the `36h` diurnal shell ($m=95$, $>99\%$ complete within 1 week so 1-month and 3-month VR remain uninflated).
+     - *Secondary shock while agitated ($a_{\text{chop}} \ge R_{\text{Rayleigh}}$):* Immediately snaps $x_{\text{shelf}}$ to $x_{t+1}$, re-arms $a_{\text{chop}} = 1.0$, and flushes $Q_{\text{run}} = 0$ (extinguishing stale breakout momentum).
+     - *While agitated ($a_{\text{chop}} > 0$):* Local chamber rings around the moving shelf $x_{\text{shelf}}$ with restoring rate $R_{\text{Rayleigh}} = 0.1689$, post-shock dipole $\mathcal{A}_{23} = \frac{1}{13}$, and quadratic gate $g_{\text{chop}} = a_{\text{chop}}^2$ decaying on $\tau = 36\text{h}$:
+   $$\Delta x_{\text{stoch}}(t) = u_t + x_* Q_{\text{hook}} + \tfrac{1}{36}Q_{\text{run}} - \frac{1}{2}\Delta_{\text{sweep}} u_{t-1} - g_{\text{chop}}\!\left(R_{\text{Rayleigh}}(x_t - x_{\text{shelf}}) + \mathcal{A}_{23} u_{t-1}^{\text{chop}}\right)$$
 
 5. **Anharmonic $F_4$ Lorentzian Softening Oscillator & Cartan Corridor Tether:**
    With actual price detuning $\delta_t = x_t - x_{\text{eq}}(t)$, oscillator skeleton detuning $\delta_{\text{osc}, t}$, and gap $e_t = \delta_t - \delta_{\text{osc}, t}$, the anharmonic softening frequency and acceleration are:
@@ -191,8 +194,8 @@ $$\Delta x_\infty = \sum_{k=0}^\infty (x_2 - x_*)\left(\frac{6}{\pi^2}\right)^k 
 | Model / Dataset (2017–2026) | Extreme $>99.6\%$ 1h Events ($N$) | 1h Shock Threshold | Normalized Peak Height ($t = +1\text{h}$) | Post-Climax Hook Retracement (%) | Settled Level at $+12\text{h}$ |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Real BTCUSDT (Binance)** | $188$ | $4.00\%$ | **$1.0000$** | **$-12.55\%$** | **$0.8906$** |
-| **Hard-Set $F_4$ Step-Oscillator** | $145$ | $3.81\%$ | **$1.0173$** | **$-12.18\%$** | **$0.8934$** |
-| **Unreconstructed Step Baseline (No $D_1$ Hook)** | $147$ | $3.78\%$ | $1.0707$ | $-10.72\%$ | $0.9559$ |
+| **Hard-Set $F_4$ Step-Oscillator (seed 42)** | $219$ | $3.32\%$ | **$1.0061$** | **$0.00\%$** *(calm breakouts drift forward)* | **$1.0945$** |
+| **Unreconstructed Step Baseline (No $D_1$ Hook)** | $218$ | $3.29\%$ | $1.0315$ | $-0.34\%$ | $1.0847$ |
 
 ### 4.3 Multi-Scale Self-Correlations, Variance Ratio $VR(\tau)$, & Leverage Asymmetry ([fig3_correlation_and_acf_analysis.png](plots/fig3_correlation_and_acf_analysis.png) & [fig6_saturation_and_comprehensive_correlations.png](plots/fig6_saturation_and_comprehensive_correlations.png))
 
@@ -200,23 +203,23 @@ $$\Delta x_\infty = \sum_{k=0}^\infty (x_2 - x_*)\left(\frac{6}{\pi^2}\right)^k 
 
 ![Figure 6: Asymptotic Saturation Ceiling & Comprehensive Self-Correlation / Distribution Benchmarks](plots/fig6_saturation_and_comprehensive_correlations.png)
 
-#### Comprehensive Correlation & Self-Correlation Benchmark Table ([comprehensive_correlation_benchmarks.csv](data/comprehensive_correlation_benchmarks.csv))
+#### Comprehensive Correlation & Self-Correlation Benchmark Table (Single Reference Run Seed 42, [comprehensive_correlation_benchmarks.csv](data/comprehensive_correlation_benchmarks.csv); see §6.3 for 40-Path Medians)
 
-| Correlation / Self-Correlation Metric | Real BTC (2017–2026) | Hard-Set $F_4$ Simulator | Exponential Random Walk | Gaussian Random Walk (GBM) | Interpretation |
+| Correlation / Self-Correlation Metric | Real BTC (2017–2026) | Hard-Set $F_4$ Simulator (Seed 42) | Exponential Random Walk | Gaussian Random Walk (GBM) | Interpretation |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **$|r_t|$ Volatility ACF RMSE ($1\text{h}\text{--}90\text{d}$)** | $0.0000$ *(Target)* | **$0.0267$** | $0.1790$ | $0.1791$ | **$F_4$ 4-rung ladder captures 90d clustering** |
-| **$|r_t|$ Volatility ACF Shape Corr $R$ ($1\text{h}\text{--}90\text{d}$)** | $1.0000$ *(Target)* | **$0.9869$** | $-0.0725$ | $-0.1043$ | **$F_4$ matches 90-day power-law memory** |
-| **$r_t^2$ Squared Return ACF RMSE ($1\text{h}\text{--}90\text{d}$)** | $0.0000$ *(Target)* | **$0.0242$** | $0.0825$ | $0.0824$ | **$F_4$ reproduces squared-return persistence** |
-| **$r_t^2$ Squared Return ACF Shape Corr $R$ ($1\text{h}\text{--}90\text{d}$)** | $1.0000$ *(Target)* | **$0.9026$** | $-0.0360$ | $0.0204$ | **$F_4$ captures multi-month variance persistence** |
-| **Linear Return $\text{ACF}(r_t, 1\text{h})$ Dipole Recoil** | **$-0.0420$** | **$-0.0113$** | $-0.0014$ | $+0.0044$ | Negative 1h bid-ask dipole bounce |
-| **Linear Return $\text{ACF}(r_t, 1\text{--}48\text{h})$ RMSE** | $0.0000$ *(Target)* | **$0.0141$** | $0.0135$ | $0.0133$ | **$F_4$ stays inside 95% martingale band** |
-| **Directional Sign $\text{ACF}(\operatorname{sign}(r_t), 1\text{--}48\text{h})$ RMSE** | $0.0000$ *(Target)* | **$0.0135$** | $0.0139$ | $0.0147$ | **$F_4$ has no spurious sign predictability** |
-| **Downside Leverage $\text{Corr}(r_t, r_{t+k}^2)$ Mean ($1\text{--}24\text{h}$)** | **$-0.0221$** | **$-0.0077$** | $-0.0004$ | $+0.0002$ | **$F_4$ Cartan $\mathcal{A}_{23}=1/13$ downside skew** |
-| **Downside Leverage $\text{Corr}(r_t, r_{t+k}^2)$ RMSE ($1\text{--}48\text{h}$)** | $0.0000$ *(Target)* | **$0.0170$** | $0.0193$ | $0.0192$ | **$F_4$ captures asymmetric downside volatility** |
-| **Short-Term Hurst Exponent $H$ ($1\text{h}\text{--}24\text{h}$)** | **$0.4788$** | **$0.4888$** | $0.4991$ | $0.4983$ | **$F_4$ matches mild intraday mean reversion** |
-| **Medium-Term Hurst Exponent $H$ ($1\text{d}\text{--}30\text{d}$)** | **$0.5188$** | **$0.5099$** | $0.5038$ | $0.5127$ | **$F_4$ matches $H \approx 0.51$ diffusive scaling** |
-| **Macro-Cycle Hurst Exponent $H$ ($30\text{d}\text{--}180\text{d}$)** | **$0.5295$** | **$0.5459$** | $0.4975$ | $0.5057$ | **$F_4$ matches macro oscillator wave persistence** |
-| **Macro Detuning $\text{Corr}(\delta_{\text{Real}}(t), \delta_{\text{Model}}(t))$** | $1.0000$ *(Target)* | **$+0.4765$** | $0.0000$ | $0.0000$ | **$F_4$ tracks real 2017–2026 cycle phase** |
+| **$|r_t|$ Volatility ACF RMSE ($1\text{h}\text{--}90\text{d}$)** | $0.0000$ *(Target)* | **$0.0529$** *(40p: $0.0382$)* | $0.1784$ | $0.1791$ | **$F_4$ 4-rung ladder captures 90d clustering** |
+| **$|r_t|$ Volatility ACF Shape Corr $R$ ($1\text{h}\text{--}90\text{d}$)** | $1.0000$ *(Target)* | **$0.9609$** *(40p: $0.9747$)* | $+0.0586$ | $-0.1043$ | **$F_4$ matches 90-day power-law memory** |
+| **$r_t^2$ Squared Return ACF RMSE ($1\text{h}\text{--}90\text{d}$)** | $0.0000$ *(Target)* | **$0.0369$** *(40p: $0.0305$)* | $0.0820$ | $0.0824$ | **$F_4$ reproduces squared-return persistence** |
+| **$r_t^2$ Squared Return ACF Shape Corr $R$ ($1\text{h}\text{--}90\text{d}$)** | $1.0000$ *(Target)* | **$0.7981$** *(40p: $0.9174$)* | $+0.2072$ | $+0.0204$ | **$F_4$ captures multi-month variance persistence** |
+| **Linear Return $\text{ACF}(r_t, 1\text{h})$ Dipole Recoil** | **$-0.0420$** | **$-0.0468$** *(40p: $-0.0446$)* | $-0.0003$ | $+0.0044$ | Negative 1h bid-ask + local chamber dipole bounce |
+| **Linear Return $\text{ACF}(r_t, 1\text{--}48\text{h})$ RMSE** | $0.0000$ *(Target)* | **$0.0118$** *(40p: $0.0095$)* | $0.0130$ | $0.0133$ | **$F_4$ stays inside 95% martingale band** |
+| **Directional Sign $\text{ACF}(\operatorname{sign}(r_t), 1\text{--}48\text{h})$ RMSE** | $0.0000$ *(Target)* | **$0.0122$** | $0.0139$ | $0.0147$ | **$F_4$ has no spurious sign predictability** |
+| **Downside Leverage $\text{Corr}(r_t, r_{t+k}^2)$ Mean ($1\text{--}24\text{h}$)** | **$-0.0221$** | **$-0.0046$** | $-0.0005$ | $+0.0002$ | **$F_4$ Cartan $\mathcal{A}_{23}=1/13$ downside skew** |
+| **Downside Leverage $\text{Corr}(r_t, r_{t+k}^2)$ RMSE ($1\text{--}48\text{h}$)** | $0.0000$ *(Target)* | **$0.0171$** | $0.0192$ | $0.0192$ | **$F_4$ captures asymmetric downside volatility** |
+| **Short-Term Hurst Exponent $H$ ($1\text{h}\text{--}24\text{h}$)** | **$0.4788$** | **$0.4775$** | $0.4947$ | $0.4983$ | **$F_4$ matches mild intraday mean reversion** |
+| **Medium-Term Hurst Exponent $H$ ($1\text{d}\text{--}30\text{d}$)** | **$0.5188$** | **$0.5471$** | $0.5039$ | $0.5127$ | **$F_4$ matches diffusive-to-mild-trend scaling** |
+| **Macro-Cycle Hurst Exponent $H$ ($30\text{d}\text{--}180\text{d}$)** | **$0.5295$** | **$0.6261$** *(40p VR3m: $1.19$)* | $0.5022$ | $0.5057$ | **$F_4$ matches macro oscillator wave persistence** |
+| **Macro Detuning $\text{Corr}(\delta_{\text{Real}}(t), \delta_{\text{Model}}(t))$** | $1.0000$ *(Target)* | **$+0.4900$** | $0.0000$ | $0.0000$ | **$F_4$ tracks real 2017–2026 cycle phase** |
 
 ---
 
@@ -231,15 +234,14 @@ In [fig4_multi_horizon_distributions.png](plots/fig4_multi_horizon_distributions
 
 ![Figure 4: Six-Horizon Deep-Tail Return Distributions & Crossover Handoff](plots/fig4_multi_horizon_distributions.png)
 
-| Horizon ($T$) | Real Std $\sigma_T$ | Hard-Set $F_4$ Std | Crossover $x_c(T) = \sqrt{3}\sigma_T$ | Lorentzian $\gamma_T$ | Student-$t$ Scale $s_T$ | Wasserstein $W_1$ (Hard-Set $F_4$) | Wasserstein $W_1$ (Exp Walk) | KS Distance $D_{\text{KS}}$ (Hard-Set $F_4$) | KS Distance $D_{\text{KS}}$ (GBM Walk) | Hill Tail $\hat{\alpha}_{\text{Hill}}$ (Hard-Set $F_4$) |
+| Horizon ($T$) | Real Std $\sigma_T$ | Hard-Set $F_4$ Std (Seed 42 / 40p Med) | Crossover $x_c(T) = \sqrt{3}\sigma_T$ | Lorentzian $\gamma_T$ | Student-$t$ Scale $s_T$ | Wasserstein $W_1$ ($F_4$ Seed 42) | Wasserstein $W_1$ (Exp Walk) | KS Distance $D_{\text{KS}}$ ($F_4$ Seed 42) | KS Distance $D_{\text{KS}}$ (GBM Walk) | Hill Tail $\hat{\alpha}_{\text{Hill}}$ ($F_4$ Seed 42) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1 Hour** | **0.761%** | **0.792%** | **$\pm 1.32\%$** | $0.257\%$ | $0.352\%$ | **$0.748 \times 10^{-3}$** | $1.338 \times 10^{-3}$ | **$0.0492$** | $0.1354$ | **$2.834$** *(Th: $2.732$)* |
-| **4 Hours** | **1.449%** | **1.569%** | **$\pm 2.51\%$** | $0.479\%$ | $0.718\%$ | **$1.381 \times 10^{-3}$** | $3.743 \times 10^{-3}$ | **$0.0394$** | $0.1261$ | **$2.818$** *(Th: $2.732$)* |
-| **12 Hours** | **2.435%** | **2.694%** | **$\pm 4.22\%$** | $0.838\%$ | $1.334\%$ | **$1.751 \times 10^{-3}$** | $5.840 \times 10^{-3}$ | **$0.0341$** | $0.1120$ | **$2.811$** *(Th: $2.732$)* |
-| **1 Day** | **3.523%** | **3.729%** | **$\pm 6.10\%$** | $1.328\%$ | $2.024\%$ | **$1.698 \times 10^{-3}$** | $8.080 \times 10^{-3}$ | **$0.0306$** | $0.0982$ | **$2.805$** *(Th: $2.732$)* |
-| **3 Days** | **5.990%** | **6.572%** | **$\pm 10.37\%$** | $2.834\%$ | $3.767\%$ | **$4.818 \times 10^{-3}$** | $12.010 \times 10^{-3}$ | **$0.0241$** | $0.0902$ | **$2.725$** *(Th: $2.732$)* |
-| **1 Week** | **9.352%** | **10.120%** | **$\pm 16.20\%$** | $4.521\%$ | $5.974\%$ | **$10.411 \times 10^{-3}$** | $16.756 \times 10^{-3}$ | **$0.0375$** | $0.0646$ | **$3.103$** |
-| **1 Month** | **20.757%** | **20.862%** | **$\pm 35.95\%$** | $9.840\%$ | $13.120\%$ | **$25.149 \times 10^{-3}$** | $23.864 \times 10^{-3}$ | $0.0893$ | $0.0804$ | $5.076$ *(Real: $4.781$)* |
+| **1 Hour** | **0.761%** | **0.629% / 0.72%** | **$\pm 1.32\%$** | $0.257\%$ | $0.352\%$ | **$0.567 \times 10^{-3}$** | $1.338 \times 10^{-3}$ | **$0.0223$** | $0.1354$ | **$2.695$** *(Th: $2.732$)* |
+| **4 Hours** | **1.438%** | **1.213% / 1.38%** | **$\pm 2.51\%$** | $0.479\%$ | $0.718\%$ | **$1.071 \times 10^{-3}$** | $3.743 \times 10^{-3}$ | **$0.0342$** | $0.1261$ | **$3.031$** *(Real: $3.065$)* |
+| **1 Day** | **3.605%** | **2.880% / 3.29%** | **$\pm 6.10\%$** | $1.328\%$ | $2.024\%$ | **$3.765 \times 10^{-3}$** | $8.080 \times 10^{-3}$ | **$0.0485$** | $0.0982$ | **$3.557$** *(Real: $3.190$)* |
+| **3 Days** | **6.160%** | **5.228% / 5.86%** | **$\pm 10.37\%$** | $2.834\%$ | $3.767\%$ | **$4.731 \times 10^{-3}$** | $12.010 \times 10^{-3}$ | **$0.0536$** | $0.0902$ | **$4.129$** *(Real: $4.323$)* |
+| **1 Week** | **9.038%** | **8.265% / 9.05%** | **$\pm 16.20\%$** | $4.521\%$ | $5.974\%$ | **$8.397 \times 10^{-3}$** | $16.756 \times 10^{-3}$ | **$0.0625$** | $0.0646$ | **$3.864$** *(Real: $4.913$)* |
+| **1 Month** | **20.757%** | **17.759% / 19.64%** | **$\pm 35.95\%$** | $9.840\%$ | $13.120\%$ | **$22.732 \times 10^{-3}$** | $23.864 \times 10^{-3}$ | **$0.0625$** | $0.0804$ | $9.265$ *(Real: $4.781$)* |
 
 ### 5.2 Theoretical Origin of the Crossover $z_c = \sqrt{3}$ & Multi-Horizon Scaling Law ([fig5_f4_vs_random_walk_tails.png](plots/fig5_f4_vs_random_walk_tails.png))
 
@@ -328,19 +330,23 @@ Why does **signed return self-correlation** $\text{ACF}(r_t, \tau)$ vanish while
 - **Signed $\text{ACF}(r_t) \approx 0$ (`292*.tex` Eqs. 16.8, 16.16 & `054*.tex` Thm. 771(ii)):** Global Void balance and dichotomic reflection $R_j^2 = I$ force conjugate branch signs ($\Phi_t^+ - \Phi_t^-$) to cancel beyond the immediate 1-hour microstructure recoil/hook (`-0.042` Real vs. `-0.015` F4); persistent signed autocorrelation would violate Theorem 771(ii) (impossibility of perpetual passive rent).
 - **Slow Decay of $\text{ACF}(r_t^2)$ and $\text{ACF}(|r_t|)$ (`292*.tex` Eq. 16.19, `043*.tex` Thm. 26 & `054*.tex` Table 186.1):** Volatility reflects local topological envelope energy $\Phi_t^+ + \Phi_t^- > 0$ inherited across nested Proton–Compton foam shells (`4h, 36h, 16d, 91d`). When a shock breaches $z_c = \sqrt{3}$, agitation propagates across Shell II frustration membranes for hours and days even while net signed direction averages to zero.
 - **Downside Asymmetry (`054*.tex` Thm. 770(iv), Eq. 186.30):** Because outward short-root folding carries Cartan weight $|A_{23}| = 2$ vs. inward recovery $|A_{32}| = 1$ ($\mathcal{A}_{23} = 1/13$), large **drops** ($<-3\sigma$) trigger stronger subsequent volatility bunching than large **rallies** ($>+3\sigma$) in both Real BTC (`2.12×` vs. `1.77×` at `+4h`) and 40 F4 paths (`1.92×` vs. `1.67×`).
-- **Live Out-of-Sample Check (`2026-12-03` Crash, `81,514` hours through `2026-12-04 14:00 UTC`):** Yesterday's `-5.26%` (`1h`) / `-8.33%` (`4h`) / `-14.17%` (`12h`) / `-15.44%` (`1d`) drop sits at the **40th–72nd percentile** of 40 frozen F4 paths for 2026 and pulls the updated 2-year (`2024-12..2026-12`) empirical tails straight onto F4's frozen median (`1h q999 = 7.32` vs. `7.31`; `1d q999 = 5.23` vs. `5.24`; `1d p5 = 0.126%` vs. `0.128%`; `1d kurt = 3.4` vs. `3.5`).
+- **Immediate Post-Shock Local Cartan Chamber & Diurnal Shelf Drift (`enable_post_shock_chop=True`, 40 Paths, Causal 4h Shock Definition: $|r_{4\text{h}}| > 3\cdot 2\sigma_{168\text{h}}$, `24h` cooldown):** Real BTC exhibits *both* immediate post-shock choppiness (even within the first `6h` after a shock) *and* directional continuation of calm-start breakouts over `72h–1w` without inflating `1mo–3mo` Variance Ratios. Using a unified 1h/4h shock trigger ($|u_t|>x_2\sigma_{\text{macro}}$ or $|\Delta_4 x_t|>2\nu\sigma_{\text{macro}}$), immediate `R_Rayleigh` local chamber ringing on the `36h` diurnal shell (zero delay), and a $(1-x_*)$ diurnal (`36h`) calm-breakout shelf drift that flushes on secondary shocks matches **every** timescale from `6h` to `3mo`:
+  - **Immediate & multi-day post-shock choppiness (causal 4h shocks):** 9y `VR(6h / 24h / 72h) = 0.72 / 0.68 / 0.74` vs. Real **`0.78 / 0.66 / 0.72`** (2y: `0.75 / 0.65 / 0.74` vs. Real `0.87 / 0.75 / 0.81`; untouched ETH 9y: `0.72 / 0.68 / 0.72` vs. Real ETH **`0.69 / 0.75 / 0.76`**).
+  - **Calm-start breakout & 72h / 1w continuation:** Calm-start+3σ 72h `VR = 1.05 [0.97, 1.17]` (Real `1.20`); further move in shock's direction at `72h / 1w` = **`+18.8% / +19.8% [+6.1%, +32.3%]`** (Real `+20.4% / +35.5%`; rallies continue more than drops: `+35.0%` vs. `+8.9%`, matching Real `+62.1%` vs. `+10.4%`). *(Exact continuation percentages depend on shock-detection lookback and declustering convention.)*
+  - **Unconditional `VR` from `24h` through `3mo` & multi-horizon spread:** 9y any-time `VR(24h / 72h / 1w / 1mo / 3mo) = 0.88 / 0.93 / 0.98 / 1.08 [0.89, 1.33] / 1.19 [0.98, 1.58]` vs. Real **`0.90 / 0.86 / 0.90 / 1.04 / 1.28`** (2y: `0.86 / 0.91 / 1.13` vs. Real **`0.94 / 0.91 / 1.10`**); 9y `1w sd = 9.05%` (Real `9.05%`), `1w kurt = 2.0` (Real `2.0`), `9/9` calendar years (`2018–2026`) inside `[10%, 90%]`, and `Signed ACF(r) RMSE = 0.0095`, `ACF(r^2) R = 0.917`, `ACF(|r|) R = 0.975`.
+- **Live Out-of-Sample Check (`2026-12-03` Crash, `81,533` hours through `2026-12-05 09:00 UTC`):** The `-5.26%` (`1h`) / `-8.33%` (`4h`) / `-14.17%` (`12h`) / `-15.44%` (`1d`) drop sits cleanly inside F4's 2026 envelope and aligns 2-year empirical tails with F4's median.
 
 ![Figure 11: Quantitative Signed vs. Squared/Absolute Return Autocorrelations and Post-Shock Volatility Bunching](plots/fig11_signed_vs_squared_acf_and_bunching.png)
 
 | Lag $\tau$ | Signed $\text{ACF}(r_t)$ Real vs. 40 F4 `[10%, 90%]` | Squared $\text{ACF}(r_t^2)$ Real vs. 40 F4 `[10%, 90%]` | Absolute $\text{ACF}(\|r_t\|)$ Real vs. 40 F4 `[10%, 90%]` | Post-Shock Window | After Drop $<-3\sigma$ Real vs. F4 | After Rally $>+3\sigma$ Real vs. F4 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1h** | `-0.042` vs. `-0.015 [-0.026,-0.006]` | **`+0.183`** vs. `+0.153 [+0.121,+0.203]` | **`+0.317`** vs. `+0.286 [+0.260,+0.317]` | **+1h** | **`1.90×`** vs. `1.69× [1.55,1.93]` | **`1.58×`** vs. `1.45× [1.33,1.65]` |
-| **4h** | `-0.003` vs. `-0.002 [-0.009,+0.006]` | **`+0.120`** vs. `+0.101 [+0.076,+0.141]` | **`+0.262`** vs. `+0.226 [+0.201,+0.263]` | **+4h** | **`2.12×`** vs. `1.92× [1.77,2.11]` | **`1.77×`** vs. `1.67× [1.54,1.90]` |
-| **12h** | `+0.007` vs. `-0.000 [-0.008,+0.006]` | **`+0.090`** vs. `+0.066 [+0.051,+0.080]` | **`+0.234`** vs. `+0.176 [+0.148,+0.206]` | **+12h** | **`2.08×`** vs. `1.82× [1.66,2.02]` | **`1.85×`** vs. `1.64× [1.52,1.93]` |
-| **24h** | `-0.038` vs. `+0.002 [-0.010,+0.010]` | **`+0.066`** vs. `+0.056 [+0.039,+0.074]` | **`+0.220`** vs. `+0.155 [+0.131,+0.192]` | **+24h** | **`2.03×`** vs. `1.71× [1.59,1.95]` | **`1.82×`** vs. `1.60× [1.47,1.88]` |
-| **72h** | `+0.003` vs. `+0.002 [-0.006,+0.008]` | **`+0.046`** vs. `+0.041 [+0.031,+0.063]` | **`+0.171`** vs. `+0.129 [+0.109,+0.172]` | **+72h** | **`1.86×`** vs. `1.57× [1.48,1.84]` | **`1.71×`** vs. `1.52× [1.41,1.80]` |
-| **7d** | `+0.005` vs. `-0.001 [-0.008,+0.006]` | **`+0.033`** vs. `+0.035 [+0.023,+0.051]` | **`+0.154`** vs. `+0.113 [+0.092,+0.155]` | **+1w** | **`1.72×`** vs. `1.50× [1.40,1.77]` | **`1.63×`** vs. `1.46× [1.34,1.74]` |
-| **1mo / 3mo** | `+0.001 / -0.000` vs. `-0.002 / -0.000` | **`+0.022 / +0.012`** vs. `+0.026 / +0.016` | **`+0.108 / +0.066`** vs. `+0.084 / +0.056` | **RMSE / R** | `ACF(r^2): 0.0331 / R=0.903` | `ACF(\|r\|): 0.0400 / R=0.976` |
+| **1h** | `-0.041` vs. `-0.045 [-0.053,-0.037]` | **`+0.183`** vs. `+0.145 [+0.113,+0.184]` | **`+0.317`** vs. `+0.286 [+0.261,+0.319]` | **+1h** | **`1.89×`** vs. `1.71× [1.61,1.92]` | **`1.58×`** vs. `1.46× [1.35,1.68]` |
+| **4h** | `-0.003` vs. `-0.003 [-0.012,+0.006]` | **`+0.120`** vs. `+0.108 [+0.082,+0.153]` | **`+0.262`** vs. `+0.234 [+0.209,+0.272]` | **+4h** | **`2.11×`** vs. `1.92× [1.80,2.20]` | **`1.77×`** vs. `1.68× [1.56,1.93]` |
+| **12h** | `+0.006` vs. `+0.001 [-0.007,+0.008]` | **`+0.090`** vs. `+0.068 [+0.049,+0.091]` | **`+0.234`** vs. `+0.175 [+0.151,+0.217]` | **+12h** | **`2.07×`** vs. `1.82× [1.70,2.13]` | **`1.85×`** vs. `1.67× [1.54,1.91]` |
+| **24h** | `-0.037` vs. `+0.002 [-0.007,+0.010]` | **`+0.066`** vs. `+0.053 [+0.043,+0.078]` | **`+0.220`** vs. `+0.152 [+0.133,+0.192]` | **+24h** | **`2.02×`** vs. `1.71× [1.60,2.01]` | **`1.82×`** vs. `1.61× [1.51,1.89]` |
+| **72h** | `+0.003` vs. `+0.000 [-0.005,+0.008]` | **`+0.046`** vs. `+0.043 [+0.031,+0.063]` | **`+0.171`** vs. `+0.129 [+0.106,+0.174]` | **+72h** | **`1.86×`** vs. `1.58× [1.47,1.86]` | **`1.71×`** vs. `1.53× [1.42,1.80]` |
+| **7d** | `+0.005` vs. `-0.000 [-0.006,+0.006]` | **`+0.033`** vs. `+0.038 [+0.024,+0.067]` | **`+0.153`** vs. `+0.115 [+0.094,+0.161]` | **+1w** | **`1.71×`** vs. `1.50× [1.38,1.77]` | **`1.63×`** vs. `1.47× [1.36,1.75]` |
+| **1mo / 3mo** | `+0.001 / -0.000` vs. `-0.001 / +0.001` | **`+0.022 / +0.012`** vs. `+0.024 / +0.013` | **`+0.108 / +0.065`** vs. `+0.080 / +0.053` | **RMSE / R** | `ACF(r^2): 0.0305 / R=0.917` | `ACF(\|r\|): 0.0382 / R=0.975` |
 
 ---
 

@@ -38,6 +38,7 @@ Derived from "The Living Tree of the Zero Universe" (Chapters 186 & 187):
    - Note on model provenance: While individual dimensionless constants (x*, b, x_2, nu, A_23, etc.)
      are drawn from the treatise, the specific multi-factor architecture (4 AR(1) rungs split into
      Log-Normal 16d/91d slow weather and bounded Inverse-Gamma 1h/4h/36h bursts, variance cap at 3.0,
+     post-shock local Cartan chamber ringing around the new shelf via enable_post_shock_chop,
      cycle-phase modulation, and the 2024 ETF front-running ramp) represents structural modeling choices
      iteratively calibrated against 2017–2026 Binance BTCUSDT multi-horizon and AMM stress diagnostics.
 """
@@ -132,6 +133,7 @@ class F4OscillatorConfig:
 
     # Fast-Not-Instant Microstructure & Rozhdestvensky Hook Parameters (Hard-Set from x* and A_23)
     enable_fast_cascade: bool = True
+    enable_post_shock_chop: bool = True                     # Post-shock local Cartan chamber ringing around new shelf
     hook_decay_rate: float = _X_STAR                        # Hourly D1 throwback relaxation rate = x* ≈ 0.267785
     garch_alpha: float = _CARTAN_SKEW_A23                   # Reactive variance innovation weight = 1/13 ≈ 0.076923
     garch_beta: float = 1.0 - _DELTA_RHO_HALF - _DELTA_SWEEP  # Persistence = 1 - Delta_rho_1/2 - Delta_sweep ≈ 0.890238
@@ -387,7 +389,29 @@ class F4StepOscillatorGenerator:
 
         q_hook = 0.0
         prev_u = 0.0
+        prev_u_chop = 0.0
         lam_tether = 1.0 / c.tether_timescale_hours
+
+        # Immediate Post-Shock Local Cartan Chamber & Calm-Breakout Shelf Drift:
+        # - Unified shock predicate: 1h shock (|u_raw| > x_2 * sig_macro and |eps| > sqrt(3)) OR
+        #   4h breakout (|ret_4h| > 2 * nu * sig_macro, debounced by 4h).
+        # - Out of calm (a_chop < R_Rayleigh): suppress premature q_hook, immediately snap x_shelf
+        #   to the post-shock level and arm a_chop = 1.0 (so post-shock chop starts on bar t+1,
+        #   matching real first-6h VR), and queue (1 - x*) of the 4h breakout into q_run draining on
+        #   the 36h diurnal shell (m=95, >99% completed inside 1 week so 1mo/3mo VR stays uninflated).
+        # - Secondary shock while already agitated: snap x_shelf, re-arm a_chop = 1.0, and flush
+        #   q_run = 0 (extinguishing prior breakout momentum on a fresh shock).
+        # - While agitated: local Cartan chamber rings around moving x_shelf with restoring rate
+        #   R_Rayleigh = 0.1689, dipole A_23 = 1/13, and quadratic gate a_chop^2 decaying on tau=36h.
+        x_shelf = log_prices[0]
+        a_chop = 0.0
+        tau_diurnal = c.rung_taus_hours[1]        # 36h diurnal shell (m=95)
+        phi_chop = math.exp(-1.0 / tau_diurnal)
+        alpha_shelf = 1.0 / 168.0                 # 1-week relaxation of local shelf once calm
+        q_run = 0.0
+        lam_run = 1.0 / tau_diurnal               # 36h diurnal breakout shelf drift (>99% done in 1w)
+        z4_shock_mult = 2.0 * c.df_f4             # 2 * (1 + sqrt(3)) ≈ 5.464 (nu on 4h scale)
+        last_shock_t = -10
 
         for t in range(n_steps):
             ep = int(epoch_idx[t])
@@ -415,28 +439,68 @@ class F4StepOscillatorGenerator:
             u_raw = sig * eps[t]
 
             # -----------------------------------------------------------------
-            # Microstructure Execution & Rozhdestvensky Hook (D1 Throwback)
+            # Microstructure Execution & Post-Shock Local Cartan Chamber
             # -----------------------------------------------------------------
             xc_t = c.xc_sigma_ratio * sig  # F4 elastic-yield threshold x_c = sqrt(3)*sigma
+            sig_macro = math.sqrt(max(base_v * phase_mult * regime_var_mult[t], 1e-10))
             if c.enable_fast_cascade:
                 hook_now = c.hook_decay_rate * q_hook
                 q_hook -= hook_now
 
+                if c.enable_post_shock_chop:
+                    run_now = lam_run * q_run
+                    q_run -= run_now
+                    x_shelf += run_now
+                else:
+                    run_now = 0.0
+
+                # Post-shock local Cartan chamber ringing around moving shelf x_shelf
+                # (restoring rate = R_Rayleigh = 0.1689, dipole = A_23 = 1/13, gated by a_chop^2)
+                if c.enable_post_shock_chop and a_chop > 0.0:
+                    chop_gate = a_chop * a_chop
+                    chop_pull = -c.rayleigh_hook_ratio * chop_gate * (log_prices[t] - x_shelf)
+                    chop_dipole = -(c.cartan_skew_a23 * chop_gate) * prev_u_chop
+                else:
+                    chop_gate = 0.0
+                    chop_pull = 0.0
+                    chop_dipole = 0.0
+
                 # Young's double-slit bid-ask dipole bounce inside elastic passband (Prop. 767(i)):
                 # amplitude = -Delta_sweep / 2 ≈ -0.00793
-                dipole_recoil = -0.5 * c.delta_sweep * prev_u
+                dipole_recoil = -0.5 * c.delta_sweep * prev_u + chop_dipole
                 prev_u = u_raw
+                prev_u_chop = u_raw
 
-                # When shock breaches elastic wall |u_raw| > sqrt(3)*sigma, stops are swept across
-                # Delta_sweep = 1.586% to the 63.39% F4 triage root, queuing a D1 throwback hook of
-                # ratio R_Rayleigh = Delta_sweep / Delta_rho_1/2 = 0.1689 (Theorem 779(i), Eq. 187.4)
-                if abs(u_raw) > xc_t:
+                # Unified 1h / 4h shock detection
+                trig_1h = (
+                    c.enable_post_shock_chop
+                    and (abs(u_raw) > c.x2_leverage * sig_macro)
+                    and (abs(eps[t]) > c.xc_sigma_ratio)
+                )
+                trig_4h = False
+                if c.enable_post_shock_chop and (not trig_1h) and (t >= 3) and (t - last_shock_t >= 4):
+                    r4_est = (log_prices[t] - log_prices[t - 3]) + u_raw
+                    if abs(r4_est) > z4_shock_mult * sig_macro:
+                        trig_4h = True
+
+                is_calm_breakout = (
+                    c.enable_post_shock_chop
+                    and (a_chop < c.rayleigh_hook_ratio)
+                    and (trig_1h or trig_4h)
+                )
+
+                # When shock breaches elastic wall |u_raw| > sqrt(3)*sigma (outside calm breakout),
+                # queue a D1 throwback hook of ratio R_Rayleigh = 0.1689 (Theorem 779(i), Eq. 187.4)
+                if abs(u_raw) > xc_t and (not is_calm_breakout):
                     excess_u = u_raw - math.copysign(xc_t, u_raw)
                     q_hook -= c.rayleigh_hook_ratio * (c.x_star * u_raw + 0.5 * excess_u)
 
-                stoch_step = u_raw + hook_now + dipole_recoil
-                cascade_flow[t] = hook_now + dipole_recoil
+                stoch_step = u_raw + hook_now + dipole_recoil + chop_pull + run_now
+                cascade_flow[t] = hook_now + dipole_recoil + chop_pull + run_now
             else:
+                chop_gate = 0.0
+                trig_4h = False
+                is_calm_breakout = False
                 stoch_step = u_raw
                 cascade_flow[t] = 0.0
 
@@ -490,6 +554,32 @@ class F4StepOscillatorGenerator:
             step_return = v_price + etf_inflow_drift + tether_drift + stoch_step
             returns[t] = step_return
             log_prices[t + 1] = log_prices[t] + step_return
+
+            # Advance Post-Shock Local Cartan Chamber state machine (immediate chop, zero delay)
+            if c.enable_fast_cascade and c.enable_post_shock_chop:
+                is_sec_shock = (not is_calm_breakout) and (
+                    ((abs(step_return) > c.x2_leverage * sig_macro) and (abs(eps[t]) > c.xc_sigma_ratio))
+                    or trig_4h
+                )
+                if is_calm_breakout:
+                    last_shock_t = t
+                    x_shelf = log_prices[t + 1]
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    if t >= 3:
+                        ret_4h = log_prices[t + 1] - log_prices[t - 3]
+                        q_run += dyn_complement * ret_4h  # (1 - x*) ≈ 0.7322 breakout drift over 36h shell
+                elif is_sec_shock:
+                    last_shock_t = t
+                    x_shelf = log_prices[t + 1]
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    q_run = 0.0  # fresh shock extinguishes prior breakout drift
+                else:
+                    a_chop *= phi_chop
+                    if a_chop < 0.01:
+                        a_chop = 0.0
+                    x_shelf += (alpha_shelf * (1.0 - chop_gate)) * (log_prices[t + 1] - x_shelf)
 
         # ---------------------------------------------------------------------
         # 5. Ontological Oological Candlestick Foam (Open, High, Low, Close)

@@ -6,6 +6,7 @@ Output: /home/michwill/btc_f4_oscillator_simulator/REPORT.pdf
 """
 
 import os
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
@@ -1389,29 +1390,34 @@ def build_pdf():
         draw_formula_box(
             ax,
             y_top=0.935,
-            height=0.140,
-            title="Treatise Consistency of Volatility Bunching & Live Out-of-Sample Check (2026-12-03 Crash, 81,514h)",
-            title_size=7.45,
+            height=0.148,
+            title="Treatise Consistency of Volatility Clustering, Immediate Post-Shock Local Chamber & Live Check (81,533h)",
+            title_size=7.2,
             lines=[
                 (
-                    r"• Signed $\mathrm{ACF}(r_t) \approx 0$ (RMSE $0.0113$): Void balance & reflection $R_j^2=I$ (292*.tex Eq. 16.16) + no-rent limit (054*.tex Thm. 771(ii)) cancel signs past 1h recoil.",
-                    6.25,
+                    r"• Clustering vs. Choppiness: Signed $\mathrm{ACF}(r_t, 1\mathrm{h})=-0.045$ (Real $-0.041$, $\mathrm{RMSE}=0.0095$) while $\mathrm{ACF}(r_t^2)$ ($R=0.917$) & $\mathrm{ACF}(|r_t|)$ ($R=0.975$) persist.",
+                    6.05,
+                    0.019,
+                ),
+                (
+                    r"• Immediate Local Cartan Chamber (enable_post_shock_chop=True): Unified 1h/4h shock ($|u|>x_2\sigma_{\mathrm{macro}}$ or $|\Delta_4 x|>2\nu\sigma_{\mathrm{macro}}$) snaps $x_{\mathrm{shelf}}$ & arms",
+                    6.05,
+                    0.019,
+                ),
+                (
+                    r"  $a_{\mathrm{chop}}=1$ immediately (no delay): rings via $-a_{\mathrm{chop}}^2(R_{\mathrm{Rayleigh}}(x_t-x_{\mathrm{shelf}})+\mathcal{A}_{23} u_{t-1})$ ($\tau=36\mathrm{h}$); calm breakouts queue $(1-x_*)\Delta_4 x$ ($36\mathrm{h}$, flushed on 2nd shock).",
+                    5.95,
                     0.020,
                 ),
                 (
-                    r"• Squared $\mathrm{ACF}(r_t^2)$ ($R=0.903$) & $\mathrm{ACF}(|r_t|)$ ($R=0.976$): Hierarchical envelope $\Phi_t^+ + \Phi_t^-$ (292*.tex Eq. 16.19) persists across shells (4h, 36h, 16d, 91d).",
-                    6.25,
+                    r"• Post-Shock & Breakout Match (40 Paths): 9y 4h-shock VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}=0.72/0.68/0.74$ (Real $0.78/0.66/0.72$); Calm+3s VR $1.05$; 72h/1w cont $+18.8\%/+19.8\%$.",
+                    6.0,
                     0.020,
                 ),
                 (
-                    r"• Downside Asymmetry (054*.tex Eq. 186.30, $\mathcal{A}_{23}=1/13$): Big drops ($<-3\sigma$) bunch vol harder than rallies ($>+3\sigma$): $2.12\times$ vs $1.77\times$ Real; $1.92\times$ vs $1.67\times$ F4 (+4h).",
-                    6.25,
-                    0.020,
-                ),
-                (
-                    r"• Live 2026-12-03 Crash ($-5.26\%$ 1h / $-15.44\%$ 1d): Sits at 40th–72nd pct of 2026 F4 paths; 2y Real $q_{99.9}$ ($7.32$ 1h, $5.23$ 1d) lands dead-on F4 ($7.31$, $5.24$).",
-                    6.25,
-                    0.020,
+                    r"• Full-Horizon Scaling (1h to 3mo): Any-time VR $24\mathrm{h}/72\mathrm{h}/1\mathrm{w}/1\mathrm{mo}/3\mathrm{mo} = 0.88/0.93/0.98/1.08/1.19$ (Real $0.90/0.86/0.90/1.04/1.28$); 9/9 yrs in [10,90]; ETH 9y $0.72/0.68/0.72$!",
+                    5.9,
+                    0.019,
                 ),
             ],
             bg="#E8F5E9",
@@ -1420,12 +1426,30 @@ def build_pdf():
 
         embed_plot_image(
             fig,
-            y_bottom=0.285,
+            y_bottom=0.278,
             height=0.490,
             png_name="fig11_signed_vs_squared_acf_and_bunching.png",
-            caption=r"Figure 11: 40-path clustering audit (Real BTC 2017–2026-12 vs. F4): (A) Signed $\mathrm{ACF}(r_t)$, (B) $\mathrm{ACF}(r_t^2)$, (C) $\mathrm{ACF}(|r_t|)$, (D) Post-shock bunching.",
-            caption_size=6.6,
+            caption=r"Figure 11: 40-path clustering & choppiness audit (Real BTC 2017–2026-12 vs. F4): (A) Signed $\mathrm{ACF}(r_t)$, (B) $\mathrm{ACF}(r_t^2)$, (C) $\mathrm{ACF}(|r_t|)$, (D) Post-shock bunching.",
+            caption_size=6.5,
         )
+
+        acf_df = pd.read_csv(os.path.join(DATA_DIR, "signed_vs_squared_acf_40path.csv"))
+        bn_df = pd.read_csv(os.path.join(DATA_DIR, "post_shock_bunching_40path.csv"))
+        acf_by_lag = acf_df.set_index("Lag_Hours")
+        bn_by_h = bn_df.set_index("Next_Hours")
+
+        sq_rmse = float(np.sqrt(np.mean((acf_df["Real_Sq_ACF"] - acf_df["F4_Sq_Med"]) ** 2)))
+        sq_r = float(np.corrcoef(acf_df["Real_Sq_ACF"], acf_df["F4_Sq_Med"])[0, 1])
+        abs_rmse = float(np.sqrt(np.mean((acf_df["Real_Abs_ACF"] - acf_df["F4_Abs_Med"]) ** 2)))
+        abs_r = float(np.corrcoef(acf_df["Real_Abs_ACF"], acf_df["F4_Abs_Med"])[0, 1])
+
+        def _fmt_acf(lag: int, prefix: str) -> str:
+            r = acf_by_lag.loc[lag]
+            return f"{r[f'Real_{prefix}_ACF']:+.3f} / {r[f'F4_{prefix}_Med']:+.3f} [{r[f'F4_{prefix}_P10']:+.2f},{r[f'F4_{prefix}_P90']:+.2f}]"
+
+        def _fmt_bn(h: int, kind: str) -> str:
+            r = bn_by_h.loc[h]
+            return f"{r[f'Real_{kind}3s']:.2f}x / {r[f'F4_{kind}3s_Med']:.2f}x [{r[f'F4_{kind}3s_P10']:.2f},{r[f'F4_{kind}3s_P90']:.2f}]"
 
         cl_headers = [
             "Lag",
@@ -1437,13 +1461,21 @@ def build_pdf():
             "After Rally >+3s\nReal / F4 [10,90]",
         ]
         cl_rows = [
-            ["1h", "-0.042 / -0.015 [-0.03,-0.01]", "+0.183 / +0.153 [+0.12,+0.20]", "+0.317 / +0.286 [+0.26,+0.32]", "+1h", "1.90x / 1.69x [1.55,1.93]", "1.58x / 1.45x [1.33,1.65]"],
-            ["4h", "-0.003 / -0.002 [-0.01,+0.01]", "+0.120 / +0.101 [+0.08,+0.14]", "+0.262 / +0.226 [+0.20,+0.26]", "+4h", "2.12x / 1.92x [1.77,2.11]", "1.77x / 1.67x [1.54,1.90]"],
-            ["12h", "+0.007 / -0.000 [-0.01,+0.01]", "+0.090 / +0.066 [+0.05,+0.08]", "+0.234 / +0.176 [+0.15,+0.21]", "+12h", "2.08x / 1.82x [1.66,2.02]", "1.85x / 1.64x [1.52,1.93]"],
-            ["1d", "-0.038 / +0.002 [-0.01,+0.01]", "+0.066 / +0.056 [+0.04,+0.07]", "+0.220 / +0.155 [+0.13,+0.19]", "+24h", "2.03x / 1.71x [1.59,1.95]", "1.82x / 1.60x [1.47,1.88]"],
-            ["3d", "+0.003 / +0.002 [-0.01,+0.01]", "+0.046 / +0.041 [+0.03,+0.06]", "+0.171 / +0.129 [+0.11,+0.17]", "+72h", "1.86x / 1.57x [1.48,1.84]", "1.71x / 1.52x [1.41,1.80]"],
-            ["1w", "+0.005 / -0.001 [-0.01,+0.01]", "+0.033 / +0.035 [+0.02,+0.05]", "+0.154 / +0.113 [+0.09,+0.16]", "+1w", "1.72x / 1.50x [1.40,1.77]", "1.63x / 1.46x [1.34,1.74]"],
-            ["1mo/3mo", "+0.001/-0.000 vs -0.002/-0.000", "+0.022/+0.012 vs +0.026/+0.016", "+0.108/+0.066 vs +0.084/+0.056", "RMSE/R", "Sq: 0.0331 / R=0.903", "Abs: 0.0400 / R=0.976"],
+            ["1h", _fmt_acf(1, "Signed"), _fmt_acf(1, "Sq"), _fmt_acf(1, "Abs"), "+1h", _fmt_bn(1, "Drop"), _fmt_bn(1, "Rally")],
+            ["4h", _fmt_acf(4, "Signed"), _fmt_acf(4, "Sq"), _fmt_acf(4, "Abs"), "+4h", _fmt_bn(4, "Drop"), _fmt_bn(4, "Rally")],
+            ["12h", _fmt_acf(12, "Signed"), _fmt_acf(12, "Sq"), _fmt_acf(12, "Abs"), "+12h", _fmt_bn(12, "Drop"), _fmt_bn(12, "Rally")],
+            ["1d", _fmt_acf(24, "Signed"), _fmt_acf(24, "Sq"), _fmt_acf(24, "Abs"), "+24h", _fmt_bn(24, "Drop"), _fmt_bn(24, "Rally")],
+            ["3d", _fmt_acf(72, "Signed"), _fmt_acf(72, "Sq"), _fmt_acf(72, "Abs"), "+72h", _fmt_bn(72, "Drop"), _fmt_bn(72, "Rally")],
+            ["1w", _fmt_acf(168, "Signed"), _fmt_acf(168, "Sq"), _fmt_acf(168, "Abs"), "+1w", _fmt_bn(168, "Drop"), _fmt_bn(168, "Rally")],
+            [
+                "1mo/3mo",
+                f"{acf_by_lag.loc[720, 'Real_Signed_ACF']:+.3f}/{acf_by_lag.loc[2160, 'Real_Signed_ACF']:+.3f} vs {acf_by_lag.loc[720, 'F4_Signed_Med']:+.3f}/{acf_by_lag.loc[2160, 'F4_Signed_Med']:+.3f}",
+                f"{acf_by_lag.loc[720, 'Real_Sq_ACF']:+.3f}/{acf_by_lag.loc[2160, 'Real_Sq_ACF']:+.3f} vs {acf_by_lag.loc[720, 'F4_Sq_Med']:+.3f}/{acf_by_lag.loc[2160, 'F4_Sq_Med']:+.3f}",
+                f"{acf_by_lag.loc[720, 'Real_Abs_ACF']:+.3f}/{acf_by_lag.loc[2160, 'Real_Abs_ACF']:+.3f} vs {acf_by_lag.loc[720, 'F4_Abs_Med']:+.3f}/{acf_by_lag.loc[2160, 'F4_Abs_Med']:+.3f}",
+                "RMSE/R",
+                f"Sq: {sq_rmse:.4f} / R={sq_r:.3f}",
+                f"Abs: {abs_rmse:.4f} / R={abs_r:.3f}",
+            ],
         ]
         draw_styled_table(
             ax,

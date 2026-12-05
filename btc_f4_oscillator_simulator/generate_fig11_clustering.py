@@ -245,7 +245,7 @@ def main():
     ax.grid(True, alpha=0.3, which="both")
     ax.legend(loc="lower right", fontsize=8.4, framealpha=0.94)
     ax.annotate(
-        "1h dipole recoil\nReal: -0.042\nF4: -0.015",
+        f"1h dipole recoil\nReal: {real_lin[0]:.3f}\nF4: {df_acf['F4_Signed_Med'].iloc[0]:.3f}",
         xy=(1.0, real_lin[0]),
         xytext=(2.3, -0.058),
         fontsize=8.0,
