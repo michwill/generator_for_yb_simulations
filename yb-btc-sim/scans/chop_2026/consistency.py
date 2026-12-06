@@ -34,7 +34,8 @@ def main():
     print(f"{'window':8s} {'grid':7s} {'paths':>5s} {'live real pct':>13s} {'corr F4 med':>11s} {'corr look-alike':>15s} "
           f"{'|gap| pp':>8s} {'in 10-90%':>9s}")
     for w in args.windows.split(","):
-        hold = Scan(HERE / "results" / name("hold", w, args.f4))
+        hp = HERE / "results" / name("hold", w, args.f4)
+        hold = Scan(hp) if hp.exists() else None  # only needed for grids without their own live cell
         for g in args.grids.split(","):
             path = HERE / "results" / name(g, w, args.f4)
             if not path.exists():
@@ -42,8 +43,8 @@ def main():
             s = Scan(path)
             lc = own_live(s)
             src, li = (s, lc) if lc is not None else (hold, (0, 0))
-            if src is hold:
-                assert np.array_equal(s.ids, hold.ids)
+            if lc is None:
+                assert hold is not None and np.array_equal(s.ids, hold.ids)
             live = src.values(TRD_ADJ, 0.2)[:, li[0], li[1]]
             v = s.values(TRD_ADJ, 0.2)
             f4, real = s.f4, s.real

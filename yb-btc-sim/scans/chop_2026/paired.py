@@ -23,7 +23,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 from explorer import TRD_ADJ, Scan  # noqa: E402
-from gridscan import LIVE_VALUES, REGIME_OFF  # noqa: E402
+from gridscan import END_SUFFIX, LIVE_VALUES, REGIME_OFF  # noqa: E402
 
 GRIDS = "hold,quiet,follow,k,rate,regime,holds,quiets,regimes,static,fee,ema"
 
@@ -34,7 +34,7 @@ def worst10(a):  # mean of the worst 10% over axis 0
 
 
 def name(grid, window, f4="chop"):
-    return ("scan" + ("" if grid == "hold" else f"-{grid}") + ("" if window == "2026" else f"-{window}")
+    return ("scan" + ("" if grid == "hold" else f"-{grid}") + ("" if window == "2026" else f"-{window}") + END_SUFFIX
             + ("" if f4 == "chop" else f"-{f4}") + ".npz")
 
 
@@ -80,7 +80,8 @@ def main():
     ap.add_argument("--f4", default="chop")
     args = ap.parse_args()
     for w in args.windows.split(","):
-        hold = Scan(HERE / "results" / name("hold", w, args.f4))
+        hp = HERE / "results" / name("hold", w, args.f4)
+        hold = Scan(hp) if hp.exists() else None  # only needed for grids without their own live cell
         cells = []  # (grid, label, median change, its 5% bound, tail change, its 5% bound, real change, F4 pct)
         for g in args.grids.split(","):
             path = HERE / "results" / name(g, w, args.f4)
@@ -92,7 +93,7 @@ def main():
             if lc is not None:
                 live_scan, li = s, lc
             else:
-                assert np.array_equal(s.ids, hold.ids), "paths differ from the hold grid's"
+                assert hold is not None and np.array_equal(s.ids, hold.ids), "paths differ from the hold grid's"
                 live_scan, li = hold, (0, 0)  # reserve 0: the live pool
             live_all = live_scan.values(TRD_ADJ, 0.2)[:, li[0], li[1]]
             days = s.days

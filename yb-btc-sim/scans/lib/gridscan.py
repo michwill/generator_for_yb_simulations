@@ -1,9 +1,14 @@
 """Grid scans of yb-cbBTC (YieldBasis market 8) on the real tape and 100 F4 variants: the shared definitions. A scan
 directory (scans/<name>/) defines its grids in its common.py (a ScanSpec) and keeps its results in its results/.
 
-Windows (SCAN_WINDOW; both end at 2026-11-30 00:00, where the F4 paths end; the kline cache now runs to 2026-12-04 14:00)
+Windows (SCAN_WINDOW)
   2026     2026-01-01 .. 2026-11-30, 333 days (the default)
   2025-26  2025-01-01 .. 2026-11-30, 698 days: results/raw<grid>-2025-26, results/scan<grid>-2025-26.npz
+End (SCAN_END)
+  1130     2026-11-30 00:00, where the F4 two-year paths end (the default)
+  1205     2026-12-05 20:00, the end of the kline cache: 338.8 / 703.8 days; results/raw<grid><-window>-to1205. Each F4
+           path is its two-year path unchanged to 2026-11-30, then a fresh F4 continuation (seed 1000000 + id) from its
+           end price over the 140 hours to 2026-12-05 20:00
 Paths
   id 0       the real tape of the window (Binance 1 s klines, crvUSD = 1), as synth/windows.py builds it
   id 1..N    F4 seed = id: the two-year continuation from the real price at 2024-11-30 (exactly the paths of
@@ -45,7 +50,14 @@ T_2Y, H_2Y = 1732924800, 17520  # the two-year window of REPORT.md section 6: 20
 WINDOWS = {"2026": 1767225600, "2025-26": 1735689600}  # start: 2026-01-01 / 2025-01-01 00:00 UTC
 WINDOW = os.environ.get("SCAN_WINDOW", "2026")
 T0 = WINDOWS[WINDOW]
-H = (T_2Y + 3600 * H_2Y - T0) // 3600  # to 2026-11-30 00:00 (the end of the F4 paths): 7992 hours for 2026
+END = os.environ.get("SCAN_END", "1130")
+ENDS = {"1130": T_2Y + 3600 * H_2Y, "1205": 1796500800}  # 2026-11-30 00:00 (the end of the F4 paths) / 2026-12-05 20:00
+if END not in ENDS:
+    raise SystemExit(f"SCAN_END={END}: {' or '.join(ENDS)}")
+T1 = ENDS[END]
+END_SUFFIX = "" if END == "1130" else f"-to{END}"
+H = (T1 - T0) // 3600  # 7992 hours for 2026 to 2026-11-30 00:00
+EXT_H, EXT_SEED = (T1 - T_2Y) // 3600 - H_2Y, 1_000_000  # F4 hours past the two-year path, and the seed offset there
 K0 = (T0 - T_2Y) // 3600  # the crop starts at this hour of the two-year path: 9528 for 2026
 WIN = Window(f"y{WINDOW}", T0, H)
 ORACLE = os.environ.get("SCAN_ORACLE", "binance")
@@ -94,6 +106,43 @@ RATE_LEAN = {"id": "rate_lean", "header": ROOT / "build/twocrypto-install/includ
                        "smooth_half_life_s", "deadband"],
              "defaults": [0.003, 0.875, 0.02, 90.0, 5400.0, 0.01, 0.0, 0.0],  # live fee; 1%/h, no smoothing or deadband
              "evaluator": ROOT / "build/curve-fx-arb-harness/build/rate-lean/arb_evaluator_f64"}
+# the research policy lag_lean (policies/lag_lean.hpp): report_lean with a base fee that rises while price_scale lags the
+# report, from base_fee at a lag of lag_start to lag_base_fee at twice that (lag_start 0: lag_base_fee always, a static
+# base fee); params report_lean's nine, then lag_start, lag_base_fee. lag_base_fee = base_fee is report_lean exactly.
+LAG_START_KEY, LAG_FEE_KEY = "lag_lean.lag_start", "lag_lean.lag_base_fee"
+LAG_LEAN = {"id": "lag_lean", "header": ROOT / "build/twocrypto-install/include/pools/twocrypto_fx/policies/lag_lean.hpp",
+            "names": ["base_fee", "capture", "fallback_fee", "relax_time_s", "fast_half_life_s", "slow_half_life_s",
+                      "trend_gate", "step_cap", "report_lifetime_s", "lag_start", "lag_base_fee"],
+            "defaults": [0.003, 0.875, 0.02, 90.0, 7200.0, 18000.0, 0.0042, 0.003, 5400.0, 0.0, 0.003],  # live
+            "evaluator": ROOT / "build/curve-fx-arb-harness/build/lag-lean/arb_evaluator_f64"}
+# its grid (scans/lagfee_2026 on F4 and the real tape, scans/gena_112d on Generator A): lag_start 0 is a static base fee
+# (report_lean at that fee, bit for bit); 0.01% is nearly static but leaves the arbitrageur's sizing floor at 30 bp, as
+# on every lagging row (a control for what the floor alone changes); lag_base_fee 30 bp (live) .. 170 bp
+LAG_STARTS = [0.0, 0.0001, 0.01, 0.02, 0.04, 0.06, 0.1]
+LAG_FEES = [round(0.003 * 2 ** (k / 2), 7) for k in range(6)]  # 30, 42.4, 60, 84.9, 120, 170 bp
+# the research policy vol_lean (policies/vol_lean.hpp): report_lean with a base fee that follows volatility,
+# clamp(base_fee (short / ref)^(e / 2), base_min_fee, base_max_fee), short the variance rate of the reports at
+# vol_half_life_s, ref a 50%/yr reference (volfee) or the same variance at a 30-day half-life (volfeen: fee-neutral);
+# params report_lean's nine, then vol_half_life_s, vol_long_half_life_s, vol_ref, vol_elasticity, base_min_fee,
+# base_max_fee. vol_elasticity 0 is report_lean exactly.
+VOL_HL_KEY, VOL_HLN_KEY, VOL_E_KEY = "vol_lean.vol_half_life_s", "vol_lean.vol_half_life_s/n30", "vol_lean.vol_elasticity"
+# a fee that only rises after a volatility spike: the short variance against its own 30-day level, never below 30 bp
+# (base_min_fee = base_fee, so the arbitrageur's sizing floor stays the live one)
+VOL_HLU_KEY = "vol_lean.vol_half_life_s/up"
+VOL_LEAN = {"id": "vol_lean", "header": ROOT / "build/twocrypto-install/include/pools/twocrypto_fx/policies/vol_lean.hpp",
+            "names": ["base_fee", "capture", "fallback_fee", "relax_time_s", "fast_half_life_s", "slow_half_life_s",
+                      "trend_gate", "step_cap", "report_lifetime_s", "vol_half_life_s", "vol_long_half_life_s", "vol_ref",
+                      "vol_elasticity", "base_min_fee", "base_max_fee"],
+            "defaults": [0.003, 0.875, 0.02, 90.0, 7200.0, 18000.0, 0.0042, 0.003, 5400.0,
+                         14400.0, 0.0, 0.5, 0.0, 0.0005, 0.015],  # live (elasticity 0)
+            "evaluator": ROOT / "build/curve-fx-arb-harness/build/vol-lean/arb_evaluator_f64"}
+# its grids: the volatility half-life 1 h .. 7 d x elasticity 0 (live), 0.01 (a control: the fee stays ~30 bp but the
+# arbitrageur's sizing floor drops to base_min_fee, as on every other column), 0.5, 1, 1.5, 2
+VOL_HLS = [3600, 14400, 43200, 86400, 259200, 604800]
+VOL_ES = [0.0, 0.01, 0.5, 1.0, 1.5, 2.0]
+VOL_ES_INV = [0.0, -0.01, -0.5, -1.0, -1.5, -2.0]  # the inverse: a higher base fee in calm periods, lower in volatile ones
+VOL_HLS_UP = [900, 3600, 14400, 43200, 86400]  # the spike fee: short half-lives, 15 min .. 1 d
+VOL_ES_UP = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0]
 # the research regime gate (patches/twocrypto-reserve.patch): the reserve is not spent while the short-term variance
 # rate of ln price_oracle is at least regime_hot times the long-term one (10-day half-life) unless the move is trending
 # (z^2 >= regime_trend > 0). REGIME_OFF as regime_hot: never hot, the reserve ungated.
@@ -137,7 +186,12 @@ GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            SHOCK_HOLDQS_KEY: lambda v: {SHOCK_HOLD_KEY: int(v), "pool.shock_k": 3, "pool.shock_quiet": 1,
                                         "pool.gate_static_rpf": 1},
            REGIME_HOT8S_KEY: lambda v: {REGIME_HOT_KEY: v, "pool.regime_short_hl": 28800, "pool.gate_static_rpf": 1},
-           REFILLH_KEY: lambda v: {REFILL_KEY: v, SHOCK_HOLD_KEY: 259200, "pool.shock_k": 3, "pool.gate_static_rpf": 1}}
+           REFILLH_KEY: lambda v: {REFILL_KEY: v, SHOCK_HOLD_KEY: 259200, "pool.shock_k": 3, "pool.gate_static_rpf": 1},
+           LAG_START_KEY: lambda v: {"policy_params.9": v}, LAG_FEE_KEY: lambda v: {"policy_params.10": v},
+           VOL_HL_KEY: lambda v: {"policy_params.9": int(v)},
+           VOL_HLN_KEY: lambda v: {"policy_params.9": int(v), "policy_params.10": 2592000},
+           VOL_E_KEY: lambda v: {"policy_params.12": v},
+           VOL_HLU_KEY: lambda v: {"policy_params.9": int(v), "policy_params.10": 2592000, "policy_params.13": 0.003}}
 LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, BASE_FEE_KEY: 0.003,
                RESERVE_KEY: 0.0,
                RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0,
@@ -148,7 +202,9 @@ LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, 
                # the shock gate's reference: ungated (hold 0), 3 sigma, 4 h follow
                SHOCK_HOLD_KEY: 0, SHOCK_HOLD3_KEY: 0, SHOCK_HOLDQ_KEY: 0, SHOCK_FOLLOW1_KEY: 14400, SHOCK_K1_KEY: 3.0,
                SHOCK_HOLD3S_KEY: 0, SHOCK_HOLDQS_KEY: 0, REGIME_HOT8S_KEY: REGIME_OFF,
-               REFILL_KEY: 1.0, REFILLH_KEY: 1.0}  # the refill's reference: dynamic RPF
+               REFILL_KEY: 1.0, REFILLH_KEY: 1.0,  # the refill's reference: dynamic RPF
+               LAG_START_KEY: 0.0, LAG_FEE_KEY: 0.003,  # lag_lean: any lag_start with the live 30 bp is live
+               VOL_HL_KEY: 14400, VOL_HLN_KEY: 14400, VOL_HLU_KEY: 3600, VOL_E_KEY: 0.0}  # vol_lean: elasticity 0
 # EMA_KEY: no live cell (live is 2 h / 5 h)
 
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
@@ -185,8 +241,13 @@ def crop_path(seed: int, p0_2y: float, p0_window: float) -> tuple[np.ndarray, np
     and rescaled to open at p0_window."""
     config = None if F4_VARIANT == "chop" else replace(F4OscillatorConfig(), enable_post_shock_chop=False)
     out = f4_hourly(T_2Y, H_2Y, p0_2y, seed, "conditional", config)
-    logp = out["logp"][K0:K0 + H + 1]
-    return logp - logp[0] + np.log(p0_window), out["sigma"][K0:K0 + H]
+    logp, sigma = out["logp"], out["sigma"]
+    if EXT_H > 0:  # past 2026-11-30: the two years unchanged, then a fresh continuation from where the path ended
+        ext = f4_hourly(T_2Y + 3600 * H_2Y, EXT_H, float(np.exp(logp[-1])), EXT_SEED + seed, "conditional", config)
+        logp = np.concatenate([logp, ext["logp"][1:] - ext["logp"][0] + logp[-1]])
+        sigma = np.concatenate([sigma, ext["sigma"]])
+    logp = logp[K0:K0 + H + 1]
+    return logp - logp[0] + np.log(p0_window), sigma[K0:K0 + H]
 
 
 def fresh_path(seed: int, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
@@ -220,6 +281,7 @@ class ScanSpec:
         self.x_key, self.x, self.y_key, self.y = g.x_key, g.x, g.y_key, g.y
         # results/raw<suffix>, results/scan<suffix>.npz: the default grid over 2026 has none
         self.suffix = (("" if self.grid == default else f"-{self.grid}") + ("" if WINDOW == "2026" else f"-{WINDOW}")
+                       + END_SUFFIX
                        + ("" if ORACLE == "binance" else f"-{ORACLE}") + ("-mirror" if MIRROR else "")
                        + ("" if F4_VARIANT == "chop" else f"-{F4_VARIANT}"))
         self.raw = Path(os.environ.get("SCAN_RAW", self.results / f"raw{self.suffix}"))

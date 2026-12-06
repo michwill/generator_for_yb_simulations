@@ -22,7 +22,7 @@ from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/klines-cache/btcusdt-1s-close.f64"
-E0, E1 = 1730419200, 1796392800  # the cache: 2024-11-01 .. 2026-12-04 14:00 (until 2026-12-04: to 2026-11-30)
+E0, E1 = 1730419200, 1796500800  # the cache: 2024-11-01 .. 2026-12-05 20:00 (earlier: to 2026-12-04 14:00, 2026-11-30)
 TEMPLATE = ROOT / "curve-fx-sim/curve-fx-optimization/configs/templates/btcusd-yb-wbtc-live-20250324.json"
 POOL_USD = 34_819_959.0  # crvUSD side of the template's initial liquidity
 K_NEIGHBOURS = 20

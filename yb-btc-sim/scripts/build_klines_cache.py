@@ -1,8 +1,8 @@
-"""Binance BTCUSDT one-second klines -> one array of the close per second, 2024-11-01 .. 2026-12-04 14:00 (exclusive).
+"""Binance BTCUSDT one-second klines -> one array of the close per second, 2024-11-01 .. 2026-12-05 20:00 (exclusive).
 
 data/klines-cache/btcusdt-1s-close.f64: float64 per second from E0 = 2024-11-01 00:00 UTC, the close of that second's
 kline, forward-filled over seconds without one (NaN only before the first). Monthly files 2024-11 .. 2026-10 from
-data/binance-1s-monthly, daily 2026-11-01 .. 2026-12-03 from data/binance-1s, and 2026-12-04 00:00 .. 14:00 from the REST
+data/binance-1s-monthly, daily 2026-11-01 .. 2026-12-04 from data/binance-1s, and 2026-12-05 00:00 .. 20:00 from the REST
 API (data/binance-1s-api), all fetched by scripts/fetch_klines.sh. Open times are in ms
 before 2025 and in us after. About 0.5 GB; read it with np.memmap.
 
@@ -16,7 +16,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 E0 = 1730419200  # 2024-11-01 00:00 UTC
-E1 = 1796392800  # 2026-12-04 14:00 UTC (until 2026-12-04: 1795996800, 2026-11-30 00:00)
+E1 = 1796500800  # 2026-12-05 20:00 UTC (earlier: 1796392800, 2026-12-04 14:00; 1795996800, 2026-11-30 00:00)
 OUT = ROOT / "data/klines-cache/btcusdt-1s-close.f64"
 
 
@@ -27,9 +27,9 @@ def files():
                 yield ROOT / f"data/binance-1s-monthly/BTCUSDT-1s-{y}-{m:02d}.zip"
     for d in range(1, 31):
         yield ROOT / f"data/binance-1s/BTCUSDT-1s-2026-11-{d:02d}.zip"
-    for d in range(1, 4):
+    for d in range(1, 5):
         yield ROOT / f"data/binance-1s/BTCUSDT-1s-2026-12-{d:02d}.zip"
-    yield ROOT / "data/binance-1s-api/BTCUSDT-1s-2026-12-04-to-1400.csv"
+    yield ROOT / "data/binance-1s-api/BTCUSDT-1s-2026-12-05-to-2000.csv"
 
 
 def main():

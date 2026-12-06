@@ -1,0 +1,4 @@
+# Not tracked (rebuildable on the cluster, where Generator A's source arrays are): the raw per-path results and the
+# logs; collect.py turns the raw results into results/scan-<grid>.npz and results/paths.npz, which are tracked
+results/raw*/
+results/logs/

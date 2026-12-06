@@ -1,0 +1,5 @@
+window   grid    paths live real pct corr F4 med corr look-alike |gap| pp in 10-90%
+2026     refill    500            24        0.95            0.79     2.39       55%
+2026     refillh   500            24        0.92            0.65     2.56       48%
+2025-26  refill    500            84        0.97            0.99     0.66       85%
+2025-26  refillh   500            84        0.90            0.91     1.78       35%

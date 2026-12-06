@@ -210,6 +210,37 @@ The effective RPF is the range over windows and hold.
 - **Caveat:** the live parameters were tuned on 2024–26, so the real tapes are in-sample for live. Most changes from
   live are negative on the 2025–26 tape (−0.2 to −3 pp for the fee and driver cells).
 
+## To 2026-12-05 (`SCAN_END=1205`: `results/*-to1205*`)
+
+The `refill` and `refillh` grids were rerun with the windows extended to 2026-12-05 20:00, the end of the kline cache.
+This brings in the November 2026 fall and the Dec 4–5 crash. Each F4 path is its two-year path unchanged to 2026-11-30,
+then a fresh F4 continuation from its end price; the real reserve grids were also rerun to Dec 5 on the real tape
+alone. Output: `paired-to1205.txt`, `consistency-to1205.txt`.
+
+**Live on the real tape:**
+
+| real tape, live | `yb_apy` | `trd_adj` | TRD at end | market total |
+| --- | --- | --- | --- | --- |
+| 2026 | 5.87% | 0.24% | 0% | +5.4% |
+| 2025–26 | 7.32% | 6.07% | 9.6% | +3.6% |
+
+**Reserve cells on the real tape:**
+- With a refill speed of 0.05–0.2, or held after shocks, they reach `trd_adj` 3–5%. But they end with a TRD of 26–38%,
+  and their market totals are −19 to −31%: the hold backfired on the Dec 4–5 continuation.
+- Over the 557 real-tape reserve cells of every reserve grid:
+  - none beats live in both windows under `trd_adj`;
+  - 15 do under the end-marked metric, scattered: neighbours flip sign;
+  - 2 do under the market total.
+- On the real tape to Dec 5, no reserve combination helps reliably.
+
+**F4 to Dec 5:**
+- Medians moved by at most 0.1 pp and tails by ±1.5 pp.
+- 5–9% of paths end with a TRD above 10%, the same for live and the reserves.
+- Consistency of the real tape with F4 fell in 2026: 55% (`refill`) and 48% (`refillh`) of cells inside the 10–90%
+  band.
+
+Generator A runs the same grids on 22 rolling real windows in `scans/gena_112d`.
+
 ## Run
 
 Unlike the earlier scans, the raw per-path results (`results/raw*/`, about 1.7 GB) are not tracked. They are in the

@@ -1,0 +1,43 @@
+22 windows x 112 d; generators 20 seeds each
+annualized spread of H-hour moves
+  1 h                                real: 45% [42%,47%] | gen A: 52% [51%,53%] | F4: 47% [35%,58%]
+  24 h                               real: 43% [41%,46%] | gen A: 51% [49%,52%] | F4: 45% [33%,52%]
+  168 h                              real: 41% [39%,44%] | gen A: 51% [49%,53%] | F4: 47% [33%,60%]
+VR any time (net^2 / realized)
+  6 h                                real: 0.98 [0.96,1.00] | gen A: 0.96 [0.95,0.98] | F4: 0.89 [0.85,0.94]
+  24 h                               real: 0.94 [0.91,0.97] | gen A: 0.94 [0.92,0.96] | F4: 0.88 [0.79,1.00]
+  72 h                               real: 0.88 [0.83,0.94] | gen A: 0.93 [0.90,0.97] | F4: 0.91 [0.73,1.17]
+  168 h                              real: 0.85 [0.75,0.95] | gen A: 0.96 [0.90,1.02] | F4: 0.96 [0.58,1.48]
+  672 h                              real: 0.93 [0.78,1.07] | gen A: 0.94 [0.74,1.12] | F4: 1.03 [0.61,1.99]
+after |4h move| > 3 sigma of trailing 30 d, 24 h apart
+  shocks per year                    real: 56 [52,60] | gen A: 60 [57,64] | F4: 56 [45,73]
+  VR next 6 h                        real: 0.74 [0.64,0.83] | gen A: 0.75 [0.68,0.81] | F4: 0.75 [0.52,0.99]
+  VR next 24 h                       real: 0.70 [0.61,0.81] | gen A: 0.66 [0.60,0.73] | F4: 0.56 [0.38,0.75]
+  VR next 72 h                       real: 0.71 [0.66,0.78] | gen A: 0.72 [0.66,0.77] | F4: 0.59 [0.27,0.98]
+  retraced after 24 h                real: +5% [+1%,+9%] | gen A: +5% [-1%,+10%] | F4: -3% [-17%,+10%]
+  retraced after 72 h                real: +2% [-4%,+8%] | gen A: -5% [-14%,+3%] | F4: -14% [-34%,+5%]
+  vol next 72 h / trailing           real: 1.37x [1.32x,1.41x] | gen A: 1.34x [1.31x,1.37x] | F4: 1.29x [1.17x,1.39x]
+after |1h move| > 3 sigma of trailing 30 d, 24 h apart
+  shocks per year                    real: 92 [87,95] | gen A: 97 [95,100] | F4: 97 [86,104]
+  VR next 6 h                        real: 0.97 [0.89,1.04] | gen A: 0.93 [0.85,1.00] | F4: 0.86 [0.54,1.15]
+  VR next 24 h                       real: 0.71 [0.66,0.76] | gen A: 0.80 [0.74,0.86] | F4: 0.73 [0.50,0.98]
+  VR next 72 h                       real: 0.85 [0.78,0.91] | gen A: 0.79 [0.74,0.83] | F4: 0.77 [0.46,1.02]
+  retraced after 24 h                real: -15% [-23%,-8%] | gen A: -3% [-12%,+5%] | F4: -0% [-38%,+49%]
+  retraced after 72 h                real: -46% [-54%,-38%] | gen A: -20% [-30%,-10%] | F4: +2% [-44%,+53%]
+  vol next 72 h / trailing           real: 1.25x [1.22x,1.28x] | gen A: 1.29x [1.27x,1.30x] | F4: 1.23x [1.14x,1.30x]
+windows that start calm (no 3-sigma move in the past 72 h) with a big move inside: VR
+  24 h                               real: 1.09 [0.99,1.18] | gen A: 1.26 [1.20,1.34] | F4: 1.06 [0.68,1.51]
+  72 h                               real: 1.17 [1.03,1.33] | gen A: 1.28 [1.18,1.40] | F4: 1.02 [0.62,1.41]
+volatility clustering: autocorrelation of |1 h return|
+  lag 1 h                            real: 0.24 [0.22,0.26] | gen A: 0.26 [0.25,0.27] | F4: 0.21 [0.17,0.23]
+  lag 24 h                           real: 0.14 [0.13,0.15] | gen A: 0.12 [0.12,0.13] | F4: 0.06 [0.03,0.10]
+  lag 168 h                          real: 0.14 [0.13,0.15] | gen A: 0.10 [0.09,0.11] | F4: 0.03 [0.00,0.05]
+  hourly return kurtosis             real: 13.7 [12.2,15.0] | gen A: 11.8 [11.4,12.3] | F4: 15.0 [9.6,17.6]
+112-day outcomes
+  net move, mean                     real: -3.7% [-10.5%,+4.3%] | gen A: +2.0% [-4.0%,+8.1%] | F4: -17.1% [-32.7%,-2.6%]
+  net move, spread                   real: 22.3% [16.5%,25.8%] | gen A: 27.0% [21.0%,31.7%] | F4: 17.7% [10.3%,14.4%]
+  max drawdown, median               real: 34.0% [21.9%,36.6%] | gen A: 31.7% [27.6%,35.3%] | F4: 36.9% [27.6%,50.5%]
+  worst 7-day drop, median           real: 18.8% [15.9%,21.5%] | gen A: 17.8% [16.9%,19.2%] | F4: 17.3% [12.2%,22.3%]
+  worst 7-day drop, 90th pct         real: 29.7% [21.8%,29.7%] | gen A: 34.1% [23.3%,34.9%] | F4: 23.4% [12.6%,23.6%]
+
+gen A lineage: continuation share at eligible joins 76%; largest single-source-week share median 11% (max 24%); removed drift +52.1%/yr [+18.0%, +90.4%] over starts
