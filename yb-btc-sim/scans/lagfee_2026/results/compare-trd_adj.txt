@@ -1,0 +1,289 @@
+
+=== gena (trd_adj): Generator A, 22 windows x 50 paths, 112 days; real = the 22 windows
+live: generator median 7.04%, worst-10% mean -19.53%, mean 4.24%; real 1.98% (mean of 22)
+  generator median change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -1.13    -3.54    -5.88    -7.09    -7.51
+     0.01%     +0.00    -1.37    -3.88    -6.26    -7.40    -7.64
+        1%     +0.00    +0.22    +0.03    -0.45    -0.97    -1.75
+        2%     +0.00    +0.15    +0.18    +0.11    -0.10    -0.38
+        4%     +0.00    +0.11    +0.16    +0.19    +0.14    +0.04
+        6%     +0.00    +0.07    +0.11    +0.12    +0.11    +0.08
+       10%     +0.00    +0.03    +0.04    +0.07    +0.07    +0.07
+    5% bound
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -1.31    -3.89    -6.39    -7.58    -8.18
+     0.01%     +0.00    -1.54    -4.22    -6.80    -8.07    -8.37
+        1%     +0.00    +0.18    -0.00    -0.50    -1.09    -2.05
+        2%     +0.00    +0.13    +0.14    +0.04    -0.17    -0.48
+        4%     +0.00    +0.08    +0.12    +0.16    +0.10    -0.01
+        6%     +0.00    +0.05    +0.09    +0.09    +0.08    +0.05
+       10%     +0.00    +0.02    +0.03    +0.05    +0.04    +0.04
+  generator worst-10% change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     -0.00    +3.09    +7.81   +13.21   +13.32   +14.78
+     0.01%     -0.00    +0.92    +6.33   +12.62   +15.15   +15.85
+        1%     -0.00    -0.52    +0.23    -0.26    +1.81    +2.39
+        2%     -0.00    -0.61    -0.09    -1.02    -0.24    +0.49
+        4%     -0.00    -0.52    +0.11    +0.53    +1.01    +0.19
+        6%     -0.00    +0.57    +0.65    +0.51    +1.04    +1.09
+       10%     -0.00    +0.22    +0.34    +0.45    +0.61    +0.48
+    5% bound
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     -0.00    +1.57    +5.71   +11.08   +11.23   +12.48
+     0.01%     -0.00    -1.28    +3.58   +10.77   +12.70   +13.33
+        1%     -0.00    -1.74    -1.10    -1.43    -0.08    +0.43
+        2%     -0.00    -1.45    -0.86    -2.31    -1.48    -0.91
+        4%     -0.00    -1.23    -0.44    -0.18    +0.23    -0.51
+        6%     -0.00    +0.19    +0.07    -0.26    +0.67    +0.81
+       10%     -0.00    +0.10    +0.21    +0.36    +0.43    +0.35
+  generator mean change, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -0.16    -1.50    -3.19    -4.56    -5.01
+     0.01%     +0.00    -0.68    -1.97    -3.68    -4.78    -5.08
+        1%     +0.00    -0.02    +0.06    -0.38    -0.21    -0.84
+        2%     +0.00    +0.07    +0.10    -0.13    -0.26    -0.17
+        4%     +0.00    +0.04    +0.22    +0.32    +0.35    +0.20
+        6%     +0.00    +0.12    +0.22    +0.16    +0.27    +0.21
+       10%     +0.00    +0.06    +0.14    +0.16    +0.18    +0.18
+  generator paths better than live, share
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static        0%      30%      24%      20%      17%      18%
+     0.01%        0%      27%      23%      20%      18%      17%
+        1%        0%      67%      52%      36%      32%      28%
+        2%        0%      65%      66%      57%      45%      37%
+        4%        0%      64%      67%      68%      63%      53%
+        6%        0%      62%      64%      63%      63%      58%
+       10%        0%      58%      58%      61%      59%      60%
+  real change vs live, pp (mean over the windows)
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    +2.92    +0.14    -1.72    -2.75    -2.68
+     0.01%     +0.00    +0.49    +0.56    -1.63    -2.47    -2.60
+        1%     +0.00    -0.13    +2.49    +1.21    +0.74    +0.58
+        2%     +0.00    +0.68    +0.41    +0.95    -0.50    +0.25
+        4%     +0.00    +0.99    +0.06    +0.09    +0.52    -0.29
+        6%     +0.00    +0.24    +0.77    +1.35    +0.48    -0.02
+       10%     +0.00    +0.25    +0.44    +0.08    +0.25    +0.02
+  real windows better (of 22)
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static         0        6        6        6        5        4
+     0.01%         0        6        6        6        5        6
+        1%         0       10       10        6        6        4
+        2%         0       11       12        8        5        4
+        4%         0       14       12       10       11        3
+        6%         0       16       13       11       10        8
+       10%         0       10       14       11       10       11
+  control, 0.01% row minus static row (the sizing floor alone): mean +0.00 -0.52 -0.47 -0.49 -0.21 -0.07 pp; mean |difference| 0.00 1.66 1.18 0.86 0.94 0.88 pp
+  ##### better than live on both the median and the worst 10% (5% bounds above zero)
+  lag     4% / 120 bp                median  +0.14 [ +0.10], worst 10%  +1.01 [ +0.23], mean  +0.35; real  +0.52 pp, 11/22 better
+  lag     6% / 60 bp                 median  +0.11 [ +0.09], worst 10%  +0.65 [ +0.07], mean  +0.22; real  +0.77 pp, 13/22 better
+  lag     6% / 120 bp                median  +0.11 [ +0.08], worst 10%  +1.04 [ +0.67], mean  +0.27; real  +0.48 pp, 10/22 better
+  lag     6% / 170 bp                median  +0.08 [ +0.05], worst 10%  +1.09 [ +0.81], mean  +0.21; real  -0.02 pp, 8/22 better
+  lag     6% / 42.4 bp               median  +0.07 [ +0.05], worst 10%  +0.57 [ +0.19], mean  +0.12; real  +0.24 pp, 16/22 better
+  lag     10% / 84.9 bp              median  +0.07 [ +0.05], worst 10%  +0.45 [ +0.36], mean  +0.16; real  +0.08 pp, 11/22 better
+  lag     10% / 120 bp               median  +0.07 [ +0.04], worst 10%  +0.61 [ +0.43], mean  +0.18; real  +0.25 pp, 10/22 better
+  lag     10% / 170 bp               median  +0.07 [ +0.04], worst 10%  +0.48 [ +0.35], mean  +0.18; real  +0.02 pp, 11/22 better
+  lag     10% / 60 bp                median  +0.04 [ +0.03], worst 10%  +0.34 [ +0.21], mean  +0.14; real  +0.44 pp, 14/22 better
+  lag     10% / 42.4 bp              median  +0.03 [ +0.02], worst 10%  +0.22 [ +0.10], mean  +0.06; real  +0.25 pp, 10/22 better
+  ##### the front of median change against worst-10% change (lag, static and reserve cells together)
+  lag     1% / 42.4 bp               median  +0.22 [ +0.18], worst 10%  -0.52 [ -1.74], mean  -0.02; real  -0.13 pp, 10/22 better
+  lag     4% / 84.9 bp               median  +0.19 [ +0.16], worst 10%  +0.53 [ -0.18], mean  +0.32; real  +0.09 pp, 10/22 better
+  lag     4% / 120 bp                median  +0.14 [ +0.10], worst 10%  +1.01 [ +0.23], mean  +0.35; real  +0.52 pp, 11/22 better
+  lag     6% / 120 bp                median  +0.11 [ +0.08], worst 10%  +1.04 [ +0.67], mean  +0.27; real  +0.48 pp, 10/22 better
+  lag     6% / 170 bp                median  +0.08 [ +0.05], worst 10%  +1.09 [ +0.81], mean  +0.21; real  -0.02 pp, 8/22 better
+  lag     1% / 120 bp                median  -0.97 [ -1.09], worst 10%  +1.81 [ -0.08], mean  -0.21; real  +0.74 pp, 6/22 better
+  static  static / 42.4 bp           median  -1.13 [ -1.31], worst 10%  +3.09 [ +1.57], mean  -0.16; real  +2.92 pp, 6/22 better
+  reserve 0.1% never refilled        median  -1.16 [ -1.23], worst 10%  +3.88 [ +2.59], mean  +0.00; real  +2.65 pp, 5/22 better
+  reserve 0.2% never refilled        median  -2.33 [ -2.40], worst 10%  +7.40 [ +6.11], mean  -0.34; real  +0.72 pp, 3/22 better
+  static  static / 60 bp             median  -3.54 [ -3.89], worst 10%  +7.81 [ +5.71], mean  -1.50; real  +0.14 pp, 6/22 better
+  reserve 0.5% never refilled        median  -5.66 [ -5.84], worst 10% +12.95 [+10.53], mean  -2.17; real  -0.68 pp, 5/22 better
+  static  static / 84.9 bp           median  -5.88 [ -6.39], worst 10% +13.21 [+11.08], mean  -3.19; real  -1.72 pp, 6/22 better
+  static  static / 120 bp            median  -7.09 [ -7.58], worst 10% +13.32 [+11.23], mean  -4.56; real  -2.75 pp, 5/22 better
+  static  static / 170 bp            median  -7.51 [ -8.18], worst 10% +14.78 [+12.48], mean  -5.01; real  -2.68 pp, 4/22 better
+  ##### static fees and reserves for reference
+  static  static / 42.4 bp           median  -1.13 [ -1.31], worst 10%  +3.09 [ +1.57], mean  -0.16; real  +2.92 pp, 6/22 better
+  static  static / 60 bp             median  -3.54 [ -3.89], worst 10%  +7.81 [ +5.71], mean  -1.50; real  +0.14 pp, 6/22 better
+  static  static / 84.9 bp           median  -5.88 [ -6.39], worst 10% +13.21 [+11.08], mean  -3.19; real  -1.72 pp, 6/22 better
+  static  static / 120 bp            median  -7.09 [ -7.58], worst 10% +13.32 [+11.23], mean  -4.56; real  -2.75 pp, 5/22 better
+  static  static / 170 bp            median  -7.51 [ -8.18], worst 10% +14.78 [+12.48], mean  -5.01; real  -2.68 pp, 4/22 better
+  reserve 0.1% never refilled        median  -1.16 [ -1.23], worst 10%  +3.88 [ +2.59], mean  +0.00; real  +2.65 pp, 5/22 better
+  reserve 0.2% never refilled        median  -2.33 [ -2.40], worst 10%  +7.40 [ +6.11], mean  -0.34; real  +0.72 pp, 3/22 better
+  reserve 0.5% never refilled        median  -5.66 [ -5.84], worst 10% +12.95 [+10.53], mean  -2.17; real  -0.68 pp, 5/22 better
+
+=== 2026 (trd_adj): F4, 500 paths, 2026-01-01 .. 2026-12-05; real = that tape
+live: generator median 2.94%, worst-10% mean -13.12%, mean 1.78%; real 0.24%
+  generator median change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -0.94    -1.88    -2.39    -2.83    -3.03
+     0.01%     +0.00    -0.99    -2.00    -2.49    -2.92    -3.24
+        1%     +0.00    +0.06    -0.00    -0.24    -0.55    -0.93
+        2%     +0.00    +0.06    +0.06    -0.01    -0.13    -0.31
+        4%     +0.00    +0.03    +0.04    +0.02    -0.02    -0.08
+        6%     +0.00    +0.02    +0.03    +0.01    -0.00    -0.03
+       10%     +0.00    +0.01    +0.01    +0.00    +0.00    +0.00
+    5% bound
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -1.00    -2.08    -2.67    -3.01    -3.19
+     0.01%     +0.00    -1.06    -2.18    -2.77    -3.21    -3.49
+        1%     +0.00    +0.04    -0.02    -0.28    -0.60    -1.03
+        2%     +0.00    +0.05    +0.04    -0.03    -0.16    -0.37
+        4%     +0.00    +0.02    +0.03    +0.01    -0.03    -0.10
+        6%     +0.00    +0.01    +0.01    +0.00    -0.01    -0.04
+       10%     +0.00    +0.00    +0.00    +0.00    -0.00    -0.00
+  generator worst-10% change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     -0.00    +4.66   +10.01   +11.63   +11.42   +11.27
+     0.01%     -0.00    +4.65   +10.10   +10.62   +11.46   +11.21
+        1%     -0.00    -0.62    +0.86    +0.41    +0.85    +2.84
+        2%     -0.00    +0.41    -0.32    -0.09    -0.83    +1.31
+        4%     -0.00    -0.01    +0.05    +0.20    -1.10    -0.48
+        6%     -0.00    -0.33    -0.20    -0.26    -0.24    -1.10
+       10%     -0.00    -0.70    -0.54    -0.11    -1.01    -0.58
+    5% bound
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     -0.00    +2.14    +7.08    +8.61    +8.41    +8.20
+     0.01%     -0.00    +2.42    +7.06    +7.54    +8.38    +8.16
+        1%     -0.00    -2.64    -1.86    -1.63    -1.39    +0.89
+        2%     -0.00    -0.22    -1.41    -1.20    -2.05    -0.48
+        4%     -0.00    -0.45    -0.44    -0.26    -2.03    -1.38
+        6%     -0.00    -0.97    -0.74    -0.74    -0.70    -2.62
+       10%     -0.00    -2.01    -1.78    -0.58    -2.35    -1.01
+  generator mean change, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    +0.09    -0.44    -1.15    -1.66    -1.89
+     0.01%     +0.00    +0.02    -0.50    -1.37    -1.81    -2.25
+        1%     +0.00    -0.12    +0.16    -0.11    -0.40    -0.58
+        2%     +0.00    +0.12    -0.07    -0.05    -0.27    -0.18
+        4%     +0.00    +0.05    +0.01    +0.06    -0.22    -0.17
+        6%     +0.00    -0.05    -0.03    -0.03    -0.08    -0.18
+       10%     +0.00    -0.14    -0.05    -0.03    -0.17    -0.09
+  generator paths better than live, share
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static        0%      25%      27%      23%      22%      22%
+     0.01%        0%      24%      27%      23%      21%      20%
+        1%        0%      64%      49%      30%      26%      23%
+        2%        0%      67%      62%      48%      31%      25%
+        4%        0%      61%      60%      56%      47%      39%
+        6%        0%      59%      58%      54%      47%      42%
+       10%        0%      53%      55%      49%      46%      44%
+  real change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    +4.98    +1.51    -0.88    -0.16    -0.57
+     0.01%     +0.00    +0.42    +0.76    -0.69    -0.87    -0.69
+        1%     +0.00    +0.45    +3.37    +3.90    +3.69    +3.78
+        2%     +0.00    -0.24    +0.18    +4.53    +0.43    +0.47
+        4%     +0.00    +0.19    +0.33    -0.23    +0.36    +0.21
+        6%     +0.00    -0.07    +0.14    -0.25    +0.36    +0.20
+       10%     +0.00    +0.17    +0.54    +0.19    +0.26    +0.08
+  control, 0.01% row minus static row (the sizing floor alone): mean +0.00 -0.07 -0.06 -0.22 -0.15 -0.36 pp; mean |difference| 0.00 0.76 0.33 0.35 0.32 0.52 pp
+  ##### better than live on both the median and the worst 10% (5% bounds above zero)
+    none
+  ##### the front of median change against worst-10% change (lag, static and reserve cells together)
+  lag     2% / 42.4 bp               median  +0.06 [ +0.05], worst 10%  +0.41 [ -0.22], mean  +0.12; real  -0.24 pp
+  lag     1% / 60 bp                 median  -0.00 [ -0.02], worst 10%  +0.86 [ -1.86], mean  +0.16; real  +3.37 pp
+  lag     2% / 170 bp                median  -0.31 [ -0.37], worst 10%  +1.31 [ -0.48], mean  -0.18; real  +0.47 pp
+  lag     1% / 170 bp                median  -0.93 [ -1.03], worst 10%  +2.84 [ +0.89], mean  -0.58; real  +3.78 pp
+  static  static / 42.4 bp           median  -0.94 [ -1.00], worst 10%  +4.66 [ +2.14], mean  +0.09; real  +4.98 pp
+  reserve 0.5% never refilled        median  -1.58 [ -1.61], worst 10%  +5.34 [ +2.28], mean  -0.19; real  +4.06 pp
+  static  static / 60 bp             median  -1.88 [ -2.08], worst 10% +10.01 [ +7.08], mean  -0.44; real  +1.51 pp
+  static  static / 84.9 bp           median  -2.39 [ -2.67], worst 10% +11.63 [ +8.61], mean  -1.15; real  -0.88 pp
+  ##### static fees and reserves for reference
+  static  static / 42.4 bp           median  -0.94 [ -1.00], worst 10%  +4.66 [ +2.14], mean  +0.09; real  +4.98 pp
+  static  static / 60 bp             median  -1.88 [ -2.08], worst 10% +10.01 [ +7.08], mean  -0.44; real  +1.51 pp
+  static  static / 84.9 bp           median  -2.39 [ -2.67], worst 10% +11.63 [ +8.61], mean  -1.15; real  -0.88 pp
+  static  static / 120 bp            median  -2.83 [ -3.01], worst 10% +11.42 [ +8.41], mean  -1.66; real  -0.16 pp
+  static  static / 170 bp            median  -3.03 [ -3.19], worst 10% +11.27 [ +8.20], mean  -1.89; real  -0.57 pp
+  reserve 0.1% never refilled        median  -0.36 [ -0.37], worst 10%  +1.05 [ -1.14], mean  +0.00; real  +5.31 pp
+  reserve 0.2% never refilled        median  -0.65 [ -0.66], worst 10%  +1.27 [ -1.07], mean  -0.07; real  +5.08 pp
+  reserve 0.5% never refilled        median  -1.58 [ -1.61], worst 10%  +5.34 [ +2.28], mean  -0.19; real  +4.06 pp
+
+=== 2025-26 (trd_adj): F4, 500 paths, 2025-01-01 .. 2026-12-05; real = that tape
+live: generator median 2.93%, worst-10% mean -8.84%, mean 2.18%; real 6.07%
+  generator median change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -0.96    -1.99    -2.52    -2.83    -3.05
+     0.01%     +0.00    -0.90    -2.08    -2.73    -2.99    -3.26
+        1%     +0.00    +0.08    +0.02    -0.18    -0.53    -0.91
+        2%     +0.00    +0.08    +0.09    +0.02    -0.12    -0.31
+        4%     +0.00    +0.04    +0.07    +0.06    -0.00    -0.06
+        6%     +0.00    +0.03    +0.04    +0.04    +0.01    -0.01
+       10%     +0.00    +0.02    +0.02    +0.02    +0.03    +0.00
+    5% bound
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -1.04    -2.29    -2.80    -3.15    -3.27
+     0.01%     +0.00    -1.02    -2.31    -2.95    -3.30    -3.53
+        1%     +0.00    +0.05    -0.02    -0.21    -0.56    -0.97
+        2%     +0.00    +0.05    +0.07    -0.00    -0.14    -0.34
+        4%     +0.00    +0.03    +0.06    +0.04    -0.01    -0.08
+        6%     +0.00    +0.01    +0.03    +0.03    -0.01    -0.02
+       10%     +0.00    +0.01    +0.01    +0.01    +0.01    -0.00
+  generator worst-10% change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    +1.94    +5.11    +6.57    +7.13    +6.63
+     0.01%     +0.00    +2.90    +5.55    +6.89    +7.49    +7.43
+        1%     +0.00    -0.69    -0.41    -1.60    -2.51    -1.98
+        2%     +0.00    -0.15    -1.65    -1.31    -1.98    -1.35
+        4%     +0.00    -0.72    -0.73    -0.05    -1.52    -0.14
+        6%     +0.00    -0.09    -1.48    -2.57    -1.71    -1.41
+       10%     +0.00    +0.15    -0.18    +0.10    -0.89    -0.36
+    5% bound
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     -0.00    +0.49    +3.63    +5.04    +5.42    +4.67
+     0.01%     -0.00    +1.64    +3.91    +5.44    +5.90    +5.94
+        1%     -0.00    -1.79    -2.11    -3.60    -4.89    -4.09
+        2%     -0.00    -1.21    -3.13    -3.16    -3.89    -3.29
+        4%     -0.00    -2.05    -2.05    -0.80    -2.85    -0.86
+        6%     -0.00    -0.66    -2.92    -4.57    -3.18    -2.84
+       10%     -0.00    -0.26    -0.78    -0.28    -1.62    -1.11
+  generator mean change, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -0.19    -0.94    -1.75    -2.07    -2.26
+     0.01%     +0.00    -0.04    -0.97    -1.83    -2.23    -2.55
+        1%     +0.00    -0.04    +0.04    -0.30    -0.66    -0.97
+        2%     +0.00    +0.03    -0.12    -0.23    -0.39    -0.45
+        4%     +0.00    +0.00    -0.01    +0.05    -0.27    -0.04
+        6%     +0.00    -0.07    -0.09    -0.28    -0.21    -0.18
+       10%     +0.00    +0.01    +0.02    +0.03    -0.08    -0.06
+  generator paths better than live, share
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static        0%      29%      29%      24%      23%      23%
+     0.01%        0%      31%      27%      23%      22%      20%
+        1%        0%      62%      52%      37%      31%      26%
+        2%        0%      63%      65%      53%      38%      31%
+        4%        0%      63%      66%      64%      50%      42%
+        6%        0%      59%      62%      62%      52%      48%
+       10%        0%      57%      59%      58%      57%      50%
+  real change vs live, pp
+               30 bp  42.4 bp    60 bp  84.9 bp   120 bp   170 bp
+    static     +0.00    -1.89    -3.88    -6.68    -6.43    -6.84
+     0.01%     +0.00    -1.28    -4.19    -6.82    -6.92    -6.73
+        1%     +0.00    -1.50    +0.21    -0.51    -0.59    -1.30
+        2%     +0.00    -0.02    +0.02    -0.27    -1.66    -0.66
+        4%     +0.00    -1.47    -1.54    -1.62    -0.56    -0.18
+        6%     +0.00    +0.01    -1.61    -1.24    -0.10    +0.23
+       10%     +0.00    -0.27    -1.41    -0.12    +0.22    -0.18
+  control, 0.01% row minus static row (the sizing floor alone): mean +0.00 +0.15 -0.03 -0.08 -0.16 -0.29 pp; mean |difference| 0.00 0.72 0.38 0.26 0.34 0.56 pp
+  ##### better than live on both the median and the worst 10% (5% bounds above zero)
+    none
+  ##### the front of median change against worst-10% change (lag, static and reserve cells together)
+  lag     2% / 60 bp                 median  +0.09 [ +0.07], worst 10%  -1.65 [ -3.13], mean  -0.12; real  +0.02 pp
+  lag     1% / 42.4 bp               median  +0.08 [ +0.05], worst 10%  -0.69 [ -1.79], mean  -0.04; real  -1.50 pp
+  lag     2% / 42.4 bp               median  +0.08 [ +0.05], worst 10%  -0.15 [ -1.21], mean  +0.03; real  -0.02 pp
+  lag     4% / 84.9 bp               median  +0.06 [ +0.04], worst 10%  -0.05 [ -0.80], mean  +0.05; real  -1.62 pp
+  lag     10% / 84.9 bp              median  +0.02 [ +0.01], worst 10%  +0.10 [ -0.28], mean  +0.03; real  -0.12 pp
+  lag     10% / 42.4 bp              median  +0.02 [ +0.01], worst 10%  +0.15 [ -0.26], mean  +0.01; real  -0.27 pp
+  reserve 0.1% never refilled        median  -0.17 [ -0.18], worst 10%  +1.44 [ +0.35], mean  +0.15; real  -0.73 pp
+  reserve 0.2% never refilled        median  -0.32 [ -0.33], worst 10%  +1.67 [ +0.03], mean  +0.27; real  -0.85 pp
+  reserve 0.5% never refilled        median  -0.78 [ -0.80], worst 10%  +3.55 [ +1.62], mean  +0.39; real  -1.28 pp
+  static  static / 60 bp             median  -1.99 [ -2.29], worst 10%  +5.11 [ +3.63], mean  -0.94; real  -3.88 pp
+  static  static / 84.9 bp           median  -2.52 [ -2.80], worst 10%  +6.57 [ +5.04], mean  -1.75; real  -6.68 pp
+  static  static / 120 bp            median  -2.83 [ -3.15], worst 10%  +7.13 [ +5.42], mean  -2.07; real  -6.43 pp
+  ##### static fees and reserves for reference
+  static  static / 42.4 bp           median  -0.96 [ -1.04], worst 10%  +1.94 [ +0.49], mean  -0.19; real  -1.89 pp
+  static  static / 60 bp             median  -1.99 [ -2.29], worst 10%  +5.11 [ +3.63], mean  -0.94; real  -3.88 pp
+  static  static / 84.9 bp           median  -2.52 [ -2.80], worst 10%  +6.57 [ +5.04], mean  -1.75; real  -6.68 pp
+  static  static / 120 bp            median  -2.83 [ -3.15], worst 10%  +7.13 [ +5.42], mean  -2.07; real  -6.43 pp
+  static  static / 170 bp            median  -3.05 [ -3.27], worst 10%  +6.63 [ +4.67], mean  -2.26; real  -6.84 pp
+  reserve 0.1% never refilled        median  -0.17 [ -0.18], worst 10%  +1.44 [ +0.35], mean  +0.15; real  -0.73 pp
+  reserve 0.2% never refilled        median  -0.32 [ -0.33], worst 10%  +1.67 [ +0.03], mean  +0.27; real  -0.85 pp
+  reserve 0.5% never refilled        median  -0.78 [ -0.80], worst 10%  +3.55 [ +1.62], mean  +0.39; real  -1.28 pp

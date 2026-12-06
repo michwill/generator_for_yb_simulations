@@ -55,7 +55,8 @@ from gridscan import (BASE_FEE_KEY, RATE1_KEY, REGIME_HL1_KEY, REGIME_HOT8_KEY, 
                       REGIME_TREND1_KEY, DON_KEY, EMA_KEY, EMA_SCALE_KEY, FAST_KEY, GATE_KEY, LIVE_VALUES as LIVE, RESERVE_GAP_KEY,  # noqa: E402
                       RESERVE_KEY, RESERVE_STATIC_KEY, RPF_KEY, SLOW_KEY, RATE_KEY, SMOOTH_KEY, DEADBAND_KEY,
                       SHOCK_FOLLOW1_KEY, SHOCK_HOLD3_KEY, SHOCK_HOLD_KEY, SHOCK_HOLDQ_KEY, SHOCK_K1_KEY,
-                      SHOCK_HOLD3S_KEY, SHOCK_HOLDQS_KEY, REGIME_HOT8S_KEY, REFILL_KEY, REFILLH_KEY)
+                      SHOCK_HOLD3S_KEY, SHOCK_HOLDQS_KEY, REGIME_HOT8S_KEY, REFILL_KEY, REFILLH_KEY, LAG_START_KEY,
+                      LAG_FEE_KEY, VOL_E_KEY, VOL_HL_KEY, VOL_HLN_KEY, VOL_HLU_KEY)
 
 ADJ = "yb_apy_par_adj"
 MKT = "yb_market_apy"  # derived from yb_external_growth_eth: YB equity marked at the market price, return over BTC
@@ -135,6 +136,17 @@ class Axis:
                       lambda v: np.log10(np.maximum(v, 1e-3)), [0.001, 0.01, 0.1, 1], lambda v: "never" if v <= 0 else f"{v:g}"),
         SHOCK_FOLLOW1_KEY: ("follow after a shock, h, 1% reserve", lambda v: v / 3600, None, lambda v: f"{v / 3600:g} h"),
         SHOCK_K1_KEY: ("shock threshold, sigma of 4 h, 1% reserve", lambda v: v, None, lambda v: f"{v:g} sigma"),
+        LAG_START_KEY: ("lag of price_scale where the fee starts rising, % (static: always the lag fee)", lambda v: v * 100,
+                        None, lambda v: "static" if v <= 0 else f"{v * 100:g}%"),
+        LAG_FEE_KEY: ("base fee at twice that lag, bp (log scale)", lambda v: np.log2(v * 1e4), [30, 50, 70, 100, 150],
+                      lambda v: f"{v * 1e4:.3g} bp"),
+        VOL_HL_KEY: ("volatility half-life, h (log scale); reference 50%/yr", lambda v: np.log2(v / 3600),
+                     [1, 4, 12, 24, 72, 168], lambda v: f"{v / 3600:g} h"),
+        VOL_HLN_KEY: ("volatility half-life, h (log scale); reference: its own 30-day level", lambda v: np.log2(v / 3600),
+                      [1, 4, 12, 24, 72, 168], lambda v: f"{v / 3600:g} h"),
+        VOL_HLU_KEY: ("spike fee: volatility half-life, h (log scale); vs its 30-day level, never below 30 bp",
+                      lambda v: np.log2(v / 3600), [0.25, 1, 4, 12, 24], lambda v: f"{v / 3600:g} h"),
+        VOL_E_KEY: ("base fee elasticity to volatility (0 = live)", lambda v: v, None, lambda v: f"e {v:g}"),
         RESERVE_GAP_KEY: ("reserve gap, % (log scale)", lambda v: np.log2(v * 100), [0.5, 1, 2, 4, 8, 16, 32],
                           lambda v: f"{v:.1%}"),
     }

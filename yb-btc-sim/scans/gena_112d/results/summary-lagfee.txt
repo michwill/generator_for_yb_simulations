@@ -1,0 +1,111 @@
+
+=== lagfee (trd_adj): 1100 Generator A paths over 22 starts, 112 days each; rows lag of price_scale where the fee starts rising, % (static: always the lag fee); columns base fee at twice that lag, bp (log scale)
+live: Generator A median 7.04%, worst-10% mean -19.53%; real windows mean 1.98% (min -18.35%, max 12.80%)
+  Generator A median change vs live, pp
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static    +0.00   -1.13   -3.54   -5.88   -7.09   -7.51
+     0.01%    +0.00   -1.37   -3.88   -6.26   -7.40   -7.64
+        1%    +0.00   +0.22   +0.03   -0.45   -0.97   -1.75
+        2%    +0.00   +0.15   +0.18   +0.11   -0.10   -0.38
+        4%    +0.00   +0.11   +0.16   +0.19   +0.14   +0.04
+        6%    +0.00   +0.07   +0.11   +0.12   +0.11   +0.08
+       10%    +0.00   +0.03   +0.04   +0.07   +0.07   +0.07
+    its 5% bound (resampling starts), pp
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static    +0.00   -1.30   -3.89   -6.40   -7.58   -8.16
+     0.01%    +0.00   -1.54   -4.23   -6.80   -8.06   -8.37
+        1%    +0.00   +0.18   -0.00   -0.50   -1.09   -2.05
+        2%    +0.00   +0.13   +0.14   +0.04   -0.18   -0.49
+        4%    +0.00   +0.08   +0.12   +0.16   +0.10   -0.01
+        6%    +0.00   +0.05   +0.09   +0.09   +0.08   +0.05
+       10%    +0.00   +0.02   +0.03   +0.05   +0.04   +0.04
+  Generator A worst-10% change vs live, pp
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static    -0.00   +3.09   +7.81  +13.21  +13.32  +14.78
+     0.01%    -0.00   +0.92   +6.33  +12.62  +15.15  +15.85
+        1%    -0.00   -0.52   +0.23   -0.26   +1.81   +2.39
+        2%    -0.00   -0.61   -0.09   -1.02   -0.24   +0.49
+        4%    -0.00   -0.52   +0.11   +0.53   +1.01   +0.19
+        6%    -0.00   +0.57   +0.65   +0.51   +1.04   +1.09
+       10%    -0.00   +0.22   +0.34   +0.45   +0.61   +0.48
+    its 5% bound, pp
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static    -0.00   +1.57   +5.71  +10.99  +11.21  +12.39
+     0.01%    -0.00   -1.40   +3.45  +10.71  +12.70  +13.39
+        1%    -0.00   -2.06   -1.15   -1.43   -0.13   +0.32
+        2%    -0.00   -1.45   -0.88   -2.32   -1.49   -0.83
+        4%    -0.00   -1.30   -0.46   -0.19   +0.21   -0.57
+        6%    -0.00   +0.20   +0.08   -0.18   +0.67   +0.82
+       10%    -0.00   +0.10   +0.20   +0.36   +0.42   +0.34
+  starts whose Generator A median improves (of 22)
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static        0       0       0       0       0       0
+     0.01%        0       0       0       0       0       0
+        1%        0      21      13       2       1       1
+        2%        0      22      21      16       9       4
+        4%        0      21      21      22      20      13
+        6%        0      19      20      21      21      16
+       10%        0      17      18      20      17      19
+  real: mean change over the windows, pp
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static    +0.00   +2.92   +0.14   -1.72   -2.75   -2.68
+     0.01%    +0.00   +0.49   +0.56   -1.63   -2.47   -2.60
+        1%    +0.00   -0.13   +2.49   +1.21   +0.74   +0.58
+        2%    +0.00   +0.68   +0.41   +0.95   -0.50   +0.25
+        4%    +0.00   +0.99   +0.06   +0.09   +0.52   -0.29
+        6%    +0.00   +0.24   +0.77   +1.35   +0.48   -0.02
+       10%    +0.00   +0.25   +0.44   +0.08   +0.25   +0.02
+  real: windows that improve (of 22)
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static        0       6       6       6       5       4
+     0.01%        0       6       6       6       5       6
+        1%        0      10      10       6       6       4
+        2%        0      11      12       8       5       4
+        4%        0      14      12      10      11       3
+        6%        0      16      13      11      10       8
+       10%        0      10      14      11      10      11
+  real change: mean percentile among its start's Generator A changes
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static        0      54      59      64      64      66
+     0.01%        0      55      63      64      65      66
+        1%        0      42      48      53      48      57
+        2%        0      45      39      41      38      45
+        4%        0      48      40      34      41      30
+        6%        0      49      42      45      39      39
+       10%        0      48      51      45      43      39
+  real change inside its start's Generator A 10-90% band, share
+              30 bp 42.4 bp   60 bp 84.9 bp  120 bp  170 bp
+    static       0%     73%     73%     77%     73%     73%
+     0.01%       0%     82%     68%     68%     68%     68%
+        1%       0%     86%     77%     77%     73%     82%
+        2%       0%     82%     91%     73%     86%     77%
+        4%       0%     86%    100%     86%     82%     82%
+        6%       0%     86%     82%     82%     86%     95%
+       10%       0%     91%     91%     86%     91%    100%
+  over the cells: correlation of the real mean change with the Generator A median +0.76; per start, of the real change with that start's Generator A median, averaged +0.58
+
+##### cells better than live on both the median and the worst 10% (5% bounds above zero), trd_adj
+  lagfee  4% / 120 bp              median +0.14 pp, worst 10% +1.01 pp; real mean +0.52 pp, 11/22 windows better
+  lagfee  6% / 60 bp               median +0.11 pp, worst 10% +0.65 pp; real mean +0.77 pp, 13/22 windows better
+  lagfee  6% / 120 bp              median +0.11 pp, worst 10% +1.04 pp; real mean +0.48 pp, 10/22 windows better
+  lagfee  6% / 170 bp              median +0.08 pp, worst 10% +1.09 pp; real mean -0.02 pp, 8/22 windows better
+  lagfee  6% / 42.4 bp             median +0.07 pp, worst 10% +0.57 pp; real mean +0.24 pp, 16/22 windows better
+  lagfee  10% / 84.9 bp            median +0.07 pp, worst 10% +0.45 pp; real mean +0.08 pp, 11/22 windows better
+  lagfee  10% / 120 bp             median +0.07 pp, worst 10% +0.61 pp; real mean +0.25 pp, 10/22 windows better
+  lagfee  10% / 170 bp             median +0.07 pp, worst 10% +0.48 pp; real mean +0.02 pp, 11/22 windows better
+  lagfee  10% / 60 bp              median +0.04 pp, worst 10% +0.34 pp; real mean +0.44 pp, 14/22 windows better
+  lagfee  10% / 42.4 bp            median +0.03 pp, worst 10% +0.22 pp; real mean +0.25 pp, 10/22 windows better
+
+##### the front of median change against worst-10% change, every grid, trd_adj
+  lagfee  1% / 42.4 bp             median +0.22 pp [+0.18, .], worst 10% -0.52 pp [-2.06, .]; real mean -0.13 pp, 10/22 windows better
+  lagfee  4% / 84.9 bp             median +0.19 pp [+0.16, .], worst 10% +0.53 pp [-0.19, .]; real mean +0.09 pp, 10/22 windows better
+  lagfee  4% / 120 bp              median +0.14 pp [+0.10, .], worst 10% +1.01 pp [+0.21, .]; real mean +0.52 pp, 11/22 windows better
+  lagfee  6% / 120 bp              median +0.11 pp [+0.08, .], worst 10% +1.04 pp [+0.67, .]; real mean +0.48 pp, 10/22 windows better
+  lagfee  6% / 170 bp              median +0.08 pp [+0.05, .], worst 10% +1.09 pp [+0.82, .]; real mean -0.02 pp, 8/22 windows better
+  lagfee  1% / 120 bp              median -0.97 pp [-1.09, .], worst 10% +1.81 pp [-0.13, .]; real mean +0.74 pp, 6/22 windows better
+  lagfee  static / 42.4 bp         median -1.13 pp [-1.30, .], worst 10% +3.09 pp [+1.57, .]; real mean +2.92 pp, 6/22 windows better
+  lagfee  static / 60 bp           median -3.54 pp [-3.89, .], worst 10% +7.81 pp [+5.71, .]; real mean +0.14 pp, 6/22 windows better
+  lagfee  static / 84.9 bp         median -5.88 pp [-6.40, .], worst 10% +13.21 pp [+10.99, .]; real mean -1.72 pp, 6/22 windows better
+  lagfee  static / 120 bp          median -7.09 pp [-7.58, .], worst 10% +13.32 pp [+11.21, .]; real mean -2.75 pp, 5/22 windows better
+  lagfee  0.01% / 120 bp           median -7.40 pp [-8.06, .], worst 10% +15.15 pp [+12.70, .]; real mean -2.47 pp, 5/22 windows better
+  lagfee  0.01% / 170 bp           median -7.64 pp [-8.37, .], worst 10% +15.85 pp [+13.39, .]; real mean -2.60 pp, 6/22 windows better
