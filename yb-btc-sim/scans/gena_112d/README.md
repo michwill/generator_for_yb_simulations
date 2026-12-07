@@ -6,6 +6,11 @@ This scan re-runs four grids of `scans/chop_2026` on **Generator A** instead of 
 - `ema2`: driver half-lives × trend gate.
 - `lagfee` (added later): a base fee that rises while `price_scale` lags (`policies/lag_lean.hpp`), run here and on F4
   and the real tape to Dec 5. Results are in `scans/lagfee_2026/README.md`.
+- `volfee`, `volfeen`, `volfeei`, `volfeeni`, `volup` (added later): volatility-keyed base fees (`policies/vol_lean.hpp`).
+  Results are in `scans/volfee_2026/README.md`.
+- `dfr*`, `rfd*` (added later): donation × base fee at fixed RPF, and RPF × base fee at fixed donation. The scan files are
+  lean (float32, the plotted metrics only). Results are in `scans/donfee_rpf_2026/README.md`; browse them with
+  `explore.py --donation 0.25 ...`.
 
 Generator A (`generator_a/calendar_blocks`) is a block bootstrap of real 1 s Binance BTC/ETH weeks, joined by matching
 the market state before each join. Each window also has its real tape, so the real-tape check is a distribution of 22

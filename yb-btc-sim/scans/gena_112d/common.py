@@ -29,6 +29,12 @@ Grids (every other parameter live, sim/cbbtc-live-pyth.toml; the live cell on ev
   volfeen  as volfee, ref the same variance at a 30-day half-life: fee-neutral, only the fee's timing changes
   volup    a fee that only rises after a volatility spike: 30 bp x max(1, (short / its 30-day level)^(e / 2)), at most
            150 bp; short half-life 15 min .. 1 d (5) x e 0 (live), 0.5, 1, 1.5, 2, 3 (6)
+  dfr30, dfr45, dfr60, dfr75  donation 0 .. 0.8% (5) x base fee 30 .. 120 bp in steps of 2^(1/4) (9) at RPF 0.30, 0.45
+           (live), 0.60, 0.75: live is 0.55% / 30 bp on dfr45
+  dfw25, dfw35, dfw45, dfw60, dfw75  wide and finer: donation 0 .. 5% (12: 0, 0.1, 0.2, 0.35, 0.55, 0.8, 1.1, 1.5, 2,
+           2.75, 3.75, 5%) x base fee 30 .. 120 bp in steps of 2^(1/8) (17) at RPF 0.25, 0.35, 0.45, 0.60, 0.75
+  rfd0, rfd25, rfd55, rfd110, rfd220, rfd500  RPF 0.30 .. 0.70 in steps of 0.025 (17) x base fee 30 .. 120 bp in steps of
+           2^(1/8) (17), one grid per donation APY (0, 0.25, 0.55, 1.1, 2.2, 5%): live is RPF 0.45 / 30 bp on rfd55
   volfeei, volfeeni  as volfee, volfeen with negative elasticities 0, -0.01 (control), -0.5 .. -2: the base fee higher in
            calm periods and lower in volatile ones
 Results: results/raw-<grid>/<id>/ (per path, not tracked), results/scan-<grid>.npz (collect.py), results/paths.npz.
@@ -42,6 +48,7 @@ sys.path.insert(0, str(HERE.parent / "lib"))
 from gridscan import (BASE_FEE_KEY, DON_KEY, EMA_SCALE_KEY, GATE_KEY, LAG_FEE_KEY, LAG_FEES, LAG_LEAN,  # noqa: E402
                       LAG_START_KEY, LAG_STARTS, LIVE_VALUES, REFILL_KEY, REFILLH_KEY, RESERVE_KEY, VOL_E_KEY,
                       VOL_ES, VOL_ES_INV, VOL_ES_UP, VOL_HL_KEY, VOL_HLN_KEY, VOL_HLS, VOL_HLS_UP, VOL_HLU_KEY, VOL_LEAN,
+                      DFR_BASE_FEES, DFR_DONATIONS, DFR_RPFS, DFW_BASE_FEES, DFW_DONATIONS, DFW_RPFS, DON_RPF_KEYS, RFD_BASE_FEES, RFD_DONATIONS, RFD_RPFS, RPF_DON_KEYS,
                       Grid, ScanSpec)
 
 DAY, DAYS = 86400, 112
@@ -68,6 +75,9 @@ GRIDS = {
     "volfeei": Grid(VOL_HL_KEY, VOL_HLS, VOL_E_KEY, VOL_ES_INV),
     "volfeeni": Grid(VOL_HLN_KEY, VOL_HLS, VOL_E_KEY, VOL_ES_INV),
     "volup": Grid(VOL_HLU_KEY, VOL_HLS_UP, VOL_E_KEY, VOL_ES_UP),
+    **{f"dfr{int(round(r * 100))}": Grid(DON_RPF_KEYS[r], DFR_DONATIONS, BASE_FEE_KEY, DFR_BASE_FEES) for r in DFR_RPFS},
+    **{f"dfw{int(round(r * 100))}": Grid(DON_RPF_KEYS[r], DFW_DONATIONS, BASE_FEE_KEY, DFW_BASE_FEES) for r in DFW_RPFS},
+    **{f"rfd{int(round(d * 1e4))}": Grid(RPF_DON_KEYS[d], RFD_RPFS, BASE_FEE_KEY, RFD_BASE_FEES) for d in RFD_DONATIONS},
     "voltest": Grid(VOL_HL_KEY, [3600, 86400], VOL_E_KEY, [0.0, 0.01, 1.0, 2.0]),
     "voltesti": Grid(VOL_HL_KEY, [86400], VOL_E_KEY, [0.0, -1.0, -2.0]),
 }

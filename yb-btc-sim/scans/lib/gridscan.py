@@ -142,6 +142,24 @@ VOL_HLS = [3600, 14400, 43200, 86400, 259200, 604800]
 VOL_ES = [0.0, 0.01, 0.5, 1.0, 1.5, 2.0]
 VOL_ES_INV = [0.0, -0.01, -0.5, -1.0, -1.5, -2.0]  # the inverse: a higher base fee in calm periods, lower in volatile ones
 VOL_HLS_UP = [900, 3600, 14400, 43200, 86400]  # the spike fee: short half-lives, 15 min .. 1 d
+# donation x base fee at a fixed RPF (scans/donfee_rpf_2026 on F4, grids dfr<RPF> in scans/gena_112d): one grid per RPF,
+# the donation axis carrying it; live is the 0.55% / 30 bp cell of the RPF 0.45 grid
+DFR_RPFS = [0.30, 0.45, 0.60, 0.75]
+DFR_DONATIONS = [0.0, 0.0015, 0.0035, 0.0055, 0.008]
+DFR_BASE_FEES = [round(0.003 * 2 ** (k / 4), 7) for k in range(9)]  # 30, 35.7, 42.4, 50.5, 60, 71.4, 84.9, 100.9, 120 bp
+# ... and the wide, finer version (grids dfw<RPF>): donation 0 .. 5% (12, denser near live) x base fee 30 .. 120 bp in
+# steps of 2^(1/8) (17), at five RPFs
+DFW_RPFS = [0.25, 0.35, 0.45, 0.60, 0.75]
+DFW_DONATIONS = [0.0, 0.001, 0.002, 0.0035, 0.0055, 0.008, 0.011, 0.015, 0.02, 0.0275, 0.0375, 0.05]
+DFW_BASE_FEES = [round(0.003 * 2 ** (k / 8), 7) for k in range(17)]
+DON_RPF_KEYS = {r: f"pool.donation_apy/rpf{int(round(r * 100))}" for r in sorted(set(DFR_RPFS) | set(DFW_RPFS))}
+# RPF x base fee at a fixed donation (grids rfd<donation in bp>, scans/donfee_rpf_2026 and scans/gena_112d): RPF 0.30 ..
+# 0.70 in steps of 0.025 (17) x base fee 30 .. 120 bp in steps of 2^(1/8) (17), one grid per donation; live is RPF 0.45 /
+# 30 bp on rfd55
+RFD_DONATIONS = [0.0, 0.0025, 0.0055, 0.011, 0.022, 0.05]
+RFD_RPFS = [round(0.30 + 0.025 * k, 4) for k in range(17)]
+RFD_BASE_FEES = DFW_BASE_FEES
+RPF_DON_KEYS = {d: f"pool.reserved_profit_fraction/don{int(round(d * 1e4))}" for d in RFD_DONATIONS}
 VOL_ES_UP = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0]
 # the research regime gate (patches/twocrypto-reserve.patch): the reserve is not spent while the short-term variance
 # rate of ln price_oracle is at least regime_hot times the long-term one (10-day half-life) unless the move is trending
@@ -191,7 +209,9 @@ GROUPED = {EMA_KEY: lambda v: {FAST_KEY: int(v), SLOW_KEY: int(v)},
            VOL_HL_KEY: lambda v: {"policy_params.9": int(v)},
            VOL_HLN_KEY: lambda v: {"policy_params.9": int(v), "policy_params.10": 2592000},
            VOL_E_KEY: lambda v: {"policy_params.12": v},
-           VOL_HLU_KEY: lambda v: {"policy_params.9": int(v), "policy_params.10": 2592000, "policy_params.13": 0.003}}
+           VOL_HLU_KEY: lambda v: {"policy_params.9": int(v), "policy_params.10": 2592000, "policy_params.13": 0.003},
+           **{k: (lambda v, r=r: {DON_KEY: v, RPF_KEY: r}) for r, k in DON_RPF_KEYS.items()},
+           **{k: (lambda v, d=d: {RPF_KEY: v, DON_KEY: d}) for d, k in RPF_DON_KEYS.items()}}
 LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, GATE_KEY: 0.0042, BASE_FEE_KEY: 0.003,
                RESERVE_KEY: 0.0,
                RESERVE_GAP_KEY: 0.0, EMA_KEY: 7200, EMA_SCALE_KEY: 1.0, RESERVE_STATIC_KEY: 0.0,
@@ -204,7 +224,9 @@ LIVE_VALUES = {DON_KEY: 0.0055, RPF_KEY: 0.45, FAST_KEY: 7200, SLOW_KEY: 18000, 
                SHOCK_HOLD3S_KEY: 0, SHOCK_HOLDQS_KEY: 0, REGIME_HOT8S_KEY: REGIME_OFF,
                REFILL_KEY: 1.0, REFILLH_KEY: 1.0,  # the refill's reference: dynamic RPF
                LAG_START_KEY: 0.0, LAG_FEE_KEY: 0.003,  # lag_lean: any lag_start with the live 30 bp is live
-               VOL_HL_KEY: 14400, VOL_HLN_KEY: 14400, VOL_HLU_KEY: 3600, VOL_E_KEY: 0.0}  # vol_lean: elasticity 0
+               VOL_HL_KEY: 14400, VOL_HLN_KEY: 14400, VOL_HLU_KEY: 3600, VOL_E_KEY: 0.0,  # vol_lean: elasticity 0
+               **{k: 0.0055 for k in DON_RPF_KEYS.values()},  # the live donation, on every RPF's grid
+               **{k: 0.45 for k in RPF_DON_KEYS.values()}}  # the live RPF, on every donation's grid
 # EMA_KEY: no live cell (live is 2 h / 5 h)
 
 METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "yb_apy_gm60", "yb_apy_gm90",
@@ -221,6 +243,8 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            # temporary redemption discount, 1 - market-marked / fundamental value (harness/yb_trd.hpp in the patch):
            # time average of log(1 - TRD), of TRD (clipped at 0 and signed), its maximum and end value
            "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final",
+           # the worst 7-day mean TRD (patches/harness-yb-trd7d.patch; missing from earlier runs)
+           "yb_trd_max_7d",
            # the research reserve 1 - lp_xcp_profit / virtual_price (harness/yb_reserve.hpp): time average, minimum,
            # end value, share of time below a quarter of the target, time-average effective RPF
            "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share", "pool_rpf_eff_avg",
@@ -228,6 +252,23 @@ METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm", "yb_apy_gm30", "
            "pool_regime_closed_share",
            # the shocks the shock gate saw (-1 without one)
            "pool_shock_count"]
+
+
+# lean scan files (SCAN_LEAN=1 for collect.py): only the metrics the explorer, pick.py and the compare scripts read, as
+# float32 (7 significant digits); the full set stays in the raw per-path results. For the large grids (LFS budget).
+LEAN_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_apy_gm60", "yb_apy_gm60_worst", "yb_trd_log_avg",
+                "yb_trd_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_pressure_frac_avg",
+                "yb_pressure_frac_max", "yb_external_growth_eth", "yb_external_max_drawdown_hourly",
+                "max_7d_rel_price_diff", "final_rel_price_diff", "apy", "apy_net", "donated_apy", "n_rebalances",
+                "pool_reserve_avg", "pool_reserve_min"]
+LEAN = os.environ.get("SCAN_LEAN", "0") == "1"
+
+
+def lean_metrics(out: dict) -> dict:
+    """The metrics a scan file keeps: all of them, or with SCAN_LEAN=1 the LEAN_METRICS as float32."""
+    if not LEAN:
+        return out
+    return {k: out[k].astype(np.float32) for k in LEAN_METRICS if k in out}
 
 
 def real_price(t: int) -> float:

@@ -5,6 +5,7 @@ results/paths.npz.
 
   uv run python scans/gena_112d/collect.py                 # every grid with raw results
   uv run python scans/gena_112d/collect.py refill fee2
+  SCAN_LEAN=1 uv run python scans/gena_112d/collect.py rfd55   # lean: gridscan.LEAN_METRICS as float32 (large grids)
 
 explorer.py reads these files, but takes only id 0 as the real tape (the first start's); summary.py reads them per start.
 """
@@ -18,7 +19,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from common import DEFAULT_GRIDS, GRIDS, H, STARTS, split  # noqa: E402
-from gridscan import METRICS, ROOT  # noqa: E402
+from gridscan import LEAN, METRICS, ROOT, lean_metrics  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "synth"))
 from show import load_run  # noqa: E402
@@ -54,7 +55,8 @@ def collect(grid: str) -> None:
     k, s = np.divmod(ids, 100)
     np.savez_compressed(results / f"scan-{grid}.npz", ids=ids, start_index=k, seed=s - 1,
                         starts=np.array(STARTS)[k], t0=np.int64(STARTS[0]), hours=np.int64(H), status=status,
-                        x=np.array(g.x), y=np.array(g.y), x_name=np.array(g.x_key), y_name=np.array(g.y_key), **out)
+                        x=np.array(g.x), y=np.array(g.y), x_name=np.array(g.x_key), y_name=np.array(g.y_key),
+                        lean=np.bool_(LEAN), **lean_metrics(out))
     paths = results / "paths.npz"
     logp = np.array(logp)
     if paths.exists() and np.array_equal(np.load(paths)["ids"], ids) and np.array_equal(np.load(paths)["logp"], logp):

@@ -1,0 +1,127 @@
+diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-06 19:23:23.000000000 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-07 01:06:19.778173045 +0100
+@@ -1352,6 +1352,7 @@
+         result.yb_trd_avg = yb_2l_on ? yb->trd.avg() : -1;
+         result.yb_trd_signed_avg = yb_2l_on ? yb->trd.signed_avg() : -2;
+         result.yb_trd_max = yb_2l_on ? yb->trd.max() : -1;
++        result.yb_trd_max_7d = yb_2l_on ? yb->trd.max_7d() : -1;
+         result.yb_trd_final = yb_2l_on ? yb->trd.last() : -2;
+         result.yb_releverage_fee = yb_2l_on ? yb->actor.state().fee : T(0);
+         result.yb_releverage_apy =
+diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-06 19:23:23.000000000 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-07 01:06:19.777271372 +0100
+@@ -660,6 +660,7 @@
+     double yb_trd_avg{-1.0};
+     double yb_trd_signed_avg{-2.0};
+     double yb_trd_max{-1.0};
++    double yb_trd_max_7d{-1.0};
+     double yb_trd_final{-2.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     double yb_releverage_final_growth{-1.0};
+diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-06 19:23:23.000000000 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-07 01:06:19.777591227 +0100
+@@ -129,6 +129,7 @@
+     double yb_trd_avg{-1.0};
+     double yb_trd_signed_avg{-2.0};
+     double yb_trd_max{-1.0};
++    double yb_trd_max_7d{-1.0};
+     double yb_trd_final{-2.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     std::array<double,3> policy_price_counters{-1,-1,-1};
+@@ -390,6 +391,7 @@
+         result.yb_trd_avg = loop_result.yb_trd_avg;
+         result.yb_trd_signed_avg = loop_result.yb_trd_signed_avg;
+         result.yb_trd_max = loop_result.yb_trd_max;
++        result.yb_trd_max_7d = loop_result.yb_trd_max_7d;
+         result.yb_trd_final = loop_result.yb_trd_final;
+         result.yb_price_scale_hourly_qv = loop_result.yb_price_scale_hourly_qv;
+ #ifdef TWOCRYPTO_POLICY_HEADER
+diff -ruN a/cpp/include/harness/yb_trd.hpp b/cpp/include/harness/yb_trd.hpp
+--- a/cpp/include/harness/yb_trd.hpp	2026-12-06 19:23:23.000000000 +0100
++++ b/cpp/include/harness/yb_trd.hpp	2026-12-07 01:06:19.776925557 +0100
+@@ -6,11 +6,16 @@
+ // The final fundamental value discounted by the time-geometric mean of 1 - TRD over the run:
+ //     TRD-discounted APY = expm1(log1p(yb_apy_par) + log_avg / years)        (years: the length of the run)
+ // log_avg clips TRD at 0 (a premium, R > F, earns nothing) and R / F at 1e-6 (R <= 0: insolvent at the market).
++// max_7d: the worst time-weighted mean of TRD (clipped at 0) over any 7 days, as max_7d_rel_price_diff is for the price
++// gap (-1 for a run shorter than 7 days). It counts only the discount holders take, which the price gap does not tell
++// apart from a premium.
+ // Metric-only: reads the state and changes nothing.
+ #pragma once
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdint>
++#include <deque>
++#include <utility>
+ 
+ namespace arb::harness {
+ struct YbTrd {
+@@ -22,6 +27,10 @@
+     double last_log{0}, last_trd{0}, last_signed{0};
+     uint64_t last_ts{0};
+     bool have{false};
++    // the last 7 days as held segments (seconds, TRD x seconds), oldest first
++    static constexpr double WINDOW_S = 7.0 * 86400.0;
++    std::deque<std::pair<double, double>> win;
++    double win_dt{0}, win_sum{0}, max_7d_trd{-1.0};
+ 
+     // redeem and fundamental in the same unit (coin1); fundamental must be positive.
+     void sample(uint64_t ts, double redeem, double fundamental) {
+@@ -32,6 +41,23 @@
+             trd_s += last_trd * dt;
+             signed_s += last_signed * dt;
+             sampled_s += dt;
++            win.emplace_back(dt, last_trd * dt);
++            win_dt += dt;
++            win_sum += last_trd * dt;
++            while (!win.empty() && win_dt - win.front().first >= WINDOW_S) {  // whole segments past the window
++                win_dt -= win.front().first;
++                win_sum -= win.front().second;
++                win.pop_front();
++            }
++            if (win_dt > WINDOW_S && !win.empty()) {  // the part of the oldest segment before the window
++                auto &f = win.front();
++                const double cut = win_dt - WINDOW_S, value = f.second / f.first;
++                f.first -= cut;
++                f.second -= value * cut;
++                win_dt -= cut;
++                win_sum -= value * cut;
++            }
++            if (win_dt >= WINDOW_S - 1e-6) max_7d_trd = std::max(max_7d_trd, win_sum / win_dt);
+         }
+         if (have && ts < last_ts) return;
+         const double ratio = redeem / fundamental;
+@@ -46,6 +72,7 @@
+     double avg() const { return sampled_s > 0 ? trd_s / sampled_s : -1.0; }
+     double signed_avg() const { return sampled_s > 0 ? signed_s / sampled_s : -2.0; }
+     double max() const { return have ? max_trd : -1.0; }
++    double max_7d() const { return max_7d_trd >= 0 ? max_7d_trd : -1.0; }
+     double last() const { return have ? last_signed : -2.0; }
+ };
+ } // namespace arb::harness
+diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-06 19:23:23.000000000 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-07 01:06:19.778526871 +0100
+@@ -236,6 +236,7 @@
+     m["yb_trd_avg"] = res.yb_trd_avg;
+     m["yb_trd_signed_avg"] = res.yb_trd_signed_avg;
+     m["yb_trd_max"] = res.yb_trd_max;
++    m["yb_trd_max_7d"] = res.yb_trd_max_7d;
+     m["yb_trd_final"] = res.yb_trd_final;
+     m["yb_price_scale_hourly_qv"] = res.yb_price_scale_hourly_qv;
+     m["policy_target_calls"] = res.policy_price_counters[0];
+diff -ruN a/cpp/src/main.cpp b/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-06 19:23:23.000000000 +0100
++++ b/cpp/src/main.cpp	2026-12-07 01:06:19.778875436 +0100
+@@ -134,7 +134,7 @@
+     "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
+     "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+     "yb_pressure_time_share", "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share",
+-    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_final",
++    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final",
+ 
+     "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",

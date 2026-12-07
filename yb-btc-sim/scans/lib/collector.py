@@ -6,6 +6,7 @@ Called by each scan's collect.py:
 
   uv run python scans/<scan>/collect.py                        # the default grid over 2026
   SCAN_GRID=<grid> SCAN_WINDOW=2025-26 uv run python scans/<scan>/collect.py
+  SCAN_LEAN=1 ...                    # lean: only gridscan.LEAN_METRICS, as float32 (the large grids)
 """
 
 import json
@@ -15,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gridscan import DON_KEY, METRICS, ROOT, H, T0, ScanSpec  # noqa: E402
+from gridscan import DON_KEY, LEAN, METRICS, ROOT, H, T0, ScanSpec, lean_metrics  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "synth"))
 from show import load_run  # noqa: E402
@@ -52,8 +53,9 @@ def main(spec: ScanSpec) -> None:
     axes = {"x": np.array(X), "y": np.array(Y), "x_name": np.array(X_KEY), "y_name": np.array(Y_KEY)}
     if X_KEY == DON_KEY:
         axes |= {"donation": np.array(X), "rpf": np.array(Y)}
+    eval_ms = np.nanmedian(out["elapsed_ms"])
     np.savez_compressed(results / f"scan{suffix}.npz", ids=np.array(ids), status=status, t0=np.int64(T0),
-                        hours=np.int64(H), **axes, **out)
+                        hours=np.int64(H), lean=np.bool_(LEAN), **axes, **lean_metrics(out))
     # the window's (and variant's) default-grid paths: another grid on the same paths does not write them again
     base_suffix = suffix[len("" if spec.grid == spec.default else f"-{spec.grid}"):]
     base = results / f"paths{base_suffix}.npz"
@@ -64,4 +66,4 @@ def main(spec: ScanSpec) -> None:
         np.savez_compressed(results / f"paths{suffix}.npz", ids=np.array(ids), logp=np.array(logp))
     bad = int((status != 0).sum())
     print(f"collected {len(ids)} paths (real: {0 in ids}), grid {nd} x {nr}, failed cells {bad}, "
-          f"median eval {np.nanmedian(out['elapsed_ms']):.0f} ms -> {results / f'scan{suffix}.npz'}")
+          f"median eval {eval_ms:.0f} ms{', lean' if LEAN else ''} -> {results / f'scan{suffix}.npz'}")

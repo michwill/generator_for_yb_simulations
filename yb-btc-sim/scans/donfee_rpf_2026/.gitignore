@@ -1,0 +1,4 @@
+# Not tracked (rebuildable): the raw per-path results and logs, and the hourly paths (the F4 generator rebuilds them)
+results/raw*/
+results/logs*/
+results/paths*.npz

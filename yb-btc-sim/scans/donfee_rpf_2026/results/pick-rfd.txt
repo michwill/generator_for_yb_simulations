@@ -1,0 +1,58 @@
+
+=== gena (rfd): Generator A, 22 windows x 50 paths, 112 days, 1734 cells
+live (RPF 0.45, 0.55%, 30 bp): mean APR 9.89% (median 9.74%), gm60 9.60% (worst window 6.77%), market 2.43%, end-marked -1.96%, tail cost 29.4%/yr, P(peak TRD > 10%) 23%; real: APR 6.72%, market 0.48%, end -3.54%
+  the cheapest cell under each tail cap (highest mean APR with tail cost <= cap x live's), changes vs live:
+    cap 100%: RPF 0.600 don  0.00% 100.9 bp | APR +1.20% med +1.04% gm60 +0.98% (worst -0.24%) mkt +2.52% end +3.25% | tail  99% P>10% 20% 7dTRD p90 11.1% | real APR +0.43% mkt +4.28%
+    cap  90%: RPF 0.625 don  0.00% 120.0 bp | APR -0.77% med -1.28% gm60 -1.40% (worst -2.27%) mkt +2.05% end +3.48% | tail  89% P>10% 15% 7dTRD p90  9.2% | real APR -1.67% mkt +3.36%
+    cap  75%: RPF 0.500 don  0.00%  84.9 bp | APR -2.75% med -2.90% gm60 -3.00% (worst -3.02%) mkt +1.03% end +3.03% | tail  71% P>10% 12% 7dTRD p90  8.1% | real APR -2.84% mkt +2.36%
+    cap  60%: RPF 0.450 don  0.00%  77.8 bp | APR -4.56% med -4.77% gm60 -4.89% (worst -4.31%) mkt +0.41% end +2.99% | tail  59% P>10%  9% 7dTRD p90  6.0% | real APR -3.81% mkt +1.53%
+    cap  50%: RPF 0.425 don  0.00%  77.8 bp | APR -5.81% med -6.01% gm60 -6.23% (worst -5.31%) mkt -0.11% end +2.93% | tail  45% P>10%  7% 7dTRD p90  4.9% | real APR -4.25% mkt +1.13%
+  the cheapest cell under the TRD mask (highest mean APR where >= 90% of paths keep the worst 7-day mean TRD <= x; live: 96% / 99% / 100% of paths within 20 / 30 / 40%, p90 12.8%):
+    7-day TRD <=  20%: RPF 0.700 don  0.00%  30.0 bp | APR +14.28% med +14.64% gm60 +13.91% (worst +10.61%) mkt +3.71% end -2.41% | tail 156% P>10% 50% 7dTRD p90 19.2% | real APR +10.60% mkt +0.69%
+    7-day TRD <=  30%: RPF 0.700 don  0.00%  30.0 bp | APR +14.28% med +14.64% gm60 +13.91% (worst +10.61%) mkt +3.71% end -2.41% | tail 156% P>10% 50% 7dTRD p90 19.2% | real APR +10.60% mkt +0.69%
+    7-day TRD <=  40%: RPF 0.700 don  0.00%  30.0 bp | APR +14.28% med +14.64% gm60 +13.91% (worst +10.61%) mkt +3.71% end -2.41% | tail 156% P>10% 50% 7dTRD p90 19.2% | real APR +10.60% mkt +0.69%
+  the frontier (no other cell has both a higher mean APR and a lower tail cost), tail up to 150% of live's, 15 of 89:
+    RPF 0.300 don  5.00% 100.9 bp | APR -12.89% med -12.65% gm60 -9.60% (worst -11.91%) mkt -5.47% end -1.30% | tail   6% P>10%  2% 7dTRD p90  0.0% | real APR -10.95% mkt -4.69%
+    RPF 0.325 don  5.00% 100.9 bp | APR -12.85% med -12.61% gm60 -9.60% (worst -11.89%) mkt -5.44% end -1.27% | tail   6% P>10%  2% 7dTRD p90  0.0% | real APR -10.95% mkt -4.70%
+    RPF 0.300 don  5.00%  92.5 bp | APR -12.67% med -12.38% gm60 -9.60% (worst -11.59%) mkt -5.27% end -1.10% | tail   6% P>10%  2% 7dTRD p90  0.0% | real APR -10.59% mkt -4.33%
+    RPF 0.325 don  5.00%  92.5 bp | APR -12.64% med -12.36% gm60 -9.60% (worst -11.58%) mkt -5.24% end -1.09% | tail   7% P>10%  2% 7dTRD p90  0.0% | real APR -10.53% mkt -4.28%
+    RPF 0.300 don  5.00%  84.9 bp | APR -12.62% med -12.38% gm60 -9.60% (worst -11.47%) mkt -5.24% end -1.08% | tail   7% P>10%  2% 7dTRD p90  0.0% | real APR -10.52% mkt -4.26%
+    RPF 0.300 don  5.00%  55.0 bp | APR -12.56% med -12.37% gm60 -9.60% (worst -11.09%) mkt -5.17% end -1.01% | tail   7% P>10%  2% 7dTRD p90  0.1% | real APR -9.50% mkt -3.24%
+    RPF 0.300 don  5.00%  65.4 bp | APR -12.37% med -12.19% gm60 -9.60% (worst -10.97%) mkt -4.99% end -0.84% | tail   7% P>10%  2% 7dTRD p90  0.1% | real APR -9.60% mkt -3.35%
+    RPF 0.300 don  2.20%  92.5 bp | APR -11.62% med -11.39% gm60 -9.59% (worst -10.47%) mkt -4.23% end -0.11% | tail   8% P>10%  2% 7dTRD p90  0.1% | real APR -7.94% mkt -1.68%
+    RPF 0.325 don  2.20%  92.5 bp | APR -11.55% med -11.31% gm60 -9.59% (worst -10.41%) mkt -4.19% end -0.09% | tail   9% P>10%  2% 7dTRD p90  0.1% | real APR -7.89% mkt -1.63%
+    RPF 0.300 don  1.10%  92.5 bp | APR -11.27% med -11.08% gm60 -9.58% (worst -10.25%) mkt -3.93% end +0.16% | tail   9% P>10%  2% 7dTRD p90  0.1% | real APR -7.24% mkt -0.98%
+    RPF 0.300 don  1.10% 110.0 bp | APR -11.10% med -10.89% gm60 -9.57% (worst -10.09%) mkt -3.82% end +0.24% | tail  11% P>10%  2% 7dTRD p90  0.1% | real APR -7.72% mkt -1.46%
+    RPF 0.300 don  0.55%  92.5 bp | APR -10.99% med -10.81% gm60 -9.56% (worst -9.99%) mkt -3.69% end +0.34% | tail  12% P>10%  2% 7dTRD p90  0.2% | real APR -7.29% mkt -1.03%
+    RPF 0.300 don  0.00% 110.0 bp | APR -9.82% med -9.72% gm60 -9.37% (worst -9.11%) mkt -2.59% end +1.40% | tail  12% P>10%  2% 7dTRD p90  0.1% | real APR -6.99% mkt -1.35%
+    RPF 0.300 don  0.00% 120.0 bp | APR -9.64% med -9.47% gm60 -9.29% (worst -9.01%) mkt -2.48% end +1.46% | tail  15% P>10%  2% 7dTRD p90  0.2% | real APR -6.84% mkt -1.37%
+    RPF 0.325 don  0.00% 110.0 bp | APR -9.58% med -9.50% gm60 -9.32% (worst -8.89%) mkt -2.39% end +1.52% | tail  16% P>10%  3% 7dTRD p90  0.3% | real APR -6.89% mkt -1.36%
+
+=== f4 (rfd): F4, 1000 paths, 2026-01-01 .. 2026-12-05, 1734 cells
+live (RPF 0.45, 0.55%, 30 bp): mean APR 5.68% (median 5.15%), gm60 3.42% (worst window 0.04%), market 3.36%, end-marked -0.25%, tail cost 25.8%/yr, P(peak TRD > 10%) 42%; real: APR 5.87%, market 5.87%, end 0.24%
+  the cheapest cell under each tail cap (highest mean APR with tail cost <= cap x live's), changes vs live:
+    cap 100%: RPF 0.700 don  0.55%  77.8 bp | APR +3.64% med +3.18% gm60 +1.68% (worst +0.29%) mkt +3.08% end +1.79% | tail  98% P>10% 49% 7dTRD p90 27.6% | real APR +4.59% mkt -44.86%
+    cap  90%: RPF 0.600 don  0.25%  71.4 bp | APR +1.94% med +1.65% gm60 +0.99% (worst +0.33%) mkt +1.78% end +1.42% | tail  84% P>10% 42% 7dTRD p90 24.2% | real APR +2.98% mkt -50.62%
+    cap  75%: RPF 0.600 don  0.55%  71.4 bp | APR +0.35% med +0.04% gm60 -0.82% (worst -0.56%) mkt +1.21% end +1.89% | tail  74% P>10% 32% 7dTRD p90 20.6% | real APR +1.18% mkt -49.98%
+    cap  60%: RPF 0.600 don  0.25% 100.9 bp | APR -1.76% med -2.40% gm60 -2.27% (worst -1.25%) mkt -0.56% end +1.12% | tail  56% P>10% 22% 7dTRD p90 17.7% | real APR -1.81% mkt -1.79%
+    cap  50%: RPF 0.575 don  0.25% 100.9 bp | APR -2.56% med -3.16% gm60 -2.69% (worst -1.50%) mkt -1.05% end +1.03% | tail  47% P>10% 18% 7dTRD p90 14.8% | real APR -2.67% mkt -2.66%
+  the cheapest cell under the TRD mask (highest mean APR where >= 90% of paths keep the worst 7-day mean TRD <= x; live: 86% / 94% / 96% of paths within 20 / 30 / 40%, p90 23.2%):
+    7-day TRD <=  20%: RPF 0.525 don  0.00%  71.4 bp | APR +0.07% med -0.04% gm60 -0.18% (worst +0.04%) mkt +0.81% end +1.34% | tail  92% P>10% 33% 7dTRD p90 19.9% | real APR +2.46% mkt -44.88%
+    7-day TRD <=  30%: RPF 0.700 don  0.55%  65.4 bp | APR +5.42% med +5.07% gm60 +3.66% (worst +1.19%) mkt +4.12% end +1.65% | tail 126% P>10% 61% 7dTRD p90 30.0% | real APR +3.98% mkt -51.14%
+    7-day TRD <=  40%: RPF 0.700 don  0.00%  35.7 bp | APR +9.46% med +8.86% gm60 +9.28% (worst +4.29%) mkt +6.53% end +0.17% | tail 163% P>10% 81% 7dTRD p90 37.4% | real APR +10.54% mkt -50.23%
+  the frontier (no other cell has both a higher mean APR and a lower tail cost), tail up to 150% of live's, 15 of 75:
+    RPF 0.300 don  5.00% 120.0 bp | APR -8.86% med -8.38% gm60 -3.42% (worst -7.56%) mkt -6.53% end -2.97% | tail   1% P>10%  0% 7dTRD p90  0.0% | real APR -8.10% mkt -8.10%
+    RPF 0.325 don  5.00% 120.0 bp | APR -8.85% med -8.38% gm60 -3.42% (worst -7.55%) mkt -6.53% end -2.97% | tail   1% P>10%  0% 7dTRD p90  0.0% | real APR -8.10% mkt -8.10%
+    RPF 0.300 don  5.00%  84.9 bp | APR -8.17% med -7.60% gm60 -3.42% (worst -7.58%) mkt -5.85% end -2.29% | tail   1% P>10%  0% 7dTRD p90  0.0% | real APR -6.83% mkt -6.82%
+    RPF 0.300 don  5.00%  77.8 bp | APR -7.96% med -7.32% gm60 -3.42% (worst -7.51%) mkt -5.63% end -2.08% | tail   1% P>10%  0% 7dTRD p90  0.0% | real APR -6.47% mkt -6.46%
+    RPF 0.300 don  5.00%  71.4 bp | APR -7.75% med -7.06% gm60 -3.42% (worst -7.35%) mkt -5.42% end -1.87% | tail   1% P>10%  0% 7dTRD p90  0.0% | real APR -6.57% mkt -6.57%
+    RPF 0.300 don  5.00%  65.4 bp | APR -7.56% med -6.88% gm60 -3.42% (worst -7.23%) mkt -5.24% end -1.69% | tail   1% P>10%  0% 7dTRD p90  0.0% | real APR -6.86% mkt -6.85%
+    RPF 0.325 don  5.00%  65.4 bp | APR -7.55% med -6.87% gm60 -3.42% (worst -7.22%) mkt -5.23% end -1.69% | tail   1% P>10%  0% 7dTRD p90  0.0% | real APR -6.86% mkt -6.85%
+    RPF 0.325 don  5.00%  60.0 bp | APR -7.39% med -6.65% gm60 -3.42% (worst -7.07%) mkt -5.06% end -1.52% | tail   1% P>10%  0% 7dTRD p90  0.1% | real APR -7.07% mkt -7.05%
+    RPF 0.300 don  2.20% 120.0 bp | APR -5.93% med -5.40% gm60 -3.42% (worst -3.65%) mkt -3.60% end -0.09% | tail   2% P>10%  0% 7dTRD p90  0.0% | real APR -5.86% mkt -5.86%
+    RPF 0.325 don  2.20% 120.0 bp | APR -5.92% med -5.39% gm60 -3.42% (worst -3.64%) mkt -3.59% end -0.08% | tail   2% P>10%  0% 7dTRD p90  0.0% | real APR -5.86% mkt -5.86%
+    RPF 0.300 don  2.20%  84.9 bp | APR -5.77% med -5.22% gm60 -3.42% (worst -3.75%) mkt -3.44% end +0.07% | tail   2% P>10%  0% 7dTRD p90  0.0% | real APR -7.35% mkt -7.34%
+    RPF 0.300 don  1.10% 120.0 bp | APR -5.64% med -5.09% gm60 -3.42% (worst -3.19%) mkt -3.31% end +0.19% | tail   2% P>10%  0% 7dTRD p90  0.0% | real APR -5.89% mkt -5.89%
+    RPF 0.300 don  0.55% 120.0 bp | APR -5.60% med -5.06% gm60 -3.42% (worst -3.15%) mkt -3.27% end +0.22% | tail   2% P>10%  0% 7dTRD p90  0.0% | real APR -5.71% mkt -5.71%
+    RPF 0.300 don  0.25% 120.0 bp | APR -5.58% med -5.03% gm60 -3.42% (worst -3.13%) mkt -3.25% end +0.24% | tail   2% P>10%  0% 7dTRD p90  0.0% | real APR -5.68% mkt -5.68%
+    RPF 0.300 don  1.10%  71.4 bp | APR -5.45% med -4.91% gm60 -3.42% (worst -3.09%) mkt -3.13% end +0.38% | tail   2% P>10%  0% 7dTRD p90  0.1% | real APR -7.12% mkt -7.11%
