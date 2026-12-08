@@ -38,7 +38,8 @@ from space import (FEES, LIVE_FEE, OBJECTIVES, PARAMS, candidate, describe, live
                    mask_stat, objective, objective_matrix, objective_values, trd_adj, use_bounds)
 
 EXT = ("yb_apy", "market", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_pressure_frac_avg",
-       "yb_apy_par", "yb_trd_log_avg")  # the last two: the parts of yb_apy_trd_adj, kept per path
+       "yb_apy_par", "yb_trd_log_avg",  # the parts of yb_apy_trd_adj, kept per path
+       "yb_trd_final", "yb_trd_max", "max_7d_rel_price_diff")  # the end-of-window TRD, its maximum, the worst week's gap
 
 
 def points(run: Path, dims: list[str], top: int, sep: float, top_loss: int = 0,

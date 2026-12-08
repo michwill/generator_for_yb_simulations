@@ -56,6 +56,8 @@ from gridscan import H as F4_H, ROOT  # noqa: E402
 def days_of(source: str) -> float:
     if source == "gena":
         return 112.0
+    if source == "gena2y":
+        return 668.0  # evaluate.GENA2Y_DAYS
     return F4_H / 24
 
 
@@ -78,6 +80,7 @@ def dispatch(gen_file: Path, out: Path, ids: list[int], hosts: list[str], procs:
         if not mine:
             continue
         cmd = (f"cd {ROOT} && SCAN_END=1205 SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
+               f"SCAN_WINDOW={os.environ.get('SCAN_WINDOW', '2026')} "
                f"setsid -f nice -n 19 {py} {HERE / 'evaluate.py'} --gen {gen_file} "
                f"--ids {','.join(map(str, mine))} --procs {procs} --workers {workers} --out {out} "
                f"< /dev/null >> {logs}/{host}.log 2>&1")

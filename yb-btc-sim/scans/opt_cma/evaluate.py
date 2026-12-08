@@ -8,6 +8,10 @@ the candidates x the base-fee sweep as one grid, keep the metrics the optimizer 
 Sources (the generation file's "source"):
   f4    F4 seeds over 2026-01-01 .. 2026-12-05 20:00 as scans/lib builds them with SCAN_END=1205 (id 0: the real tape)
   gena  Generator A windows as scans/gena_112d builds them (id 100 k + s: start k, s = 0 the real tape, else seed s - 1)
+  gena2y  Generator A's full-record calendar (2024-01-02, 1033 days, full-history donors: in-sample) cropped to
+        2025-01-01 .. 2026-10-31, where its history ends, 668 days, and shifted to open at the real price (id = seed + 1;
+        id 0 the real tape of that window)
+F4 over 2025-01-01 .. 2026-12-05 instead: SCAN_WINDOW=2025-26 (scans/lib/gridscan.py).
 The oracle feed: the path itself, or for F4 as SCAN_ORACLE sets it (scans/lib/gridscan.py: pyth, shift<+-bp>).
 """
 
@@ -45,6 +49,8 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                "yb_apy_gm60_floor_share",
                "max_7d_rel_price_diff", "n_rebalances", "donated_apy", "elapsed_ms"]
 CAND_AXIS = "opt.candidate"
+GENA2Y_T0, GENA2Y_DAYS = 1735689600, 668  # 2025-01-01 .. 2026-10-31 00:00 UTC, the end of Generator A's full record
+GENA_FULL = ("2024-01-02", 1033, 1704153600)  # its full-record calendar: start, days, start in s
 GEN: dict = {}
 LIB: Library | None = None
 WRAPPER: Path | None = None
@@ -63,6 +69,25 @@ def build_path(i: int):
             return Window(f"g{k:02d}", STARTS[k], GH), L
         S, _ = gena_log(STARTS[k], s - 1)
         return Window(f"g{k:02d}", STARTS[k], GH), S - S[0] + L[0]
+    if GEN["source"] == "gena2y":
+        from windows import CACHE, E0, E1, Window
+        win = Window("g2y", GENA2Y_T0, GENA2Y_DAYS * 24)
+        n = win.nsec + 1
+        close = np.memmap(CACHE, mode="r", dtype=np.float64, shape=(E1 - E0,))
+        L0 = float(np.log(close[GENA2Y_T0 - 1 - E0]))  # the real price at the start, as real_price reads it
+        if i == 0:
+            return win, np.log(np.asarray(close[GENA2Y_T0 - 1 - E0:GENA2Y_T0 - 1 - E0 + n]))
+        sys.path.insert(0, str(HERE.parent / "gena_112d"))
+        from common import GENA_DIR
+        if str(GENA_DIR) not in sys.path:
+            sys.path.insert(0, str(GENA_DIR))
+        from calendar_blocks import generate
+        start, days, t_start = GENA_FULL
+        a = GENA2Y_T0 - t_start
+        p = generate(start, days, i - 1, "full-history")
+        S = np.log(np.array(p.close[a:a + n, 0]))
+        del p
+        return win, S - S[0] + L0
     if i == 0:
         return WIN, LIB.L
     logp, sig = crop_path(i, real_price(T_2Y), float(np.exp(LIB.L[0])))

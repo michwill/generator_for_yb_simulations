@@ -1,0 +1,7 @@
+heatmap-rpf-donation-gena2y: 1025 candidates x 12 fees on 500 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:122: RuntimeWarning: divide by zero encountered in log1p
+  v = np.expm1(np.log1p(m["yb_apy_par"]) + m["yb_trd_log_avg"] * 365 / days - rate * m["yb_pressure_frac_avg"])
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-gena2y.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-gena2y-abs.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-gena2y-chain.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-gena2y-peg.png

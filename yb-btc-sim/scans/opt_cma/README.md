@@ -383,6 +383,88 @@ on fresh seeds 4001–5000, every part kept per path; `heatmap-rpf-donation-chai
 - **Median yb_apy keeps rising with RPF** to about 7% at RPF 0.6–0.65, at fees near 190 bp. gm60 peaks at RPF 0.40
   and falls above it, as the higher fee brings losing windows back.
 
+**TRD left at the end of the window** (`validate-f4-recovery.*`, fresh seeds 4001–5000; one-year windows, so a
+lower bound on "not recovered"):
+- At each point's solved fee, 85–90% of paths end with TRD under 5% and about 2% above 20% (live 2.2%, best 2.0%,
+  a g25c1-like point 2.3%).
+- Of the paths whose worst week passed 30% (6–8%), about 60% are back under 5% by the end, and 12–22% are still
+  above 20% (the g25c1-like point the most).
+- **Donation is the recovery budget, but the cap spends it on a lower fee.** At a fixed 75.6 bp, 1% donation cuts the
+  paths ending above 20% from 2.0% to 0.8% and the worst-week-above-30% paths from 7.9% to 3.0%. Solved on the cap,
+  the donation variants drop to 38 and 24 bp and end up where the best point is. The cap limits the worst week, not
+  how long a discount lasts, and gm60 has no TRD term, so nothing in this objective prices persistence.
+- The paths still deep at the end mostly differ between points (one of about 20 is common to all four), so being
+  stuck depends on the policy's dynamics, not only on where the price ended.
+
+**The same slice on Generator A** (`heatmap-rpf-donation-gena*.png`: the same point, grid and fees, 1,100 paths of
+112 days, the cap at live's level on these paths, 19.1%; the worst-week row in `worstweek.png`). Live: objective 8.74%,
+adjusted APR 4.27%, mean yb_apy 9.90%, losing windows 0.1%.
+
+| RPF (no donation) | fee, bp | objective vs live, pp | adjusted APR vs live, pp | losing windows | gm60 median | market median vs live, pp |
+|---|---|---|---|---|---|---|
+| 0.30 | 15 | −3.32 | −2.62 | 0.1% | 6.0% | −2.6 |
+| 0.38 | 53 | −0.56 | −0.13 | 0.0% | 9.0% | −0.1 |
+| 0.42 (the best point) | 75 | +0.65 | +1.09 | 0.0% | 10.4% | +1.1 |
+| 0.48 | 123 | +1.15 | +1.68 | 0.1% | 10.7% | +1.0 |
+| 0.53 | 156 | +1.94 | +2.77 | 0.2% | 11.6% | +1.6 |
+| 0.57 | 188 | +2.20 | +3.07 | 0.4% | 11.9% | +2.0 |
+| 0.58 and above | — | no fee up to 190 bp meets the cap | | | | |
+
+- **No peak and no cliff.** Every metric rises with RPF up to the edge of the fee sweep. The F4 peak at RPF 0.40–0.42
+  doesn't exist here, so the best point is a modest gain (+0.65 pp, about level with live at RPF 0.41). The fee the
+  cap needs rises smoothly with RPF; at RPF 0.42 it is 75 bp on both sets of paths.
+- **Losing 60-day windows stay at about 1% or less from RPF 0.4 up, at any donation** (at most 1.2%). On F4, 1%
+  donation brings them to 9–15% over the same range. So the gm60 penalty on donation is an F4 effect.
+- **Donation lowers the fee the cap needs** (at RPF 0.42: 75, 64 and 45 bp at 0, 0.5% and 1%) and moves the edge up
+  (RPF 0.57, 0.61, 0.64). At a given RPF it costs 0.4–1 pp of the objective per 0.5%; along the edge, about 0.5 pp
+  in all.
+- **The peg expense is small:** 0.8–0.9% a year, about 8% of mean yb_apy (F4: about 28%). Live is at 8% too.
+- **The worst-week distribution has the same shape as F4's**, at half the level: at the solved 75.6 bp the median
+  path's worst week is 2.8% (live 2.6%), the worst-10% mean 19.0%.
+- **The market 10th percentile is −12 to −17% from RPF 0.35 up** (live −18.6%): BTC's move over 112 days dominates it.
+
+**The same slice on the real 2026 tape alone** (`heatmap-rpf-donation-real*.png`: the tape as its own feed, cap 12.4%;
+`-real-pyth*`: the real Pyth feed, cap 14.3%; one path, so each cap is live's single worst week; `-abs-scale-f4.png`
+on F4's colour scales; `compare-*.png`: F4, Generator A and both at 30, 48, 76 and 120 bp and at the solved fee).
+- **At fixed fees, gm60 falls with donation as on F4, not Generator A.** At 47.6 bp and RPF 0.42 the tape-as-feed
+  gm60 goes 5.8, 4.3, 2.4% for 0, 0.5 and 1% donation (F4 5.4, 3.1, 0.2%; Generator A 11.3, 9.8, 8.3%). The yield level
+  is the reason: at 6–7% (F4 and 2026) a cut in yield pushes 60-day windows under zero, which the geometric mean
+  floors; at 11% (Generator A) it only lowers gm60 by the same amount.
+- **At the solved fee the tilt is F4's, without the fade.** The low-fee wedge (15–45 bp) and the lower edge of the gm60
+  band climb with donation (edge RPF 0.28 to 0.42 with the Pyth feed, F4 0.27 to 0.43), but gm60 stays around 5% or
+  more to 1% donation, where F4's peak falls to 2.6%. Above RPF 0.5 one path breaks into infeasible strips and an
+  island at RPF 0.7–0.9 meeting the cap at 140–190 bp.
+- **One path shows the re-peg threshold as a step.** At fixed fees, gm60 jumps from about 6% to 12% or more at RPF
+  0.62–0.75 (where depends on the fee). F4's 1,000 paths each have their own step, which averages to a gradient.
+- **With the Pyth feed, market-marked APR is negative almost everywhere** (live −39%; at the solved fee mostly −5 to
+  −10%), except near zero at RPF 0.75–0.9 and 140–190 bp.
+
+**The same slice over two years** (`compare-2y-*.png`: the four sets at 30, 48, 76 and 120 bp and at the solved fee;
+`heatmap-rpf-donation-{2y,gena2y,real2y,real2y-pyth}*`; 32 × 32 cells, the same point and fees; `-abs-scale-2y.png`
+on F4-2y's colour scales; `compare-real-1y-2y-*.png`: the real tape over one and two years):
+- **The paths:**
+  - F4: seeds 4001–4500 over 2025-01-01 .. 2026-12-05 (`SCAN_WINDOW=2025-26`).
+  - Generator A: its full-record calendar (from 2024-01-02, full-history donors, so in-sample) cropped to
+    2025-01-01 .. 2026-10-31, where its history ends (668 days), seeds 0–499 (`--source gena2y`).
+  - The real tape over the F4 window, as its own feed and with the real Pyth feed (from 2025-03-24, gaps filled).
+- **Each cap is live's own worst-10% weekly TRD on its paths:** 70.5% (F4), 117% (Generator A), 12.1% and 14.3% (the
+  tape, one path: its worst week). Live has gm60 0.50% on F4 (7.9% losing windows), 5.55% on Generator A (6.3%),
+  4.95% and 4.31% on the tape.
+
+| paths | best point's cell (RPF 0.43, no donation) | peak at the solved fee, no donation (3-cell mean) | 0.5% donation | highest RPF under the cap |
+|---|---|---|---|---|
+| F4, 500 | gm60 4.9% at 59 bp | 4.7% at RPF 0.43 | 2.0% | 0.54 |
+| Generator A, 500 | 5.9% at 94 bp | 6.6% at RPF 0.47 | 6.9% | 0.56 |
+| real tape, feed = tape | 6.0% at 76 bp | 8.2% at RPF 0.58 | about 8% | 0.70 |
+| real tape, Pyth feed | 6.4% at 48 bp | 9.1% at RPF 0.65 | about 8% | 0.67 |
+
+- **Over two years only F4 has the flame, and it is sharper.** Its peak stays at RPF 0.43, falls to 2% at 0.5%
+  donation and to about zero at 1%.
+- **Generator A and the real tape have stripes:** gm60 at the solved fee rises with RPF until the cap binds, and
+  donation changes it little.
+- **The real two years look like Generator A, not F4,** with the best RPF around 0.6–0.7. So the F4 peak at RPF 0.42
+  is an F4 result over both horizons.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -395,7 +477,7 @@ V=".venv/bin/python scans/opt_cma/validate.py --run f4-cvar --top 8 --top-loss 6
 $V --ids 0,2501-4000                 # held-out F4 seeds + the real tape: the choice
 $V --source gena --ids all           # Generator A, with its 22 real windows
 $V --top 0 --ids 2501-4000 --tag vs-ema --extra f4-ema/g33c8,f4-cvar/g25c1,f4-cvar/g24c5   # points side by side
-# the real Pyth feed for the real tape (id 0) is only on this machine:
+# the real tape (id 0) with the real Pyth feed (data/extended/btcusd-feed-*.npz; on the cluster too since 2026-12-08):
 SCAN_ORACLE=pyth uv run python scans/opt_cma/validate.py --run f4-cvar --top 8 --top-loss 6 --sep 0.08 --within 0.01 \
     --ids 0 --tag real --local --draws 0
 S=".venv/bin/python scans/opt_cma/slices.py --run f4-cvar --at g25c1 --ids 4001-5000 --tag fresh --hosts $H"
@@ -411,6 +493,24 @@ setsid -f nice -n 10 .venv/bin/python scans/opt_cma/optimize.py --run f4-gm60-8d
     --ids 1-1500 --hosts $H --procs 12 --workers 120 > scans/opt_cma/results/f4-gm60-8d/driver.log 2>&1 < /dev/null
 setsid -f nice -n 10 .venv/bin/python scans/opt_cma/heatmap.py --run f4-gm60-8d --at best --ids 4001-5000 --hosts $H \
     --procs 12 --workers 120 > scans/opt_cma/results/f4-gm60-8d/heatmap.log 2>&1 < /dev/null
+# the same slice on Generator A (about 2.5 h), then its worst-week row
+setsid -f nice -n 10 .venv/bin/python scans/opt_cma/heatmap.py --run f4-gm60-8d --at best --source gena --tag gena \
+    --hosts $H --procs 12 --workers 120 > scans/opt_cma/results/f4-gm60-8d/heatmap-gena.log 2>&1 < /dev/null
+.venv/bin/python scans/opt_cma/worstweek.py --run f4-gm60-8d --cut gena
+# the same slice on the real tape alone (one path, one blade, about 5 min each): the tape as its own feed, and the
+# real Pyth feed
+R=".venv/bin/python scans/opt_cma/heatmap.py --run f4-gm60-8d --at best --ids 0 --hosts blade-a5 --procs 1 --workers 112"
+$R --tag real; SCAN_ORACLE=pyth $R --tag real-pyth
+# on this machine: the sets side by side at fixed fees, and a heatmap on F4's colour scales
+uv run python scans/opt_cma/heatmap.py --run f4-gm60-8d --compare ,gena,real,real-pyth
+uv run python scans/opt_cma/heatmap.py --run f4-gm60-8d --tag real --plot --abs --scale-like ''
+# two years, 32 x 32: F4 over 2025-01-01 .. 2026-12-05, Generator A's full record over 2025-01-01 .. 2026-10-31 (about
+# 3 h together on 14 blades), and the real tape over the F4 window (24 workers each: 112 on loaded blades timed out)
+HM=".venv/bin/python scans/opt_cma/heatmap.py --run f4-gm60-8d --at best --n 32 --hosts $H --procs 6 --workers 60"
+SCAN_WINDOW=2025-26 $HM --ids 4001-4500 --tag 2y; $HM --source gena2y --ids 1-500 --tag gena2y
+R2=".venv/bin/python scans/opt_cma/heatmap.py --run f4-gm60-8d --at best --n 32 --ids 0 --procs 1 --workers 24"
+SCAN_WINDOW=2025-26 $R2 --hosts blade-a5 --tag real2y; SCAN_WINDOW=2025-26 SCAN_ORACLE=pyth $R2 --hosts blade-b5 --tag real2y-pyth
+uv run python scans/opt_cma/heatmap.py --run f4-gm60-8d --compare 2y,gena2y,real2y,real2y-pyth --compare-name 2y
 ```
 
 Run `f4-ema` was the same with `--mask-stat pct`, 500 paths (`--ids 1-500`), 24 workers, and validation without
