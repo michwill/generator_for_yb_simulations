@@ -1,0 +1,19 @@
++ H=blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10
++ S='.venv/bin/python scans/opt_cma/slices.py --run f4-ema --at g33c8 --ids 1501-2500 --tag fresh --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24'
++ for pair in rpf,fee donation,fee fast_hl,fee
++ .venv/bin/python scans/opt_cma/slices.py --run f4-ema --at g33c8 --ids 1501-2500 --tag fresh --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24 --pair rpf,fee
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-ema/slice-rpf-fee-fresh.png
++ for pair in rpf,fee donation,fee fast_hl,fee
++ .venv/bin/python scans/opt_cma/slices.py --run f4-ema --at g33c8 --ids 1501-2500 --tag fresh --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24 --pair donation,fee
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-ema/slice-donation-fee-fresh.png
++ for pair in rpf,fee donation,fee fast_hl,fee
++ .venv/bin/python scans/opt_cma/slices.py --run f4-ema --at g33c8 --ids 1501-2500 --tag fresh --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24 --pair fast_hl,fee
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-ema/slice-fast_hl-fee-fresh.png
++ for pair in fast_hl,slow_ratio rpf,donation
++ .venv/bin/python scans/opt_cma/slices.py --run f4-ema --at g33c8 --ids 1501-2500 --tag fresh --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24 --pair fast_hl,slow_ratio --n 7
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-ema/slice-fast_hl-slow_ratio-fresh.png
++ for pair in fast_hl,slow_ratio rpf,donation
++ .venv/bin/python scans/opt_cma/slices.py --run f4-ema --at g33c8 --ids 1501-2500 --tag fresh --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24 --pair rpf,donation --n 7
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-ema/slice-rpf-donation-fresh.png
++ echo SLICES DONE
+SLICES DONE

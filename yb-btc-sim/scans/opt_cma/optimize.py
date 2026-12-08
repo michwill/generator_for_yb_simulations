@@ -1,0 +1,272 @@
+"""CMA-ES for the highest mean yb_apy_trd_adj (20% pressure rate) under the weekly TRD mask, over RPF, donation and the
+driver's EMA half-lives (space.py), with the base fee solved on the mask's boundary for every candidate.
+--objective gm60_adj scores by the median yb_apy_gm60 less the peg expense instead (gm60: plain), under the same mask.
+
+Each generation: CMA-ES proposes --popsize candidates; every one runs over the base-fee sweep on the same fixed set of
+paths (common random numbers: the comparison between candidates sees no sampling noise of its own); per candidate and
+fee, the mean yb_apy_trd_adj over the paths and the mask statistic, the --mask-q percentile of yb_trd_max_7d (the worst
+7-day mean TRD). The mask: that percentile at most --mask-rel x the live pool's on the same paths (or --mask-abs). The
+candidate's value is the mean APR where its fitted percentile-vs-fee curve crosses the cap (space.objective).
+--mask-stat cvar (the default) caps the mean of the worst 100 - mask_q % instead of the percentile: every tail path
+counts, so the cap moves less with the few paths near the percentile.
+
+Runs on the cluster head node (blade names resolve there); generations are dispatched over --hosts with evaluate.py:
+
+  .venv/bin/python scans/opt_cma/optimize.py --run f4-ema --hosts blade-a3,blade-a4,... --procs 6 --workers 24
+  setsid -f ... > scans/opt_cma/results/f4-ema/driver.log 2>&1 < /dev/null      (detached; the run resumes if restarted)
+  --source gena --ids all     Generator A (22 windows x 50 paths) instead of F4
+  --dims rpf,donation,fast_hl,slow_ratio,trend_gate    more dimensions (space.PARAMS)
+  --bounds fast_hl=60:86400   other bounds for this run (kept in its config.json)
+  --mask-stat pct             the percentile mask (run f4-ema)
+  --local                     evaluate on this machine (tests)
+
+Output in results/<run>/: config.json, cma.pkl (the state, for resuming), history.jsonl (every candidate: coordinates,
+parameters, value, fee, APR, mask statistic, and at the nearest sweep fee the secondary metrics: the share of losing
+60-day windows, gm60, market-marked APR, ...), gen-XXXX.npz (per path and candidate x fee: yb_apy_trd_adj and
+yb_trd_max_7d), best.json; the per-path files of a generation are deleted once it is summarised.
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("SCAN_END", "1205")
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import pickle  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "lib"))
+import cma  # noqa: E402
+from space import (DEFAULT_DIMS, FEES, LIVE_FEE, OBJECTIVES, PARAMS, candidate, describe, gm60_adj, live_coords,  # noqa: E402
+                   mask_label, mask_stat, objective, objective_matrix, objective_values, trd_adj, use_bounds)
+from runner import parse_ids  # noqa: E402
+from gridscan import H as F4_H, ROOT  # noqa: E402
+
+
+def days_of(source: str) -> float:
+    if source == "gena":
+        return 112.0
+    return F4_H / 24
+
+
+def all_ids(source: str, spec: str) -> list[int]:
+    if source == "gena" and spec == "all":
+        sys.path.insert(0, str(HERE.parent / "gena_112d"))
+        from common import ALL_IDS
+        return [i for i in ALL_IDS if i % 100 != 0]  # the Generator A paths, not the real windows
+    return parse_ids(spec)
+
+
+def dispatch(gen_file: Path, out: Path, ids: list[int], hosts: list[str], procs: int, workers: int, logs: Path,
+             by_start: bool = False) -> None:
+    """Split ids over hosts: round robin, or (Generator A, which fits once per start and process) whole starts."""
+    logs.mkdir(parents=True, exist_ok=True)
+    py = sys.executable
+    starts = sorted({i // 100 for i in ids})
+    for j, host in enumerate(hosts):
+        mine = [i for i in ids if starts.index(i // 100) % len(hosts) == j] if by_start else ids[j::len(hosts)]
+        if not mine:
+            continue
+        cmd = (f"cd {ROOT} && SCAN_END=1205 SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
+               f"setsid -f nice -n 19 {py} {HERE / 'evaluate.py'} --gen {gen_file} "
+               f"--ids {','.join(map(str, mine))} --procs {procs} --workers {workers} --out {out} "
+               f"< /dev/null >> {logs}/{host}.log 2>&1")
+        subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, cmd], check=True, timeout=60)
+
+
+def evaluate(gen_file: Path, out: Path, ids: list[int], args, logs: Path) -> list[int]:
+    """Run a generation on every path; returns the ids with results (missing ones redispatched once, then dropped)."""
+    done = lambda: {int(p.stem) for p in out.glob("[0-9]*.npz")}  # noqa: E731
+    if args.local:
+        subprocess.run([sys.executable, str(HERE / "evaluate.py"), "--gen", str(gen_file), "--ids",
+                        ",".join(map(str, ids)), "--procs", str(args.procs), "--workers", str(args.workers),
+                        "--out", str(out)], check=True)
+        return sorted(done() & set(ids))
+    for attempt in range(2):
+        todo = sorted(set(ids) - done())
+        if not todo:
+            break
+        hosts = args.hosts.split(",")
+        dispatch(gen_file, out, todo, hosts if attempt == 0 else hosts[::-1], args.procs, args.workers, logs,
+                 by_start=getattr(args, "source", "f4") == "gena")
+        t0, last, last_n = time.time(), time.time(), len(done())
+        while True:
+            time.sleep(10)
+            n = len(done() & set(ids))
+            if n >= len(ids):
+                break
+            if n > last_n:
+                last, last_n = time.time(), n
+            # stalled: nothing new for --stall s (a hung host, a failed path): redispatch what is left (once)
+            if time.time() - last > args.stall:
+                print(f"   stalled at {n}/{len(ids)} paths after {time.time() - t0:.0f} s", flush=True)
+                break
+    return sorted(done() & set(ids))
+
+
+def summarise(out: Path, ids: list[int], n: int, k: int, days: float):
+    """Per path: yb_apy_trd_adj and yb_trd_max_7d [paths, candidates, fees], and the other metrics' means [cands, fees]."""
+    A, T, extra = [], [], {}
+    for i in ids:
+        z = np.load(out / f"{i:04d}.npz")
+        m = {key: z[key] for key in z.files}
+        A.append(trd_adj(m, days))
+        t7 = m["yb_trd_max_7d"]
+        T.append(np.where(t7 >= 0, t7, np.nan))
+        for key in SECONDARY_KEYS:
+            extra.setdefault(key, []).append(m[key] if key in m else np.full(A[-1].shape, np.nan))
+    A, T = np.array(A), np.array(T)
+    ext = {key: np.array(v) for key, v in extra.items()}
+    g = ext["yb_external_growth_eth"]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ext["market"] = np.where(g > 0, np.expm1(np.log(np.where(g > 0, g, 1.0)) * 365 / days), -1.0)
+    return A, T, ext
+
+
+SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
+                  "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg")
+
+
+def secondary(ext: dict, c: int, j: int) -> dict:
+    """The secondary metrics of candidate c at sweep fee j, over paths: plain APY (mean, median), gm60 (median), the
+    share of losing 60-day windows (over all paths' windows), the worst 60-day window (median), market-marked APR (mean,
+    median, 10th percentile)."""
+    col = lambda key: ext[key][:, c, j].astype(float)  # noqa: E731
+    fs = col("yb_apy_gm60_floor_share")
+    return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+            "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+            "loss60": float(np.nanmean(np.where(fs >= 0, fs, np.nan))) if np.isfinite(fs).any() else float("nan"),
+            "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+            "market": float(np.nanmean(col("market"))), "market_med": float(np.nanmedian(col("market"))),
+            "market_p10": float(np.nanpercentile(col("market"), 10)),
+            "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+            "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--source", default="f4", choices=["f4", "gena"])
+    ap.add_argument("--ids", default="1-500", help="the search paths (F4 seeds; gena: 'all' or ids 100 k + s)")
+    ap.add_argument("--dims", default=",".join(DEFAULT_DIMS))
+    ap.add_argument("--bounds", default="", help='other bounds than space.PARAMS, e.g. "fast_hl=60:86400"')
+    ap.add_argument("--popsize", type=int, default=12)
+    ap.add_argument("--sigma0", type=float, default=0.15, help="initial step, in the [0, 1] coordinates")
+    ap.add_argument("--start", default="", help='the first mean, "dim=value,..." (the others live; default: live)')
+    ap.add_argument("--generations", type=int, default=60)
+    ap.add_argument("--objective", default="trd_adj", choices=list(OBJECTIVES),
+                    help="trd_adj: mean yb_apy_trd_adj; gm60: median yb_apy_gm60; gm60_adj: that less the peg expense")
+    ap.add_argument("--mask-q", type=float, default=90.0, help="the percentile of yb_trd_max_7d the mask caps")
+    ap.add_argument("--mask-stat", default="cvar", choices=["pct", "cvar"],
+                    help="cap the percentile (pct) or the mean of the tail beyond it (cvar)")
+    ap.add_argument("--mask-rel", type=float, default=1.0, help="cap = this x the live pool's percentile")
+    ap.add_argument("--mask-abs", type=float, default=0.0, help="cap as an absolute weekly TRD (overrides --mask-rel)")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--hosts", default="")
+    ap.add_argument("--procs", type=int, default=6)
+    ap.add_argument("--workers", type=int, default=24)
+    ap.add_argument("--stall", type=float, default=900.0, help="seconds without new paths before a redispatch")
+    ap.add_argument("--local", action="store_true")
+    args = ap.parse_args()
+    run = HERE / "results" / args.run
+    run.mkdir(parents=True, exist_ok=True)
+    cfg_file = run / "config.json"
+    if cfg_file.exists():  # resuming: the run's own settings win over the command line's search settings
+        cfg = json.loads(cfg_file.read_text())
+        for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start"):
+            setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
+        args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
+        args.objective = cfg.get("objective", "trd_adj")
+        args.bounds = cfg.get("bounds", "")
+    else:
+        cfg = {k: v for k, v in vars(args).items()}
+        cfg["fees"] = FEES
+        cfg_file.write_text(json.dumps(cfg, indent=1))
+    use_bounds(args.bounds)
+    dims = args.dims.split(",")
+    ids = all_ids(args.source, args.ids)
+    days = days_of(args.source)
+    k = len(FEES)
+    hist_file, state_file = run / "history.jsonl", run / "cma.pkl"
+    if state_file.exists():
+        st = pickle.loads(state_file.read_bytes())
+        es, gen, cap, live_ref, best = st["es"], st["gen"], st["cap"], st["live"], st["best"]
+        print(f"resuming {args.run} at generation {gen}, best {best['value']:.4%}", flush=True)
+    else:
+        x0 = live_coords(dims)
+        for kv in filter(None, (args.start or "").split(",")):
+            d, v = kv.split("=")
+            x0[dims.index(d)] = PARAMS[d].coord(float(v))
+        es = cma.CMAEvolutionStrategy(x0, args.sigma0,
+                                      {"bounds": [0, 1], "popsize": args.popsize, "seed": args.seed, "verbose": -9})
+        gen, cap, live_ref, best = 0, None, None, {"value": -np.inf}
+    print(f"{args.run}: {OBJECTIVES[args.objective]}; {args.source}, {len(ids)} paths, dims {dims}, popsize {args.popsize}, fees "
+          f"{FEES[0] * 1e4:.1f} .. {FEES[-1] * 1e4:.0f} bp ({k}), mask: {mask_label(args.mask_q, args.mask_stat)} <= "
+          + (f"{args.mask_abs:.1%}" if args.mask_abs > 0 else f"{args.mask_rel:g} x live's"), flush=True)
+    while gen < args.generations and not es.stop():
+        t0 = time.time()
+        X = es.ask()
+        cands = [candidate(dims, x) for x in X]
+        with_live = live_ref is None  # the first generation also evaluates the live pool (at its 30 bp on the sweep)
+        if with_live:
+            cands.append(candidate(dims, live_coords(dims)))
+        gen_file = run / f"gen-{gen:04d}.json"
+        gen_file.write_text(json.dumps({"source": args.source, "candidates": cands, "fees": FEES}))
+        out = run / "eval" / f"gen-{gen:04d}"
+        shutil.rmtree(out, ignore_errors=True)  # a restarted generation has new candidates: no stale per-path results
+        got = evaluate(gen_file, out, ids, args, run / "logs")
+        A, T, ext = summarise(out, got, len(cands), k, days)
+        Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+        O = objective_matrix(args.objective, A, ext["yb_apy_gm60"], ext["yb_pressure_frac_avg"])
+        Vm = objective_values(args.objective, O)
+        if with_live:
+            j = FEES.index(LIVE_FEE)
+            live_ref = {"value": float(Vm[-1, j]), "apr": float(Am[-1, j]), "q": float(Qm[-1, j]),
+                        **secondary(ext, len(cands) - 1, j)}
+            cap = args.mask_abs if args.mask_abs > 0 else args.mask_rel * live_ref["q"]
+            print(f"   live: mean yb_apy_trd_adj {live_ref['apr']:.3%}, {mask_label(args.mask_q, args.mask_stat)} "
+                  f"{live_ref['q']:.2%} -> cap {cap:.2%}; losing 60-day windows {live_ref['loss60']:.1%}, gm60 median "
+                  f"{live_ref['gm60_med']:.2%} (less the peg expense {live_ref['gm60_adj_med']:.2%}); objective "
+                  f"{live_ref['value']:.3%}", flush=True)
+        res = [objective(Vm[c], Qm[c], FEES, cap) for c in range(len(X))]
+        lf = np.log(np.asarray(FEES))
+        for c, r in enumerate(res):  # the mean yb_apy_trd_adj at the candidate's fee, whatever the objective
+            r["trd_adj"] = float(np.interp(np.log(r["fee"]), lf, Am[c])) if np.isfinite(r["fee"]) else float("nan")
+        es.tell(X, [-r["value"] for r in res])
+        with hist_file.open("a") as fh:
+            for c, (x, r) in enumerate(zip(X, res)):
+                jf = int(np.argmin(np.abs(np.log(np.asarray(FEES)) - np.log(r["fee"])))) if np.isfinite(r["fee"]) else k - 1
+                rec = {"gen": gen, "c": c, "u": [float(v) for v in x], "params": cands[c], "describe": describe(dims, x),
+                       **{key: (float(v) if isinstance(v, (float, np.floating)) else v) for key, v in r.items()},
+                       "at_fee": FEES[jf], **{f"{key}_at_fee": v for key, v in secondary(ext, c, jf).items()},
+                       "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got)}
+                fh.write(json.dumps(rec) + "\n")
+                if r["feasible"] and r["value"] > best["value"]:
+                    best = rec
+        np.savez_compressed(run / f"gen-{gen:04d}.npz", ids=np.array(got), trd_adj=A.astype(np.float32),
+                            trd7=T.astype(np.float32), fees=np.array(FEES), objective=args.objective,
+                            **({} if args.objective == "trd_adj" else {"obj": O.astype(np.float32)}))
+        shutil.rmtree(out, ignore_errors=True)
+        gen += 1
+        state_file.write_bytes(pickle.dumps({"es": es, "gen": gen, "cap": cap, "live": live_ref, "best": best}))
+        (run / "best.json").write_text(json.dumps({"live": live_ref, "cap": cap, "best": best}, indent=1))
+        vals = [r["value"] for r in res]
+        print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s, {len(got)} paths, values {min(vals):+.3%} .. {max(vals):+.3%} "
+              f"({sum(r['feasible'] for r in res)}/{len(res)} feasible), sigma {es.sigma:.3f} | best "
+              f"{best['value'] - live_ref.get('value', live_ref['apr']):+.3%} "
+              f"vs live: {best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp", flush=True)
+    print(f"done: {gen} generations; stop {es.stop()}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

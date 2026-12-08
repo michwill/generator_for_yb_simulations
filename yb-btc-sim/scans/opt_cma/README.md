@@ -1,0 +1,461 @@
+# CMA-ES: the highest mean adjusted APR under the weekly TRD mask (cbBTC)
+
+## Question
+
+Which pool parameters give the highest **mean `yb_apy_trd_adj`** (20% pressure rate), given that the weekly TRD's tail
+(`yb_trd_max_7d`, the worst 7-day mean TRD) is no worse than the live pool's? Run `f4-ema` capped its 90th percentile;
+run `f4-cvar` caps the mean of its worst 10% (below). The scan
+`scans/donfee_rpf_2026` answered this on 2D grids. This one searches more dimensions at once.
+
+## Method
+
+- **Search space** (`space.py`):
+  - RPF 0.20–0.80;
+  - donation 0–6%, on a square-root scale (finer near 0);
+  - the driver's fast EMA half-life, 10 min to 1 day, on a log scale;
+  - the slow/fast half-life ratio, 1–20, on a log scale. Searching the ratio keeps slow ≥ fast.
+
+  Capture and every other parameter stay live. More dimensions (trend gate, step cap, relax time, report lifetime)
+  are in the table and can be switched on with `--dims`.
+- **The base fee is solved, not searched.**
+  - Every candidate runs over a fixed sweep of 10 fees, 23.8–190 bp in steps of 2^(1/3); 30 bp is on the sweep.
+  - The mask statistic is fitted non-increasing in the fee.
+  - The candidate's value is its mean APR where that fit crosses the cap. If the cap holds already at the lowest fee,
+    it's the best feasible sweep point.
+
+  The mask then stops being a constraint with a jagged boundary, and the search has one dimension fewer.
+- **Common random numbers.** Every candidate runs on the same F4 paths (2026-01-01 .. 2026-12-05): seeds 1–500 in
+  `f4-ema`, 1–1500 in `f4-cvar`.
+  The comparison between candidates then carries almost none of the sampling noise. What remains is overfitting to
+  these 500 paths, which `validate.py` checks on paths the search never saw.
+- **CMA-ES** (`pycma`), population 12, started at live with a step of 0.15 in the [0, 1] coordinates.
+  - **Each generation** is one fxopt grid per path (12 candidates × 10 fees), dispatched over the blades.
+  - **Cost:** about 2 minutes per generation on 14 blades with 500 paths, about 3.7 minutes with 1,500 paths and
+    twice the evaluators.
+  - **Infeasible candidates** (no fee on the sweep meets the cap) score their APR at the top fee, less a penalty in
+    proportion to the excess, which pulls the search back.
+
+## Results: run `f4-ema` (60 generations × 12 candidates, about 2 h on 14 blades)
+
+**1. The search.**
+- **Reference:** live scores 1.78% on the 500 search paths; the cap is 23.13%.
+- **The best:** +3.10 pp at RPF 0.64, donation 0.89%, both half-lives 0.19 h, 47.6 bp.
+- **The top is a broad plateau, not a peak.** The 60 best candidates are within 0.4 pp of each other, across RPF
+  0.55–0.79, donation 0–0.95%, fast half-life 0.17–1.0 h, slow 0.17–3.1 h and fee 52–118 bp.
+- **CMA-ES wandered on it,** with a growing step for 50 generations, and only converged at the end, in the corner
+  where fast ≈ the 10-minute bound and slow = fast.
+- **The mask binds** at every top point.
+
+What the good points share against live:
+- RPF about 0.6–0.7 (live 0.45);
+- a driver 3–10× faster (live 2 h / 5 h);
+- a base fee of 50–110 bp (live 30 bp);
+- donation at most about 1%.
+
+**2. On 1,000 fresh F4 seeds (501–1500; `validate-f4.txt`), the search's gains shrink to about a third.** Live scores
+1.74% there, and the cap is 22.85%.
+
+| point (RPF / donation / fast / slow) | search: gain, fee | fresh: gain, fee | Generator A: gain, fee |
+| --- | --- | --- | --- |
+| #1 0.64 / 0.89% / 0.19 h / 0.19 h | +3.10 pp, 48 bp | +0.76 pp, 74 bp | +4.32 pp, 66 bp |
+| #2 0.68 / 0.26% / 0.20 h / 0.29 h | +2.98, 74 | +0.99, 98 | +3.04, 97 |
+| #3 0.70 / 0.54% / 0.27 h / 0.34 h | +2.88, 79 | **+1.62**, 92 | +4.15, 96 |
+| #4 0.66 / 0.09% / 0.20 h / 0.42 h | +2.78, 74 | +1.11, 92 | +3.05, 88 |
+| #5 0.68 / 0.35% / 0.48 h / 0.86 h | +2.78, 79 | +1.05, 94 | +4.09, 89 |
+| #6 0.69 / 0.08% / 0.32 h / 0.52 h | +2.67, 90 | +1.26, 107 | +3.27, 106 |
+| #7 0.60 / 0.17% / 0.19 h / 0.19 h | +2.67, 64 | +1.01, 84 | +3.87, 74 |
+| #8 0.68 / 0.52% / 0.39 h / 0.99 h | +2.63, 66 | +0.99, 84 | +3.35, 82 |
+| #9 0.66 / 0.25% / 0.28 h / 0.29 h | +2.63, 85 | +0.95, 109 | +3.75, 100 |
+
+**The fresh gains are real.** On the same paths, the paired error of a gain is ±0.25 pp, and P(gain > 0) ≥ 0.99 for
+every point in a bootstrap over paths that re-solves the fee.
+
+**The optimism comes from the mask.**
+- **How noisy it is:** with the fee re-solved, the 90% bootstrap interval of a gain is about ±0.65 pp on 1,000 paths,
+  and about ±0.9 pp on 500. The mask's 90th percentile rests on the worst ~10% of paths.
+- **How the search used it:** it found low-fee points that clear the cap on those particular tail paths. On fresh
+  paths the same points need about 20–25 bp more fee.
+
+**3. Generator A (1,100 paths of 112 days; `validate-gena.txt`).** Every point gains +3.0 to +4.3 pp over live's 4.24%,
+at fees of 66–106 bp. Annualised over 112 days, a one-off effect shows about 3.3× larger than over a year.
+- The market-marked mean rises by +2.3 to +4.8 pp.
+- The median of `yb_apy_gm60` rises from 9.5% to 11.6–15.4%.
+- On the 22 real windows: adjusted APR 3.6–6.0% (live 2.0%), market-marked 3.1–6.3% (live 0.5%).
+
+**4. The slices through #3, on 1,000 seeds used by neither the search nor the check** (1501–2500;
+`slice-*-fresh.png`):
+
+| slice | what it shows |
+| --- | --- |
+| RPF × fee | The mask's boundary rises steadily, from about 52 bp at RPF 0.56 to 125 bp at RPF 0.80. Along it the gain is flat at about +1.5 to +2 pp. |
+| donation × fee | Donation substitutes for fee: the boundary falls from about 115 bp at 0.06% to 66 bp at 1.5%. The gain stays flat at about +1.5 to +2 pp, fading toward +1 pp at 1.5%. |
+| fast half-life × fee | A faster driver needs a lower fee: about 85 bp at 0.2 h against 120 bp at 1.2 h. The gain is about +2 pp at 0.17–0.45 h and about +1.5 pp at 1.2 h. The 10-minute bound isn't costing much. |
+| fast × slow; RPF × donation (fee solved per cell) | Every cell gains +1 to +2.7 pp, with no sharp optimum. Cell-to-cell noise is about ±0.5 pp, mostly from re-solving the fee against the noisy cap. |
+
+The large gains below the boundaries all break the mask.
+
+**The oracle's construction doesn't matter.** With the synthetic Pyth feed (`SCAN_ORACLE=pyth`, Pyth's aggregation
+of the path, which lags by a second or two) on the same fresh seeds, live scores 1.84% and the cap is 23.46%. The
+points gain +0.79 to +1.53 pp (#3: +1.53 at 93 bp), at fees within about 10 bp of before (`validate-f4-pyth.txt`).
+
+**5. Caveats.**
+- **gm60 disagrees between the generators.** `yb_apy_gm60` counts any losing 60-day window as 1e-20 in a geometric
+  mean. On fresh F4 its median falls from 2.98% (live) to 0.00–1.63% for these points: most paths have at least one
+  losing 60-day stretch at fundamental value. On Generator A it rises.
+- **Market-marked APR on F4:** the median drops slightly (3.5–4.0% against 4.18%) for most points, though not for
+  #6–#8 (4.5–5.4%). The 10th percentile is better: about 0% against −1.75%.
+- **The real 2026 tape to Dec 5,** each point at its fee from the fresh F4 check:
+  - **Oracle = the tape:** live ends +5.9% at market; the points end between −40% (#6) and +7.5%.
+  - **Oracle = the real Pyth feed:** live ends −39%, frozen into the Dec 4–5 crash at 30 bp. Any base fee of 48 bp or
+    more avoids that and ends near −12%. Eight of the nine points end between −7% and −20%; #6 ends at −36%.
+  - It's one path, and as before the fee is what decides the freeze.
+
+**6. A better second run.** The search's own ranking can't be trusted to better than about ±1 pp. Three things would
+make a second run better:
+- a smoother mask statistic: the mean weekly TRD of the worst 10% of paths, rather than the 90th percentile, which is
+  set by the few paths near it;
+- more search paths (1,500–2,000);
+- picking the final point on held-out paths, as here, rather than taking the search's best.
+
+Since the plateau is wide, the secondary metrics (gm60, market-marked APR, Generator A) can choose within it. Run
+`f4-cvar` does all three.
+
+## Results: run `f4-cvar` (CVaR mask, 1,500 paths, held-out choice; 60 generations, about 3.8 h on 14 blades)
+
+**What changed from `f4-ema`.**
+- **The mask** caps the mean weekly TRD of the worst 10% of paths (`--mask-stat cvar`). Every tail path counts, so
+  the cap moves less with the few paths near the percentile. Live's value is about 40%, against about 23% for the
+  90th percentile.
+- **Paths:** the search runs on 1,500 F4 paths (seeds 1–1500).
+- **Secondary metrics:** every candidate also records `yb_apy_gm60_floor_share`, the share of 60-day windows that
+  lose money at fundamental value ("losing windows" below), plus gm60 and the market-marked APR.
+- **The final choice is made on 1,500 held-out seeds (2501–4000)** by `validate.py`:
+  1. Points: the search's 9 best (distinct), plus 6 from its plateau (within 1 pp of its best) with the fewest losing
+     windows.
+  2. A paired bootstrap over paths, with the fee and cap re-solved in every draw, finds which points can't be told
+     apart from the best.
+  3. Among those, the one with the fewest losing windows is chosen.
+
+**1. The search.** On the search paths live scores 1.76%, with 5.6% of 60-day windows losing.
+- **Convergence:** the step size fell from 0.22 to 0.017.
+- **Where it ended:** RPF 0.755, donation 0.11%, fast half-life 10 min (the policy's lower bound), slow half-life
+  2.5 h (×14.5), about 92 bp.
+- **Value there:** +2.6 pp, but with 12% losing windows and a gm60 median of 0.5% (live 2.9%).
+- **The best single candidate,** g10c0, scored +3.15 pp in generation 10.
+
+**2. Held-out F4 seeds 2501–4000 (`validate-f4.txt`): the search's gains hold up.** Live scores 1.84% there, and the
+cap is 37.9%.
+- **The gains:** all 15 points gain **+2.05 to +2.68 pp**, against +2.1 to +3.15 pp in the search. In `f4-ema` the
+  gains shrank from +3.1 to +0.8–1.6.
+- **The intervals:** every point's 90% bootstrap interval is above zero.
+- **No point can be told apart from the best,** so the losing windows decide.
+
+| point | RPF / donation / fast / slow | gain [90%], fee | losing windows | gm60 median | market mean / median / p10 |
+| --- | --- | --- | --- | --- | --- |
+| live | 0.45 / 0.55% / 2 h / 5 h | 1.84%, 30 bp | 5.9% | 3.01% | 3.29 / 4.26 / −2.98% |
+| g10c0 (search best) | 0.745 / 0% / 0.27 h / 5.2 h | +2.35 [+1.46, +3.24], 105 bp | 14.0% | 1.13% | 6.00 / 5.33 / −0.03% |
+| g24c5 (held-out best) | 0.724 / 0.31% / 0.17 h / 3.4 h | +2.68 [+1.71, +3.53], 79 bp | 12.9% | 0.71% | 6.17 / 5.70 / −0.03% |
+| **g25c1 (the choice)** | **0.692 / 0.07% / 0.18 h / 3.2 h** | **+2.65 [+1.79, +3.33], 79 bp** | **9.6%** | **2.71%** | **6.13 / 5.87 / −0.21%** |
+| g8c0 | 0.690 / 0.02% / 0.20 h / 1.2 h | +2.11 [+1.12, +3.12], 88 bp | 11.5% | 1.71% | 5.40 / 5.22 / −0.87% |
+| the other 11 (ten at RPF 0.75–0.80, g11c2 at 0.70) | | +2.05 to +2.68, 87–131 bp | 11.8–20.3% | 0.04–1.84% | |
+| `f4-ema`'s #3, g33c8 (`validate-f4-vs-ema.txt`) | 0.698 / 0.54% / 0.27 h / 0.34 h | +1.84 [+1.02, +3.30], 91 bp | 15.7% | 0.32% | 5.25 / 4.51 / 0.00% |
+
+- **The choice, g25c1,** keeps the gain and almost all of live's gm60. Its plain APY median is 7.8% against 5.3%.
+- **The losing windows** rise with RPF and donation. The search drifted toward RPF 0.75–0.80, where gm60 collapses,
+  because it maximised adjusted APR alone.
+- **Against `f4-ema`:** on the same paths, `f4-ema`'s best held-out point gains 0.8 pp less than g25c1, with
+  1.6 times the losing windows.
+
+**3. Generator A (1,100 paths, 22 real windows; `validate-gena.txt`): the same choice, by a wider margin.** Live
+scores 4.24% and the cap is 19.4%.
+
+| | live | the 11 high-RPF points | the 4 plateau points at RPF 0.69–0.72 | **g25c1** |
+| --- | --- | --- | --- | --- |
+| gain | — | +0.6 to +1.8 pp (most intervals include 0), 125–165 bp | +2.0 to +3.6 pp, 94–110 bp | **+3.57 pp, 94 bp** |
+| losing windows | 0.1% | 9–16% | 1.3–5.0% | **1.3%** |
+| gm60 median | 9.5% | 5.0–8.2% | 9.4–12.6% | **12.6%** |
+| market median / p10 | 8.2 / −19.1% | 5.2–6.8% / −4 to −10% | 7.4–9.3% / −11 to −15% | **9.3 / −14.9%** |
+| the 22 real windows: adjusted / market | 2.0 / 0.5% | −1.5 to +2.4 / −3.6 to +0.8% | 2.2–5.5 / 0.0–4.7% | **5.5 / 4.7%** |
+
+The high-RPF corner the F4 search drifted into doesn't carry over to Generator A. g25c1 is the best on every column
+there, at a fee about 15 bp higher than on F4.
+
+**4. Slices through g25c1, on 1,000 seeds used nowhere else** (4001–5000, live 1.34%, cap 41.2%;
+`slice-*-fresh.png`):
+
+| slice | what it shows |
+| --- | --- |
+| RPF × fee | The mask's boundary rises from about 50 bp at RPF 0.56 to 125 bp at 0.80. Along it the gain is flat at about +2 to +3 pp. |
+| donation × fee | Donation substitutes for fee: the boundary falls from about 90 bp at 0% to 55 bp at 1%. The gain falls too, from about +2.5 pp to +1 pp. |
+| fast half-life × fee | Flat: the boundary at 78–90 bp and the gain at about +2 pp, from 10 min to 1.2 h (slow = 17.9 × fast). |
+| slow/fast ratio × fee | Flat: about 80 bp and +2 pp from ×6 to ×20. |
+| fast × slow; RPF × donation (fee solved per cell) | Every cell gains +1 to +2.9 pp. RPF × donation is weaker only at RPF 0.56; there the fee runs from 40 bp (low RPF, high donation) to 140 bp (RPF 0.8, no donation). |
+
+Around g25c1, RPF and the fee are the levers. Donation slightly hurts, and the EMA half-lives hardly matter between
+10 min and a day. They do matter against live's 2 h / 5 h, though: the run moved there from live.
+
+**5. The real 2026 tape to Dec 5 is a knife edge.**
+- **The tape as oracle:** live ends +5.9% at market. The points end between −68% and +17% depending on the fee
+  (`validate-f4.npz`, id 0).
+- **The real Pyth feed** (`validate-f4-pyth-real.*`, local): live at 30 bp ends −39%, frozen into the Dec 4–5 crash.
+  - At the sweep fees nearest the solved ones (76 and 95 bp), the points end between −5% and −62%, depending on
+    whether that path freezes; g25c1 ends −21% at 76 bp and −39% at 95 bp.
+  - At 120 bp, 12 of the 15 points end between −7% and −13%, about where live ends at any fee of 48 bp or more.
+- **The adjusted APR on the tape** (real Pyth feed) flips between −12% and +18% from one sweep fee to the next.
+
+It's one path whose outcome changes every few bp. It argues for the upper half of the fee range rather than for one
+point.
+
+**6. A 64 × 64 heatmap of RPF (0.2–0.9) × donation (0–1%) through g25c1** (`heatmap-rpf-donation.png`, `.npz`).
+- **Setup:** the same 1,000 seeds as the slices (4001–5000, live 1.34%, cap 41.2%), every other parameter at g25c1
+  (fast 0.18 h, slow 3.15 h), the fee solved per cell on a 15–190 bp sweep.
+- **Cost:** about 49M simulations, 6 h on 14 blades (about 4.5 h with the batch fix below from the start).
+
+Averaged over donation, by RPF (live: 5.8% losing windows, gm60 median 2.84%, market median 4.15%, p10 −3.55%):
+
+| RPF | gain vs live | fee at the cap | losing windows | gm60 median | market median vs live | market p10 vs live |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.20–0.29 | −1.4 pp | 150–190 bp (the cap never binds) | 46–50% | 0.0% | −4.0 pp | +2.6 pp |
+| 0.38 | −0.6 pp | 26 bp | 15.2% | 0.6% | −1.7 pp | +1.7 pp |
+| 0.42 | −0.2 pp | 29 bp | 12.4% | 1.0% | −1.1 pp | +1.5 pp |
+| 0.51 | +0.9 pp | 36 bp | 9.0% | 2.2% | +0.2 pp | +1.2 pp |
+| 0.60 | +2.0 pp | 43 bp | 7.4% | 3.1% | +1.5 pp | +1.9 pp |
+| 0.64 | +2.3 pp | 51 bp | 8.9% | 2.6% | +1.7 pp | +2.6 pp |
+| 0.69 | +2.3 pp | 64 bp | 12.5% | 1.1% | +1.3 pp | +3.1 pp |
+| 0.73 | +2.2 pp | 78 bp | 16.1% | 0.4% | +0.8 pp | +3.3 pp |
+| 0.78 | +2.1 pp | 92 bp | 18.8% | 0.1% | +0.4 pp | +3.4 pp |
+| 0.87 | +2.3 pp | 122 bp | 22.4% | 0.0% | +0.1 pp | +3.4 pp |
+
+- **RPF is the lever.** The gain crosses zero at RPF 0.43 and reaches a plateau of +2.0 to +2.5 pp from about 0.6 to
+  0.9. On the plateau neighbouring cells differ by about 0.27 pp of noise, so the best single cell (+3.6 pp) is noise.
+- **Donation hardly matters above RPF 0.6:** within ±0.2 pp from 0 to 1%. Between RPF 0.45 and 0.6, 1% costs about
+  0.7 pp. Donation lowers the fee at the cap, by about 20–25 bp at 1% on the plateau.
+- **The fee follows RPF:** about 30 bp at RPF 0.45, 50 bp at 0.64, 80 bp at 0.73 and 120 bp at 0.87.
+- **The plateau's low end is better on everything else.**
+  - At RPF 0.6–0.65, losing windows are at their lowest (7–9%, live 5.8%) and gm60 at its highest (2.6–3.1%,
+    live 2.8%).
+  - The market median is best there too, +1.5 to +1.7 pp over live.
+  - Above 0.7 the adjusted APR stays flat, but losing windows double and gm60 falls to zero. Only the market p10
+    keeps improving.
+- **Below RPF 0.3** the cap never binds, the best fee is the highest, and half of all 60-day windows lose.
+- **g25c1 sits at RPF 0.69, where gm60 starts to fall.** Its cell here gains +2.05 pp at 82 bp, with 12.4% losing
+  windows and a gm60 median of 1.2%. On the held-out seeds it had 2.7%: gm60 is steep there, so it moves with the
+  path set.
+
+**7. The heatmap's band, RPF 0.58–0.64, checked on independent paths** (`validate-*-band*.txt`).
+- **Points:** RPF 0.58, 0.60, 0.62, 0.64, 0.70 and 0.76 at g25c1's EMAs and donation 0.05% (`--point`), with live,
+  g25c1 and the search's best, g10c0.
+- **Gain vs live, fee:**
+
+| point | search seeds 1–1500 | held-out 2501–4000 | Generator A |
+| --- | --- | --- | --- |
+| RPF 0.58 | +1.34 pp, 58 bp | +1.95 pp, 53 bp | +2.85 pp, 55 bp |
+| RPF 0.60 | +1.67 pp, 61 bp | +2.19 pp, 57 bp | +2.56 pp, 65 bp |
+| RPF 0.62 | +1.78 pp, 64 bp | +2.33 pp, 61 bp | +2.34 pp, 74 bp |
+| RPF 0.64 | +1.50 pp, 72 bp | +2.39 pp, 65 bp | +2.77 pp, 78 bp |
+| RPF 0.70 | +2.01 pp, 86 bp | +2.32 pp, 86 bp | +1.16 pp, 119 bp |
+| RPF 0.76 | +2.28 pp, 103 bp | +2.66 pp, 103 bp | +0.87 pp, 148 bp |
+| g25c1 (0.692, 0.07%) | +2.22 pp, 81 bp | +2.65 pp, 79 bp | +3.57 pp, 94 bp |
+| g10c0 (search best) | +3.15 pp, 91 bp | +2.35 pp, 105 bp | +0.88 pp, 145 bp |
+
+- **Losing windows and gm60 median:**
+
+| point | held-out | Generator A |
+| --- | --- | --- |
+| live | 5.9%, 3.0% | 0.1%, 9.5% |
+| RPF 0.58–0.64 | 4.9–6.8%, 3.9–4.4% | 0.1–0.9%, 11.2–12.6% |
+| g25c1 | 9.6%, 2.7% | 1.3%, 12.6% |
+| RPF 0.76 | 13.7%, 1.1% | 10.2%, 6.2% |
+
+- **Why the search didn't stop at RPF 0.6:** on its own paths, at the same EMAs, the gain rises with RPF, from
+  +1.8 pp at 0.62 to +2.3 pp at 0.76. Its objective had no other term.
+  - It also passed RPF 0.6 in generations 2–7, while its fast EMA was still 0.5–2 h, and reached the fast EMA only
+    once RPF was 0.74–0.79.
+  - On the held-out seeds the RPF advantage shrinks to about 0.3 pp. On the heatmap's seeds it reverses.
+- **Held out, the band ties with g25c1 on the gain** (−0.3 to −0.7 pp, inside every interval). It has live's losing
+  windows instead of 1.6 times them, more gm60 than live, and a fee 15–25 bp lower. Its market 10th percentile is
+  about 1 pp lower than g25c1's (−0.9 to −1.7% against −0.2%, live −3.0%).
+- **On Generator A g25c1's lead is fragile.** RPF 0.70, nearly the same point, gains +1.16 pp there at 119 bp against
+  g25c1's +3.57 pp at 94 bp, because its mask meets the cap at a much higher fee.
+- **The real tape with the real Pyth feed is a coin flip for every point.** At the four sweep fees from 48 to 95 bp,
+  the number of fees at which a point ends below −30% at market:
+  - RPF 0.60: none of the four;
+  - RPF 0.58, 0.62 and 0.64: one;
+  - g10c0: two;
+  - g25c1, RPF 0.70 and 0.76: three.
+
+  It's one path.
+
+**What to take from the two runs.**
+- **The answer:** RPF about 0.7, no donation, a fast driver (10–20 min) with a slow EMA 10–20× longer, and a base fee
+  of about 80–95 bp. On F4 this gains about +2.6 pp of mean adjusted APR over live, and on Generator A +3.6 pp.
+- **The refinement (heatmap, then held-out checks):** RPF 0.60–0.62 with no donation and a fee of about 55–60 bp
+  ties g25c1 on held-out adjusted APR. It keeps losing windows at live's level and gm60 above live's, at a fee
+  15–25 bp lower. It's the better choice unless the market 10th percentile matters most. The search missed it
+  because only adjusted APR counted, and on its own paths that favoured RPF 0.75.
+- **The cost:** a little gm60 on F4 (2.7% against 3.0%), with more of it on Generator A.
+- **The method fix:** the CVaR mask with three times the paths cut the search's optimism from about 2 pp to about
+  0.3 pp.
+
+## Results: run `f4-gm60-8d` (median gm60 less the peg expense, 8 dims; 120 generations, about 5.5 h on 14 blades)
+
+The objective (`--objective gm60_adj`) is the median over paths of `expm1(log1p(yb_apy_gm60) − 0.2 × p)`, where
+p is the path's average pressure share: the peg expense over the whole path, not per window. It replaces adjusted
+APR, which under the cap is flat from RPF 0.6 to 0.9. The cap is unchanged. The search adds the trend gate, the step
+cap (0.05–0.6%, within the contract's 60 bp limit), the pool's `adjustment_step_max` and the fallback fee to RPF,
+donation and the two EMAs. It started from the band (RPF 0.60, donation 0.05%, g25c1's EMAs), seeds 1–1500.
+
+- **The best point (generation 105):**
+  - RPF 0.42, no donation;
+  - EMAs 1.34 h and 1.37 h with a trend gate of 0.027, so the trend weight stays near zero: the trend lean is off;
+  - step cap 0.12% and `adjustment_step_max` 0.16%, so each re-peg moves about 12 bp instead of 30;
+  - fallback fee 3%, base fee 44 bp.
+- **On the search's paths:** median gm60 less the peg expense 4.34% against live's 2.03% (+2.31 pp). At the nearest
+  sweep fee (48 bp):
+  - losing windows 0.3% (live 5.7%), median gm60 5.6% (2.9%);
+  - market median 5.7% (4.1%), market 10th percentile −1.6% (−1.8%);
+  - adjusted APR +0.92 pp;
+  - average pressure share 9.2% (7.3%).
+- **It converged.** The best improved by 0.005 pp after generation 60, and the last generations' candidates all scored
+  +3.6 to +4.3%.
+
+**The slice through it** (`heatmap-rpf-donation.png`: 64 × 64, fresh seeds 4001–5000, the other six parameters at
+the best point, each cell's fee solved for the objective). On these seeds live is 1.76%, the cap 41.3%.
+
+| RPF (no donation) | fee, bp | objective vs live, pp | adjusted APR vs live, pp | losing windows | gm60 median | market median vs live, pp |
+|---|---|---|---|---|---|---|
+| 0.30 | 19 | +0.40 | −1.05 | 2.7% | 2.9% | −0.9 |
+| 0.37 | 29 | +1.51 | −0.11 | 0.9% | 4.5% | +0.5 |
+| 0.40 | 42 | +1.93 | +0.63 | 0.5% | 5.1% | +1.0 |
+| 0.42, donation 0.03% (the slice's highest cell) | 48 | +2.24 | +1.04 | 0.4% | 5.3% | +1.3 |
+| 0.42 (the best point) | 76 | +0.67 | +0.85 | 2.4% | 3.9% | +0.5 |
+| 0.47 | 89 | +1.08 | +1.10 | 2.2% | 4.6% | +1.1 |
+| 0.50 | 122 | −0.45 | +0.83 | 5.0% | 3.6% | +0.7 |
+| 0.60 | 175 | −0.98 | +1.38 | 7.7% | 2.6% | +1.4 |
+| 0.63 and above | — | no fee up to 190 bp meets the cap | | | | |
+
+- **The optimum holds on fresh seeds** (+2.24 pp at the highest cell; +1.94 pp averaged over a 3 × 3 block around
+  RPF 0.41, donation 0.05%).
+- **It sits on a cliff edge.** Just past RPF 0.42 the fee needed to meet the cap jumps from about 45 to 75–90 bp, and
+  the objective falls by more than 1 pp. The best point's own cell went over it on these seeds (76 bp, +0.67 pp),
+  while its neighbour at donation 0.03% did not. To the left the decline is gentle: RPF 0.37 still gains +1.5 pp at
+  29 bp.
+- **Donation:** flat up to about 0.15%, then hurts.
+- **The cost:** adjusted APR gains only +0.6 to +1.0 pp near the peak, against +2 to +2.5 for the band under the old
+  settings. The median path's worst week is 7.7–7.9% (live 6.6%), and the peg expense is about 2.0% a year against
+  1.6%. The market 10th percentile is at live's level.
+- **The slow re-peg narrows the feasible range:** above RPF 0.62 no fee up to 190 bp meets the cap. With live's
+  re-peg, every RPF up to 0.9 was feasible.
+
+**The worst-week distribution at the best point** (`worstweek.png`, `worstweek.py`): each path's worst 7-day mean TRD
+by percentile of paths, against live at 30 bp, at the two sweep fees around the solved 44 bp.
+- **The best 90% of paths are worse than live:** on fresh seeds at 47.6 bp the gap is +0.7 pp at the 10th percentile,
+  +1.6 pp at the median (8.2% against 6.6%) and +1.8 pp at the 90th. The search seeds show the same, about 1 pp less.
+- **The worst 10% track live**, which is what the cap enforces. From the 90th to the 95th percentile the point is
+  1.2–2.4 pp worse. Beyond that it's level with live on fresh seeds and 2–11 pp better on the search seeds. For both,
+  about 4% of paths have a worst week above the cap level.
+- **The fee hardly moves the tail between 38 and 76 bp.** On fresh seeds the worst-10% mean is 43.3% at 37.8 bp,
+  42.2% at 47.6, 42.3% at 60 and 41.4% at 75.6 bp (cap 41.3%). The fee shifts the body of the distribution instead.
+  So a small change in the tail moves the solved fee a long way, which is the cliff in the slice.
+- The fresh-seed curves come from `worstweek-fresh.npz`, cut on the cluster from the heatmap's per-path file.
+
+**Why mean adjusted APR is below median gm60 less the peg expense** (`validate-f4-decomp.*`: the best point and live
+on fresh seeds 4001–5000, every part kept per path; `heatmap-rpf-donation-chain.png`: the four maps on one scale).
+
+| at 47.6 bp (live at 30 bp) | mean over paths | median over paths |
+|---|---|---|
+| yb_apy (equal to yb_apy_par here, crvUSD = 1) | 7.29% (live 5.60%) | 6.59% (5.07%) |
+| TRD term, mean log(1 − TRD) × 365/days | −3.02 pp (−2.79) | −1.17 pp (−0.83) |
+| peg expense, 0.2 × pressure share | −2.05 pp (−1.64) | −1.06 pp (−0.59) |
+| yb_apy_trd_adj | 2.24% (1.34%) | 3.74% (2.88%) |
+| yb_apy_par less the peg expense, no TRD term | 5.15% (3.91%) | 5.04% (3.91%) |
+| yb_apy_gm60 | 5.91% (3.38%) | 5.38% (2.84%) |
+| gm60 less the peg expense | 3.80% (1.73%) | 3.96% (1.76%) |
+
+- **The TRD term is the biggest cut.** It charges each path's time-average market discount as a haircut on its final
+  value, annualised over the window: about 3 pp a year on the mean.
+- **Mean against median.** Both costs fall mostly on a minority of paths (the mean TRD term is 2.6 times the median),
+  so the mean of adjusted APR is pulled down much more than its median. The medians of the two objectives nearly
+  agree (3.74% and 3.96%).
+- **gm60 is below whole-window APY** by about 1 pp on the median path: it is a geometric mean of 60-day rates, and a
+  losing window counts as 1e-20. For live, half the paths have at least one losing window, which is why live's gm60
+  is so low (2.84%) and why the gm60 objective rewards the point's few losing windows (0.3%).
+- **Median yb_apy keeps rising with RPF** to about 7% at RPF 0.6–0.65, at fees near 190 bp. gm60 peaks at RPF 0.40
+  and falls above it, as the higher fee brings losing windows back.
+
+## Running it
+
+On the cluster head node (blade names resolve there):
+
+```sh
+H=blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10
+setsid -f nice -n 10 .venv/bin/python scans/opt_cma/optimize.py --run f4-cvar --ids 1-1500 --hosts $H --procs 8 \
+    --workers 48 > scans/opt_cma/results/f4-cvar/driver.log 2>&1 < /dev/null
+V=".venv/bin/python scans/opt_cma/validate.py --run f4-cvar --top 8 --top-loss 6 --sep 0.08 --within 0.01 --hosts $H"
+$V --ids 0,2501-4000                 # held-out F4 seeds + the real tape: the choice
+$V --source gena --ids all           # Generator A, with its 22 real windows
+$V --top 0 --ids 2501-4000 --tag vs-ema --extra f4-ema/g33c8,f4-cvar/g25c1,f4-cvar/g24c5   # points side by side
+# the real Pyth feed for the real tape (id 0) is only on this machine:
+SCAN_ORACLE=pyth uv run python scans/opt_cma/validate.py --run f4-cvar --top 8 --top-loss 6 --sep 0.08 --within 0.01 \
+    --ids 0 --tag real --local --draws 0
+S=".venv/bin/python scans/opt_cma/slices.py --run f4-cvar --at g25c1 --ids 4001-5000 --tag fresh --hosts $H"
+$S --pair rpf,fee; $S --pair donation,fee; $S --pair fast_hl,fee; $S --pair slow_ratio,fee
+$S --pair fast_hl,slow_ratio --n 7; $S --pair rpf,donation --n 7
+# 64 x 64 RPF x donation, the fee solved per cell (15-190 bp); about 45 min per path at 12 paths per blade
+setsid -f nice -n 10 .venv/bin/python scans/opt_cma/heatmap.py --run f4-cvar --at g25c1 --ids 4001-5000 --hosts $H \
+    --procs 12 --workers 120 > scans/opt_cma/results/f4-cvar/heatmap.log 2>&1 < /dev/null
+# f4-gm60-8d: median gm60 less the peg expense, 8 dims, started from the band; then the slice through its best
+setsid -f nice -n 10 .venv/bin/python scans/opt_cma/optimize.py --run f4-gm60-8d --objective gm60_adj \
+    --dims rpf,donation,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,fallback_fee --bounds step_cap=0.0005:0.006 \
+    --start rpf=0.60,donation=0.0005,fast_hl=636,slow_ratio=17.85 --sigma0 0.2 --popsize 12 --generations 120 \
+    --ids 1-1500 --hosts $H --procs 12 --workers 120 > scans/opt_cma/results/f4-gm60-8d/driver.log 2>&1 < /dev/null
+setsid -f nice -n 10 .venv/bin/python scans/opt_cma/heatmap.py --run f4-gm60-8d --at best --ids 4001-5000 --hosts $H \
+    --procs 12 --workers 120 > scans/opt_cma/results/f4-gm60-8d/heatmap.log 2>&1 < /dev/null
+```
+
+Run `f4-ema` was the same with `--mask-stat pct`, 500 paths (`--ids 1-500`), 24 workers, and validation without
+`--top-loss` on seeds 501–1500.
+
+- **Options:**
+  - `--source gena --ids all` optimises on Generator A instead.
+  - `--mask-stat` (`cvar`, the default since `f4-cvar`, or `pct`), `--mask-q`, `--mask-rel` and `--mask-abs` set
+    the mask.
+  - `--bounds rpf=0.2:0.9` overrides bounds for a run (kept in its config). The policy refuses a fast half-life
+    below 600 s.
+  - `--local` evaluates on this machine.
+- **Slices and checks** recompute live, and the cap, on their own paths. `--at` takes `best`, a history candidate
+  (`g33c8`: generation 33, candidate 8) or coordinates.
+- **The choice in `validate.py`:** `--top-loss` and `--within` add plateau points with few losing windows. `--extra`
+  adds points from any run with the same dimensions. `--draws` sets the bootstrap.
+- **Resuming:** a restarted run resumes from `cma.pkl`, and redoes only the generation that was interrupted.
+- **Looking at results interactively** (on this machine, from `yb-btc-sim/`):
+  - `uv run python scans/opt_cma/heatmap.py --run f4-cvar --show` opens the heatmap in a window. The status bar shows
+    every metric of the cell under the cursor, and a click on a cell opens its fee sweep: the APR, the mask against
+    the cap, and losing windows, gm60 and market median at each fee.
+  - `--abs` (with `--show` or `--plot`) shows the metrics themselves instead of their differences from live; `--plot
+    --abs` writes `heatmap-<pair>-abs.png`. A new heatmap run writes both.
+  - The heatmaps put the pair's first dimension up and its second across (RPF up, donation across);
+    `--first-on-x` swaps them back.
+  - `uv run python scans/opt_cma/slices.py --run f4-cvar --pair rpf,fee --tag fresh --show` does the same for a slice,
+    without the click.
+  - The toolbar zooms and pans. Any PNG also opens in `feh`.
+- **Throughput:** fxopt sends each evaluator one batch at a time and waits for all of it. `evaluate.py` now sends 16
+  cells per evaluator. The runs above used 8, which left half of them idle. Check the per-blade CPU after launching.
+  The blades have 64 cores with two threads each. With 112 busy threads per blade a path took as long as with 40,
+  so the gain came from running 12 paths per blade instead of 8 (about 225 paths an hour on 14 blades).
+
+`results/<run>/`:
+- `config.json`;
+- `history.jsonl`: every candidate with its parameters, value, solved fee, mask statistic, and at the nearest sweep
+  fee its plain APY, gm60, losing windows (`f4-cvar` on) and market-marked APR;
+- `gen-XXXX.npz`: per path, adjusted APR and weekly TRD for every candidate × fee, and `gen-XXXX.json`, the
+  generation's candidates. Both are gitignored: the npz are 26–226 MB a run, and `history.jsonl` holds the candidates;
+- `best.json` and `cma.pkl` (the optimizer's state, for resuming);
+- `validate-*.txt` (`.npz`: per path, point and fee) and `slice-*.png` (`.npz`).
+- `heatmap-*.png`: the gain and its fee; at that fee losing windows and gm60, the market median and 10th percentile,
+  and the worst-10% and median worst-week TRD. With an objective other than adjusted APR, also adjusted APR and the
+  peg expense. `-abs.png` shows the metrics themselves, `-chain.png` goes from median yb_apy to the objectives,
+  `-peg.png` shows the peg expense, plain APR and their ratio.
+- `heatmap-*.npz`: per cell and sweep fee, and each cell's solved values. Mean yb_apy is kept from the Generator A
+  slice on; older files have only the median. The per-path arrays,
+  `heatmap-*-paths.npz` (0.3 GB), stay on the cluster and are gitignored.

@@ -1,0 +1,8 @@
+# per-path files of a generation in flight, and the evaluators' logs (rebuildable)
+results/*/eval/
+results/*/logs/
+# a heatmap's per-path arrays (large; its lean .npz holds what the plot needs)
+results/*/heatmap-*-paths.npz
+# per-generation per-path files (large; history.jsonl, best.json and cma.pkl hold what the reports and a resume need)
+results/*/gen-*.npz
+results/*/gen-*.json

@@ -1,0 +1,24 @@
+validate-f4-pyth-band-real.npz: 0 paths (1 real tapes reported apart), mask: the mean of the worst 10% of the weekly TRD <= nan% (= 1 x live's)
+
+        point  trd_adj  vs live     90% interval  fee bp tail TRD | at that fee: apy med gm60 md  loss60 worst60 |  market     med     p10 | real:  trd_adj   market
+         live     nan%    +nan%                     30.0     nan%  |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.17%  -38.97%
+     #1 g10c0 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.16%  -13.60%
+f4-cvar:g25c1 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.04%  -13.53%
+        r0.58 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -3.82%  -13.67%
+        r0.60 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -3.60%  -13.69%
+        r0.62 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -3.32%  -13.69%
+        r0.64 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.98%  -13.74%
+        r0.70 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.11%  -13.74%
+        r0.76 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          2.75%   -9.95%
+
+apy med, gm60 md: medians over paths of the plain APY and of yb_apy_gm60; loss60: the share of 60-day windows that lose (over all paths); worst60: the median of each path's worst 60-day window; market: market-marked APR (mean, median, 10th percentile); read at each point's fee between sweep points; real: the real tape(s), at the nearest sweep fee.
+
+         live: RPF 0.450, donation 0.55%, fast 2.00 h, slow 5.00 h (x2.50)
+     #1 g10c0: RPF 0.745, donation 0.00%, fast 0.27 h, slow 5.19 h (x18.93)
+f4-cvar:g25c1: RPF 0.692, donation 0.07%, fast 0.18 h, slow 3.15 h (x17.85)
+        r0.58: RPF 0.580, donation 0.05%, fast 0.18 h, slow 3.15 h (x17.85)
+        r0.60: RPF 0.600, donation 0.05%, fast 0.18 h, slow 3.15 h (x17.85)
+        r0.62: RPF 0.620, donation 0.05%, fast 0.18 h, slow 3.15 h (x17.85)
+        r0.64: RPF 0.640, donation 0.05%, fast 0.18 h, slow 3.15 h (x17.85)
+        r0.70: RPF 0.700, donation 0.05%, fast 0.18 h, slow 3.15 h (x17.85)
+        r0.76: RPF 0.760, donation 0.05%, fast 0.18 h, slow 3.15 h (x17.85)

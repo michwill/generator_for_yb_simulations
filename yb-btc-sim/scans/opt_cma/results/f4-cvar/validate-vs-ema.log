@@ -1,0 +1,23 @@
+validate-f4-vs-ema.npz: 1500 paths (0 real tapes reported apart), mask: the mean of the worst 10% of the weekly TRD <= 37.92% (= 1 x live's); 90% intervals from 300 bootstrap draws over paths, the fee re-solved
+
+        point  trd_adj  vs live     90% interval  fee bp tail TRD | at that fee: apy med gm60 md  loss60 worst60 |  market     med     p10 | real:  trd_adj   market
+         live    1.84%   +0.00%                     30.0   37.92%  |                5.32%   3.01%    5.9%   +0.0% |   3.29%   4.26%  -2.98% |           nan%     nan%
+     #1 g10c0    4.19%   +2.35% [+1.46%, +3.24%]   104.6   37.92%  |                7.08%   1.13%   14.0%   -0.7% |   6.00%   5.33%  -0.03% |           nan%     nan%
+ f4-ema:g33c8    3.68%   +1.84% [+1.02%, +3.30%]    90.5   37.92%  |                5.99%   0.32%   15.7%   -0.8% |   5.25%   4.51%  -0.00% |           nan%     nan%
+f4-cvar:g25c1    4.49%   +2.65% [+1.79%, +3.33%]    78.5   37.92%  |                7.76%   2.71%    9.6%   -0.3% |   6.13%   5.87%  -0.21% |           nan%     nan%
+f4-cvar:g24c5    4.52%   +2.68% [+1.71%, +3.53%]    78.5   37.92%  |                7.48%   0.71%   12.9%   -0.6% |   6.17%   5.70%  -0.03% |           nan%     nan%
+
+apy med, gm60 md: medians over paths of the plain APY and of yb_apy_gm60; loss60: the share of 60-day windows that lose (over all paths); worst60: the median of each path's worst 60-day window; market: market-marked APR (mean, median, 10th percentile); read at each point's fee between sweep points; real: the real tape(s), at the nearest sweep fee.
+       #1 g10c0: -0.33% vs the best on these paths (90%: [-1.02%, +0.33%], ahead in 22% of draws)
+   f4-ema:g33c8: -0.84% vs the best on these paths (90%: [-1.52%, +0.04%], ahead in 7% of draws)
+  f4-cvar:g25c1: -0.03% vs the best on these paths (90%: [-0.61%, +0.56%], ahead in 45% of draws)
+  f4-cvar:g24c5: the best on these paths
+
+not distinguishable from the best (f4-cvar:g24c5): #1 g10c0, f4-ema:g33c8, f4-cvar:g25c1, f4-cvar:g24c5
+of those, the fewest losing 60-day windows: f4-cvar:g25c1 (9.6%, live 5.9%), +2.65% vs live at 79 bp
+
+         live: RPF 0.450, donation 0.55%, fast 2.00 h, slow 5.00 h (x2.50)
+     #1 g10c0: RPF 0.745, donation 0.00%, fast 0.27 h, slow 5.19 h (x18.93)
+ f4-ema:g33c8: RPF 0.698, donation 0.54%, fast 0.27 h, slow 0.34 h (x1.24)
+f4-cvar:g25c1: RPF 0.692, donation 0.07%, fast 0.18 h, slow 3.15 h (x17.85)
+f4-cvar:g24c5: RPF 0.724, donation 0.31%, fast 0.17 h, slow 3.43 h (x20.00)

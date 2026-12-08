@@ -1,0 +1,32 @@
+{
+ "run": "f4-cvar",
+ "source": "f4",
+ "ids": "1-1500",
+ "dims": "rpf,donation,fast_hl,slow_ratio",
+ "bounds": "",
+ "popsize": 12,
+ "sigma0": 0.15,
+ "generations": 60,
+ "mask_q": 90.0,
+ "mask_stat": "cvar",
+ "mask_rel": 1.0,
+ "mask_abs": 0.0,
+ "seed": 1,
+ "hosts": "blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10",
+ "procs": 8,
+ "workers": 48,
+ "stall": 900.0,
+ "local": false,
+ "fees": [
+  0.0023811,
+  0.003,
+  0.0037798,
+  0.0047622,
+  0.006,
+  0.0075595,
+  0.0095244,
+  0.012,
+  0.0151191,
+  0.0190488
+ ]
+}

@@ -1,0 +1,24 @@
+validate-f4-pyth-real.npz: 0 paths (1 real tapes reported apart), mask p90 weekly TRD <= nan% (= 1 x live's)
+
+       point  trd_adj  vs live  fee bp  p90 TRD | at the nearest sweep fee:     apy    gm60  market | real:  trd_adj   market
+        live     nan%    +nan%    30.0     nan%  |                             nan%    nan%    nan% |          4.17%  -38.97%
+    #1 g58c5 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -4.79%  -13.27%
+    #2 g32c6 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -2.81%  -13.49%
+    #3 g33c8 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -3.52%  -13.18%
+   #4 g39c11 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -2.48%  -13.37%
+   #5 g40c10 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -2.72%  -13.56%
+    #6 g15c1 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -1.74%  -13.78%
+    #7 g35c7 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -2.77%  -14.00%
+    #8 g22c7 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -3.89%  -13.43%
+    #9 g34c5 -100.00%    +nan%     nan     nan% (infeasible) |                             nan%    nan%    nan% |         -1.89%  -13.63%
+
+        live: RPF 0.450, donation 0.55%, fast 2.00 h, slow 5.00 h (x2.50)
+    #1 g58c5: RPF 0.637, donation 0.89%, fast 0.19 h, slow 0.19 h (x1.00)
+    #2 g32c6: RPF 0.679, donation 0.26%, fast 0.20 h, slow 0.29 h (x1.47)
+    #3 g33c8: RPF 0.698, donation 0.54%, fast 0.27 h, slow 0.34 h (x1.24)
+   #4 g39c11: RPF 0.660, donation 0.09%, fast 0.20 h, slow 0.42 h (x2.09)
+   #5 g40c10: RPF 0.680, donation 0.35%, fast 0.48 h, slow 0.86 h (x1.80)
+    #6 g15c1: RPF 0.693, donation 0.08%, fast 0.32 h, slow 0.52 h (x1.63)
+    #7 g35c7: RPF 0.597, donation 0.17%, fast 0.19 h, slow 0.19 h (x1.01)
+    #8 g22c7: RPF 0.679, donation 0.52%, fast 0.39 h, slow 0.99 h (x2.51)
+    #9 g34c5: RPF 0.661, donation 0.25%, fast 0.28 h, slow 0.29 h (x1.03)

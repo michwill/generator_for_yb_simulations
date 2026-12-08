@@ -1,0 +1,38 @@
+validate-f4-pyth-real.npz: 0 paths (1 real tapes reported apart), mask: the mean of the worst 10% of the weekly TRD <= nan% (= 1 x live's)
+
+        point  trd_adj  vs live     90% interval  fee bp tail TRD | at that fee: apy med gm60 md  loss60 worst60 |  market     med     p10 | real:  trd_adj   market
+         live     nan%    +nan%                     30.0     nan%  |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.17%  -38.97%
+     #1 g10c0 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.16%  -13.60%
+    #2 g36c10 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          2.29%  -10.40%
+     #3 g18c4 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.50%  -13.25%
+     #4 g31c4 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.44%  -13.54%
+     #5 g27c3 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.23%  -13.47%
+      #6 g8c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.21%  -13.70%
+     #7 g15c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.78%  -13.64%
+      #8 g9c9 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.33%  -13.41%
+    #9 g14c10 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.86%  -13.54%
+    #10L g8c0 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.09%  -13.59%
+   #11L g11c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.50%  -13.71%
+   #12L g25c1 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.04%  -13.53%
+   #13L g24c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.93%  -13.69%
+   #14L g11c6 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.49%   -9.78%
+   #15L g10c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.61%  -13.67%
+
+apy med, gm60 md: medians over paths of the plain APY and of yb_apy_gm60; loss60: the share of 60-day windows that lose (over all paths); worst60: the median of each path's worst 60-day window; market: market-marked APR (mean, median, 10th percentile); read at each point's fee between sweep points; real: the real tape(s), at the nearest sweep fee.
+
+         live: RPF 0.450, donation 0.55%, fast 2.00 h, slow 5.00 h (x2.50)
+     #1 g10c0: RPF 0.745, donation 0.00%, fast 0.27 h, slow 5.19 h (x18.93)
+    #2 g36c10: RPF 0.760, donation 0.08%, fast 0.18 h, slow 2.33 h (x13.09)
+     #3 g18c4: RPF 0.781, donation 0.33%, fast 0.17 h, slow 2.85 h (x16.86)
+     #4 g31c4: RPF 0.754, donation 0.11%, fast 0.17 h, slow 2.88 h (x17.05)
+     #5 g27c3: RPF 0.782, donation 0.27%, fast 0.17 h, slow 2.13 h (x12.36)
+      #6 g8c2: RPF 0.768, donation 0.30%, fast 0.39 h, slow 2.57 h (x6.59)
+     #7 g15c5: RPF 0.797, donation 0.43%, fast 0.26 h, slow 2.02 h (x7.81)
+      #8 g9c9: RPF 0.772, donation 0.30%, fast 0.29 h, slow 1.49 h (x5.13)
+    #9 g14c10: RPF 0.793, donation 0.70%, fast 0.19 h, slow 3.05 h (x15.66)
+    #10L g8c0: RPF 0.690, donation 0.02%, fast 0.20 h, slow 1.16 h (x5.84)
+   #11L g11c2: RPF 0.701, donation 0.05%, fast 0.18 h, slow 1.91 h (x10.38)
+   #12L g25c1: RPF 0.692, donation 0.07%, fast 0.18 h, slow 3.15 h (x17.85)
+   #13L g24c5: RPF 0.724, donation 0.31%, fast 0.17 h, slow 3.43 h (x20.00)
+   #14L g11c6: RPF 0.800, donation 0.01%, fast 0.17 h, slow 1.06 h (x6.34)
+   #15L g10c2: RPF 0.799, donation 0.02%, fast 0.35 h, slow 5.46 h (x15.51)

@@ -1,0 +1,154 @@
+"""Evaluate one generation's candidates on paths. For each path id: build its 1 s feed and 12 s tape, run fxopt with
+the candidates x the base-fee sweep as one grid, keep the metrics the optimizer needs as <out>/<id>.npz (each an array
+[candidates, fees]) and delete the inputs. Ids already done are skipped, so a run can be restarted.
+
+  .venv/bin/python scans/opt_cma/evaluate.py --gen results/<run>/gen-0003.json --ids 1-500 --procs 6 --workers 24 \\
+      --out results/<run>/eval/gen-0003
+
+Sources (the generation file's "source"):
+  f4    F4 seeds over 2026-01-01 .. 2026-12-05 20:00 as scans/lib builds them with SCAN_END=1205 (id 0: the real tape)
+  gena  Generator A windows as scans/gena_112d builds them (id 100 k + s: start k, s = 0 the real tape, else seed s - 1)
+The oracle feed: the path itself, or for F4 as SCAN_ORACLE sets it (scans/lib/gridscan.py: pyth, shift<+-bp>).
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("SCAN_END", "1205")  # the F4 window to 2026-12-05: read by gridscan when it is imported
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import multiprocessing as mp  # noqa: E402
+import shutil  # noqa: E402
+import socket  # noqa: E402
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "lib"))
+sys.path.insert(0, str(HERE))
+from runner import EVALUATOR, FXOPT_CMD, SCRATCH, evaluator_wrapper, parse_ids  # noqa: E402
+from gridscan import ORACLE, ROOT, T_2Y, WIN, crop_path, oracle_for, real_price  # noqa: E402
+from windows import Library, config_for, downscale, write_inputs  # noqa: E402
+from space import FEE_KEY  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "synth"))
+from show import load_run  # noqa: E402
+
+OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pressure_frac_avg", "yb_trd_max_7d",
+               "yb_trd_max", "yb_trd_final", "yb_external_growth_eth", "yb_apy_gm60", "yb_apy_gm60_worst",
+               "yb_apy_gm60_floor_share",
+               "max_7d_rel_price_diff", "n_rebalances", "donated_apy", "elapsed_ms"]
+CAND_AXIS = "opt.candidate"
+GEN: dict = {}
+LIB: Library | None = None
+WRAPPER: Path | None = None
+
+
+def build_path(i: int):
+    """(window, per-second log series) of path i for the generation's source."""
+    if GEN["source"] == "gena":
+        sys.path.insert(0, str(HERE.parent / "gena_112d"))
+        from common import H as GH, STARTS, split
+        from run_scan import gena_log, real_log
+        from windows import Window
+        k, s = split(i)
+        L = real_log(STARTS[k])
+        if s == 0:
+            return Window(f"g{k:02d}", STARTS[k], GH), L
+        S, _ = gena_log(STARTS[k], s - 1)
+        return Window(f"g{k:02d}", STARTS[k], GH), S - S[0] + L[0]
+    if i == 0:
+        return WIN, LIB.L
+    logp, sig = crop_path(i, real_price(T_2Y), float(np.exp(LIB.L[0])))
+    return WIN, downscale(LIB, logp, sig, np.random.default_rng([i, 104729]))
+
+
+def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: int) -> str:
+    """The live fxopt config on this path's inputs, with the optimizer's metrics and the candidates x fees as axes."""
+    out = []
+    for line in config_for(win, tape, feed, template, run_id).splitlines():
+        key = line.split("=")[0].strip()
+        if key == "evaluator":
+            line = f'evaluator = "{WRAPPER}"'
+        elif key == "metric_fields":
+            line = "metric_fields = [" + ", ".join(f'"{m}"' for m in OPT_METRICS) + "]"
+        elif key == "workers":
+            line = f"workers = {workers}"
+        elif key == "batch_size":  # fxopt sends one batch at a time and waits for all of it: 16 cells per evaluator
+            line = f"batch_size = {max(8, 16 * workers)}"  # keep them busy (8 left 10 evaluators half idle)
+        out.append(line)
+    cands = "[" + ", ".join("{ " + ", ".join(f'"{k}" = {float(v)!r}' for k, v in c.items()) + " }"
+                            for c in GEN["candidates"]) + "]"
+    out += ["", "[candidate.axes]", f'"{CAND_AXIS}" = {cands}', f'"{FEE_KEY}" = {[float(f) for f in GEN["fees"]]}']
+    return "\n".join(out) + "\n"
+
+
+def run_one(task: tuple[int, int, Path]) -> str:
+    i, workers, out_dir = task
+    dest = out_dir / f"{i:04d}.npz"
+    if dest.exists():
+        return f"{i:4d}: already done"
+    t0 = time.time()
+    win, S = build_path(i)
+    work = SCRATCH / f"opt-{i:04d}-{socket.gethostname()}-{os.getpid()}"
+    shutil.rmtree(work, ignore_errors=True)
+    oracle = oracle_for(i, S) if GEN["source"] == "f4" else None
+    tape, feed, template = write_inputs(win, S, work, oracle=oracle)
+    del oracle
+    del S
+    cfg = work / "opt.toml"
+    cfg.write_text(config(win, tape, feed, template, f"opt-{i:04d}", workers))
+    t_build = time.time() - t0
+    proc = subprocess.run(FXOPT_CMD + ["run", str(cfg), "--output", str(work / "run")], capture_output=True, text=True,
+                          env={**os.environ, "MPLBACKEND": "Agg"})
+    if proc.returncode:
+        shutil.rmtree(work, ignore_errors=True)
+        return f"{i:4d}: FAILED\n{proc.stdout[-1500:]}\n{proc.stderr[-3000:]}"
+    m = load_run(work / "run")
+    n, k = len(GEN["candidates"]), len(GEN["fees"])
+    swap = sorted([CAND_AXIS, FEE_KEY])[0] != CAND_AXIS  # fxopt orders the axes by name, the first one slow
+    grid = lambda a: (np.asarray(a, float).reshape(k, n).T if swap else np.asarray(a, float).reshape(n, k))  # noqa: E731
+    res = {name: grid(m[name]) for name in OPT_METRICS if name in m}
+    tmp = out_dir / f".{i:04d}.{os.getpid()}.npz"
+    np.savez(tmp, status=grid(m["status"]), host=np.array(socket.gethostname()), build_s=t_build,
+             run_s=time.time() - t0 - t_build, **res)
+    os.replace(tmp, dest)
+    shutil.rmtree(work, ignore_errors=True)
+    return f"{i:4d}: built {t_build:.0f}s, {n} x {k} cells {time.time() - t0 - t_build:.0f}s on {socket.gethostname()}"
+
+
+def main() -> None:
+    global LIB, WRAPPER
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--gen", required=True)
+    ap.add_argument("--ids", required=True)
+    ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=16)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    GEN.update(json.loads(Path(args.gen).read_text()))
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    WRAPPER = evaluator_wrapper(EVALUATOR)
+    if GEN["source"] == "f4":
+        LIB = Library.load(WIN)  # before forking: the workers share it
+    elif ORACLE != "binance":
+        raise SystemExit(f"SCAN_ORACLE={ORACLE}: only for F4 paths")
+    ids = [i for i in parse_ids(args.ids) if not (out_dir / f"{i:04d}.npz").exists()]
+    print(f"{socket.gethostname()}: {Path(args.gen).name}: {len(GEN['candidates'])} candidates x {len(GEN['fees'])} fees "
+          f"on {len(ids)} paths ({GEN['source']}), {args.procs} at a time, {max(1, args.workers // args.procs)} evaluators each",
+          flush=True)
+    with mp.get_context("fork").Pool(args.procs) as pool:
+        for msg in pool.imap_unordered(run_one, [(i, max(1, args.workers // args.procs), out_dir) for i in ids]):
+            print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+if __name__ == "__main__":
+    main()

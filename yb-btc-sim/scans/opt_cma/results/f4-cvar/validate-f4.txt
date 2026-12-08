@@ -1,0 +1,56 @@
+validate-f4.npz: 1500 paths (1 real tapes reported apart), mask: the mean of the worst 10% of the weekly TRD <= 37.92% (= 1 x live's); 90% intervals from 300 bootstrap draws over paths, the fee re-solved
+
+        point  trd_adj  vs live     90% interval  fee bp tail TRD | at that fee: apy med gm60 md  loss60 worst60 |  market     med     p10 | real:  trd_adj   market
+         live    1.84%   +0.00%                     30.0   37.92%  |                5.32%   3.01%    5.9%   +0.0% |   3.29%   4.26%  -2.98% |          0.24%    5.87%
+     #1 g10c0    4.19%   +2.35% [+1.46%, +3.24%]   104.6   37.92%  |                7.08%   1.13%   14.0%   -0.7% |   6.00%   5.33%  -0.03% |         -4.59%   12.70%
+    #2 g36c10    4.08%   +2.24% [+1.39%, +3.11%]   107.9   37.92%  |                6.68%   0.54%   16.3%   -0.8% |   5.59%   4.90%  -0.14% |          7.26%    9.05%
+     #3 g18c4    4.35%   +2.51% [+1.60%, +3.48%]    99.4   37.92%  |                6.97%   0.09%   16.8%   -0.8% |   6.01%   4.96%  -0.04% |         -3.66%   -0.26%
+     #4 g31c4    4.28%   +2.44% [+1.10%, +3.54%]   100.8   37.92%  |                7.10%   0.57%   14.4%   -0.7% |   5.89%   5.26%  -0.03% |         -5.59%   -0.02%
+     #5 g27c3    4.52%   +2.68% [+1.35%, +3.67%]   100.5   37.92%  |                7.21%   0.20%   15.9%   -0.8% |   6.15%   5.35%  -0.15% |         -4.53%   -0.89%
+      #6 g8c2    4.32%   +2.48% [+0.82%, +3.49%]    99.7   37.92%  |                6.90%   0.13%   16.5%   -0.8% |   5.94%   5.04%  +0.01% |         13.84%   13.29%
+     #7 g15c5    3.89%   +2.05% [+1.19%, +2.86%]   108.2   37.92%  |                5.86%   0.04%   20.3%   -1.1% |   5.49%   4.30%  -0.11% |          5.53%    6.24%
+      #8 g9c9    4.02%   +2.18% [+1.52%, +2.93%]   104.6   37.92%  |                6.44%   0.09%   18.0%   -0.9% |   5.85%   4.80%  -0.01% |          8.37%   -0.62%
+    #9 g14c10    4.04%   +2.20% [+1.29%, +3.39%]    90.8   37.92%  |                5.97%   0.04%   20.2%   -1.0% |   5.60%   4.33%  -0.11% |          8.26%    8.84%
+    #10L g8c0    3.95%   +2.11% [+1.12%, +3.12%]    87.8   37.92%  |                6.95%   1.71%   11.5%   -0.4% |   5.40%   5.22%  -0.87% |          6.76%   -5.74%
+   #11L g11c2    4.15%   +2.31% [+1.51%, +3.11%]    87.1   37.92%  |                7.10%   1.84%   11.8%   -0.5% |   5.76%   5.42%  -0.47% |         -4.29%   11.12%
+   #12L g25c1    4.49%   +2.65% [+1.79%, +3.33%]    78.5   37.92%  |                7.76%   2.71%    9.6%   -0.3% |   6.13%   5.87%  -0.21% |         -6.52%   -1.30%
+   #13L g24c5    4.52%   +2.68% [+1.71%, +3.53%]    78.5   37.92%  |                7.48%   0.71%   12.9%   -0.6% |   6.17%   5.70%  -0.03% |         -5.37%   -1.13%
+   #14L g11c6    3.91%   +2.07% [+1.11%, +3.08%]   130.6   37.92%  |                6.23%   0.07%   18.9%   -1.1% |   5.48%   4.48%  +0.03% |          8.80%   10.76%
+   #15L g10c2    4.43%   +2.59% [+0.71%, +3.56%]   122.2   37.92%  |                7.01%   0.06%   16.6%   -0.9% |   6.19%   5.11%  +0.04% |          8.92%   11.06%
+
+apy med, gm60 md: medians over paths of the plain APY and of yb_apy_gm60; loss60: the share of 60-day windows that lose (over all paths); worst60: the median of each path's worst 60-day window; market: market-marked APR (mean, median, 10th percentile); read at each point's fee between sweep points; real: the real tape(s), at the nearest sweep fee.
+       #1 g10c0: -0.33% vs the best on these paths (90%: [-1.02%, +0.33%], ahead in 22% of draws)
+      #2 g36c10: -0.44% vs the best on these paths (90%: [-1.10%, +0.21%], ahead in 13% of draws)
+       #3 g18c4: -0.17% vs the best on these paths (90%: [-0.71%, +0.56%], ahead in 36% of draws)
+       #4 g31c4: -0.25% vs the best on these paths (90%: [-1.12%, +0.43%], ahead in 33% of draws)
+       #5 g27c3: -0.00% vs the best on these paths (90%: [-0.95%, +0.77%], ahead in 48% of draws)
+        #6 g8c2: -0.21% vs the best on these paths (90%: [-1.34%, +0.61%], ahead in 32% of draws)
+       #7 g15c5: -0.63% vs the best on these paths (90%: [-1.37%, +0.20%], ahead in 10% of draws)
+        #8 g9c9: -0.50% vs the best on these paths (90%: [-1.14%, +0.23%], ahead in 15% of draws)
+      #9 g14c10: -0.49% vs the best on these paths (90%: [-1.23%, +0.22%], ahead in 19% of draws)
+      #10L g8c0: -0.57% vs the best on these paths (90%: [-1.20%, +0.09%], ahead in 8% of draws)
+     #11L g11c2: -0.37% vs the best on these paths (90%: [-1.05%, +0.29%], ahead in 20% of draws)
+     #12L g25c1: -0.03% vs the best on these paths (90%: [-0.61%, +0.56%], ahead in 45% of draws)
+     #13L g24c5: the best on these paths
+     #14L g11c6: -0.61% vs the best on these paths (90%: [-1.51%, +0.28%], ahead in 13% of draws)
+     #15L g10c2: -0.10% vs the best on these paths (90%: [-1.29%, +0.69%], ahead in 37% of draws)
+
+not distinguishable from the best (#13L g24c5): #1 g10c0, #2 g36c10, #3 g18c4, #4 g31c4, #5 g27c3, #6 g8c2, #7 g15c5, #8 g9c9, #9 g14c10, #10L g8c0, #11L g11c2, #12L g25c1, #13L g24c5, #14L g11c6, #15L g10c2
+of those, the fewest losing 60-day windows: #12L g25c1 (9.6%, live 5.9%), +2.65% vs live at 79 bp
+
+         live: RPF 0.450, donation 0.55%, fast 2.00 h, slow 5.00 h (x2.50)
+     #1 g10c0: RPF 0.745, donation 0.00%, fast 0.27 h, slow 5.19 h (x18.93)
+    #2 g36c10: RPF 0.760, donation 0.08%, fast 0.18 h, slow 2.33 h (x13.09)
+     #3 g18c4: RPF 0.781, donation 0.33%, fast 0.17 h, slow 2.85 h (x16.86)
+     #4 g31c4: RPF 0.754, donation 0.11%, fast 0.17 h, slow 2.88 h (x17.05)
+     #5 g27c3: RPF 0.782, donation 0.27%, fast 0.17 h, slow 2.13 h (x12.36)
+      #6 g8c2: RPF 0.768, donation 0.30%, fast 0.39 h, slow 2.57 h (x6.59)
+     #7 g15c5: RPF 0.797, donation 0.43%, fast 0.26 h, slow 2.02 h (x7.81)
+      #8 g9c9: RPF 0.772, donation 0.30%, fast 0.29 h, slow 1.49 h (x5.13)
+    #9 g14c10: RPF 0.793, donation 0.70%, fast 0.19 h, slow 3.05 h (x15.66)
+    #10L g8c0: RPF 0.690, donation 0.02%, fast 0.20 h, slow 1.16 h (x5.84)
+   #11L g11c2: RPF 0.701, donation 0.05%, fast 0.18 h, slow 1.91 h (x10.38)
+   #12L g25c1: RPF 0.692, donation 0.07%, fast 0.18 h, slow 3.15 h (x17.85)
+   #13L g24c5: RPF 0.724, donation 0.31%, fast 0.17 h, slow 3.43 h (x20.00)
+   #14L g11c6: RPF 0.800, donation 0.01%, fast 0.17 h, slow 1.06 h (x6.34)
+   #15L g10c2: RPF 0.799, donation 0.02%, fast 0.35 h, slow 5.46 h (x15.51)

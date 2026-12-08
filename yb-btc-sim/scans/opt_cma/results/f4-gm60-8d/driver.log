@@ -1,0 +1,307 @@
+f4-gm60-8d: median yb_apy_gm60 less the peg expense; f4, 1500 paths, dims ['rpf', 'donation', 'fast_hl', 'slow_ratio', 'trend_gate', 'step_cap', 'adj_step_max', 'fallback_fee'], popsize 12, fees 23.8 .. 190 bp (10), mask: the mean of the worst 10% of the weekly TRD <= 1 x live's
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+   live: mean yb_apy_trd_adj 1.733%, the mean of the worst 10% of the weekly TRD 40.33% -> cap 40.33%; losing 60-day windows 5.7%, gm60 median 2.90% (less the peg expense 2.03%); objective 2.030%
+gen   0:  147 s, 1500 paths, values -8.366% .. +3.033% (11/12 feasible), sigma 0.190 | best +1.004% vs live: RPF 0.579, donation 0.00%, fast 0.18 h, slow 3.56 h (x19.74), trend_gate 0.001705, step_cap 0.005299, adj_step_max 0.01255, fallback_fee 0.02643 @ 50.9 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   1:  147 s, 1500 paths, values -0.045% .. +3.379% (12/12 feasible), sigma 0.177 | best +1.350% vs live: RPF 0.524, donation 0.03%, fast 0.25 h, slow 4.86 h (x19.27), trend_gate 0.003554, step_cap 0.004845, adj_step_max 0.01123, fallback_fee 0.01986 @ 42.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   2:  145 s, 1500 paths, values +0.337% .. +3.248% (12/12 feasible), sigma 0.181 | best +1.350% vs live: RPF 0.524, donation 0.03%, fast 0.25 h, slow 4.86 h (x19.27), trend_gate 0.003554, step_cap 0.004845, adj_step_max 0.01123, fallback_fee 0.01986 @ 42.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   3:  146 s, 1500 paths, values -0.051% .. +3.265% (12/12 feasible), sigma 0.165 | best +1.350% vs live: RPF 0.524, donation 0.03%, fast 0.25 h, slow 4.86 h (x19.27), trend_gate 0.003554, step_cap 0.004845, adj_step_max 0.01123, fallback_fee 0.01986 @ 42.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   4:  146 s, 1500 paths, values +0.938% .. +3.150% (12/12 feasible), sigma 0.160 | best +1.350% vs live: RPF 0.524, donation 0.03%, fast 0.25 h, slow 4.86 h (x19.27), trend_gate 0.003554, step_cap 0.004845, adj_step_max 0.01123, fallback_fee 0.01986 @ 42.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   5:  146 s, 1500 paths, values +1.578% .. +3.290% (12/12 feasible), sigma 0.179 | best +1.350% vs live: RPF 0.524, donation 0.03%, fast 0.25 h, slow 4.86 h (x19.27), trend_gate 0.003554, step_cap 0.004845, adj_step_max 0.01123, fallback_fee 0.01986 @ 42.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   6:  149 s, 1500 paths, values -0.063% .. +3.746% (12/12 feasible), sigma 0.178 | best +1.716% vs live: RPF 0.465, donation 0.00%, fast 0.86 h, slow 6.14 h (x7.10), trend_gate 0.002229, step_cap 0.001931, adj_step_max 0.00327, fallback_fee 0.02867 @ 37.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   7:  149 s, 1500 paths, values +1.447% .. +3.591% (12/12 feasible), sigma 0.162 | best +1.716% vs live: RPF 0.465, donation 0.00%, fast 0.86 h, slow 6.14 h (x7.10), trend_gate 0.002229, step_cap 0.001931, adj_step_max 0.00327, fallback_fee 0.02867 @ 37.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   8:  151 s, 1500 paths, values +2.381% .. +3.929% (12/12 feasible), sigma 0.150 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen   9:  150 s, 1500 paths, values +0.847% .. +3.855% (12/12 feasible), sigma 0.144 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  10:  150 s, 1500 paths, values +2.669% .. +3.809% (12/12 feasible), sigma 0.143 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+gen  11:  155 s, 1500 paths, values +2.118% .. +3.913% (12/12 feasible), sigma 0.146 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  12:  149 s, 1500 paths, values +1.796% .. +3.722% (12/12 feasible), sigma 0.147 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+gen  13:  150 s, 1500 paths, values +1.842% .. +3.846% (12/12 feasible), sigma 0.156 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+gen  14:  151 s, 1500 paths, values +1.200% .. +3.854% (12/12 feasible), sigma 0.160 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  15:  156 s, 1500 paths, values +1.231% .. +3.551% (12/12 feasible), sigma 0.161 | best +1.900% vs live: RPF 0.561, donation 0.00%, fast 0.60 h, slow 6.48 h (x10.82), trend_gate 0.001197, step_cap 0.002283, adj_step_max 0.002343, fallback_fee 0.02168 @ 51.5 bp
+gen  16:  150 s, 1500 paths, values +2.748% .. +4.100% (12/12 feasible), sigma 0.152 | best +2.070% vs live: RPF 0.453, donation 0.00%, fast 0.87 h, slow 6.54 h (x7.50), trend_gate 0.02892, step_cap 0.001191, adj_step_max 0.00221, fallback_fee 0.05378 @ 49.0 bp
+gen  17:  148 s, 1500 paths, values +1.679% .. +4.027% (12/12 feasible), sigma 0.160 | best +2.070% vs live: RPF 0.453, donation 0.00%, fast 0.87 h, slow 6.54 h (x7.50), trend_gate 0.02892, step_cap 0.001191, adj_step_max 0.00221, fallback_fee 0.05378 @ 49.0 bp
+gen  18:  153 s, 1500 paths, values +2.678% .. +4.104% (12/12 feasible), sigma 0.187 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+gen  19:  149 s, 1500 paths, values +1.819% .. +3.997% (12/12 feasible), sigma 0.194 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  20:  151 s, 1500 paths, values +0.881% .. +3.841% (12/12 feasible), sigma 0.198 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+gen  21:  153 s, 1500 paths, values +2.224% .. +3.845% (12/12 feasible), sigma 0.200 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  22:  148 s, 1500 paths, values -0.630% .. +3.681% (11/12 feasible), sigma 0.197 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  23:  149 s, 1500 paths, values +1.728% .. +3.894% (12/12 feasible), sigma 0.189 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  24:  148 s, 1500 paths, values +0.225% .. +3.825% (10/12 feasible), sigma 0.184 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  25:  152 s, 1500 paths, values +2.530% .. +3.820% (12/12 feasible), sigma 0.174 | best +2.074% vs live: RPF 0.492, donation 0.01%, fast 0.91 h, slow 7.26 h (x8.00), trend_gate 0.008337, step_cap 0.003026, adj_step_max 0.001702, fallback_fee 0.06499 @ 47.2 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  26:  151 s, 1500 paths, values +1.819% .. +4.180% (12/12 feasible), sigma 0.168 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+gen  27:  149 s, 1500 paths, values +2.844% .. +4.048% (12/12 feasible), sigma 0.148 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+gen  28:  154 s, 1500 paths, values +2.114% .. +3.912% (12/12 feasible), sigma 0.139 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+gen  29:  154 s, 1500 paths, values +0.681% .. +3.997% (12/12 feasible), sigma 0.138 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  30:  152 s, 1500 paths, values +3.433% .. +4.015% (12/12 feasible), sigma 0.144 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  31:  148 s, 1500 paths, values +1.909% .. +3.933% (12/12 feasible), sigma 0.139 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  32:  146 s, 1500 paths, values +2.044% .. +3.893% (12/12 feasible), sigma 0.138 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+gen  33:  153 s, 1500 paths, values +3.137% .. +3.977% (12/12 feasible), sigma 0.130 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  34:  151 s, 1500 paths, values +3.030% .. +4.161% (12/12 feasible), sigma 0.135 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  35:  149 s, 1500 paths, values +2.868% .. +4.132% (12/12 feasible), sigma 0.152 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  36:  151 s, 1500 paths, values +2.637% .. +3.934% (12/12 feasible), sigma 0.157 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  37:  146 s, 1500 paths, values +3.144% .. +4.075% (12/12 feasible), sigma 0.154 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  38:  150 s, 1500 paths, values +2.128% .. +3.947% (12/12 feasible), sigma 0.137 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  39:  151 s, 1500 paths, values +3.553% .. +3.955% (12/12 feasible), sigma 0.139 | best +2.151% vs live: RPF 0.477, donation 0.10%, fast 0.56 h, slow 2.20 h (x3.93), trend_gate 0.007196, step_cap 0.001827, adj_step_max 0.002165, fallback_fee 0.04224 @ 37.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  40:  144 s, 1500 paths, values +1.402% .. +4.195% (11/12 feasible), sigma 0.142 | best +2.165% vs live: RPF 0.463, donation 0.00%, fast 0.72 h, slow 1.24 h (x1.73), trend_gate 0.01861, step_cap 0.004181, adj_step_max 0.001936, fallback_fee 0.02082 @ 50.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  41:  151 s, 1500 paths, values +3.490% .. +4.205% (12/12 feasible), sigma 0.133 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  42:  158 s, 1500 paths, values +3.335% .. +3.982% (12/12 feasible), sigma 0.141 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  43:  150 s, 1500 paths, values +3.304% .. +4.040% (12/12 feasible), sigma 0.164 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  44:  148 s, 1500 paths, values +1.401% .. +4.085% (12/12 feasible), sigma 0.151 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  45:  157 s, 1500 paths, values +0.649% .. +4.099% (12/12 feasible), sigma 0.142 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  46:  156 s, 1500 paths, values +3.501% .. +4.189% (12/12 feasible), sigma 0.144 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+gen  47:  155 s, 1500 paths, values +3.236% .. +4.096% (12/12 feasible), sigma 0.150 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+gen  48:  155 s, 1500 paths, values +2.964% .. +4.074% (12/12 feasible), sigma 0.133 | best +2.175% vs live: RPF 0.420, donation 0.00%, fast 1.47 h, slow 1.49 h (x1.01), trend_gate 0.01364, step_cap 0.004234, adj_step_max 0.001345, fallback_fee 0.01832 @ 47.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  49:  153 s, 1500 paths, values +2.704% .. +4.231% (12/12 feasible), sigma 0.120 | best +2.202% vs live: RPF 0.418, donation 0.00%, fast 0.99 h, slow 1.48 h (x1.50), trend_gate 0.02073, step_cap 0.003092, adj_step_max 0.001232, fallback_fee 0.02404 @ 37.8 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  50:  152 s, 1500 paths, values +3.405% .. +4.291% (12/12 feasible), sigma 0.120 | best +2.261% vs live: RPF 0.426, donation 0.00%, fast 1.10 h, slow 1.13 h (x1.02), trend_gate 0.02253, step_cap 0.001354, adj_step_max 0.001262, fallback_fee 0.02642 @ 45.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  51:  149 s, 1500 paths, values +2.080% .. +4.179% (12/12 feasible), sigma 0.123 | best +2.261% vs live: RPF 0.426, donation 0.00%, fast 1.10 h, slow 1.13 h (x1.02), trend_gate 0.02253, step_cap 0.001354, adj_step_max 0.001262, fallback_fee 0.02642 @ 45.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  52:  148 s, 1500 paths, values +1.779% .. +4.184% (12/12 feasible), sigma 0.115 | best +2.261% vs live: RPF 0.426, donation 0.00%, fast 1.10 h, slow 1.13 h (x1.02), trend_gate 0.02253, step_cap 0.001354, adj_step_max 0.001262, fallback_fee 0.02642 @ 45.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  53:  152 s, 1500 paths, values +3.200% .. +4.157% (12/12 feasible), sigma 0.102 | best +2.261% vs live: RPF 0.426, donation 0.00%, fast 1.10 h, slow 1.13 h (x1.02), trend_gate 0.02253, step_cap 0.001354, adj_step_max 0.001262, fallback_fee 0.02642 @ 45.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  54:  153 s, 1500 paths, values +3.356% .. +4.200% (12/12 feasible), sigma 0.098 | best +2.261% vs live: RPF 0.426, donation 0.00%, fast 1.10 h, slow 1.13 h (x1.02), trend_gate 0.02253, step_cap 0.001354, adj_step_max 0.001262, fallback_fee 0.02642 @ 45.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  55:  153 s, 1500 paths, values +3.883% .. +4.219% (12/12 feasible), sigma 0.091 | best +2.261% vs live: RPF 0.426, donation 0.00%, fast 1.10 h, slow 1.13 h (x1.02), trend_gate 0.02253, step_cap 0.001354, adj_step_max 0.001262, fallback_fee 0.02642 @ 45.5 bp
+gen  56:  153 s, 1500 paths, values +3.349% .. +4.282% (12/12 feasible), sigma 0.091 | best +2.261% vs live: RPF 0.426, donation 0.00%, fast 1.10 h, slow 1.13 h (x1.02), trend_gate 0.02253, step_cap 0.001354, adj_step_max 0.001262, fallback_fee 0.02642 @ 45.5 bp
+gen  57:  152 s, 1500 paths, values +3.098% .. +4.338% (12/12 feasible), sigma 0.086 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  58:  155 s, 1500 paths, values +3.060% .. +4.248% (12/12 feasible), sigma 0.084 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  59:  152 s, 1500 paths, values +3.587% .. +4.168% (12/12 feasible), sigma 0.086 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  60:  153 s, 1500 paths, values +3.868% .. +4.208% (12/12 feasible), sigma 0.088 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  61:  154 s, 1500 paths, values +2.556% .. +4.298% (12/12 feasible), sigma 0.081 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  62:  153 s, 1500 paths, values +3.142% .. +4.285% (12/12 feasible), sigma 0.074 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  63:  155 s, 1500 paths, values +3.338% .. +4.235% (12/12 feasible), sigma 0.066 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  64:  152 s, 1500 paths, values +3.209% .. +4.309% (12/12 feasible), sigma 0.059 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  65:  153 s, 1500 paths, values +3.580% .. +4.149% (12/12 feasible), sigma 0.060 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  66:  153 s, 1500 paths, values +3.616% .. +4.246% (12/12 feasible), sigma 0.052 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:229: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+gen  67:  155 s, 1500 paths, values +3.811% .. +4.251% (12/12 feasible), sigma 0.049 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  68:  150 s, 1500 paths, values +3.934% .. +4.232% (12/12 feasible), sigma 0.049 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  69:  152 s, 1500 paths, values +3.520% .. +4.270% (12/12 feasible), sigma 0.049 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  70:  153 s, 1500 paths, values +3.692% .. +4.232% (12/12 feasible), sigma 0.048 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  71:  156 s, 1500 paths, values +3.940% .. +4.254% (12/12 feasible), sigma 0.040 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  72:  152 s, 1500 paths, values +3.731% .. +4.304% (12/12 feasible), sigma 0.037 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  73:  157 s, 1500 paths, values +4.049% .. +4.264% (12/12 feasible), sigma 0.037 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  74:  158 s, 1500 paths, values +3.946% .. +4.282% (12/12 feasible), sigma 0.033 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  75:  153 s, 1500 paths, values +3.842% .. +4.279% (12/12 feasible), sigma 0.031 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  76:  153 s, 1500 paths, values +3.558% .. +4.261% (12/12 feasible), sigma 0.032 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  77:  157 s, 1500 paths, values +3.907% .. +4.260% (12/12 feasible), sigma 0.033 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  78:  152 s, 1500 paths, values +4.056% .. +4.278% (12/12 feasible), sigma 0.034 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  79:  156 s, 1500 paths, values +3.897% .. +4.282% (12/12 feasible), sigma 0.034 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  80:  156 s, 1500 paths, values +3.930% .. +4.282% (12/12 feasible), sigma 0.031 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  81:  151 s, 1500 paths, values +4.011% .. +4.291% (12/12 feasible), sigma 0.031 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  82:  153 s, 1500 paths, values +4.013% .. +4.274% (12/12 feasible), sigma 0.031 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  83:  157 s, 1500 paths, values +3.952% .. +4.274% (12/12 feasible), sigma 0.032 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  84:  152 s, 1500 paths, values +3.693% .. +4.269% (12/12 feasible), sigma 0.032 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  85:  170 s, 1500 paths, values +3.948% .. +4.327% (12/12 feasible), sigma 0.035 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  86:  169 s, 1500 paths, values +3.799% .. +4.316% (12/12 feasible), sigma 0.032 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  87:  190 s, 1500 paths, values +4.051% .. +4.269% (12/12 feasible), sigma 0.034 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  88:  162 s, 1500 paths, values +4.092% .. +4.266% (12/12 feasible), sigma 0.038 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  89:  164 s, 1500 paths, values +3.958% .. +4.261% (12/12 feasible), sigma 0.040 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  90:  163 s, 1500 paths, values +3.927% .. +4.247% (12/12 feasible), sigma 0.040 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  91:  166 s, 1500 paths, values +4.023% .. +4.251% (12/12 feasible), sigma 0.037 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  92:  163 s, 1500 paths, values +4.018% .. +4.279% (12/12 feasible), sigma 0.041 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  93:  162 s, 1500 paths, values +3.966% .. +4.253% (12/12 feasible), sigma 0.038 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  94:  160 s, 1500 paths, values +3.978% .. +4.287% (12/12 feasible), sigma 0.034 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  95:  156 s, 1500 paths, values +4.019% .. +4.248% (12/12 feasible), sigma 0.031 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  96:  163 s, 1500 paths, values +3.948% .. +4.294% (12/12 feasible), sigma 0.029 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  97:  182 s, 1500 paths, values +4.072% .. +4.286% (12/12 feasible), sigma 0.029 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  98:  163 s, 1500 paths, values +4.129% .. +4.325% (12/12 feasible), sigma 0.027 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen  99:  243 s, 1500 paths, values +3.969% .. +4.273% (12/12 feasible), sigma 0.027 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen 100:  174 s, 1500 paths, values +4.114% .. +4.306% (12/12 feasible), sigma 0.029 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen 101:  171 s, 1500 paths, values +3.516% .. +4.311% (12/12 feasible), sigma 0.029 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen 102:  163 s, 1500 paths, values +3.691% .. +4.301% (12/12 feasible), sigma 0.028 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen 103:  165 s, 1500 paths, values +4.119% .. +4.304% (12/12 feasible), sigma 0.030 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen 104:  157 s, 1500 paths, values +3.873% .. +4.322% (12/12 feasible), sigma 0.029 | best +2.308% vs live: RPF 0.423, donation 0.00%, fast 1.32 h, slow 1.33 h (x1.01), trend_gate 0.01777, step_cap 0.001431, adj_step_max 0.001415, fallback_fee 0.03056 @ 46.6 bp
+gen 105:  158 s, 1500 paths, values +3.914% .. +4.343% (12/12 feasible), sigma 0.026 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 106:  163 s, 1500 paths, values +3.988% .. +4.316% (12/12 feasible), sigma 0.025 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 107:  158 s, 1500 paths, values +3.908% .. +4.313% (12/12 feasible), sigma 0.024 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 108:  165 s, 1500 paths, values +4.037% .. +4.289% (12/12 feasible), sigma 0.024 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 109:  166 s, 1500 paths, values +3.832% .. +4.323% (12/12 feasible), sigma 0.024 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 110:  171 s, 1500 paths, values +3.816% .. +4.293% (12/12 feasible), sigma 0.023 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 111:  200 s, 1500 paths, values +4.035% .. +4.332% (12/12 feasible), sigma 0.023 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 112:  180 s, 1500 paths, values +3.838% .. +4.312% (12/12 feasible), sigma 0.023 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 113:  183 s, 1500 paths, values +4.029% .. +4.315% (12/12 feasible), sigma 0.022 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 114:  164 s, 1500 paths, values +3.984% .. +4.303% (12/12 feasible), sigma 0.022 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 115:  158 s, 1500 paths, values +4.040% .. +4.335% (12/12 feasible), sigma 0.025 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 116:  193 s, 1500 paths, values +3.319% .. +4.336% (12/12 feasible), sigma 0.026 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 117:  175 s, 1500 paths, values +3.788% .. +4.275% (12/12 feasible), sigma 0.029 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 118:  165 s, 1500 paths, values +3.621% .. +4.312% (12/12 feasible), sigma 0.029 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+gen 119:  160 s, 1500 paths, values +3.876% .. +4.309% (12/12 feasible), sigma 0.029 | best +2.313% vs live: RPF 0.421, donation 0.00%, fast 1.34 h, slow 1.37 h (x1.02), trend_gate 0.02656, step_cap 0.001217, adj_step_max 0.001573, fallback_fee 0.03017 @ 44.2 bp
+done: 120 generations; stop {}

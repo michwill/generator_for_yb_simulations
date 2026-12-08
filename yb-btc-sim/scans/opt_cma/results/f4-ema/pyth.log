@@ -1,0 +1,5 @@
++ SCAN_ORACLE=pyth
++ .venv/bin/python scans/opt_cma/validate.py --run f4-ema --top 8 --sep 0.08 --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24
+Terminated                 SCAN_ORACLE=pyth .venv/bin/python scans/opt_cma/validate.py --run f4-ema --top 8 --sep 0.08 --hosts blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-a10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9,blade-b10 --procs 6 --workers 24
++ echo PYTH DONE
+PYTH DONE
