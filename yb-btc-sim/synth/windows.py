@@ -96,8 +96,10 @@ def downscale(lib: Library, logp: np.ndarray, sigma: np.ndarray, rng: np.random.
 
 
 # ---------------------------------------------------------------- the Pyth oracle
-PYTH_FEED = ROOT / "data/extended/btcusd-feed-20250324-20261129.npz"  # Pyth Pro per second (Binance less 0.93 bp after
-PYTH_END = 1794182388  # the finalist inputs' end, 2026-11-08 23:59:48 UTC; the real Pyth data stops here)
+# Pyth Pro BTC/USD per second, all real (scripts/build_pyth_feed.py): the finalist reports to 2026-11-08 23:59:48, then
+# the fixed_rate@1000ms channel fetched by scripts/fetch_pyth_pro.py to 2026-12-05 23:59:59. The earlier
+# btcusd-feed-20250324-20261129.npz had a Binance-based stand-in after 2026-11-08 and ended at 2026-11-29.
+PYTH_FEED = ROOT / "data/extended/btcusd-feed-20250324-20261205.npz"
 # Pyth's 1 s return on Binance's (BTCUSDT, the last trade before each second) at t - k, k = -2 .. 5, least squares over
 # 2026-01-01 .. 2026-11-08 (R2 0.81; what is left, sd 0.27 bp against Pyth's 0.62 bp, reverts within seconds:
 # autocorrelation -0.34); normalised to sum 1 so the filtered series keeps the level. Pyth is a cross-venue aggregate:
@@ -123,9 +125,12 @@ def pyth_filter(S: np.ndarray) -> np.ndarray:
 
 def pyth_log(t0: int, nsec: int) -> np.ndarray:
     """ln of the feed's latest price at each second t0 .. t0 + nsec - 1 (NaN before the feed starts): the real Pyth
-    feed to 2026-11-08, then the file's Binance-based extension."""
+    Pro feed (PYTH_FEED)."""
     f = np.load(PYTH_FEED)
     ts, price = f["ts"], f["price"]
+    if t0 + nsec - 1 > ts[-1]:  # past the file the last report would be held: a frozen oracle (it was, to 2026-12-05)
+        raise SystemExit(f"pyth_log: the window runs to {t0 + nsec - 1}, past {PYTH_FEED.name}'s last report at "
+                         f"{int(ts[-1])}; extend the feed first")
     i = np.searchsorted(ts, np.arange(t0, t0 + nsec), side="right") - 1
     out = np.log(price[np.maximum(i, 0)])
     out[i < 0] = np.nan

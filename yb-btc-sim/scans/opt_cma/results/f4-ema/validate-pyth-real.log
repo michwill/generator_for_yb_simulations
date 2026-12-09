@@ -1,0 +1,40 @@
+calculate: validate-f4-pyth-real.json: 10 candidates x 10 fees on 1 paths (f4), 1 at a time, 12 evaluators each
+11:45:21    0: built 6s, 10 x 10 cells 7s on calculate
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:203: RuntimeWarning: Mean of empty slice
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.14/site-packages/numpy/lib/_nanfunctions_impl.py:1592: RuntimeWarning: Mean of empty slice
+  return np.nanmean(a, axis, out=out, keepdims=keepdims)
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.14/site-packages/numpy/lib/_nanfunctions_impl.py:1213: RuntimeWarning: Mean of empty slice
+  return np.nanmean(a, axis, out=out, keepdims=keepdims)
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:118: RuntimeWarning: Mean of empty slice
+  "loss60": np.nanmean(ext["yb_apy_gm60_floor_share"][syn], axis=0),
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:120: RuntimeWarning: Mean of empty slice
+  "mkt": np.nanmean(ext["market"][syn], axis=0), "mkt_med": np.nanmedian(ext["market"][syn], axis=0),
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:121: RuntimeWarning: Mean of empty slice
+  "mkt_p10": np.nanpercentile(ext["market"][syn], 10, axis=0), "trd_adj": np.nanmean(A[syn], axis=0)}
+validate-f4-pyth-real.npz: mean yb_apy_trd_adj; 0 paths (1 real tapes reported apart), mask: the p90 of the weekly TRD <= nan% (= 1 x live's); 90% intervals from 300 bootstrap draws over paths, the fee re-solved
+
+        point    value  vs live     90% interval  fee bp  p90 TRD | at that fee: trd_adj apy med gm60 md  loss60 worst60 |  market     med     p10 | real:  trd_adj   market
+         live     nan%    +nan%                     30.0     nan%  |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.18%  -39.62%
+     #1 g58c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.37%   -0.30%
+     #2 g32c6 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.71%   -0.65%
+     #3 g33c8 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.47%   -0.43%
+    #4 g39c11 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.34%   -0.31%
+    #5 g40c10 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.57%   -0.52%
+     #6 g15c1 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.49%   -0.44%
+     #7 g35c7 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.55%   -0.49%
+     #8 g22c7 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.41%   -0.35%
+     #9 g34c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.71%   -0.64%
+
+value: mean yb_apy_trd_adj, with the fee solved on the mask; trd_adj: the mean yb_apy_trd_adj there; apy med, gm60 md: medians over paths of the plain APY and of yb_apy_gm60; loss60: the share of 60-day windows that lose (over all paths); worst60: the median of each path's worst 60-day window; market: market-marked APR (mean, median, 10th percentile); read at each point's fee between sweep points; real: the real tape(s), at the nearest sweep fee.
+
+         live: RPF 0.450, donation 0.55%, fast 2.00 h, slow 5.00 h (x2.50)
+     #1 g58c5: RPF 0.637, donation 0.89%, fast 0.19 h, slow 0.19 h (x1.00)
+     #2 g32c6: RPF 0.679, donation 0.26%, fast 0.20 h, slow 0.29 h (x1.47)
+     #3 g33c8: RPF 0.698, donation 0.54%, fast 0.27 h, slow 0.34 h (x1.24)
+    #4 g39c11: RPF 0.660, donation 0.09%, fast 0.20 h, slow 0.42 h (x2.09)
+    #5 g40c10: RPF 0.680, donation 0.35%, fast 0.48 h, slow 0.86 h (x1.80)
+     #6 g15c1: RPF 0.693, donation 0.08%, fast 0.32 h, slow 0.52 h (x1.63)
+     #7 g35c7: RPF 0.597, donation 0.17%, fast 0.19 h, slow 0.19 h (x1.01)
+     #8 g22c7: RPF 0.679, donation 0.52%, fast 0.39 h, slow 0.99 h (x2.51)
+     #9 g34c5: RPF 0.661, donation 0.25%, fast 0.28 h, slow 0.29 h (x1.03)

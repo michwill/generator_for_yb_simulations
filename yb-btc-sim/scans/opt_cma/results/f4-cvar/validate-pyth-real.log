@@ -1,36 +1,38 @@
 calculate: validate-f4-pyth-real.json: 16 candidates x 10 fees on 1 paths (f4), 1 at a time, 14 evaluators each
-14:42:16    0: built 5s, 16 x 10 cells 13s on calculate
-/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:77: RuntimeWarning: Mean of empty slice
-  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, q, kind)
+11:45:37    0: built 4s, 16 x 10 cells 9s on calculate
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:203: RuntimeWarning: Mean of empty slice
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
 /mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.14/site-packages/numpy/lib/_nanfunctions_impl.py:1213: RuntimeWarning: Mean of empty slice
   return np.nanmean(a, axis, out=out, keepdims=keepdims)
-/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:110: RuntimeWarning: Mean of empty slice
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:118: RuntimeWarning: Mean of empty slice
   "loss60": np.nanmean(ext["yb_apy_gm60_floor_share"][syn], axis=0),
-/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:112: RuntimeWarning: Mean of empty slice
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:120: RuntimeWarning: Mean of empty slice
   "mkt": np.nanmean(ext["market"][syn], axis=0), "mkt_med": np.nanmedian(ext["market"][syn], axis=0),
 /mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.14/site-packages/numpy/lib/_nanfunctions_impl.py:1592: RuntimeWarning: Mean of empty slice
   return np.nanmean(a, axis, out=out, keepdims=keepdims)
-validate-f4-pyth-real.npz: 0 paths (1 real tapes reported apart), mask: the mean of the worst 10% of the weekly TRD <= nan% (= 1 x live's)
+/mnt/data/sessions/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/validate.py:121: RuntimeWarning: Mean of empty slice
+  "mkt_p10": np.nanpercentile(ext["market"][syn], 10, axis=0), "trd_adj": np.nanmean(A[syn], axis=0)}
+validate-f4-pyth-real.npz: mean yb_apy_trd_adj; 0 paths (1 real tapes reported apart), mask: the mean of the worst 10% of the weekly TRD <= nan% (= 1 x live's)
 
-        point  trd_adj  vs live     90% interval  fee bp tail TRD | at that fee: apy med gm60 md  loss60 worst60 |  market     med     p10 | real:  trd_adj   market
-         live     nan%    +nan%                     30.0     nan%  |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.17%  -38.97%
-     #1 g10c0 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.16%  -13.60%
-    #2 g36c10 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          2.29%  -10.40%
-     #3 g18c4 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.50%  -13.25%
-     #4 g31c4 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.44%  -13.54%
-     #5 g27c3 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.23%  -13.47%
-      #6 g8c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.21%  -13.70%
-     #7 g15c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.78%  -13.64%
-      #8 g9c9 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.33%  -13.41%
-    #9 g14c10 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.86%  -13.54%
-    #10L g8c0 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.09%  -13.59%
-   #11L g11c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -1.50%  -13.71%
-   #12L g25c1 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.04%  -13.53%
-   #13L g24c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -2.93%  -13.69%
-   #14L g11c6 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.49%   -9.78%
-   #15L g10c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.61%  -13.67%
+        point    value  vs live     90% interval  fee bp tail TRD | at that fee: trd_adj apy med gm60 md  loss60 worst60 |  market     med     p10 | real:  trd_adj   market
+         live     nan%    +nan%                     30.0     nan%  |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.18%  -39.62%
+     #1 g10c0 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          0.08%    0.14%
+    #2 g36c10 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          3.29%    3.56%
+     #3 g18c4 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          0.08%    0.15%
+     #4 g31c4 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          0.13%    0.20%
+     #5 g27c3 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          0.20%    0.27%
+      #6 g8c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.35%   -0.29%
+     #7 g15c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.06%   -0.01%
+      #8 g9c9 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.02%    0.04%
+    #9 g14c10 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.34%   -0.28%
+    #10L g8c0 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.22%   -0.17%
+   #11L g11c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.15%   -0.09%
+   #12L g25c1 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.23%   -0.17%
+   #13L g24c5 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |         -0.26%   -0.20%
+   #14L g11c6 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          4.33%    4.85%
+   #15L g10c2 -100.00%    +nan%                      nan     nan% (infeasible) |                 nan%    nan%    nan%    nan%   +nan% |    nan%    nan%   +nan% |          0.03%    0.08%
 
-apy med, gm60 md: medians over paths of the plain APY and of yb_apy_gm60; loss60: the share of 60-day windows that lose (over all paths); worst60: the median of each path's worst 60-day window; market: market-marked APR (mean, median, 10th percentile); read at each point's fee between sweep points; real: the real tape(s), at the nearest sweep fee.
+value: mean yb_apy_trd_adj, with the fee solved on the mask; trd_adj: the mean yb_apy_trd_adj there; apy med, gm60 md: medians over paths of the plain APY and of yb_apy_gm60; loss60: the share of 60-day windows that lose (over all paths); worst60: the median of each path's worst 60-day window; market: market-marked APR (mean, median, 10th percentile); read at each point's fee between sweep points; real: the real tape(s), at the nearest sweep fee.
 
          live: RPF 0.450, donation 0.55%, fast 2.00 h, slow 5.00 h (x2.50)
      #1 g10c0: RPF 0.745, donation 0.00%, fast 0.27 h, slow 5.19 h (x18.93)

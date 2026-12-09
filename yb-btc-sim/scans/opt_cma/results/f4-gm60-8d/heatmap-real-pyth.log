@@ -1,5 +1,10 @@
 heatmap-rpf-donation-real-pyth: 4097 candidates x 12 fees on 1 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:89: RuntimeWarning: Mean of empty slice
+  out["hot"] = np.nanmean(pos("pool_regime_closed_share"), axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:91: RuntimeWarning: Mean of empty slice
+  out["detached"] = np.nanmean(pos("pool_detached_share"), axis=0)
 /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-real-pyth.png
 /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-real-pyth-abs.png
 /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-real-pyth-chain.png
 /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-real-pyth-peg.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-gm60-8d/heatmap-rpf-donation-real-pyth-driver.png
