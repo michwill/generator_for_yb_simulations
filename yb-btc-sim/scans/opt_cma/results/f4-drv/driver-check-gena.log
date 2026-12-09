@@ -1,0 +1,4 @@
+driver-check-gena: 25 candidates x 12 fees on 1100 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv/driver-check-gena.txt /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv/driver-check-gena.png

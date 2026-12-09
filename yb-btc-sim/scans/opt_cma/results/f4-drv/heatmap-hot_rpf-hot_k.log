@@ -1,0 +1,8 @@
+heatmap-hot_rpf-hot_k: 1025 candidates x 12 fees on 1000 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:91: RuntimeWarning: Mean of empty slice
+  out["detached"] = np.nanmean(pos("pool_detached_share"), axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv/heatmap-hot_rpf-hot_k.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv/heatmap-hot_rpf-hot_k-abs.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv/heatmap-hot_rpf-hot_k-chain.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv/heatmap-hot_rpf-hot_k-peg.png
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv/heatmap-hot_rpf-hot_k-driver.png

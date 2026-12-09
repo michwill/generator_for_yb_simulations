@@ -47,7 +47,10 @@ from show import load_run  # noqa: E402
 OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pressure_frac_avg", "yb_trd_max_7d",
                "yb_trd_max", "yb_trd_final", "yb_external_growth_eth", "yb_apy_gm60", "yb_apy_gm60_worst",
                "yb_apy_gm60_floor_share",
-               "max_7d_rel_price_diff", "n_rebalances", "donated_apy", "elapsed_ms"]
+               "max_7d_rel_price_diff", "n_rebalances", "donated_apy", "elapsed_ms",
+               # the research reserve and RPF driver (patches/twocrypto-reserve.patch; -1 while off)
+               "pool_reserve_avg", "pool_reserve_min", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
+               "pool_regime_closed_share", "pool_detached_share"]
 CAND_AXIS = "opt.candidate"
 GENA2Y_T0, GENA2Y_DAYS = 1735689600, 668  # 2025-01-01 .. 2026-10-31 00:00 UTC, the end of Generator A's full record
 GENA_FULL = ("2024-01-02", 1033, 1704153600)  # its full-record calendar: start, days, start in s

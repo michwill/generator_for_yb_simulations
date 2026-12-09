@@ -106,8 +106,9 @@ points gain +0.79 to +1.53 pp (#3: +1.53 at 93 bp), at fees within about 10 bp o
   #6–#8 (4.5–5.4%). The 10th percentile is better: about 0% against −1.75%.
 - **The real 2026 tape to Dec 5,** each point at its fee from the fresh F4 check:
   - **Oracle = the tape:** live ends +5.9% at market; the points end between −40% (#6) and +7.5%.
-  - **Oracle = the real Pyth feed:** live ends −39%, frozen into the Dec 4–5 crash at 30 bp. Any base fee of 48 bp or
-    more avoids that and ends near −12%. Eight of the nine points end between −7% and −20%; #6 ends at −36%.
+  - **Oracle = the real Pyth feed:** live ends −40% at 30 bp, where its re-peg stalls. Any base fee of 48 bp or more
+    avoids that and ends between −1% and +3%. Eight of the nine points end between −1% and +8%; #6 ends at −37%
+    (re-run on the corrected feed, see "The Pyth feed" below).
   - It's one path, and as before the fee is what decides the freeze.
 
 **6. A better second run.** The search's own ranking can't be trusted to better than about ±1 pp. Three things would
@@ -197,10 +198,12 @@ Around g25c1, RPF and the fee are the levers. Donation slightly hurts, and the E
 **5. The real 2026 tape to Dec 5 is a knife edge.**
 - **The tape as oracle:** live ends +5.9% at market. The points end between −68% and +17% depending on the fee
   (`validate-f4.npz`, id 0).
-- **The real Pyth feed** (`validate-f4-pyth-real.*`, local): live at 30 bp ends −39%, frozen into the Dec 4–5 crash.
-  - At the sweep fees nearest the solved ones (76 and 95 bp), the points end between −5% and −62%, depending on
-    whether that path freezes; g25c1 ends −21% at 76 bp and −39% at 95 bp.
-  - At 120 bp, 12 of the 15 points end between −7% and −13%, about where live ends at any fee of 48 bp or more.
+- **The real Pyth feed** (`validate-f4-pyth-real.*`, local; re-run on the corrected feed): live at 30 bp ends −40%,
+  where its re-peg stalls.
+  - At the sweep fees nearest the solved ones (76 and 95 bp), the points end between −62% and +9%, depending on
+    whether that path freezes; g25c1 ends +1% at 76 bp and −39% at 95 bp.
+  - At 120 bp, 12 of the 15 points end between +1% and +7%, about where live ends at any fee of 48 bp or more
+    (−1% to +3%).
 - **The adjusted APR on the tape** (real Pyth feed) flips between −12% and +18% from one sweep fee to the next.
 
 It's one path whose outcome changes every few bp. It argues for the upper half of the fee range rather than for one
@@ -280,8 +283,8 @@ Averaged over donation, by RPF (live: 5.8% losing windows, gm60 median 2.84%, ma
 - **The real tape with the real Pyth feed is a coin flip for every point.** At the four sweep fees from 48 to 95 bp,
   the number of fees at which a point ends below −30% at market:
   - RPF 0.60: none of the four;
-  - RPF 0.58, 0.62 and 0.64: one;
-  - g10c0: two;
+  - RPF 0.58 and 0.64: one;
+  - RPF 0.62 and g10c0: two;
   - g25c1, RPF 0.70 and 0.76: three.
 
   It's one path.
@@ -424,7 +427,7 @@ adjusted APR 4.27%, mean yb_apy 9.90%, losing windows 0.1%.
 - **The market 10th percentile is −12 to −17% from RPF 0.35 up** (live −18.6%): BTC's move over 112 days dominates it.
 
 **The same slice on the real 2026 tape alone** (`heatmap-rpf-donation-real*.png`: the tape as its own feed, cap 12.4%;
-`-real-pyth*`: the real Pyth feed, cap 14.3%; one path, so each cap is live's single worst week; `-abs-scale-f4.png`
+`-real-pyth*`: the real Pyth feed, cap 14.6%; one path, so each cap is live's single worst week; `-abs-scale-f4.png`
 on F4's colour scales; `compare-*.png`: F4, Generator A and both at 30, 48, 76 and 120 bp and at the solved fee).
 - **At fixed fees, gm60 falls with donation as on F4, not Generator A.** At 47.6 bp and RPF 0.42 the tape-as-feed
   gm60 goes 5.8, 4.3, 2.4% for 0, 0.5 and 1% donation (F4 5.4, 3.1, 0.2%; Generator A 11.3, 9.8, 8.3%). The yield level
@@ -436,8 +439,8 @@ on F4's colour scales; `compare-*.png`: F4, Generator A and both at 30, 48, 76 a
   island at RPF 0.7–0.9 meeting the cap at 140–190 bp.
 - **One path shows the re-peg threshold as a step.** At fixed fees, gm60 jumps from about 6% to 12% or more at RPF
   0.62–0.75 (where depends on the fee). F4's 1,000 paths each have their own step, which averages to a gradient.
-- **With the Pyth feed, market-marked APR is negative almost everywhere** (live −39%; at the solved fee mostly −5 to
-  −10%), except near zero at RPF 0.75–0.9 and 140–190 bp.
+- **With the Pyth feed, market-marked APR at the solved fee is near zero:** a median of −0.9% over the cells (10th to
+  90th percentile −14% to +2%), negative in 55% of them; live −40%.
 
 **The same slice over two years** (`compare-2y-*.png`: the four sets at 30, 48, 76 and 120 bp and at the solved fee;
 `heatmap-rpf-donation-{2y,gena2y,real2y,real2y-pyth}*`; 32 × 32 cells, the same point and fees; `-abs-scale-2y.png`
@@ -447,7 +450,7 @@ on F4-2y's colour scales; `compare-real-1y-2y-*.png`: the real tape over one and
   - Generator A: its full-record calendar (from 2024-01-02, full-history donors, so in-sample) cropped to
     2025-01-01 .. 2026-10-31, where its history ends (668 days), seeds 0–499 (`--source gena2y`).
   - The real tape over the F4 window, as its own feed and with the real Pyth feed (from 2025-03-24, gaps filled).
-- **Each cap is live's own worst-10% weekly TRD on its paths:** 70.5% (F4), 117% (Generator A), 12.1% and 14.3% (the
+- **Each cap is live's own worst-10% weekly TRD on its paths:** 70.5% (F4), 117% (Generator A), 12.1% and 14.6% (the
   tape, one path: its worst week). Live has gm60 0.50% on F4 (7.9% losing windows), 5.55% on Generator A (6.3%),
   4.95% and 4.31% on the tape.
 
@@ -464,6 +467,22 @@ on F4-2y's colour scales; `compare-real-1y-2y-*.png`: the real tape over one and
   donation changes it little.
 - **The real two years look like Generator A, not F4,** with the best RPF around 0.6–0.7. So the F4 peak at RPF 0.42
   is an F4 result over both horizons.
+
+**The Pyth feed (corrected 2026-12-09).** Every real-Pyth result above was re-run on
+`data/extended/btcusd-feed-20250324-20261205.npz`, real Pyth Pro to 2026-12-05 (`scripts/fetch_pyth_pro.py`,
+`scripts/build_pyth_feed.py`).
+- **The first runs' feed** ended at 2026-11-29, with a Binance-based stand-in from 2026-11-09. Its last price was held
+  through the −28% fall of Dec 3–5.
+- **What moved:** gm60, the fees and the caps hardly changed (cap 14.3% → 14.6%). The end-of-window market marks of
+  paths that keep re-pegging rose by about 10–15 pp. Paths that freeze end where they did.
+
+**The heatmap figures (redrawn 2026-12-09)** put every cell at the point's own base fee, so only the two scanned
+parameters change: 44.2 bp for f4-gm60-8d, 80.5 bp for f4-cvar and 47.6 bp for f4-drv. The comparison figures'
+last column is that fee too.
+- Numbers in the text above marked "at the solved fee" or "at the cap" come from each cell's fee solved within the
+  tail cap.
+- `heatmap.py --fee solved` redraws those views. It works with `--plot`, `--chain`, `--peg`, `--driver` and
+  `--compare`.
 
 ## Running it
 

@@ -47,7 +47,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "lib"))
 import cma  # noqa: E402
-from space import (DEFAULT_DIMS, FEES, LIVE_FEE, OBJECTIVES, PARAMS, candidate, describe, gm60_adj, live_coords,  # noqa: E402
+from space import (DEFAULT_DIMS, FEES, LIVE_FEE, OBJECTIVES, PARAMS, candidate, describe, fixed_of, gm60_adj, live_coords,  # noqa: E402
                    mask_label, mask_stat, objective, objective_matrix, objective_values, trd_adj, use_bounds)
 from runner import parse_ids  # noqa: E402
 from gridscan import H as F4_H, ROOT  # noqa: E402
@@ -117,8 +117,9 @@ def evaluate(gen_file: Path, out: Path, ids: list[int], args, logs: Path) -> lis
     return sorted(done() & set(ids))
 
 
-def summarise(out: Path, ids: list[int], n: int, k: int, days: float):
-    """Per path: yb_apy_trd_adj and yb_trd_max_7d [paths, candidates, fees], and the other metrics' means [cands, fees]."""
+def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tuple = ()):
+    """Per path [paths, candidates, fees]: yb_apy_trd_adj, yb_trd_max_7d and the secondary metrics (SECONDARY_KEYS and
+    `keys`; NaN where a file lacks one)."""
     A, T, extra = [], [], {}
     for i in ids:
         z = np.load(out / f"{i:04d}.npz")
@@ -126,7 +127,7 @@ def summarise(out: Path, ids: list[int], n: int, k: int, days: float):
         A.append(trd_adj(m, days))
         t7 = m["yb_trd_max_7d"]
         T.append(np.where(t7 >= 0, t7, np.nan))
-        for key in SECONDARY_KEYS:
+        for key in (*SECONDARY_KEYS, *keys):
             extra.setdefault(key, []).append(m[key] if key in m else np.full(A[-1].shape, np.nan))
     A, T = np.array(A), np.array(T)
     ext = {key: np.array(v) for key, v in extra.items()}
@@ -166,6 +167,8 @@ def main() -> None:
     ap.add_argument("--popsize", type=int, default=12)
     ap.add_argument("--sigma0", type=float, default=0.15, help="initial step, in the [0, 1] coordinates")
     ap.add_argument("--start", default="", help='the first mean, "dim=value,..." (the others live; default: live)')
+    ap.add_argument("--fixed", default="", help='unsearched parameters held at other values than live\'s in every '
+                    'candidate but the live pool, "name=value,..." (space.PARAMS names)')
     ap.add_argument("--generations", type=int, default=60)
     ap.add_argument("--objective", default="trd_adj", choices=list(OBJECTIVES),
                     help="trd_adj: mean yb_apy_trd_adj; gm60: median yb_apy_gm60; gm60_adj: that less the peg expense")
@@ -186,7 +189,8 @@ def main() -> None:
     cfg_file = run / "config.json"
     if cfg_file.exists():  # resuming: the run's own settings win over the command line's search settings
         cfg = json.loads(cfg_file.read_text())
-        for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start"):
+        for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
+                    "fixed"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
         args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
         args.objective = cfg.get("objective", "trd_adj")
@@ -197,6 +201,11 @@ def main() -> None:
         cfg_file.write_text(json.dumps(cfg, indent=1))
     use_bounds(args.bounds)
     dims = args.dims.split(",")
+    # --fixed: values in space.PARAMS units (slow_ratio a ratio to fast_hl), mapped as candidate() maps them; the live
+    # pool gets the same keys at live values
+    fixed, live_fixed = fixed_of({"fixed": args.fixed})
+    if set(fixed) & set(candidate(dims, live_coords(dims))):
+        raise SystemExit("--fixed overlaps --dims")
     ids = all_ids(args.source, args.ids)
     days = days_of(args.source)
     k = len(FEES)
@@ -219,10 +228,10 @@ def main() -> None:
     while gen < args.generations and not es.stop():
         t0 = time.time()
         X = es.ask()
-        cands = [candidate(dims, x) for x in X]
+        cands = [{**fixed, **candidate(dims, x)} for x in X]
         with_live = live_ref is None  # the first generation also evaluates the live pool (at its 30 bp on the sweep)
         if with_live:
-            cands.append(candidate(dims, live_coords(dims)))
+            cands.append({**live_fixed, **candidate(dims, live_coords(dims))})
         gen_file = run / f"gen-{gen:04d}.json"
         gen_file.write_text(json.dumps({"source": args.source, "candidates": cands, "fees": FEES}))
         out = run / "eval" / f"gen-{gen:04d}"

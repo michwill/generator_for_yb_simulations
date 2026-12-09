@@ -45,6 +45,7 @@ class Param:
         return (v - self.lo) / (self.hi - self.lo)
 
 
+HOT_MAX_ = 0.97
 PARAMS = {p.name: p for p in [
     Param("rpf", "pool.reserved_profit_fraction", 0.20, 0.80, "lin", 0.45),
     Param("donation", "pool.donation_apy", 0.0, 0.06, "sq", 0.0055),
@@ -59,7 +60,22 @@ PARAMS = {p.name: p for p in [
     Param("adj_step_max", "pool.adjustment_step_max", 0.0005, 0.03, "log", 0.006),
     # the fee of non-corrective swaps, stale reports and liquidity operations; sweep fees above it fail (NaN)
     Param("fallback_fee", "policy_params.2", 0.005, 0.08, "log", 0.02),
+    # the RPF driver (patches/twocrypto-reserve.patch; scans/opt_cma/driver.py): with these dims "rpf" is the calm RPF,
+    # the storm RPF is rpf + hot_gap (at most HOT_MAX), set while the hot_hl variance rate of ln price_oracle is at least
+    # hot_k x its 10-day one, decided hourly. hot_gap 0 (its live value) is the static RPF exactly.
+    Param("hot_gap", "pool.hot_rpf", 0.0, 0.8, "lin", 0.0),
+    Param("hot_k", "pool.regime_hot", 1.2, 6.0, "log", 2.0),
+    Param("hot_hl", "pool.regime_short_hl", 3600.0, 86400.0, "log", 28800.0, integer=True),   # 1 h .. 1 day
+    # heatmap axes (set as they are, not through candidate()'s coupling): the storm RPF itself, and the detachment
+    # override, checked at each hourly decision: while |price_oracle / price_scale - 1| >= detach_gap the driver sets
+    # detach_rpf instead (above the storm RPF: LPs keep the profit; below: the pool catches up). 0 is off.
+    Param("hot_rpf", "pool.hot_rpf", 0.0, HOT_MAX_, "lin", 0.0),
+    Param("detach_gap", "pool.detach_gap", 0.0, 0.5, "lin", 0.0),
+    Param("detach_rpf", "pool.detach_rpf", 0.0, HOT_MAX_, "lin", 0.0),
 ]}
+DRIVER_DIMS = ("hot_gap", "hot_k", "hot_hl")
+HOT_MAX = HOT_MAX_
+DRIVER_FIXED = {"pool.rpf_update_s": 3600.0, "pool.regime_long_hl": 864000.0}
 DEFAULT_DIMS = ["rpf", "donation", "fast_hl", "slow_ratio"]
 
 
@@ -79,13 +95,21 @@ LIVE_FEE = 0.003
 
 
 def candidate(dims: list[str], u) -> dict:
-    """The fxopt parameters of a coordinate vector u over dims (the slow half-life from the fast one and the ratio)."""
+    """The fxopt parameters of a coordinate vector u over dims (the slow half-life from the fast one and the ratio; the
+    storm RPF from the calm one and the gap)."""
     vals = {d: PARAMS[d].value(x) for d, x in zip(dims, u)}
     out = {}
     for d, v in vals.items():
         if d == "slow_ratio":
             continue
         out[PARAMS[d].key] = v
+    if any(d in vals for d in DRIVER_DIMS):  # every driver key, the unsearched ones at their live values
+        calm = vals.get("rpf", PARAMS["rpf"].live)
+        out[PARAMS["hot_gap"].key] = min(HOT_MAX, calm + vals.get("hot_gap", PARAMS["hot_gap"].live))
+        for d in ("hot_k", "hot_hl"):
+            out.setdefault(PARAMS[d].key, vals.get(d, PARAMS[d].live))
+        out.update(DRIVER_FIXED)
+        out.setdefault(PARAMS["rpf"].key, calm)
     if "slow_ratio" in vals:
         fast = vals.get("fast_hl", PARAMS["fast_hl"].live)
         out[PARAMS["slow_ratio"].key] = float(round(fast * vals["slow_ratio"]))
@@ -97,6 +121,27 @@ def candidate(dims: list[str], u) -> dict:
 
 def live_coords(dims: list[str]) -> list[float]:
     return [PARAMS[d].coord(PARAMS[d].live) for d in dims]
+
+
+def fixed_of(cfg: dict) -> tuple[dict, dict]:
+    """A run's --fixed parameters (values in PARAMS units, slow_ratio a ratio to fast_hl) as fxopt keys, mapped as
+    candidate() maps them: at their values, and at live's (the live pool gets the same keys)."""
+    fv = dict(kv.split("=") for kv in filter(None, (cfg.get("fixed") or "").split(",")))
+    if not fv:
+        return {}, {}
+    return (candidate(list(fv), [PARAMS[n].coord(float(v)) for n, v in fv.items()]),
+            candidate(list(fv), live_coords(list(fv))))
+
+
+def run_candidate(cfg: dict, u) -> dict:
+    """The fxopt parameters of a run's coordinate vector u: its dims and its --fixed values."""
+    return {**fixed_of(cfg)[0], **candidate(cfg["dims"].split(","), u)}
+
+
+def run_live(cfg: dict) -> dict:
+    """The live pool as the run evaluates it (the same keys, at live values)."""
+    dims = cfg["dims"].split(",")
+    return {**fixed_of(cfg)[1], **candidate(dims, live_coords(dims))}
 
 
 def describe(dims: list[str], u) -> str:
@@ -111,6 +156,12 @@ def describe(dims: list[str], u) -> str:
             parts.append(f"fast {v / 3600:.2f} h")
         elif d == "slow_ratio":
             parts.append(f"slow {vals.get('fast_hl', PARAMS['fast_hl'].live) * v / 3600:.2f} h (x{v:.2f})")
+        elif d == "hot_gap":
+            parts.append(f"storm RPF {min(HOT_MAX, vals.get('rpf', PARAMS['rpf'].live) + v):.3f}")
+        elif d == "hot_k":
+            parts.append(f"hot at {v:.2f}x")
+        elif d == "hot_hl":
+            parts.append(f"vol window {v / 3600:.1f} h")
         else:
             parts.append(f"{d} {v:.4g}")
     return ", ".join(parts)

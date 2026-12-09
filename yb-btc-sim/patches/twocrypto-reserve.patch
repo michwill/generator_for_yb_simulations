@@ -1,6 +1,6 @@
 diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_fx/twocrypto.hpp
---- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-05 18:13:53.084868852 +0100
-+++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-05 19:36:57.963938585 +0100
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-07 01:16:51.000000000 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-09 00:52:37.520227353 +0100
 @@ -2,6 +2,7 @@
  // Mirrors contracts/twocrypto-ng/contracts/main/Twocrypto.vy (immutable reference).
  #pragma once
@@ -9,7 +9,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
  #include <array>
  #include <cstddef>
  #include <optional>
-@@ -124,6 +125,176 @@
+@@ -124,6 +125,229 @@
      double step_cost_log_{0.0};
      double step_gain_log_{0.0};
      double donated_supply_log_{0.0};
@@ -28,6 +28,28 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +    // refill speed of dynamic RPF: the share added to the floor is RPF * (1 - reserve_refill * (1 - min(1, level /
 +    // target))); 1 is dynamic RPF as above (an empty reserve takes all of the profit's floor share), 0 never refills
 +    T reserve_refill = T(1);
++    // Research RPF driver (floating only; off while hot_rpf is 0). It models an off-chain driver with the admin role that
++    // sets reserved_profit_fraction through set_fee_parameters; the pool reads RPF for each profit increment, so a change
++    // applies to new profit only and needs no pool change. The regime gate's volatility detector (regime_short_hl,
++    // regime_long_hl, regime_hot) classifies the market once per block:
++    //   hot    the short-term variance rate of ln price_oracle >= regime_hot x the long-term one; it stays hot until
++    //          it falls below hot_exit x the long-term one (0: regime_hot, no hysteresis)
++    //   hot:   the driver sets hot_rpf, and the reserve stays spendable (unlike the gate, nothing is locked)
++    //   calm:  it sets refill_rpf(level): the dynamic RPF toward reserve_target (the configured RPF once full, and
++    //          always without a reserve)
++    // rpf_update_s: the driver decides at most this often (0: every block) and the RPF holds in between.
++    T hot_rpf = Traits::ZERO();
++    T hot_exit = Traits::ZERO();
++    T rpf_update_s = Traits::ZERO();
++    // detach_gap > 0: while |price_oracle / price_scale - 1| >= detach_gap at a decision, the pool counts as detached and
++    // the driver sets detach_rpf, hot or calm: above the storm RPF to keep the profit while catching up is slow anyway,
++    // or below it to put the profit into catching up.
++    T detach_gap = Traits::ZERO();
++    T detach_rpf = Traits::ZERO();
++    // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
++    double profit_sum_{0.0};
++    double profit_rpf_sum_{0.0};
++    double rpf_profit_avg() const { return profit_sum_ > 0.0 ? profit_rpf_sum_ / profit_sum_ : -1.0; }
 +    T reserve_level() const {
 +        if constexpr (std::is_floating_point_v<T>) {
 +            return virtual_price > lp_xcp_profit ? T(1) - lp_xcp_profit / virtual_price : T(0);
@@ -45,7 +67,14 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +    // The share of new profit added to the LP-protected floor at reserve level `level`.
 +    T effective_rpf(const T& level) const {
 +        if constexpr (std::is_floating_point_v<T>) {
++            if (rpf_driver_on() && regime_.rpf >= 0.0) return T(regime_.rpf);  // the RPF driver's current setting
 +            if (regime_closed() && gate_static_rpf > T(0)) return reserved_profit_fraction;  // a closed gate: no refill
++        }
++        return refill_rpf(level);
++    }
++    // The dynamic RPF toward reserve_target (the configured RPF without a reserve or with dynamic_rpf off).
++    T refill_rpf(const T& level) const {
++        if constexpr (std::is_floating_point_v<T>) {
 +            if (reserve_target > T(0) && dynamic_rpf) {
 +                const T full = std::min(T(1), std::max(T(0), level) / reserve_target);
 +                if (reserve_refill == T(1)) return reserved_profit_fraction * full;
@@ -108,12 +137,23 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +        double t_shock{-1e18};                       // the last time the shock condition held
 +        bool shock{false};                           // it held at the last update
 +        uint32_t shocks{0};                          // times it started holding
++        bool hot{false};                             // the RPF driver's market state
++        double rpf{-1.0};                            // the RPF driver's setting (< 0: none yet)
++        uint64_t rpf_ts{0};                          // when it last decided
++        bool detached{false};                        // detached at that decision
 +    };
 +    RegimeState regime_{};
 +    bool regime_vol_on() const {
-+        if constexpr (std::is_floating_point_v<T>) return regime_short_hl > T(0) && reserve_target > T(0);
++        if constexpr (std::is_floating_point_v<T>)
++            return regime_short_hl > T(0) && (reserve_target > T(0) || hot_rpf > T(0));
 +        return false;
 +    }
++    bool rpf_driver_on() const {
++        if constexpr (std::is_floating_point_v<T>) return hot_rpf > T(0) && regime_short_hl > T(0);
++        return false;
++    }
++    bool regime_hot_now() const { return rpf_driver_on() && regime_.init && regime_.hot; }
++    bool regime_detached_now() const { return rpf_driver_on() && regime_.init && regime_.detached; }
 +    bool shock_on() const {
 +        if constexpr (std::is_floating_point_v<T>) return shock_k > T(0) && reserve_target > T(0);
 +        return false;
@@ -149,7 +189,12 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +                const double z2 = g.vs > 0 ? (x - g.m) * (x - g.m) / (g.vs * hs / ln2 / 2.0) : 0.0;
 +                const bool hot = g.vs >= static_cast<double>(regime_hot) * g.vl;
 +                const bool trending = regime_trend > T(0) && z2 >= static_cast<double>(regime_trend);
-+                closed = hot && !trending;
++                if (rpf_driver_on()) {  // the RPF driver: hot with hysteresis, and no lock
++                    const double exit = static_cast<double>(hot_exit > T(0) ? hot_exit : regime_hot);
++                    g.hot = g.hot ? g.vs >= exit * g.vl : hot;
++                } else {
++                    closed = hot && !trending;
++                }
 +            }
 +            g.x = x;
 +            g.ts = ts;
@@ -181,36 +226,50 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
 +            if (closed && !g.closed)
 +                g.lock = std::min(static_cast<double>(reserve_level()), static_cast<double>(reserve_target));
 +            g.closed = closed;
++            if (rpf_driver_on() &&
++                (g.rpf < 0.0 || static_cast<double>(ts - g.rpf_ts) >= static_cast<double>(rpf_update_s))) {
++                const double ps = static_cast<double>(cached_price_scale);
++                g.detached = detach_gap > T(0) && ps > 0.0 &&
++                             std::abs(static_cast<double>(price_oracle) / ps - 1.0) >= static_cast<double>(detach_gap);
++                g.rpf = static_cast<double>(g.detached ? detach_rpf : (g.hot ? hot_rpf : refill_rpf(reserve_level())));
++                g.rpf_ts = ts;
++            }
 +        }
 +    }
      // Value-semantic transaction boundary for all mutable pool state. The
      // policy snapshot preserves research context and only the active policy
      // state's small mutable fields; immutable config and inactive states stay
-@@ -157,6 +328,7 @@
+@@ -157,6 +381,9 @@
          double step_cost_log_{0.0};
          double step_gain_log_{0.0};
          double donated_supply_log_{0.0};
 +        RegimeState regime_{};
++        double profit_sum_{0.0};
++        double profit_rpf_sum_{0.0};
  
          typename PolicyModel<T>::MutableSnapshot policy{};
      };
-@@ -187,6 +359,7 @@
+@@ -187,6 +414,9 @@
          snapshot.step_cost_log_ = step_cost_log_;
          snapshot.step_gain_log_ = step_gain_log_;
          snapshot.donated_supply_log_ = donated_supply_log_;
 +        snapshot.regime_ = regime_;
++        snapshot.profit_sum_ = profit_sum_;
++        snapshot.profit_rpf_sum_ = profit_rpf_sum_;
          snapshot.policy = policy.mutable_snapshot();
          return snapshot;
      }
-@@ -216,6 +389,7 @@
+@@ -216,6 +446,9 @@
          step_cost_log_ = snapshot.step_cost_log_;
          step_gain_log_ = snapshot.step_gain_log_;
          donated_supply_log_ = snapshot.donated_supply_log_;
 +        regime_ = snapshot.regime_;
++        profit_sum_ = snapshot.profit_sum_;
++        profit_rpf_sum_ = snapshot.profit_rpf_sum_;
          policy.restore_mutable(snapshot.policy);
      }
  
-@@ -1295,6 +1469,7 @@
+@@ -1295,6 +1528,7 @@
              }
              cached_price_oracle = price_oracle;
              last_timestamp      = block_timestamp;
@@ -218,12 +277,18 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          }
  
          // Update last_prices from current state
-@@ -1332,13 +1507,15 @@
+@@ -1332,13 +1566,21 @@
              if (xcp_profit > Traits::PRECISION()) {
                  T baseline = Traits::max(old_xcp_profit, Traits::PRECISION());
                  T d_profit = (xcp_profit > baseline) ? (xcp_profit - baseline) : Traits::ZERO();
 +                // Research: dynamic RPF from the reserve level before this profit (the configured RPF without a reserve)
 +                const T rpf = effective_rpf(reserve_level_at(old_virtual_price));
++                if constexpr (std::is_floating_point_v<T>) {
++                    if (d_profit > T(0)) {
++                        profit_sum_ += static_cast<double>(d_profit);
++                        profit_rpf_sum_ += static_cast<double>(d_profit * rpf);
++                    }
++                }
                  T denom = (
                      Traits::FEE_PRECISION() * Traits::FEE_PRECISION() -
 -                    reserved_profit_fraction * admin_fee
@@ -236,7 +301,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
                      ) / denom;
                  }
              }
-@@ -1363,8 +1540,20 @@
+@@ -1363,8 +1605,20 @@
              throw std::runtime_error("negative donation");
          }
  
@@ -258,7 +323,7 @@ diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_f
          const bool target_block_ready = last_ts < block_timestamp;
          if (target_profit_ready && target_block_ready) {
              const T p_policy = _policy_price_target(block_timestamp, price_oracle);
-@@ -1411,7 +1600,7 @@
+@@ -1411,7 +1665,7 @@
  
                  const bool lp_gate_passed =
                      new_virtual_price > PoolTraits<T>::PRECISION() &&

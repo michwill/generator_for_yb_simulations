@@ -6,3 +6,5 @@ results/*/heatmap-*-paths.npz
 # per-generation per-path files (large; history.jsonl, best.json and cma.pkl hold what the reports and a resume need)
 results/*/gen-*.npz
 results/*/gen-*.json
+# a driver run's per-path arrays (large; its lean .npz and .txt hold what the reports need)
+results/*/driver*-paths.npz
