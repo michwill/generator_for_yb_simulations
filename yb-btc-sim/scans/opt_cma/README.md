@@ -628,6 +628,34 @@ and all sit at the cap (44.1–44.9%). Validation (`validate-chain.sh`), each po
 - **So cascades do not move the optimum.** f4-drv's best (0.37 / 0.70 at 2.21×, 47.6 bp) stays the pick: equal on
   cascade F4, better on Generator A and on the real crash's ending.
 
+**Run `f4c-drv97`: the same at a 0.97× cap (2026-12-10).** The 1.0× cap held about 1.01–1.03× in a fresh
+evaluation because the cap keeps the low draws of a jittery statistic, so this run caps at 0.97× live (43.6%),
+otherwise as f4c-drv and started at its best (`results/f4c-drv97/launch.sh`; 80 generations, about 3.2 h). Best:
+**calm 0.293 / storm 0.855, hot at 2.11×, no donation, 44.5 bp** (4.27% in sample; top 30 within calm 0.289–0.295,
+storm 0.84–0.89, 2.09–2.17×, 43.0–44.5 bp). Each policy at its own fixed fee, live at 30 bp; score / gm60 / mean APY
+at fundamental value, %; the weekly tail as × live; peak TRD (each path's deepest moment) as average / worst-10% mean:
+
+| Set | f4c-drv97 (44.5 bp) | f4c-drv (46.9 bp) | f4-drv best (47.6 bp) | live (30 bp) |
+| --- | --- | --- | --- | --- |
+| F4 held-out 2026 | 4.13 / 5.60 / 7.98 | 4.59 / 6.14 / 8.46 | 4.62 / 6.21 / 8.45 | 1.77 / 2.85 / 5.94 |
+| weekly tail; peak TRD | 0.94×; 15.9 / 52.0 | 0.97×; 17.0 / 53.6 | 0.97×; 17.1 / 53.8 | 44.4%; 15.8 / 54.1 |
+| training seeds, fresh | 4.15 / 5.65 / 8.07 | 4.69 / 6.32 / 8.58 | 4.77 / 6.40 / 8.56 | 2.06 / 2.99 / 6.02 |
+| weekly tail; peak TRD | 0.985×; 16.7 / 56.5 | 1.03×; 17.7 / 59.1 | 1.04×; 17.7 / 59.5 | 44.5%; 15.8 / 56.9 |
+| F4 2025–26 | 3.08 / 5.22 / 8.28 | 3.61 / 5.92 / 8.69 | 3.70 / 6.02 / 8.70 | −0.31 / 0.55 / 6.04 |
+| weekly tail; peak TRD | 0.97×; 29.7 / 80.3 | 1.00×; 32.2 / 82.9 | 1.02×; 32.1 / 85.6 | 71.9%; 29.3 / 83.9 |
+| Generator A | 8.74 / 9.43 / 9.77 | 9.78 / 10.68 / 10.99 | 10.31 / 11.21 / 11.43 | 8.74 / 9.51 / 9.90 |
+| weekly tail; peak TRD | 0.96×; 6.7 / 21.3 | 1.05×; 7.7 / 24.0 | 1.08×; 7.8 / 24.7 | 19.1%; 7.3 / 22.8 |
+| stress set, Dec 3–5 ends: > 20% / mean end TRD | 25.0% / 10.2% | 8.3% / 6.6% | 0.0% / 4.3% | 25.0% / 13.5% |
+
+- **It does what the cap asks.** In a fresh evaluation on its own training paths the weekly tail is 0.985× live
+  (the jitter now +0.26 pp), and 0.94–0.97× elsewhere. Peak TRD matches live's on average and is lower in the
+  worst 10% on every set.
+- **It costs about 0.5 of score against the 1.0× points** (0.5 pp of mean APY), and on Generator A its gain over
+  live is gone (8.74 against 8.74).
+- **The tighter tail lowers the calm RPF again** (0.29, profit-weighted 0.42 against 0.44), as the 0.8× run did, and
+  that is again what ends deep on the real Dec 3–5 fall: 25% of those windows end above 20% TRD, as live's do; it
+  ends more than 5 pp deeper than f4-drv's best in 12.9% of the stress windows and never more than 5 pp shallower.
+
 Tooling: `evaluate.py` runs vol_lean when a candidate sets `policy_params.9` or up (space.py `vol_e`, `vol_hl`,
 `vol_min_fee`), padding the others at e 0, report_lean bit for bit (checked on two paths); vol_lean grids in
 `driver.py` sweep fees to 120 bp (vol_lean refuses a base fee above its 150 bp ceiling). `SCAN_END` takes `MMDD[HH]`
@@ -684,7 +712,7 @@ uv run python scans/opt_cma/heatmap.py --run f4-gm60-8d --compare 2y,gena2y,real
 # results/f4-drv-volfee/validate-chain.sh. The stress set alone, 116 one-path windows (about 10-20 min on 14 blades):
 .venv/bin/python scans/opt_cma/stress.py --run f4-drv-volfee --set volfee --hosts $H
 # F4 with deleveraging cascades: the default (SCAN_F4=cascade, passed on to the blades; SCAN_F4=chop for the earlier
-# F4), e.g. results/f4-cascade/check-chain.sh; f4c-drv: results/f4c-drv/launch.sh, then validate-chain.sh.
+# F4), e.g. results/f4-cascade/check-chain.sh; f4c-drv, f4c-drv97: results/<run>/launch.sh, then validate-chain.sh.
 # Where each path's cascades fall (on this machine, about a minute):
 SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 ```
