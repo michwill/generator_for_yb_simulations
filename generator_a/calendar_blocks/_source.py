@@ -8,9 +8,11 @@ import json
 
 import numpy as np
 
-from ._constants import ASSETS, HISTORY_END, T0
+from ._constants import ASSETS, EXTENDED, EXTENDED_ROOT, HISTORY_END, T0
 
 DEFAULT_ROOT = Path('/home/george/derived/reversals/btc_eth_paths/native')
+if EXTENDED:
+    DEFAULT_ROOT = EXTENDED_ROOT
 
 
 def utc(value):
@@ -46,7 +48,8 @@ class Source:
             meta = json.loads((self.root / coin / 'meta.json').read_text())
             assert meta['coin'] == coin and meta['t0'] == T0
             assert meta['clock'] == 'Native bar open plus one second; index0 is an unavailable boundary'
-            assert meta['missing_seconds'] == 0
+            assert EXTENDED or meta['missing_seconds'] == 0  # extended: outages carried, kept out of donors
+            missing = meta['missing_seconds']
             for field in ('price', 'high', 'low'):
                 filename = self.root / coin / f'{field}.npy'
                 raw = np.load(filename, mmap_mode='r')  # Header only, then bound the view.
@@ -58,7 +61,7 @@ class Source:
         self._metadata = MappingProxyType(dict(venue='Binance', instrument=('BTCUSDT', 'ETHUSDT'),
             market='spot', quote='USDT', price_type='recorded transaction close',
             grid_seconds=1, clock='native bar open + 1 second = UTC completion timestamp',
-            unavailable_boundary=T0, no_trade='last close carried', missing_seconds=0,
+            unavailable_boundary=T0, no_trade='last close carried', missing_seconds=missing,
             permitted_end=self.permitted_end, files=tuple(files)))
 
     @property

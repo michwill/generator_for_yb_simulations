@@ -29,8 +29,9 @@ def generate(start, days, seed, donors='before-start', source=None):
     full_record = origin == _c.FULL_START and days == _c.FULL_DAYS and donors == 'full-history'
     local = _datetime.fromtimestamp(origin, _timezone.utc)
     if not full_record:
-        if days not in (28, 112):
-            raise ValueError('days must be 28 or 112; full-record is 2024-01-02, 1033, full-history')
+        if days not in (28, 112) and not (_c.EXTENDED and days % 7 == 0 and 28 <= days <= _c.EXTENDED_MAX_DAYS):
+            raise ValueError('days must be 28 or 112 (extended source: whole weeks, 28 .. 371); '
+                             'full-record is 2024-01-02, 1033, full-history')
         if local.weekday() != 0 or origin % _c.DAY:
             raise ValueError('start must be Monday 00:00 UTC on the one-second grid')
         if origin - _c.HISTORY - _c.SAMPLE <= _c.T0:

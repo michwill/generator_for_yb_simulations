@@ -2,7 +2,7 @@
 import numpy as np
 
 from ._constants import BUFFER, FULL_END_LAG
-from ._eligibility import donor_allowed
+from ._eligibility import donor_allowed, year_bounds
 
 
 def donor_drift(source, origin, duration, rule):
@@ -12,6 +12,9 @@ def donor_drift(source, origin, duration, rule):
     elif rule == 'outside-window':
         intervals = [(source.first, min(origin - BUFFER, source.permitted_end) - 1),
                      (max(source.first, origin + duration + BUFFER), source.permitted_end - 1)]
+    elif rule == 'same-year':
+        y0, y1 = year_bounds(origin, duration)
+        intervals = [(max(source.first, y0), min(y1, source.permitted_end) - FULL_END_LAG - 1)]
     else:
         intervals = [(source.first, source.permitted_end - FULL_END_LAG - 1)]
     support = [dict(start=s, end=e, purpose='donor history drift')

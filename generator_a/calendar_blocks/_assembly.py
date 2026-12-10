@@ -7,7 +7,7 @@ from numbers import Integral
 
 import numpy as np
 
-from ._constants import (ASSETS, BANDWIDTH, CONTINUATION, DAY, FULL_INITIAL,
+from ._constants import (ASSETS, BANDWIDTH, CONTINUATION, DAY, EXTENDED, EXTENDED_MAX_DAYS, FULL_INITIAL,
                         FULL_START, FULL_DAYS, HISTORY, HISTORY_END, T0, RNG_KEY, SAMPLE, STATE_NAMES)
 from ._drift import donor_drift, neutralize_block
 from ._eligibility import RULES, allowed, donor_allowed
@@ -31,7 +31,8 @@ class Assembly:
         assert isinstance(origin, Integral) and not isinstance(origin, bool)
         assert T0 < origin < origin + days * DAY < HISTORY_END
         assert source.permitted_end <= HISTORY_END
-        assert full_record or (days in (28, 112) and origin % DAY == 0
+        assert full_record or ((days in (28, 112) or (EXTENDED and days % 7 == 0 and 28 <= days <= EXTENDED_MAX_DAYS))
+            and origin % DAY == 0
             and datetime.fromtimestamp(origin, timezone.utc).weekday() == 0
             and origin - HISTORY - SAMPLE > T0
             and source.first <= origin - HISTORY - SAMPLE < origin < source.permitted_end)
