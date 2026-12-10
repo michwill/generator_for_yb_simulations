@@ -1,5 +1,6 @@
 """Evaluate one generation's candidates on paths. For each path id: build its 1 s feed and 12 s tape, run fxopt with
-the candidates x the base-fee sweep as one grid, keep the metrics the optimizer needs as <out>/<id>.npz (each an array
+the candidates x the base-fee sweep as one grid (or the candidates alone, each at its own fee, when the generation
+has no fees), keep the metrics the optimizer needs as <out>/<id>.npz (each an array
 [candidates, fees]) and delete the inputs. Ids already done are skipped, so a run can be restarted.
 
   .venv/bin/python scans/opt_cma/evaluate.py --gen results/<run>/gen-0003.json --ids 1-500 --procs 6 --workers 24 \\
@@ -37,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 sys.path.insert(0, str(HERE))
 from runner import EVALUATOR, FXOPT_CMD, SCRATCH, evaluator_wrapper, parse_ids  # noqa: E402
-from gridscan import ORACLE, ROOT, T_2Y, WIN, crop_path, oracle_for, real_price  # noqa: E402
+from gridscan import ORACLE, ROOT, T_2Y, VOL_LEAN, WIN, crop_path, oracle_for, real_price  # noqa: E402
 from windows import Library, config_for, downscale, write_inputs  # noqa: E402
 from space import FEE_KEY  # noqa: E402
 
@@ -57,6 +58,30 @@ GENA_FULL = ("2024-01-02", 1033, 1704153600)  # its full-record calendar: start,
 GEN: dict = {}
 LIB: Library | None = None
 WRAPPER: Path | None = None
+POLICY: dict | None = None  # None: the live config's report_lean; else gridscan.VOL_LEAN
+REPORT_LEAN_PARAMS = 9  # report_lean's parameter count: a candidate key policy_params.N with N >= 9 is vol_lean's
+
+
+def policy_of(cands: list[dict]) -> dict | None:
+    """vol_lean when any candidate sets one of its own parameters (space.py: vol_e, vol_hl, vol_min_fee), else None.
+    The other candidates then run with vol_lean's defaults, elasticity 0: report_lean exactly."""
+    for c in cands:
+        if any(k.startswith("policy_params.") and int(k.split(".")[1]) >= REPORT_LEAN_PARAMS for k in c):
+            return VOL_LEAN
+    return None
+
+
+def padded(cands: list[dict]) -> list[dict]:
+    """The candidates with the same keys, as fxopt's mapping axis needs: a policy parameter one of them leaves out at
+    the policy's default (vol_lean's own ones: elasticity 0, so report_lean exactly)."""
+    keys = list(dict.fromkeys(k for c in cands for k in c))
+    out = []
+    for c in cands:
+        missing = [k for k in keys if k not in c]
+        if any(not (POLICY and k.startswith("policy_params.")) for k in missing):
+            raise SystemExit(f"candidates set different keys: {missing}")
+        out.append({**c, **{k: POLICY["defaults"][int(k.split(".")[1])] for k in missing}})
+    return out
 
 
 def build_path(i: int):
@@ -99,10 +124,17 @@ def build_path(i: int):
 
 def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: int) -> str:
     """The live fxopt config on this path's inputs, with the optimizer's metrics and the candidates x fees as axes."""
-    out = []
+    out, section = [], ""
     for line in config_for(win, tape, feed, template, run_id).splitlines():
         key = line.split("=")[0].strip()
-        if key == "evaluator":
+        if line.startswith("["):
+            section = line.strip()
+        if POLICY and section == "[compiled_policy]" and key in ("id", "header", "parameter_names"):
+            line = {"id": f'id = "{POLICY["id"]}"', "header": f'header = "{POLICY["header"]}"',
+                    "parameter_names": "parameter_names = [" + ", ".join(f'"{n}"' for n in POLICY["names"]) + "]"}[key]
+        elif POLICY and section == "[candidate.defaults]" and key == "policy_params":
+            line = f"policy_params = {POLICY['defaults']}"
+        elif key == "evaluator":
             line = f'evaluator = "{WRAPPER}"'
         elif key == "metric_fields":
             line = "metric_fields = [" + ", ".join(f'"{m}"' for m in OPT_METRICS) + "]"
@@ -112,8 +144,10 @@ def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: in
             line = f"batch_size = {max(8, 16 * workers)}"  # keep them busy (8 left 10 evaluators half idle)
         out.append(line)
     cands = "[" + ", ".join("{ " + ", ".join(f'"{k}" = {float(v)!r}' for k, v in c.items()) + " }"
-                            for c in GEN["candidates"]) + "]"
-    out += ["", "[candidate.axes]", f'"{CAND_AXIS}" = {cands}', f'"{FEE_KEY}" = {[float(f) for f in GEN["fees"]]}']
+                            for c in padded(GEN["candidates"])) + "]"
+    out += ["", "[candidate.axes]", f'"{CAND_AXIS}" = {cands}']
+    if GEN["fees"]:  # none: every candidate carries its own base fee (optimize.py --fee-mode searched)
+        out.append(f'"{FEE_KEY}" = {[float(f) for f in GEN["fees"]]}')
     return "\n".join(out) + "\n"
 
 
@@ -139,8 +173,8 @@ def run_one(task: tuple[int, int, Path]) -> str:
         shutil.rmtree(work, ignore_errors=True)
         return f"{i:4d}: FAILED\n{proc.stdout[-1500:]}\n{proc.stderr[-3000:]}"
     m = load_run(work / "run")
-    n, k = len(GEN["candidates"]), len(GEN["fees"])
-    swap = sorted([CAND_AXIS, FEE_KEY])[0] != CAND_AXIS  # fxopt orders the axes by name, the first one slow
+    n, k = len(GEN["candidates"]), max(1, len(GEN["fees"]))
+    swap = bool(GEN["fees"]) and sorted([CAND_AXIS, FEE_KEY])[0] != CAND_AXIS  # fxopt orders the axes by name
     grid = lambda a: (np.asarray(a, float).reshape(k, n).T if swap else np.asarray(a, float).reshape(n, k))  # noqa: E731
     res = {name: grid(m[name]) for name in OPT_METRICS if name in m}
     tmp = out_dir / f".{i:04d}.{os.getpid()}.npz"
@@ -152,7 +186,7 @@ def run_one(task: tuple[int, int, Path]) -> str:
 
 
 def main() -> None:
-    global LIB, WRAPPER
+    global LIB, WRAPPER, POLICY
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gen", required=True)
     ap.add_argument("--ids", required=True)
@@ -164,13 +198,15 @@ def main() -> None:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    WRAPPER = evaluator_wrapper(EVALUATOR)
+    POLICY = policy_of(GEN["candidates"])
+    WRAPPER = evaluator_wrapper(Path(POLICY["evaluator"]) if POLICY else EVALUATOR)
     if GEN["source"] == "f4":
         LIB = Library.load(WIN)  # before forking: the workers share it
     elif ORACLE != "binance":
         raise SystemExit(f"SCAN_ORACLE={ORACLE}: only for F4 paths")
     ids = [i for i in parse_ids(args.ids) if not (out_dir / f"{i:04d}.npz").exists()]
-    print(f"{socket.gethostname()}: {Path(args.gen).name}: {len(GEN['candidates'])} candidates x {len(GEN['fees'])} fees "
+    print(f"{socket.gethostname()}: {Path(args.gen).name} ({POLICY['id'] if POLICY else 'report_lean'}): "
+          f"{len(GEN['candidates'])} candidates x {len(GEN['fees'])} fees "
           f"on {len(ids)} paths ({GEN['source']}), {args.procs} at a time, {max(1, args.workers // args.procs)} evaluators each",
           flush=True)
     with mp.get_context("fork").Pool(args.procs) as pool:

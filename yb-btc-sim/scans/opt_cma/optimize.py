@@ -19,6 +19,9 @@ Runs on the cluster head node (blade names resolve there); generations are dispa
   --bounds fast_hl=60:86400   other bounds for this run (kept in its config.json)
   --mask-stat pct             the percentile mask (run f4-ema)
   --local                     evaluate on this machine (tests)
+  --fee-mode searched --lam 1 the base fee as a dimension (put "fee" in --dims): each candidate runs at its own fee, on
+                              one cell per path instead of the sweep, and the cap is a penalty: the objective less
+                              lam x the mask statistic's excess over the cap (space.soft_objective)
 
 Output in results/<run>/: config.json, cma.pkl (the state, for resuming), history.jsonl (every candidate: coordinates,
 parameters, value, fee, APR, mask statistic, and at the nearest sweep fee the secondary metrics: the share of losing
@@ -47,8 +50,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "lib"))
 import cma  # noqa: E402
-from space import (DEFAULT_DIMS, FEES, LIVE_FEE, OBJECTIVES, PARAMS, candidate, describe, fixed_of, gm60_adj, live_coords,  # noqa: E402
-                   mask_label, mask_stat, objective, objective_matrix, objective_values, trd_adj, use_bounds)
+from space import (DEFAULT_DIMS, FEE_KEY, FEES, LIVE_FEE, OBJECTIVES, PARAMS, candidate, describe, fixed_of,  # noqa: E402
+                   gm60_adj, live_coords, mask_label, mask_stat, objective, objective_matrix, objective_values,
+                   soft_objective, trd_adj, use_bounds)
 from runner import parse_ids  # noqa: E402
 from gridscan import H as F4_H, ROOT  # noqa: E402
 
@@ -79,7 +83,8 @@ def dispatch(gen_file: Path, out: Path, ids: list[int], hosts: list[str], procs:
         mine = [i for i in ids if starts.index(i // 100) % len(hosts) == j] if by_start else ids[j::len(hosts)]
         if not mine:
             continue
-        cmd = (f"cd {ROOT} && SCAN_END=1205 SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
+        cmd = (f"cd {ROOT} && SCAN_END={os.environ.get('SCAN_END', '1205')} "
+               f"SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
                f"SCAN_WINDOW={os.environ.get('SCAN_WINDOW', '2026')} "
                f"setsid -f nice -n 19 {py} {HERE / 'evaluate.py'} --gen {gen_file} "
                f"--ids {','.join(map(str, mine))} --procs {procs} --workers {workers} --out {out} "
@@ -177,6 +182,11 @@ def main() -> None:
                     help="cap the percentile (pct) or the mean of the tail beyond it (cvar)")
     ap.add_argument("--mask-rel", type=float, default=1.0, help="cap = this x the live pool's percentile")
     ap.add_argument("--mask-abs", type=float, default=0.0, help="cap as an absolute weekly TRD (overrides --mask-rel)")
+    ap.add_argument("--fee-mode", default="solved", choices=["solved", "searched"],
+                    help="solved: each candidate over the fee sweep, its fee where the mask meets the cap; searched: "
+                         "the fee a dimension ('fee' in --dims), the cap a penalty (--lam)")
+    ap.add_argument("--lam", type=float, default=1.0, help="with --fee-mode searched: the penalty per unit of the mask "
+                    "statistic over the cap, in units of the objective")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--hosts", default="")
     ap.add_argument("--procs", type=int, default=6)
@@ -190,17 +200,21 @@ def main() -> None:
     if cfg_file.exists():  # resuming: the run's own settings win over the command line's search settings
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
-                    "fixed"):
+                    "fixed", "fee_mode", "lam"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
         args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
         args.objective = cfg.get("objective", "trd_adj")
         args.bounds = cfg.get("bounds", "")
     else:
         cfg = {k: v for k, v in vars(args).items()}
-        cfg["fees"] = FEES
+        cfg["fees"] = [] if args.fee_mode == "searched" else FEES
         cfg_file.write_text(json.dumps(cfg, indent=1))
     use_bounds(args.bounds)
     dims = args.dims.split(",")
+    searched = args.fee_mode == "searched"
+    if searched != ("fee" in dims):
+        raise SystemExit("--fee-mode searched and 'fee' in --dims go together")
+    fees_run = [] if searched else FEES  # the generation files' fee sweep (none: each candidate at its own fee)
     # --fixed: values in space.PARAMS units (slow_ratio a ratio to fast_hl), mapped as candidate() maps them; the live
     # pool gets the same keys at live values
     fixed, live_fixed = fixed_of({"fixed": args.fixed})
@@ -208,7 +222,7 @@ def main() -> None:
         raise SystemExit("--fixed overlaps --dims")
     ids = all_ids(args.source, args.ids)
     days = days_of(args.source)
-    k = len(FEES)
+    k = max(1, len(fees_run))
     hist_file, state_file = run / "history.jsonl", run / "cma.pkl"
     if state_file.exists():
         st = pickle.loads(state_file.read_bytes())
@@ -222,8 +236,10 @@ def main() -> None:
         es = cma.CMAEvolutionStrategy(x0, args.sigma0,
                                       {"bounds": [0, 1], "popsize": args.popsize, "seed": args.seed, "verbose": -9})
         gen, cap, live_ref, best = 0, None, None, {"value": -np.inf}
-    print(f"{args.run}: {OBJECTIVES[args.objective]}; {args.source}, {len(ids)} paths, dims {dims}, popsize {args.popsize}, fees "
-          f"{FEES[0] * 1e4:.1f} .. {FEES[-1] * 1e4:.0f} bp ({k}), mask: {mask_label(args.mask_q, args.mask_stat)} <= "
+    print(f"{args.run}: {OBJECTIVES[args.objective]}; {args.source}, {len(ids)} paths, dims {dims}, popsize {args.popsize}, "
+          + (f"the fee searched, the cap a penalty (lam {args.lam:g})" if searched else
+             f"fees {FEES[0] * 1e4:.1f} .. {FEES[-1] * 1e4:.0f} bp ({k})")
+          + f", mask: {mask_label(args.mask_q, args.mask_stat)} <= "
           + (f"{args.mask_abs:.1%}" if args.mask_abs > 0 else f"{args.mask_rel:g} x live's"), flush=True)
     while gen < args.generations and not es.stop():
         t0 = time.time()
@@ -233,7 +249,7 @@ def main() -> None:
         if with_live:
             cands.append({**live_fixed, **candidate(dims, live_coords(dims))})
         gen_file = run / f"gen-{gen:04d}.json"
-        gen_file.write_text(json.dumps({"source": args.source, "candidates": cands, "fees": FEES}))
+        gen_file.write_text(json.dumps({"source": args.source, "candidates": cands, "fees": fees_run}))
         out = run / "eval" / f"gen-{gen:04d}"
         shutil.rmtree(out, ignore_errors=True)  # a restarted generation has new candidates: no stale per-path results
         got = evaluate(gen_file, out, ids, args, run / "logs")
@@ -242,7 +258,7 @@ def main() -> None:
         O = objective_matrix(args.objective, A, ext["yb_apy_gm60"], ext["yb_pressure_frac_avg"])
         Vm = objective_values(args.objective, O)
         if with_live:
-            j = FEES.index(LIVE_FEE)
+            j = 0 if searched else FEES.index(LIVE_FEE)
             live_ref = {"value": float(Vm[-1, j]), "apr": float(Am[-1, j]), "q": float(Qm[-1, j]),
                         **secondary(ext, len(cands) - 1, j)}
             cap = args.mask_abs if args.mask_abs > 0 else args.mask_rel * live_ref["q"]
@@ -250,31 +266,41 @@ def main() -> None:
                   f"{live_ref['q']:.2%} -> cap {cap:.2%}; losing 60-day windows {live_ref['loss60']:.1%}, gm60 median "
                   f"{live_ref['gm60_med']:.2%} (less the peg expense {live_ref['gm60_adj_med']:.2%}); objective "
                   f"{live_ref['value']:.3%}", flush=True)
-        res = [objective(Vm[c], Qm[c], FEES, cap) for c in range(len(X))]
-        lf = np.log(np.asarray(FEES))
-        for c, r in enumerate(res):  # the mean yb_apy_trd_adj at the candidate's fee, whatever the objective
-            r["trd_adj"] = float(np.interp(np.log(r["fee"]), lf, Am[c])) if np.isfinite(r["fee"]) else float("nan")
+        if searched:
+            res = [{**soft_objective(float(Vm[c, 0]), float(Qm[c, 0]), cap, args.lam), "fee": float(cands[c][FEE_KEY]),
+                    "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0])} for c in range(len(X))]
+        else:
+            res = [objective(Vm[c], Qm[c], FEES, cap) for c in range(len(X))]
+            lf = np.log(np.asarray(FEES))
+            for c, r in enumerate(res):  # the mean yb_apy_trd_adj at the candidate's fee, whatever the objective
+                r["trd_adj"] = float(np.interp(np.log(r["fee"]), lf, Am[c])) if np.isfinite(r["fee"]) else float("nan")
         es.tell(X, [-r["value"] for r in res])
         with hist_file.open("a") as fh:
             for c, (x, r) in enumerate(zip(X, res)):
-                jf = int(np.argmin(np.abs(np.log(np.asarray(FEES)) - np.log(r["fee"])))) if np.isfinite(r["fee"]) else k - 1
+                if searched:
+                    jf = 0
+                else:
+                    jf = int(np.argmin(np.abs(np.log(np.asarray(FEES)) - np.log(r["fee"])))) if np.isfinite(r["fee"]) else k - 1
                 rec = {"gen": gen, "c": c, "u": [float(v) for v in x], "params": cands[c], "describe": describe(dims, x),
                        **{key: (float(v) if isinstance(v, (float, np.floating)) else v) for key, v in r.items()},
-                       "at_fee": FEES[jf], **{f"{key}_at_fee": v for key, v in secondary(ext, c, jf).items()},
+                       "at_fee": r["fee"] if searched else FEES[jf], **{f"{key}_at_fee": v for key, v in secondary(ext, c, jf).items()},
                        "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got)}
                 fh.write(json.dumps(rec) + "\n")
                 if r["feasible"] and r["value"] > best["value"]:
                     best = rec
         np.savez_compressed(run / f"gen-{gen:04d}.npz", ids=np.array(got), trd_adj=A.astype(np.float32),
-                            trd7=T.astype(np.float32), fees=np.array(FEES), objective=args.objective,
+                            trd7=T.astype(np.float32), objective=args.objective,
+                            fees=np.array([float(c[FEE_KEY]) for c in cands]) if searched else np.array(FEES),
                             **({} if args.objective == "trd_adj" else {"obj": O.astype(np.float32)}))
         shutil.rmtree(out, ignore_errors=True)
         gen += 1
         state_file.write_bytes(pickle.dumps({"es": es, "gen": gen, "cap": cap, "live": live_ref, "best": best}))
         (run / "best.json").write_text(json.dumps({"live": live_ref, "cap": cap, "best": best}, indent=1))
         vals = [r["value"] for r in res]
+        extra = (f"; best's objective {best.get('raw', float('nan')):+.3%}, mask {best.get('q', float('nan')):.2%} "
+                 f"(cap {cap:.2%}), {sum(r['within'] for r in res)}/{len(res)} within" if searched else "")
         print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s, {len(got)} paths, values {min(vals):+.3%} .. {max(vals):+.3%} "
-              f"({sum(r['feasible'] for r in res)}/{len(res)} feasible), sigma {es.sigma:.3f} | best "
+              f"({sum(r['feasible'] for r in res)}/{len(res)} feasible{extra}), sigma {es.sigma:.3f} | best "
               f"{best['value'] - live_ref.get('value', live_ref['apr']):+.3%} "
               f"vs live: {best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp", flush=True)
     print(f"done: {gen} generations; stop {es.stop()}", flush=True)

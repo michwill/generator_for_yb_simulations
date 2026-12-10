@@ -484,6 +484,66 @@ last column is that fee too.
 - `heatmap.py --fee solved` redraws those views. It works with `--plot`, `--chain`, `--peg`, `--driver` and
   `--compare`.
 
+## Results: the RPF driver under a tighter tail, the real-crash stress set, a volatility-gated fee (2026-12-09/10)
+
+Both runs use `--fee-mode searched`: the fee is a dimension, each candidate runs at its own fee (one cell per path),
+and the tail cap is a penalty, the objective (median gm60 less the peg expense) less 1 × the excess of the worst-10%
+weekly TRD mean over the cap. Dimensions: calm RPF, storm gap, trigger, donation and fee; trend lean off and the rest
+at f4-drv's fixed values. F4 seeds 1–3000, 80 generations × 16. Validation tables read each candidate at its own
+fixed fee (live at 30 bp); cells are score / gm60 median / mean APY at fundamental value, %.
+
+**`f4-drv-soft`: the cap at 0.8× live** (`results/f4-drv-soft/launch.sh`). Best: calm 0.273, storm 0.871, trigger
+2.42×, 43.3 bp. Validation `driver.py --set compare` (`compare-chain.sh`):
+
+| Set | f4-drv-soft (0.27 / 0.87) | f4-drv best (0.37 / 0.70) | live |
+| --- | --- | --- | --- |
+| F4 held-out, 4001–5000 | 2.64 / 3.63 / 5.66 | 4.36 / 5.86 / 7.76 | 1.76 / 2.84 / 5.60 |
+| F4 2025–26, 4001–4500 | 1.77 / 3.08 / 5.97 | 3.55 / 5.63 / 8.02 | −0.21 / 0.50 / 5.66 |
+| Generator A | 6.69 / 7.10 / 7.67 | 10.31 / 11.21 / 11.43 | 8.74 / 9.51 / 9.90 |
+
+- **The tighter cap buys one number,** the worst-week tail on F4 (0.82× live), and costs return on every set; losing
+  60-day windows rise from 0.3% to 2.2%.
+- **The tail is set mostly by calm RPF.** In f4-drv's calm × storm heatmap at 43 bp, calm 0.43 → 0.28 takes the tail
+  from about 1.05× to 0.66–0.90× live, while storm 0.42 → 0.95 adds only 0.04–0.24×. So the optimiser lowered calm
+  RPF and raised storm RPF to win back return.
+
+**The stress set** (`stress.py`): the four real tapes cut at every day from Nov 10 to Dec 5 (and 12:00 on Dec 3–5,
+and 20:00 on Dec 5, the end of the data), 116 windows. It is a check, not a target: one crash seen through two feeds.
+- **Only the final leg separates policies** (Dec 3–5, −28% in three days). Share of those windows ending above 20%
+  TRD: f4-drv-soft 21%, f4-drv best 0%, the ridge point 0.33/0.95 17%, static 0.42 6%, live 25%.
+- **The generated paths order them the other way:** at F4 and Generator A path ends, f4-drv-soft ends above 20% less
+  often than f4-drv's best (1.3% vs 2.3% on F4 held-out).
+
+**`f4-drv-volfee`: a volatility-gated base fee, cap at 1.0× live** (`results/f4-drv-volfee/launch.sh`). The research
+policy vol_lean: base fee × (volatility / 50%/yr)^e, clamped to 15–150 bp, the volatility from the reports at a
+half-life of 1 h–7 d (searched), e from −2 to 2 (searched). Best: calm 0.371, storm 0.747, trigger 2.26×, 48.3 bp,
+**e +0.17**, half-life 47 h (the top 30: e 0.05–0.28). Validation `driver.py --set volfee` (`validate-chain.sh`):
+
+| Policy | F4 held-out | F4 2025–26 | Generator A | real tapes (mean of 4) |
+| --- | --- | --- | --- | --- |
+| best, e +0.17 | 4.52 / 6.05 / 8.03 | 3.67 / 5.92 / 8.31 | 10.58 / 11.60 / 11.79 | 4.94 / 6.52 / 9.75 |
+| the same, e 0 | 4.48 / 6.02 / 7.97 | 3.54 / 5.86 / 8.23 | 10.57 / 11.42 / 11.70 | 5.23 / 6.57 / 9.80 |
+| the same, e +0.01 (floor control) | 4.47 / 6.01 / 7.97 | 3.55 / 5.82 / 8.22 | 10.57 / 11.48 / 11.72 | 5.24 / 6.59 / 9.80 |
+| the same, e +0.5 | 4.58 / 6.23 / 8.14 | 3.92 / 5.99 / 8.37 | 10.60 / 11.64 / 11.93 | 4.79 / 6.51 / 9.79 |
+| the same, e +1 | 4.58 / 6.24 / 8.12 | 3.73 / 5.99 / 8.39 | 10.71 / 11.72 / 11.97 | 3.84 / 6.16 / 9.28 |
+| f4-drv best | 4.36 / 5.86 / 7.76 | 3.55 / 5.63 / 8.02 | 10.31 / 11.21 / 11.43 | 5.24 / 6.43 / 9.54 |
+| live | 1.76 / 2.84 / 5.60 | −0.21 / 0.50 / 5.66 | 8.74 / 9.51 / 9.90 | 2.67 / 4.21 / 6.32 |
+
+- **The gate is nearly a wash.** On the generated sets a lower fee in calm adds 0.1–0.3 pp to gm60 and APY at e
+  0.5–1, and 0.0–0.4 to the score; the weekly tail rises from 1.02× to 1.03–1.05× live. On the real tapes e ≤ 0.5
+  leaves gm60 and APY unchanged and costs 0.3–0.4 in score (peg expense); e 1 costs on all three.
+- **The arbitrageur's sizing floor** drops to 15 bp at any e ≠ 0 (no on-chain counterpart). The e +0.01 control is
+  within 0.06 of e 0 on the generated sets; on a single real tape it moves the score by up to ±0.8.
+- **The real-crash ending is no worse with the gate:** in the stress set's final leg, 0% of windows end above 20% TRD
+  at e ≥ 0.17, 8% at e 0, 0% for f4-drv's best.
+- **The edge over f4-drv's best is the RPF settings:** at e 0, storm 0.75 at 2.26× beats storm 0.70 at 2.21× by 0.12 on
+  F4 held-out and 0.26 on Generator A, and ties on the other two sets.
+
+Tooling: `evaluate.py` runs vol_lean when a candidate sets `policy_params.9` or up (space.py `vol_e`, `vol_hl`,
+`vol_min_fee`), padding the others at e 0, report_lean bit for bit (checked on two paths); vol_lean grids in
+`driver.py` sweep fees to 120 bp (vol_lean refuses a base fee above its 150 bp ceiling). `SCAN_END` takes `MMDD[HH]`
+(scans/lib/gridscan.py), which the stress windows use.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -530,6 +590,10 @@ SCAN_WINDOW=2025-26 $HM --ids 4001-4500 --tag 2y; $HM --source gena2y --ids 1-50
 R2=".venv/bin/python scans/opt_cma/heatmap.py --run f4-gm60-8d --at best --n 32 --ids 0 --procs 1 --workers 24"
 SCAN_WINDOW=2025-26 $R2 --hosts blade-a5 --tag real2y; SCAN_WINDOW=2025-26 SCAN_ORACLE=pyth $R2 --hosts blade-b5 --tag real2y-pyth
 uv run python scans/opt_cma/heatmap.py --run f4-gm60-8d --compare 2y,gena2y,real2y,real2y-pyth --compare-name 2y
+# f4-drv-soft, f4-drv-volfee: results/<run>/launch.sh; their validation (driver.py --set compare / volfee on F4
+# held-out, the four real tapes, Generator A and F4 2025-26; then the stress set): results/f4-drv-soft/compare-chain.sh,
+# results/f4-drv-volfee/validate-chain.sh. The stress set alone, 116 one-path windows (about 10-20 min on 14 blades):
+.venv/bin/python scans/opt_cma/stress.py --run f4-drv-volfee --set volfee --hosts $H
 ```
 
 Run `f4-ema` was the same with `--mask-stat pct`, 500 paths (`--ids 1-500`), 24 workers, and validation without

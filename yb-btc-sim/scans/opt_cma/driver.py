@@ -42,7 +42,7 @@ import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from space import LIVE_FEE, describe, run_candidate, run_live, use_bounds  # noqa: E402
+from space import FEE_KEY, LIVE_FEE, describe, run_candidate, run_live, use_bounds  # noqa: E402
 from heatmap import HEAT_FEES, SEC, aggregates, at_fee, paths_of, point, solve  # noqa: E402
 
 # the driver's research keys; every candidate sets all of them (fxopt needs the same keys in every mapping)
@@ -166,6 +166,88 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
     return names, cands
 
 
+# --set compare: the point (a driver point with its own donation and base fee, as f4-drv-soft searches them) against
+# f4-drv's and f4-gm60-8d's best points (their RPF settings, donation and fee; every other parameter the same) and the
+# ridge favourite of f4-drv's heatmaps at f4-drv's fee, each read at its own fee (fixed, not solved: own_table)
+COMPARE_RUNS = ("f4-drv", "f4-gm60-8d")
+COMPARE_RIDGE = (0.33, 0.95, 2.21)
+
+
+def compare_candidates(base: dict) -> tuple[list[str], list[dict]]:
+    """The point itself, the other runs' best points and the ridge favourite; FEE_KEY in each is its own fee."""
+    names, cands = [], []
+    def add(name: str, over: dict) -> None:
+        names.append(name)
+        cands.append({**base, **OFF, **over})
+    c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
+    add(f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x (point)",
+        drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]}))
+    for run in COMPARE_RUNS:
+        b = json.loads((HERE / "results" / run / "best.json").read_text())["best"]
+        p, own = b["params"], {DON: b["params"].get(DON, 0.0), FEE_KEY: b["fee"]}
+        if "pool.hot_rpf" in p:
+            add(f"drv {p[RPF]:.3f}/{p['pool.hot_rpf']:.3f} at {p['pool.regime_hot']:.2f}x ({run})",
+                drv(p[RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own))
+        else:
+            add(f"static {p[RPF]:.3f} ({run})", {RPF: p[RPF], **own})
+        if run == "f4-drv":
+            c, h, k = COMPARE_RIDGE
+            add(f"drv {c:.3f}/{h:.3f} at {k:.2f}x (ridge)", drv(c, h, k, **own))
+    return names, cands
+
+
+# a vol_lean point (f4-drv-volfee) with its elasticity replaced: 0 (the gate off: report_lean exactly), 0.01 (the
+# control: the fee as at 0 but the arbitrageur's sizing floor at vol_min_fee, as at every e != 0), and stronger gating
+VOL_E_KEY = "policy_params.12"
+VOLFEE_ES = (0.0, 0.01, 0.5, 1.0)
+VOL_MAX_FEE = 0.015  # vol_lean's base_max_fee (gridscan.VOL_LEAN): the sweep stops below it for vol_lean grids
+
+
+def volfee_candidates(base: dict) -> tuple[list[str], list[dict]]:
+    """The vol_lean point, the same with other elasticities, and f4-drv's best (e 0); FEE_KEY in each its own fee."""
+    names, cands = [], []
+    def add(name: str, over: dict) -> None:
+        names.append(name)
+        cands.append({**base, **OFF, **over})
+    c0, h0, k0, e0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"], base[VOL_E_KEY]
+    keep = drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]})
+    tag = f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x"
+    add(f"{tag}, vol e {e0:+.2f} (point)", keep)
+    for e in VOLFEE_ES:
+        add(f"{tag}, vol e {e:+.2f}" + {0.0: " (off)", 0.01: " (floor control)"}.get(e, ""), {**keep, VOL_E_KEY: e})
+    b = json.loads((HERE / "results" / "f4-drv" / "best.json").read_text())["best"]
+    p = b["params"]
+    add(f"drv {p[RPF]:.3f}/{p['pool.hot_rpf']:.3f} at {p['pool.regime_hot']:.2f}x (f4-drv)",
+        {**drv(p[RPF], p["pool.hot_rpf"], p["pool.regime_hot"]), DON: p.get(DON, 0.0), FEE_KEY: b["fee"], VOL_E_KEY: 0.0})
+    return names, cands
+
+
+def own_table(npz: Path) -> list[str]:
+    """Each candidate read at its own base fee (own_fee; live at 30 bp), whatever its tail risk: the objective, the mask
+    statistic against the cap and the secondary metrics, log-linear between sweep fees."""
+    from heatmap import OBJ_KEY
+    z = np.load(npz, allow_pickle=False)
+    names, fees, own = [str(s) for s in z["names"]], list(map(float, z["fees"])), z["own_fee"]
+    obj = str(z["objective"])
+    at = lambda key, i: at_fee(z[f"cell_{key}"][i], fees, own[i]) if f"cell_{key}" in z.files else np.nan  # noqa: E731
+    lv = lambda key: float(z[f"live_{key}"]) * 100 if f"live_{key}" in z.files else np.nan  # noqa: E731
+    lines = ["", f"at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective ({obj}), the mask "
+             f"statistic (cap {float(z['cap']) * 100:.1f}%), end>10/20%: paths ending above 10/20% TRD", "",
+             f"{'candidate':50s} {'fee bp':>6s} {'objective':>9s} {'mask':>6s} {'gm60':>6s} {'APY':>6s} {'lose60':>6s} "
+             f"{'mkt med':>7s} {'mkt p10':>7s} {'wkTRD':>6s} {'end>10%':>7s} {'end>20%':>7s} {'RPF $':>6s}"]
+    for i, s in enumerate(names):
+        lines.append(f"{s:50s} {own[i] * 1e4:6.1f} {at(OBJ_KEY[obj], i) * 100:9.2f} {at('q', i) * 100:6.2f} "
+                     f"{at('gm60_med', i) * 100:6.2f} {at('apy', i) * 100:6.2f} {at('loss60', i) * 100:6.2f} "
+                     f"{at('market_med', i) * 100:7.2f} {at('market_p10', i) * 100:7.2f} {at('trd7_med', i) * 100:6.2f} "
+                     f"{at('end10', i) * 100:7.2f} {at('end20', i) * 100:7.2f} "
+                     f"{at_fee(z['med_pool_rpf_profit_avg'][i], fees, own[i]):6.3f}")
+    lines.append(f"{'live':50s} {LIVE_FEE * 1e4:6.1f} {lv(OBJ_KEY[obj]):9.2f} "
+                 f"{float(z['cap']) / float(z['mask_rel']) * 100:6.2f} {lv('gm60_med'):6.2f} {lv('apy'):6.2f} "
+                 f"{lv('loss60'):6.2f} {lv('market_med'):7.2f} {lv('market_p10'):7.2f} {lv('trd7_med'):6.2f} "
+                 f"{lv('end10'):7.2f} {lv('end20'):7.2f}")
+    return lines
+
+
 def kind_of(name: str) -> str:
     return name.split()[0]
 
@@ -200,7 +282,8 @@ def report(npz: Path) -> tuple[Path, Path]:
     st = [i for i, s in enumerate(names) if kind_of(s) == "static" and not don[i] and np.isfinite(val[i])]
     xs, ys = rpf[st], val[st]
     order = np.argsort(xs)
-    ref = lambda x: float(np.interp(x, xs[order], ys[order], left=np.nan, right=np.nan))  # noqa: E731
+    ref = lambda x: (float(np.interp(x, xs[order], ys[order], left=np.nan, right=np.nan))  # noqa: E731
+                     if len(st) else np.nan)  # no static candidate feasible (a tight cap on one tape)
     has_end = "at_end20" in z.files
     live_end = f", {float(z['live_end20']) * 100:.1f}% of paths end above 20% TRD" if has_end else ""
     lines = [f"{npz.stem}: {paths_of(z)}, {int(z['n_paths'])} paths; objective {z['objective']} with the fee solved "
@@ -231,6 +314,8 @@ def report(npz: Path) -> tuple[Path, Path]:
     best = sorted([r for r in rows if np.isfinite(r[1])], key=lambda r: -r[1])[:12]
     lines += ["", "the twelve highest objectives:"]
     lines += [f"  {s:50s} {v * 100:.2f}%" for s, v, d in best]
+    if "own_fee" in z.files and np.isfinite(z["own_fee"]).any():
+        lines += own_table(npz)
     txt = npz.with_suffix(".txt")
     txt.write_text("\n".join(lines) + "\n")
 
@@ -291,9 +376,12 @@ def main() -> None:
     ap.add_argument("--stall", type=float, default=5400.0)
     ap.add_argument("--local", action="store_true")
     ap.add_argument("--report", action="store_true", help="only the table and figure from the lean file")
-    ap.add_argument("--set", default="grid", choices=["grid", "check", "ridge"],
+    ap.add_argument("--no-report", action="store_true", help="the lean files only (stress.py collects them)")
+    ap.add_argument("--set", default="grid", choices=["grid", "check", "ridge", "compare", "volfee"],
                     help="grid: the driver grid at a static point; check: around a driver point (driver-check[-tag]); "
-                         "ridge: the heatmaps' ridge points (driver-ridge[-tag])")
+                         "ridge: the heatmaps' ridge points (driver-ridge[-tag]); compare: the point against the other "
+                         "runs' best points, each at its own fee (driver-compare[-tag]); volfee: a vol_lean point with "
+                         "other elasticities and f4-drv's best, each at its own fee (driver-volfee[-tag])")
     args = ap.parse_args()
     from optimize import all_ids, days_of, evaluate, summarise
     run = HERE / "results" / args.run
@@ -308,11 +396,16 @@ def main() -> None:
     args.ids = args.ids or ("all" if args.source == "gena" else "4001-5000")
     dims = cfg["dims"].split(",")
     u0 = point(run, args.at)
-    pick = {"grid": candidates, "check": check_candidates, "ridge": ridge_candidates}[args.set]
-    names, cands = pick(run_candidate(cfg, u0))
+    pick = {"grid": candidates, "check": check_candidates, "ridge": ridge_candidates, "compare": compare_candidates,
+            "volfee": volfee_candidates}
+    names, cands = pick[args.set](run_candidate(cfg, u0))
     names.append("live")
-    cands.append({**run_live(cfg), **OFF})
-    fees = HEAT_FEES
+    cands.append({**run_live(cfg), **OFF, FEE_KEY: LIVE_FEE})
+    # the fee axis sets the base fee: a run that searches it (dims with fee) has it in every candidate, kept as own_fee
+    own_fee = np.array([c.pop(FEE_KEY, np.nan) for c in cands], dtype=float)
+    # vol_lean (evaluate.policy_of: a candidate sets policy_params.9 or up) rejects base fees above its base_max_fee
+    vol = any(k.startswith("policy_params.") and int(k.split(".")[1]) >= 9 for c in cands for k in c)
+    fees = [f for f in HEAT_FEES if f <= VOL_MAX_FEE] if vol else HEAT_FEES
     out = run / "eval" / stem
     out.mkdir(parents=True, exist_ok=True)
     gen_file = out / "grid.json"
@@ -340,15 +433,17 @@ def main() -> None:
     np.savez_compressed(npz, names=np.array(names[:-1]), candidates=json.dumps(cands), fees=np.array(fees),
                         ids=np.array(got), n_paths=len(got), ids_spec=args.ids, source=args.source,
                         oracle=os.environ.get("SCAN_ORACLE", "binance"), window=os.environ.get("SCAN_WINDOW", "2026"),
+                        end=os.environ.get("SCAN_END", "1205"),
                         at_name=args.at, u0=np.array(u0), describe=describe(dims, u0), mask_q=q, mask_stat=kind,
-                        mask_rel=cfg["mask_rel"], cap=cap, objective=obj,
+                        mask_rel=cfg["mask_rel"], cap=cap, objective=obj, own_fee=own_fee[:-1],
                         **{f"live_{k}": float(agg[k][-1, j]) for k in ("apr", *SEC)},
                         **{f"cell_{k}": v[:-1].astype(np.float32) for k, v in agg.items()},
                         **{f"med_{k}": v[:-1].astype(np.float32) for k, v in pm.items()},
                         **{f"cell_{k}": v[:-1].astype(np.float32) for k, v in ends.items()},
                         **{f"live_{k}": float(v[-1, j]) for k, v in ends.items()}, **at_pool, **sol)
     shutil.rmtree(out, ignore_errors=True)
-    print(*report(npz))
+    if not args.no_report:
+        print(*report(npz))
 
 
 if __name__ == "__main__":

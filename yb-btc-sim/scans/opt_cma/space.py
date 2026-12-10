@@ -5,8 +5,10 @@ coordinate u in [0, 1] (what CMA-ES moves) to a value on a linear, logarithmic o
 lower bound, for the donation). The slow EMA half-life is searched as its ratio to the fast one (>= 1), so slow >= fast
 always holds, as the policy requires.
 
-The base fee is not searched: every candidate is evaluated over the fee sweep FEES, and its objective is read where the
-weekly TRD mask binds (objective() below), which removes the mask as a constraint and one dimension from the search.
+By default the base fee is not searched: every candidate is evaluated over the fee sweep FEES, and its objective is read
+where the weekly TRD mask binds (objective() below), which removes the mask as a constraint and one dimension from the
+search. With optimize.py --fee-mode searched the fee is a dimension ("fee") instead: each candidate runs at its own fee
+and the cap is a penalty (soft_objective()).
 """
 
 from __future__ import annotations
@@ -72,6 +74,17 @@ PARAMS = {p.name: p for p in [
     Param("hot_rpf", "pool.hot_rpf", 0.0, HOT_MAX_, "lin", 0.0),
     Param("detach_gap", "pool.detach_gap", 0.0, 0.5, "lin", 0.0),
     Param("detach_rpf", "pool.detach_rpf", 0.0, HOT_MAX_, "lin", 0.0),
+    # the base fee itself (optimize.py --fee-mode searched: each candidate at its own fee, the tail cap a penalty)
+    Param("fee", "policy_params.0", 0.0015, 0.019, "log", 0.003),   # 15 .. 190 bp
+    # the volatility-gated base fee: the research policy vol_lean (scans/lib/gridscan.VOL_LEAN; evaluate.py runs it when
+    # any candidate sets one of its own parameters, policy_params.9 and up). The base fee becomes
+    # clamp(fee x (short / ref)^(vol_e / 2), vol_min_fee, 150 bp), short the variance rate of the reports at vol_hl, ref
+    # a fixed 50%/yr: vol_e > 0 lowers the fee in calm periods and raises it in volatile ones, vol_e < 0 the reverse.
+    # vol_e 0 (live) is report_lean exactly; any other value also drops the arbitrageur's sizing floor (no on-chain
+    # counterpart) from the base fee to vol_min_fee. With vol_lean the fee must stay within vol_min_fee .. 150 bp.
+    Param("vol_e", "policy_params.12", -2.0, 2.0, "lin", 0.0),
+    Param("vol_hl", "policy_params.9", 3600.0, 604800.0, "log", 14400.0, integer=True),   # 1 h .. 7 d
+    Param("vol_min_fee", "policy_params.13", 0.0001, 0.01, "log", 0.0005),
 ]}
 DRIVER_DIMS = ("hot_gap", "hot_k", "hot_hl")
 HOT_MAX = HOT_MAX_
@@ -162,6 +175,12 @@ def describe(dims: list[str], u) -> str:
             parts.append(f"hot at {v:.2f}x")
         elif d == "hot_hl":
             parts.append(f"vol window {v / 3600:.1f} h")
+        elif d == "vol_e":
+            parts.append(f"vol fee e {v:+.2f}")
+        elif d == "vol_hl":
+            parts.append(f"vol fee hl {v / 3600:.1f} h")
+        elif d == "fee":
+            parts.append(f"fee {v * 1e4:.1f} bp")
         else:
             parts.append(f"{d} {v:.4g}")
     return ", ".join(parts)
@@ -240,6 +259,16 @@ def decreasing_fit(y: np.ndarray) -> np.ndarray:
         else:
             i += 1
     return np.concatenate([[v] * n for v, n in blocks])
+
+
+def soft_objective(v: float, q: float, cap: float, lam: float) -> dict:
+    """A candidate at its own fee (--fee-mode searched): its objective v less lam x the excess of its mask statistic q
+    over the cap. Continuous in every parameter, the fee included: no fee is solved, so nothing jumps where q is flat
+    in the fee near the cap."""
+    excess = max(0.0, q - cap) if np.isfinite(q) else float("nan")
+    ok = np.isfinite(v) and np.isfinite(q)
+    return dict(value=float(v - lam * excess) if ok else -1.0, raw=float(v), q=float(q), excess=float(excess),
+                within=bool(ok and q <= cap), feasible=bool(ok))
 
 
 def objective(A: np.ndarray, Q: np.ndarray, fees: list[float], cap: float, penalty: float = 0.5) -> dict:

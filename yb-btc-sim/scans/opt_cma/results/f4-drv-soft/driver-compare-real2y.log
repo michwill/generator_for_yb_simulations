@@ -1,0 +1,19 @@
+driver-compare-real2y: 5 candidates x 12 fees on 1 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py:241: RuntimeWarning: All-NaN slice encountered
+  return {key: np.nanmedian(np.array(v), axis=0) for key, v in acc.items()}, np.array(end)
+Traceback (most recent call last):
+  File "/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py", line 416, in <module>
+    main()
+  File "/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py", line 412, in main
+    print(*report(npz))
+           ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py", line 276, in report
+    d = (v - ref(rpf[i])) * 100 if np.isfinite(v) else np.nan
+             ^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py", line 259, in <lambda>
+    ref = lambda x: float(np.interp(x, xs[order], ys[order], left=np.nan, right=np.nan))  # noqa: E731
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_function_base_impl.py", line 1687, in interp
+    return interp_func(x, xp, fp, left, right)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: array of sample points is empty

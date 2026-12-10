@@ -9,6 +9,8 @@ End (SCAN_END)
   1205     2026-12-05 20:00, the end of the kline cache: 338.8 / 703.8 days; results/raw<grid><-window>-to1205. Each F4
            path is its two-year path unchanged to 2026-11-30, then a fresh F4 continuation (seed 1000000 + id) from its
            end price over the 140 hours to 2026-12-05 20:00
+  MMDD, MMDDHH  any other 2026 date (00:00, or that hour) up to 2026-12-05 20:00: the stress windows of
+           scans/opt_cma/stress.py (the real tapes ending inside the late-2026 drop); F4 paths end there too
 Paths
   id 0       the real tape of the window (Binance 1 s klines, crvUSD = 1), as synth/windows.py builds it
   id 1..N    F4 seed = id: the two-year continuation from the real price at 2024-11-30 (exactly the paths of
@@ -52,9 +54,24 @@ WINDOW = os.environ.get("SCAN_WINDOW", "2026")
 T0 = WINDOWS[WINDOW]
 END = os.environ.get("SCAN_END", "1130")
 ENDS = {"1130": T_2Y + 3600 * H_2Y, "1205": 1796500800}  # 2026-11-30 00:00 (the end of the F4 paths) / 2026-12-05 20:00
-if END not in ENDS:
-    raise SystemExit(f"SCAN_END={END}: {' or '.join(ENDS)}")
-T1 = ENDS[END]
+
+
+def end_time(end: str) -> int:
+    """The window's end (s): 1130 or 1205 as above, else MMDD[HH] in 2026, at least 30 days in and at most 1205's."""
+    if end in ENDS:
+        return ENDS[end]
+    if end.isdigit() and len(end) in (4, 6):
+        import datetime as _dt
+        try:
+            t = int(_dt.datetime(2026, int(end[:2]), int(end[2:4]), int(end[4:6] or 0), tzinfo=_dt.timezone.utc).timestamp())
+        except ValueError:
+            t = 0
+        if T0 + 30 * 86400 <= t <= ENDS["1205"]:
+            return t
+    raise SystemExit(f"SCAN_END={end}: 1130, 1205 or MMDD[HH] in 2026 up to 2026-12-05 20:00")
+
+
+T1 = end_time(END)
 END_SUFFIX = "" if END == "1130" else f"-to{END}"
 H = (T1 - T0) // 3600  # 7992 hours for 2026 to 2026-11-30 00:00
 EXT_H, EXT_SEED = (T1 - T_2Y) // 3600 - H_2Y, 1_000_000  # F4 hours past the two-year path, and the seed offset there

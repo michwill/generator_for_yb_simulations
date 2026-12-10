@@ -1,0 +1,4 @@
+driver-volfee-real2y-pyth: 7 candidates x 10 fees on 1 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py:267: RuntimeWarning: All-NaN slice encountered
+  return {key: np.nanmedian(np.array(v), axis=0) for key, v in acc.items()}, np.array(end)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv-volfee/driver-volfee-real2y-pyth.txt /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/f4-drv-volfee/driver-volfee-real2y-pyth.png

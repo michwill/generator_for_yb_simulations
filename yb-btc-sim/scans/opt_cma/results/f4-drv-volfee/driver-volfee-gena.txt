@@ -1,0 +1,29 @@
+driver-volfee-gena: Generator A paths, 1100 paths; objective gm60_adj with the fee solved on the mask (cap 19.1%); live 8.74% gm60_adj, 9.51% gm60 at 30 bp, 2.5% of paths end above 20% TRD
+vs static: the objective minus static RPF's at the same profit-weighted RPF (interpolated along a curve with a cliff above RPF 0.42 on F4: read the objective itself); end>10/20%: the share of paths whose TRD at the end of the window is above 10/20%, at the solved fee
+
+candidate                                          objective vs static  fee bp  RPF $  RPF t   hot   det  res %   gm60 lose60 mkt med mkt p10  wkTRD end>10% end>20%  rebal
+drv 0.371/0.747 at 2.26x, vol e +0.17 (point)          10.57       nan    73.2  0.444  0.396  0.07   nan  0.015  11.40   0.00    9.83  -17.12   2.86    8.36    2.17   3775
+drv 0.371/0.747 at 2.26x, vol e +0.00 (off)            10.57       nan    75.6  0.446  0.397  0.07   nan  0.015  11.45   0.00    9.76  -15.33   2.82    7.91    2.27   3763
+drv 0.371/0.747 at 2.26x, vol e +0.01 (floor control)     10.49       nan    72.8  0.444  0.396  0.07   nan  0.015  11.42   0.00    9.87  -15.63   2.86    8.10    2.32   3831
+drv 0.371/0.747 at 2.26x, vol e +0.50                  10.50       nan    77.0  0.444  0.396  0.07   nan  0.015  11.29   0.00    9.76  -17.19   2.94    8.35    2.34   3676
+drv 0.371/0.747 at 2.26x, vol e +1.00                   9.91       nan    83.5  0.444  0.395  0.07   nan  0.017  10.74   0.01    9.43  -17.23   2.79    8.40    2.39   3685
+drv 0.369/0.704 at 2.21x (f4-drv)                      10.27       nan    71.2  0.436  0.392  0.07   nan  0.015  11.13   0.00    9.52  -16.41   2.90    8.28    2.34   3919
+
+the twelve highest objectives:
+  drv 0.371/0.747 at 2.26x, vol e +0.17 (point)      10.57%
+  drv 0.371/0.747 at 2.26x, vol e +0.00 (off)        10.57%
+  drv 0.371/0.747 at 2.26x, vol e +0.50              10.50%
+  drv 0.371/0.747 at 2.26x, vol e +0.01 (floor control) 10.49%
+  drv 0.369/0.704 at 2.21x (f4-drv)                  10.27%
+  drv 0.371/0.747 at 2.26x, vol e +1.00              9.91%
+
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 19.1%), end>10/20%: paths ending above 10/20% TRD
+
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $
+drv 0.371/0.747 at 2.26x, vol e +0.17 (point)        48.3     10.58  20.71  11.60  11.79   0.00    9.79  -18.48   3.38    8.74    2.89  0.425
+drv 0.371/0.747 at 2.26x, vol e +0.00 (off)          48.3     10.57  20.63  11.42  11.70   0.00    9.64  -18.65   3.43    8.59    2.89  0.424
+drv 0.371/0.747 at 2.26x, vol e +0.01 (floor control)   48.3     10.57  20.58  11.48  11.72   0.00    9.62  -18.48   3.39    8.66    2.89  0.424
+drv 0.371/0.747 at 2.26x, vol e +0.50                48.3     10.60  20.60  11.64  11.93   0.00    9.83  -19.54   3.45    9.10    2.81  0.426
+drv 0.371/0.747 at 2.26x, vol e +1.00                48.3     10.71  20.62  11.72  11.97   0.00    9.77  -19.61   3.48    9.33    2.80  0.427
+drv 0.369/0.704 at 2.21x (f4-drv)                    47.6     10.31  20.63  11.21  11.43   0.00    9.44  -18.49   3.38    8.64    2.91  0.418
+live                                                 30.0      8.74  19.15   9.51   9.90   0.08    8.20  -18.59   2.64    8.55    2.45
