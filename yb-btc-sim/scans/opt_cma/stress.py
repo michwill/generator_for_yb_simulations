@@ -110,7 +110,7 @@ def collect(args, run: Path) -> Path:
     return out
 
 
-SHORT = {"(point)": "the point", "(f4-drv)": "f4-drv best", "(ridge)": "ridge", "(f4-gm60-8d)": "static (f4-gm60-8d)",
+SHORT = {"(point)": "the point", "(f4c-drv)": "f4c-drv best", "(f4-drv)": "f4-drv best", "(ridge)": "ridge", "(f4-gm60-8d)": "static (f4-gm60-8d)",
          "(off)": "vol fee off", "(floor control)": "floor control"}
 
 

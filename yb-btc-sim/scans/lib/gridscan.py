@@ -23,10 +23,12 @@ Oracle (SCAN_ORACLE)
   shift<x> a diagnostic only: the series times exp(x bp), e.g. shift+6 / shift-3, the report x bp above / below the price
            arbitrageurs trade at (scans/oracle_2026); results/raw<...>-shift+6
 F4 variant (SCAN_F4)
-  chop     the generator as it is (post-shock choppiness and breakout drift, enable_post_shock_chop; from commit
-           4af1923; the default)
-  nochop   the same seeds with enable_post_shock_chop off: the paths every scan before scans/chop_2026 ran on;
-           results/raw<...>-nochop
+  cascade  the generator as it is, with its deleveraging cascades (enable_deleveraging_cascade, 2026-12-10; the default
+           from then on): the same seeds as chop until a path's first cascade; results/raw<...>-cascade
+  chop     post-shock choppiness and breakout drift (enable_post_shock_chop, from commit 4af1923), deleveraging
+           cascades off: the paths every scan from scans/chop_2026 to 2026-12-10 ran on; results/raw<...> (no suffix,
+           as those scans wrote them)
+  nochop   chop and cascades off: the paths every scan before scans/chop_2026 ran on; results/raw<...>-nochop
 Mirror (SCAN_MIRROR=1): each path upside down in log price, 2 ln p0 - ln p (a diagnostic of up/down asymmetry);
   results/raw<...>-mirror
 Grids (SCAN_GRID, from the scan's ScanSpec; its default grid writes results/raw and results/scan.npz, another one
@@ -82,9 +84,13 @@ SHIFT_BP = float(ORACLE[5:]) if ORACLE.startswith("shift") and ORACLE[5:6] in "+
 if ORACLE not in ("binance", "pyth") and SHIFT_BP is None:
     raise SystemExit(f"SCAN_ORACLE={ORACLE}: binance, pyth or shift<+-bp>")
 MIRROR = os.environ.get("SCAN_MIRROR", "0") == "1"
-F4_VARIANT = os.environ.get("SCAN_F4", "chop")
-if F4_VARIANT not in ("chop", "nochop"):
-    raise SystemExit(f"SCAN_F4={F4_VARIANT}: chop or nochop")
+F4_VARIANT = os.environ.get("SCAN_F4", "cascade")
+if F4_VARIANT not in ("chop", "cascade", "nochop"):
+    raise SystemExit(f"SCAN_F4={F4_VARIANT}: chop, cascade or nochop")
+# the generator's config per variant (None: as it is)
+F4_CONFIG = {"cascade": None,
+             "chop": replace(F4OscillatorConfig(), enable_deleveraging_cascade=False),
+             "nochop": replace(F4OscillatorConfig(), enable_deleveraging_cascade=False, enable_post_shock_chop=False)}[F4_VARIANT]
 
 
 def oracle_for(i: int, S) -> "np.ndarray | None":
@@ -297,7 +303,7 @@ def real_price(t: int) -> float:
 def crop_path(seed: int, p0_2y: float, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
     """Hourly log prices (H + 1) and sigmas (H) of F4 seed `seed` over the window: the two-year continuation cropped
     and rescaled to open at p0_window."""
-    config = None if F4_VARIANT == "chop" else replace(F4OscillatorConfig(), enable_post_shock_chop=False)
+    config = F4_CONFIG
     out = f4_hourly(T_2Y, H_2Y, p0_2y, seed, "conditional", config)
     logp, sigma = out["logp"], out["sigma"]
     if EXT_H > 0:  # past 2026-11-30: the two years unchanged, then a fresh continuation from where the path ended
@@ -310,7 +316,7 @@ def crop_path(seed: int, p0_2y: float, p0_window: float) -> tuple[np.ndarray, np
 
 def fresh_path(seed: int, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
     """F4 continued from the real price at the window's start directly (for don_rpf_2026's windowing check only)."""
-    out = f4_hourly(T0, H, p0_window, seed, "conditional")
+    out = f4_hourly(T0, H, p0_window, seed, "conditional", F4_CONFIG)
     return out["logp"], out["sigma"]
 
 

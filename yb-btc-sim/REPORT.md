@@ -34,13 +34,17 @@ versions are kept in `results/f4-v1/` and `results/f4-v2/`.*
   - **Across generator versions,** the slices gave 8.16% at 54% volatility (first version), 6.21% at 46% (second)
     and 5.91% at 45% (third). The last step is at the edge of sampling noise (each median's standard error is
     0.3 pp).
-- **The return distributions now match from 1 hour to 1 week, over 2017–26 and over 2024–26** (section 4).
+- **The return distributions now match from 1 hour to 1 week, over 2017–26 and over 2024–26** (section 4; re-run on
+  2026-12-10 with the fifth version, which adds deleveraging cascades).
   - **The multi-hour tails that were too thin are fixed.** Over 2017–26 the 4-hour kurtosis is 21 real against F4's
-    14 [10, 24] (it was 9).
-  - **Every calendar year 2018–26 is inside F4's volatility band.** 2021 is at its edge, and 2018 and 2022–23 no
-    longer run hot.
+    15 [12, 24] (9 with the second version).
+  - **Every calendar year 2018–26 is inside F4's volatility band.** 2021 is the widest gap (86% real against 68%).
   - **Two small differences remain.** Real BTC has slightly more moderate (3 sd) moves at 4–12 hours. In 2024–26,
-    F4 has slightly more hourly extremes than that calm period had: 0.42% of hours beyond 5 sd against 0.35%.
+    F4 has more hourly and daily extremes than that calm period had: 0.43% of hours beyond 5 sd against 0.35%, and a
+    1-day kurtosis of 4–6 against 2.8.
+  - **Fast crashes are now about half as frequent as in real BTC, up from a third.** In 2017–26, 72-hour falls of
+    30% or more come 0.33 times a year (0.18 without cascades) against 0.65 real. 24% of the 2024–26 continuations now
+    hold one, against 2% before.
 - **The pool is still stressed about twice as much on F4 paths as on the real two years. The generator update did
   not change that.**
   - The worst 7-day price_scale gap is 37–40% against 20% real (35–38% with the second version), and the redemption
@@ -201,6 +205,22 @@ and 12-01.
   - **Base volatility decays smoothly.** It follows σ₀[x* + (1 − x*) 2^(−t/T_H)] with σ₀ = 0.01240, instead of stepping
     at each halving.
   - **The mania pulse is narrower.** It no longer spills the late-2017 and late-2021 manias into 2018 and 2022.
+- **Fourth version** (2026-12-05, commit `4af1923`): post-shock choppiness and breakout drift
+  (`enable_post_shock_chop`). Every scan from `scans/chop_2026` to 2026-12-10 ran on it.
+- **Fifth version** (2026-12-10), the current one: **deleveraging cascades** (`enable_deleveraging_cascade`).
+  - **Arming:** a Poisson clock arms a cascade about 0.5 times a year, with a 30-day cooldown between cascades.
+  - **Waterfall:** the next sharp down-shock starts it. Over 48–96 h the price takes a heavy-tailed fall of about
+    25–48%, with volatility boosted.
+  - **Refill:** over the next 48–108 h the price regains 15–80% of the fall. In 11% of cascades it only gets a
+    dead-cat bounce of under 12%.
+  - **Same seeds otherwise:** cascades draw from their own random stream. With the flag off, the paths are the fourth
+    version's bit for bit, so a path matches the fourth version's until its first cascade.
+  - **In the scans:** `SCAN_F4=cascade` selects the fifth version. The default, `chop`, now switches cascades off
+    explicitly, so earlier scans reproduce (checked on 1,000 paths).
+
+**The tables in this section were re-run on 2026-12-10 with the fifth version**, the Dec fall with data to
+2026-12-05 20:00. Their previous numbers came from the third version, so the differences include both the chop and
+the cascades; the crash table below isolates the cascades. Sections 5–7 still use the third version.
 
 The model is anchored at the start of its history: $650 on 2016-07-09. From there the damped halving staircase
 (steps (x₂ − x*)(6/π²)^k ln 2) puts the equilibrium at $75,015 for 2024–28. A window in 2024–26 is a continuation of
@@ -218,42 +238,45 @@ Over 2024-11-30 .. 2026-11-30 (40 paths each, hourly prices):
 
 | | real | continuation: median [10–90%] | slice: median [10–90%] |
 | --- | --- | --- | --- |
-| start vs the $75,015 equilibrium | +30% | +30% | 0% [−12, +25] |
-| total return | −38% | −26% [−38, −12]; real at the 10th percentile | −4% [−22, +26]; none below −38% |
-| max drawdown | 56% | 51% [46, 60] | 49% [39, 58] |
-| hourly volatility | 45% | 43% [37, 49] | 45% [41, 53] |
+| start vs the $75,015 equilibrium | +30% | +30% | 0% [−15, +25] |
+| total return | −38% | −29% [−38, −6]; real at the 10th percentile | −6% [−28, +28]; 2% below −38% |
+| max drawdown | 56% | 55% [49, 61] | 52% [44, 62] |
+| hourly volatility | 45% | 45% [39, 51] | 46% [42, 54] |
 
 - **The continuation is right on both counts.**
   - In the slices, a path's starting position against equilibrium explains most of its two-year return
     (correlation −0.69). Starting from BTC's real position, the model expects a fall.
-  - The continuation's volatility band includes the real 45%, at its 60th percentile. With the first version it was
-    50–59% and excluded it.
+  - The continuation's volatility band includes the real 45%, at its median (60th percentile with the third version).
+    With the first version it was 50–59% and excluded it.
+  - The continuations' max drawdown rose from 51% to 55%, closer to the real 56%.
 
 **Volatility vs history, per year** (`synth/yearly_compare.py`): Binance hourly against 40 F4 paths from 2016.
 
 | year | hourly vol: real / F4 median [10–90%] | median 30-day vol: real / F4 | hours > 5% per year: real / F4 | largest hourly move: real / F4 median |
 | --- | --- | --- | --- | --- |
-| 2018 | 97% / 92% [76, 114] | 67% / 84% | 50 / 39 | 10.9% / 12.1% |
-| 2019 | 66% / 61% [51, 78] | 60% / 54% | 16 / 8 | 9.4% / 7.2% |
-| 2020 | 75% / 68% [53, 85] | 52% / 63% | 18 / 12 | 20.1% / 8.4% |
-| 2021 | 86% / 66% [55, 86] | 71% / 59% | 16 / 11 | 11.6% / 8.8% |
-| 2022 | 64% / 64% [48, 78] | 65% / 56% | 6 / 10 | 7.2% / 8.5% |
-| 2023 | 43% / 47% [35, 57] | 40% / 45% | 5 / 2 | 6.4% / 6.3% |
-| 2024 | 53% / 49% [36, 58] | 50% / 45% | 0 / 2 | 4.7% / 5.7% |
-| 2025 | 44% / 47% [39, 54] | 40% / 42% | 1 / 3 | 5.0% / 6.1% |
-| 2026 (to 10-31) | 42% / 44% [35, 55] | 40% / 41% | 0 / 1 | 4.9% / 5.3% |
+| 2018 | 97% / 95% [77, 115] | 67% / 86% | 50 / 40 | 10.9% / 12.1% |
+| 2019 | 66% / 63% [52, 79] | 60% / 55% | 16 / 10 | 9.4% / 8.9% |
+| 2020 | 75% / 70% [53, 86] | 52% / 66% | 18 / 13 | 20.1% / 8.9% |
+| 2021 | 86% / 68% [58, 93] | 71% / 60% | 16 / 14 | 11.6% / 9.0% |
+| 2022 | 64% / 68% [49, 79] | 65% / 59% | 6 / 12 | 7.2% / 8.5% |
+| 2023 | 43% / 50% [36, 58] | 40% / 46% | 5 / 3 | 6.4% / 6.6% |
+| 2024 | 53% / 51% [39, 60] | 50% / 46% | 0 / 2 | 4.7% / 6.4% |
+| 2025 | 44% / 48% [40, 56] | 40% / 44% | 1 / 3 | 5.0% / 6.3% |
+| 2026 (to 10-31) | 42% / 45% [35, 55] | 40% / 42% | 0 / 1 | 4.9% / 6.0% |
 
 **What the comparison shows**
 
-- **Every year is inside F4's band.**
-  - 2018 and 2022–23, which ran 8–14 pp hot with the second version, are now −5, 0 and +4 pp from real.
-  - 2021 is at the band's edge: real 86% against an F4 median of 66%.
-  - 2018's median 30-day volatility is still high (84% against 67%), with real at the band's bottom.
-- **2024–26 is close.** Hourly volatility is within 2–4 pp, and median 30-day volatility within 1–5 pp. Hours beyond
-  5% and the largest hourly move are a little above real.
-- **The bands are wider than with the second version** (2023: 35–57% against 44–67%). The volatility regime now
+- **Every year is inside F4's band.** Against the third version, F4 runs 1–3 pp hotter in every year (2026: 0.8).
+  - 2018–21 are 2–18 pp below real: 2021 at 86% real against an F4 median of 68% is the widest gap, now inside the
+    band (58–93%).
+  - 2022–23 are 4–7 pp above real.
+  - 2018's median 30-day volatility is still high (86% against 67%).
+- **2024–26 is close.** Hourly volatility is within 2–3 pp, and median 30-day volatility within 2–4 pp. Hours beyond
+  5% are a little above real, and the largest hourly move (6.0–6.4% against 4.7–5.0%) is further above it than with
+  the third version (5.3–6.1%).
+- **The bands are wider than with the second version** (2023: 36–58% against 44–67%). The volatility regime now
   wanders more from path to path.
-- **Per-year hourly kurtosis.** F4's 10–90% band is 13–30. Real years with one extreme event sit above it: 2020
+- **Per-year hourly kurtosis.** F4's 10–90% band is about 13–31. Real years with one extreme event sit above it: 2020
   (128, the March crash's 20% hour), 2019 and 2023 (29). In 2018–21 F4 has fewer hours beyond 5% than real; from 2022
   on it has more.
 
@@ -276,67 +299,110 @@ Volatility level, the sd of log returns (F4: median [10–90%] of paths):
 
 | horizon | real 2017–26 | F4 2017–26 | real 2024–26 | F4 slice 2024–26 | F4 continuation 2024–26 |
 | --- | --- | --- | --- | --- | --- |
-| 1 hour | 0.76% | 0.71% [0.65, 0.78] | 0.48% | 0.48% [0.44, 0.56] | 0.46% [0.40, 0.52] |
-| 1 day | 3.52% | 3.37% [3.13, 3.75] | 2.25% | 2.27% [2.03, 2.72] | 2.22% [1.89, 2.46] |
-| 1 week | 9.31% | 9.26% [8.15, 10.18] | 5.74% | 6.22% [5.32, 7.33] | 6.12% [5.04, 6.97] |
+| 1 hour | 0.76% | 0.73% [0.68, 0.80] | 0.48% | 0.49% [0.45, 0.57] | 0.48% [0.42, 0.54] |
+| 1 day | 3.52% | 3.38% [3.12, 3.76] | 2.25% | 2.35% [2.05, 2.71] | 2.28% [2.00, 2.62] |
+| 1 week | 9.31% | 9.43% [8.76, 10.55] | 5.74% | 6.47% [5.71, 7.69] | 6.34% [5.61, 7.40] |
 
 Shape, in units of each path's own sd (so level differences drop out):
 
 | | real 2017–26 | F4 2017–26 | real 2024–26 | F4 slice 2024–26 | F4 continuation 2024–26 |
 | --- | --- | --- | --- | --- | --- |
-| 1-hour moves beyond 3 sd | 1.94% | 1.88% [1.82, 1.95] | 1.85% | 1.90% [1.79, 2.00] | 1.85% [1.77, 1.95] |
-| 1-hour moves beyond 5 sd | 0.48% | 0.46% [0.44, 0.51] | **0.35%** | 0.41% [0.36, 0.50] | 0.42% [0.37, 0.49] |
-| 4-hour moves beyond 3 sd | **1.98%** | 1.84% [1.74, 1.92] | 1.92% | 1.75% [1.65, 1.86] | 1.75% [1.66, 1.93] |
-| 1-day moves beyond 5 sd | 0.24% | 0.23% [0.17, 0.34] | 0.05% | 0.13% [0.03, 0.30] | 0.14% [0.02, 0.29] |
-| 99.9th-percentile 1-day move | 6.1 sd | 6.0 sd [5.4, 6.6] | 4.7 sd | 5.2 sd [4.5, 6.0] | 5.2 sd [4.5, 6.5] |
-| excess kurtosis, 1 hour | 37.1 | 25.7 [17.9, 41.9] | 11.4 | 13.9 [10.5, 20.4] | 14.9 [11.9, 25.1] |
-| excess kurtosis, 4 hours | 21.2 | 14.0 [10.0, 23.8] | 6.7 | 7.4 [5.8, 10.5] | 8.8 [5.7, 11.7] |
-| excess kurtosis, 1 day | 9.7 | 7.3 [4.7, 15.1] | 2.8 | 3.4 [2.1, 5.9] | 3.6 [2.1, 6.7] |
+| 1-hour moves beyond 3 sd | 1.94% | 1.90% [1.83, 1.96] | 1.85% | 1.89% [1.79, 1.98] | 1.88% [1.73, 1.97] |
+| 1-hour moves beyond 5 sd | 0.48% | 0.48% [0.45, 0.52] | **0.35%** | 0.43% [0.36, 0.50] | 0.43% [0.36, 0.52] |
+| 4-hour moves beyond 3 sd | **1.98%** | 1.86% [1.74, 1.95] | 1.92% | 1.76% [1.59, 1.88] | 1.75% [1.62, 1.94] |
+| 1-day moves beyond 5 sd | 0.24% | 0.28% [0.18, 0.37] | 0.05% | 0.16% [0.06, 0.32] | 0.22% [0.05, 0.45] |
+| 99.9th-percentile 1-day move | 6.1 sd | 6.4 sd [5.7, 7.1] | 4.7 sd | 5.4 sd [4.7, 7.7] | 6.1 sd [4.7, 8.0] |
+| excess kurtosis, 1 hour | 37.1 | 25.0 [18.9, 39.6] | 11.4 | 16.7 [11.5, 23.6] | 18.0 [12.1, 28.0] |
+| excess kurtosis, 4 hours | 21.2 | 14.7 [11.5, 23.9] | 6.7 | 8.6 [6.2, 19.7] | 10.8 [7.4, 18.3] |
+| excess kurtosis, 1 day | 9.7 | 8.8 [5.3, 16.3] | 2.8 | 3.9 [2.3, 16.3] | 5.7 [2.5, 15.6] |
 
 Every horizon and statistic is in `results/distributions/distribution_compare.csv`. With the second version, the
-4-hour and 1-day kurtosis over 2017–26 were 9.3 [7.5, 13.6] and 4.8 [3.5, 7.9].
+4-hour and 1-day kurtosis over 2017–26 were 9.3 [7.5, 13.6] and 4.8 [3.5, 7.9]; with the third, 14.0 [10.0, 23.8] and
+7.3 [4.7, 15.1].
 
 **What the distributions show**
 
 - **Similar: the core and the scaling across horizons.** The central parts overlap at every horizon, and volatility
   builds up from hours to weeks at the right rate.
 - **Similar: the level.**
-  - 2017–26: F4 is within 0–7% of real at every horizon (7% low hourly, equal at a week), with real inside the band.
-  - 2024–26: slices and continuations match real at 1 hour to 1 day to within 1–4% and are 7–8% high at a week.
-- **Similar now: the multi-hour tails.** Over 2017–26 real's kurtosis is inside F4's band at every horizon (4 hours:
-  21 against 14 [10, 24]; it was outside, against 9). The 99.9th-percentile daily move is 6.0 sd against 6.1 sd
-  real.
+  - 2017–26: F4 is within 1–4% of real at every horizon (4% low hourly and daily, 1% high at a week), with real inside
+    the band.
+  - 2024–26: slices and continuations match real at 1 hour to 1 day to within 0–4%, and are 10–13% high at a week
+    (real at the 12th–17th percentile).
+- **Similar: the multi-hour tails over 2017–26.** Real's kurtosis is inside F4's band at every horizon (4 hours: 21
+  against 15 [12, 24]; 1 day: 9.7 against 8.8). The 99.9th-percentile daily move is 6.4 sd against 6.1 sd real.
 - **What remains: the multi-hour shoulder.** Real BTC has slightly more moderate moves (beyond 3 sd) at 4–12 hours:
-  1.98% against 1.84% at 4 hours, with real at the 98th–100th percentile over 2017–26.
-- **2024–26 was calmer in the tails than F4.**
-  - Real BTC's hourly kurtosis in these two years is 11, against 37 over its whole history.
-  - F4 at the same dates is in between (14–15). It has more hourly moves beyond 5 sd (0.42% against 0.35%, real at
-    the 0–2nd percentile), more daily moves beyond 5 sd, and a larger 99.9th-percentile daily move (5.2 sd against
-    4.7).
-  - The kurtosis itself is inside F4's band at every horizon, with real at the 8th–35th percentile.
+  1.98% against 1.86% at 4 hours, with real at the 97th percentile over 2017–26.
+- **2024–26 (to 2026-11-30, before the Dec 2–5 fall) was calmer in the tails than F4, and the cascades widen the gap.**
+  - Real BTC's hourly kurtosis in these two years is 11, against 37 over its whole history. F4 at the same dates has
+    17–18 (14–15 with the third version), with real at the 5th–10th percentile.
+  - F4 has more hourly moves beyond 5 sd (0.43% against 0.35%, real at the 0–3rd percentile), more daily moves
+    beyond 5 sd (0.16–0.22% against 0.05%), and a larger 99.9th-percentile daily move (5.4–6.1 sd against 4.7).
+  - The kurtosis is still inside F4's band at every horizon, with real at the 5th–25th percentile.
 
-**The fall of 2026-12-03** (`synth/dec2026_move.py`, `results/dec2026_move/`). BTC fell from $59.4k to $51.4k in nine
-hours (−13.4%; −14.3% over 24 hours), out of a month at 58% volatility, and was at $51.9k at 2026-12-04 14:00. It
-is set against episodes at least as deep (merged within 7 days) in the real history since 2017, in 300 F4 paths from
-2016 over the same dates, and in 2000 F4 continuations from 2024-11-30.
+**The fall of 2026-12-02 .. 12-05** (`synth/dec2026_move.py`, `results/dec2026_move/`, with data to 2026-12-05
+20:00, the end of the kline cache).
+- **The event:** BTC fell 31.1% over 72 hours and 20.5% over 24, with a worst hour of −5.1% on Dec 3. It came out of a
+  month at 67% volatility and ended at $43.2k.
+- **What it is set against:** episodes at least as deep (merged within 7 days) in the real history since 2017, in 300
+  F4 paths from 2016 over the same dates, and in 2,000 F4 continuations from 2024-11-30.
 
-![The fall of 2026-12-03 against F4](results/dec2026_move/move.png)
+![The fall of 2026-12-02 .. 05 against F4](results/dec2026_move/move.png)
 
-- **The shock is inside F4.**
-  - Falls this deep in nine hours: real 1.2 a year since 2017 (the last in 2021-05), F4 1.1. Over 24 hours: real 2.7
-    (the last 2024-08-05), F4 1.9.
-  - F4's continuations, in its calmer 2024–26 regime, have one every 3–8 years (0.13 a year over nine hours, 0.37
-    over 24).
-  - Measured against the volatility of the month before, F4 has half to two thirds as many as real: 0.38 against
-    0.75 a year over nine hours, 1.05 against 1.61 over 24. A fall out of calm is in F4's tail, a little thinner than
-    real's.
+- **The 72-hour fall is in F4's tail, about half as frequent as in real BTC.**
+  - **72 hours:** falls this deep come 0.54 times a year in real BTC since 2017 (four before: 2017-09, 2017-12,
+    2018-02, 2020-03). F4 has 0.28 a year from 2016, and 0.12 a year in its continuations' calmer 2024–26 regime.
+  - **24 hours:** real 0.75, F4 0.57, continuations 0.16.
+  - **4 and 9 hours:** F4 has as many as real or more (9 hours: 0.91 against 0.54).
+  - **Against the volatility of the month before:** F4 has two thirds of real's rate at 1–9 hours, and under half at
+    24–72 hours (72 hours: 0.15 against 0.32 a year).
 - **The price level is at the edge.**
-  - $51.9k is at the 0.3% quantile of the continuations (median $76k, 10–90% $64–90k).
-  - It is at the 0.7% quantile of the F4 paths from 2016.
-  - Since 2026-01-01, BTC is down 41% against an F4 median of −5%, at the 0.7% quantile (4.3% on 2026-11-30).
-  - What excludes it is F4's pull back toward its $75k equilibrium (section 6): BTC is now 31% below it.
-- **The scans are unchanged.** Their windows end at 2026-11-30, where their F4 paths end. F4 does not keep a seed's
-  path when the run is longer, so extending a window means new paths. The kline cache now runs to 2026-12-04 14:00.
+  - $43.2k is at the 0.1% quantile of the continuations (median $75k, 10–90% $62–90k; the lowest path $41.5k).
+  - It is at the 0.3% quantile of the F4 paths from 2016.
+  - Since 2026-01-01, BTC is down 51% against an F4 median of −6%, at the 0.1% quantile.
+  - This is F4's pull toward its $75k equilibrium (section 6). Cascades are short and do not change it.
+- **The scans' windows run to 2026-12-05 20:00** (`SCAN_END=1205`). Past 2026-11-30 their F4 paths continue with
+  fresh seeds: F4 does not keep a seed's path when the run is longer.
+
+**Fast crashes: the fifth version's cascades** (`synth/cascade_compare.py`, `results/cascade_compare/`). This counts
+crash episodes per year (merged within 14 days) in real BTC and in F4 with and without cascades, on the same seeds:
+200 paths from 2016 over 2017-08-17 .. 2026-12-05, and 1,000 continuations from 2024-11-30. A 30-day drop is the
+price against its trailing 30-day high; on 2026-12-05 it was −48%. For F4 continuations, the brackets give the share
+of paths with at least one.
+
+| | 72 h fall ≥20% | ≥25% | ≥30% | ≥40% | 30-day drop ≥30% | ≥40% |
+| --- | --- | --- | --- | --- | --- | --- |
+| real, 2017–26 | 1.61 | 1.08 | 0.65 | 0.11 | 1.40 | 0.75 |
+| F4 from 2016, with cascades | 1.28 | 0.63 | 0.33 | 0.07 | 1.65 | 0.68 |
+| F4 from 2016, without | 1.02 | 0.42 | 0.18 | 0.02 | 1.50 | 0.59 |
+| real, 2024-11-30 .. 2026-12-05 | 0.99 | 0.50 | 0.50 | 0 | 0.99 | 0.50 |
+| F4 continuations, with cascades | 0.41 (56%) | 0.22 (35%) | 0.14 (24%) | 0.04 (7%) | 0.87 (84%) | 0.20 (34%) |
+| F4 continuations, without | 0.15 (25%) | 0.04 (7%) | 0.01 (2%) | 0.00 (0%) | 0.69 (76%) | 0.11 (20%) |
+
+Real 72-hour falls of 20% or more since 2017 (15): 2017-09, 2017-11, 2017-12, 2018-02, 2018-03, 2018-11, 2020-03
+(−48%), 2021-01, 2021-02, 2021-05, 2022-06, 2022-11, 2024-08, 2026-02-05 (−20%) and 2026-12-05 (−31%).
+
+![Fast crashes in real BTC and F4](results/cascade_compare/cascades.png)
+
+*Left and middle: crash episodes per year against their depth, real against F4 with and without cascades (log
+scale; real 2024–26 had no 40% fall). Right: the share of each 72-hour fall regained at the highest price of the next
+5 days, as a cumulative distribution.*
+
+- **Cascades roughly double the fast 25–30% falls, but F4 still has about half of real's rate.** Over 2017–26, falls
+  of 25% or more in 72 hours go from 0.42 to 0.63 a year against 1.08 real; falls of 30% or more from 0.18 to 0.33
+  against 0.65. The 30-day drops were already close to real and change little.
+- **In the scans' span the difference is large:** 24% of continuations now have a 30% fall within 72 hours, against
+  2% before. Real BTC had one in these two years.
+- **The rebound is somewhat weaker than real's.**
+  - After falls of 20% or more, F4 regains a median 46% of the fall by the 5-day high [10–90%: 16–92%]. Real
+    regains 55% [27–87%] (11 crashes with 14 days after them).
+  - 21% of F4 crashes regain under a quarter, against 9% real (1 of 11).
+  - The further fall within 14 days is small in both (median −1% to −3%).
+- **There is no second cascade within 30 days** (the cooldown). A second leg like Dec 2–5, two weeks after the fall
+  of Nov 10–20, can come only from ordinary volatility.
+- **What this does to policy choices** is in `scans/opt_cma/README.md` (F4 with cascades). In short, the policies'
+  tails all rise, but their order does not change. The high-storm-RPF driver that ended deep on the real Dec fall is
+  shallower than f4-drv's best in F4's cascades, as it is on F4 without them.
 
 ## 5. Generated paths through the pool
 
@@ -585,6 +651,10 @@ share of the YB value, and the APR net of incentives at rate r is `expm1(log1p(y
 - **For simulations from today, use continuations from the real price.** They match 2024–26 BTC in volatility,
   return distributions and the direction of the trend, and they carry where BTC stands against the model's
   equilibrium. Slices from 2016 remain useful for the full range of regimes.
+- **Crashes (fifth version, 2026-12-10):** F4's deleveraging cascades roughly double its fast 25–30% falls, to about
+  half of real BTC's rate, with rebounds a little weaker than real's (section 4). They change how often a path holds a
+  crash, not which policies come out shallower in one. On the cascades, the policy that ended deep on the real fall
+  of 2026-12-02 .. 05 comes out shallower, so F4 cannot stand in for that check (`scans/opt_cma/README.md`).
 - **The generated distribution is F4's, not a forecast.**
   - Over two years its continuations span 37–49% hourly volatility (10–90%).
   - Its tails now match BTC's over 2017–26, and are a little fatter than those of the calm 2024–26.
@@ -627,7 +697,8 @@ uv run python synth/plot_window.py 2y f4 && uv run python synth/plot_window.py 2
 uv run python synth/plot_trajectories.py f4 && uv run python synth/plot_trajectories.py f4slice  # section 5
 uv run python synth/yearly_compare.py 40                                                # section 4, per year
 uv run python synth/distribution_compare.py                                             # section 4, return distributions
-uv run python synth/dec2026_move.py                                                     # section 4, the fall of 2026-12-03, ~15 min
+uv run python synth/dec2026_move.py                                                     # section 4, the fall of 2026-12-02 .. 05, ~15 min
+uv run python synth/cascade_compare.py                                                  # section 4, fast crashes with and without cascades, ~5 min
 SYNTH_SCRATCH=/some/scratch uv run python synth/start_shift.py                          # section 6, real tape from later starts, ~2 min
 SYNTH_SCRATCH=/some/scratch uv run python synth/param_neighbourhood.py                  # section 6, nearby parameters, ~10 min
 uv run python synth/plot_param_neighbourhood.py
@@ -649,7 +720,9 @@ Files:
   - `run_mc.py`: the Monte Carlo.
   - `yearly_compare.py`, `distribution_compare.py`, `plot_trajectories.py`, `plot_window.py`, `plot_drawdowns.py`:
     the comparisons and figures.
-  - `dec2026_move.py`: the fall of 2026-12-03 against the real history and F4 (shock frequency and price level).
+  - `dec2026_move.py`: the fall of 2026-12-02 .. 05 against the real history and F4 (shock frequency and price level).
+  - `cascade_compare.py`: fast crashes (72-hour falls, 30-day drops, rebounds) in real BTC and F4 with and without
+    its deleveraging cascades.
   - `start_shift.py`: the real finalist tape from later starts, with real crvUSD and with crvUSD = 1.
   - `param_neighbourhood.py`, `plot_param_neighbourhood.py`: the live parameters against 120 nearby sets on the
     fitting tape.

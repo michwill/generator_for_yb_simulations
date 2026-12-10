@@ -10,6 +10,9 @@ candidate's value is the mean APR where its fitted percentile-vs-fee curve cross
 --mask-stat cvar (the default) caps the mean of the worst 100 - mask_q % instead of the percentile: every tail path
 counts, so the cap moves less with the few paths near the percentile.
 
+F4 paths: gridscan's SCAN_F4 variant, by default (from 2026-12-10) the generator with its deleveraging cascades; a run
+keeps its variant in config.json ("f4"; runs without one ran on chop) and refuses another when resumed.
+
 Runs on the cluster head node (blade names resolve there); generations are dispatched over --hosts with evaluate.py:
 
   .venv/bin/python scans/opt_cma/optimize.py --run f4-ema --hosts blade-a3,blade-a4,... --procs 6 --workers 24
@@ -86,6 +89,7 @@ def dispatch(gen_file: Path, out: Path, ids: list[int], hosts: list[str], procs:
         cmd = (f"cd {ROOT} && SCAN_END={os.environ.get('SCAN_END', '1205')} "
                f"SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
                f"SCAN_WINDOW={os.environ.get('SCAN_WINDOW', '2026')} "
+               f"SCAN_F4={os.environ.get('SCAN_F4', 'cascade')} "
                f"setsid -f nice -n 19 {py} {HERE / 'evaluate.py'} --gen {gen_file} "
                f"--ids {','.join(map(str, mine))} --procs {procs} --workers {workers} --out {out} "
                f"< /dev/null >> {logs}/{host}.log 2>&1")
@@ -203,11 +207,16 @@ def main() -> None:
                     "fixed", "fee_mode", "lam"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
         args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
+        # the F4 variant the run's paths come from (gridscan SCAN_F4): runs before 2026-12-10 ran on chop
+        if os.environ.get("SCAN_F4", cfg.get("f4", "chop")) != cfg.get("f4", "chop"):
+            raise SystemExit(f"SCAN_F4={os.environ['SCAN_F4']}: run {args.run} ran on {cfg.get('f4', 'chop')}")
+        os.environ["SCAN_F4"] = cfg.get("f4", "chop")
         args.objective = cfg.get("objective", "trd_adj")
         args.bounds = cfg.get("bounds", "")
     else:
         cfg = {k: v for k, v in vars(args).items()}
         cfg["fees"] = [] if args.fee_mode == "searched" else FEES
+        cfg["f4"] = os.environ.setdefault("SCAN_F4", "cascade")
         cfg_file.write_text(json.dumps(cfg, indent=1))
     use_bounds(args.bounds)
     dims = args.dims.split(",")

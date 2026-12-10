@@ -169,7 +169,8 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
 # --set compare: the point (a driver point with its own donation and base fee, as f4-drv-soft searches them) against
 # f4-drv's and f4-gm60-8d's best points (their RPF settings, donation and fee; every other parameter the same) and the
 # ridge favourite of f4-drv's heatmaps at f4-drv's fee, each read at its own fee (fixed, not solved: own_table)
-COMPARE_RUNS = ("f4-drv", "f4-gm60-8d")
+COMPARE_RUNS = ("f4c-drv", "f4-drv", "f4-gm60-8d")  # the run being compared is skipped (its point is the first)
+CURRENT_RUN = ""
 COMPARE_RIDGE = (0.33, 0.95, 2.21)
 
 
@@ -183,6 +184,8 @@ def compare_candidates(base: dict) -> tuple[list[str], list[dict]]:
     add(f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x (point)",
         drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]}))
     for run in COMPARE_RUNS:
+        if run == CURRENT_RUN:
+            continue
         b = json.loads((HERE / "results" / run / "best.json").read_text())["best"]
         p, own = b["params"], {DON: b["params"].get(DON, 0.0), FEE_KEY: b["fee"]}
         if "pool.hot_rpf" in p:
@@ -384,6 +387,8 @@ def main() -> None:
                          "other elasticities and f4-drv's best, each at its own fee (driver-volfee[-tag])")
     args = ap.parse_args()
     from optimize import all_ids, days_of, evaluate, summarise
+    global CURRENT_RUN
+    CURRENT_RUN = args.run
     run = HERE / "results" / args.run
     stem = f"driver{'' if args.set == 'grid' else '-' + args.set}{'-' + args.tag if args.tag else ''}"
     npz = run / f"{stem}.npz"
@@ -416,7 +421,8 @@ def main() -> None:
     A, T, ext = summarise(out, got, len(cands), len(fees), days_of(args.source))
     pm, E = extras(out, got, len(cands), len(fees))
     np.savez_compressed(run / f"{stem}-paths.npz", ids=np.array(got), trd_adj=A.astype(np.float32),
-                        trd7=T.astype(np.float32), trd_final=E.astype(np.float32), fees=np.array(fees))
+                        trd7=T.astype(np.float32), trd_final=E.astype(np.float32), fees=np.array(fees),
+                        trd_max=np.where(ext["yb_trd_max"] >= 0, ext["yb_trd_max"], np.nan).astype(np.float32))
     with np.errstate(invalid="ignore"):
         ends = {f"end{round(x * 100)}": np.nanmean(np.where(np.isfinite(E), E > x, np.nan), axis=0) for x in END_TRD}
     del E
@@ -433,7 +439,7 @@ def main() -> None:
     np.savez_compressed(npz, names=np.array(names[:-1]), candidates=json.dumps(cands), fees=np.array(fees),
                         ids=np.array(got), n_paths=len(got), ids_spec=args.ids, source=args.source,
                         oracle=os.environ.get("SCAN_ORACLE", "binance"), window=os.environ.get("SCAN_WINDOW", "2026"),
-                        end=os.environ.get("SCAN_END", "1205"),
+                        end=os.environ.get("SCAN_END", "1205"), f4=os.environ.get("SCAN_F4", "cascade"),
                         at_name=args.at, u0=np.array(u0), describe=describe(dims, u0), mask_q=q, mask_stat=kind,
                         mask_rel=cfg["mask_rel"], cap=cap, objective=obj, own_fee=own_fee[:-1],
                         **{f"live_{k}": float(agg[k][-1, j]) for k in ("apr", *SEC)},

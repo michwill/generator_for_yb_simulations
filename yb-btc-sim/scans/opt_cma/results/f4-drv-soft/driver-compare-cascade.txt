@@ -1,0 +1,22 @@
+driver-compare-cascade: F4 paths, 1000 paths; objective gm60_adj with the fee solved on the mask (cap 35.5%); live 1.77% gm60_adj, 2.85% gm60 at 30 bp, 1.9% of paths end above 20% TRD
+vs static: the objective minus static RPF's at the same profit-weighted RPF (interpolated along a curve with a cliff above RPF 0.42 on F4: read the objective itself); end>10/20%: the share of paths whose TRD at the end of the window is above 10/20%, at the solved fee
+
+candidate                                          objective vs static  fee bp  RPF $  RPF t   hot   det  res %   gm60 lose60 mkt med mkt p10  wkTRD end>10% end>20%  rebal
+drv 0.273/0.871 at 2.42x (point)                       -0.08       nan   108.2  0.433  0.320  0.08   nan  0.063   0.41   9.96    4.21   -0.13   3.96    4.77    1.28  11533
+drv 0.369/0.704 at 2.21x (f4-drv)                      -0.17       nan   168.1  0.473  0.398  0.09   nan  0.096   0.06  15.68    3.22    0.18   2.89    4.11    1.15  10958
+drv 0.330/0.950 at 2.21x (ridge)                         nan       nan     nan    nan    nan   nan   nan    nan    nan    nan     nan     nan    nan     nan     nan    nan
+static 0.421 (f4-gm60-8d)                              -0.13      0.00   137.0  0.421  0.421   nan   nan  0.082   0.16  14.07    3.07    0.23   2.44    4.25    0.93  11470
+
+the twelve highest objectives:
+  drv 0.273/0.871 at 2.42x (point)                   -0.08%
+  static 0.421 (f4-gm60-8d)                          -0.13%
+  drv 0.369/0.704 at 2.21x (f4-drv)                  -0.17%
+
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 35.5%), end>10/20%: paths ending above 10/20% TRD
+
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $
+drv 0.273/0.871 at 2.42x (point)                     43.3      2.84  38.27   3.99   6.47   1.95    5.16   -1.73   6.11    6.08    1.18  0.376
+drv 0.369/0.704 at 2.21x (f4-drv)                    47.6      4.62  43.03   6.21   8.45   0.29    6.48   -3.12   9.67    8.70    2.30  0.441
+drv 0.330/0.950 at 2.21x (ridge)                     47.6      4.89  43.67   6.63   9.20   0.43    7.12   -3.29  10.00    9.80    2.40  0.463
+static 0.421 (f4-gm60-8d)                            44.2      4.21  44.91   5.71   7.74   0.24    5.82   -3.90   9.69    9.57    2.40  0.421
+live                                                 30.0      1.77  44.37   2.85   5.94   5.75    4.34   -4.54   8.31    8.70    1.90

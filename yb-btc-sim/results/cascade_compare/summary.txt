@@ -1,0 +1,22 @@
+Real 72 h falls of 20% or more (15, merged within 14 days): 2017-09-15 -33%, 2017-11-12 -24%, 2017-12-22 -31%, 2018-02-06 -31%, 2018-03-09 -25%, 2018-11-21 -21%, 2020-03-13 -48%, 2021-01-11 -23%, 2021-02-23 -20%, 2021-05-19 -28%, 2022-06-14 -29%, 2022-11-09 -25%, 2024-08-05 -23%, 2026-02-05 -20%, 2026-12-05 -31%
+Real 30-day drops of 30% or more (13): 2018-02-06 -64%, 2018-04-01 -45%, 2018-12-07 -51%, 2019-07-17 -34%, 2019-11-25 -33%, 2020-03-13 -60%, 2021-06-08 -47%, 2021-12-04 -32%, 2022-01-24 -36%, 2022-05-12 -36%, 2022-06-18 -45%, 2026-02-05 -36%, 2026-12-05 -48%
+
+2017-08-17 .. 2026-12-05: episodes per year (F4 pooled over paths; in brackets the share of paths with at least one)
+                          72h <= -20%72h <= -25%72h <= -30%72h <= -40%30d <= -30%30d <= -40%
+real                             1.61       1.08       0.65       0.11       1.40       0.75
+F4 with cascades             1.28 (100%)   0.63 (99%)   0.33 (96%)   0.07 (44%)   1.65 (100%)   0.68 (100%)
+F4 without cascades          1.02 (100%)   0.42 (96%)   0.18 (73%)   0.02 (17%)   1.50 (100%)   0.59 (100%)
+
+2024-11-30 .. 2026-12-05: episodes per year (F4 pooled over paths; in brackets the share of paths with at least one)
+                          72h <= -20%72h <= -25%72h <= -30%72h <= -40%30d <= -30%30d <= -40%
+real                             0.99       0.50       0.50       0.00       0.99       0.50
+F4 with cascades             0.41 (56%)   0.22 (35%)   0.14 (24%)   0.04 (7%)   0.87 (84%)   0.20 (34%)
+F4 without cascades          0.15 (25%)   0.04 (7%)   0.01 (2%)   0.00 (0%)   0.69 (76%)   0.11 (20%)
+
+After each 72 h fall of at least 20%: median [10-90%] of the share of the fall regained at the 5-day high and 7 days on, the further fall within 14 days, and the share of crashes regaining under 25% in 5 days
+  2017-26 real       n    11  5-day high +55% [+27%, +87%]      7 days on +40% [-11%, +69%]      further fall -1% [-15%, +0%]        under 25%: 9%
+  2017-26 slice_on   n  2375  5-day high +46% [+16%, +92%]      7 days on +34% [-26%, +94%]      further fall -3% [-18%, +0%]        under 25%: 21%
+  2017-26 slice_off  n  1896  5-day high +43% [+15%, +88%]      7 days on +27% [-30%, +92%]      further fall -5% [-19%, +0%]        under 25%: 25%
+  2024-26 real       n     1  5-day high +57% [+57%, +57%]      7 days on +23% [+23%, +23%]      further fall +0% [+0%, +0%]         under 25%: 0%
+  2024-26 cont_on    n   826  5-day high +46% [+15%, +83%]      7 days on +40% [-8%, +81%]       further fall -1% [-11%, +0%]        under 25%: 22%
+  2024-26 cont_off   n   311  5-day high +30% [+10%, +65%]      7 days on +19% [-24%, +62%]      further fall -4% [-14%, +0%]        under 25%: 41%
