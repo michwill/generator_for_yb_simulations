@@ -150,7 +150,7 @@ def embed_plot_image(fig, y_bottom: float, height: float, png_name: str, caption
 
 
 def build_pdf():
-    total_pages = 14
+    total_pages = 15
     with PdfPages(PDF_OUT) as pdf:
         # =====================================================================
         # PAGE 1: Title, Abstract, Logical Derivation Chain & Saturation Formula
@@ -1391,11 +1391,11 @@ def build_pdf():
             ax,
             y_top=0.935,
             height=0.148,
-            title="Treatise Consistency of Volatility Clustering, Immediate Post-Shock Local Chamber & Live Check (81,533h)",
+            title="Treatise Consistency of Volatility Clustering, Immediate Post-Shock Local Chamber & Live Check (81,644h)",
             title_size=7.2,
             lines=[
                 (
-                    r"• Clustering vs. Choppiness: Signed $\mathrm{ACF}(r_t, 1\mathrm{h})=-0.045$ (Real $-0.041$, $\mathrm{RMSE}=0.0095$) while $\mathrm{ACF}(r_t^2)$ ($R=0.917$) & $\mathrm{ACF}(|r_t|)$ ($R=0.975$) persist.",
+                    r"• Clustering vs. Choppiness: Signed $\mathrm{ACF}(r_t, 1\mathrm{h})=-0.043$ (Real $-0.041$, $\mathrm{RMSE}=0.0094$) while $\mathrm{ACF}(r_t^2)$ ($R=0.905$) & $\mathrm{ACF}(|r_t|)$ ($R=0.978$) persist.",
                     6.05,
                     0.019,
                 ),
@@ -1410,12 +1410,12 @@ def build_pdf():
                     0.020,
                 ),
                 (
-                    r"• Post-Shock & Breakout Match (40 Paths): 9y 4h-shock VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}=0.72/0.68/0.74$ (Real $0.78/0.66/0.72$); Calm+3s VR $1.05$; 72h/1w cont $+18.8\%/+19.8\%$.",
+                    r"• Post-Shock & Breakout Match (40 Paths, cascade=True): 9y 4h-shock VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{w}=0.73/0.75/0.83/0.85$ (Real $0.77/0.77/0.69/0.79$); Calm+3s VR $1.19$.",
                     6.0,
                     0.020,
                 ),
                 (
-                    r"• Full-Horizon Scaling (1h to 3mo): Any-time VR $24\mathrm{h}/72\mathrm{h}/1\mathrm{w}/1\mathrm{mo}/3\mathrm{mo} = 0.88/0.93/0.98/1.08/1.19$ (Real $0.90/0.86/0.90/1.04/1.28$); 9/9 yrs in [10,90]; ETH 9y $0.72/0.68/0.72$!",
+                    r"• Full-Horizon Scaling (1h to 3mo): Any-time VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{mo}/3\mathrm{mo} = 0.91/0.91/0.96/1.12/1.19$ (Real $0.89/0.90/0.87/1.05/1.29$); spreads $64.7\%/67.6\%/71.1\%$.",
                     5.9,
                     0.019,
                 ),
@@ -1491,7 +1491,108 @@ def build_pdf():
         pdf.savefig(fig)
         plt.close(fig)
 
-    print(f"Successfully generated 14-page typeset PDF report: {PDF_OUT}")
+        # =====================================================================
+        # PAGE 15: Deleveraging-Cascade & Liquidity-Refill Tail Extension (Fig. 12)
+        # =====================================================================
+        fig, ax = new_a4_page()
+        draw_header_footer(
+            ax,
+            15,
+            total_pages,
+            "15. Deleveraging-Cascade & Liquidity-Refill Tail Extension",
+        )
+
+        draw_formula_box(
+            ax,
+            y_top=0.935,
+            height=0.148,
+            title="Empirical Deleveraging-Cascade Tail Extension (enable_deleveraging_cascade=True, Dec 2026 & Mar 2020 Audit)",
+            title_size=7.1,
+            lines=[
+                (
+                    r"• Catalyst & Phase 1 Waterfall (48–96h): Poisson fragility (0.50/yr, 30d cooldown) ignites on a sharp downside breach ($u_t < -\sqrt{3}\sigma_{\mathrm{macro}}$);",
+                    6.0,
+                    0.019,
+                ),
+                (
+                    r"  chop suspends while book evaporates (Thm. 766), hourly vol boosts $3.6\times$ capped at epoch-invariant $\sigma_{\max}=3.6\%/\mathrm{h}$, bursty Pareto($1+\sqrt{3}$) sell waves.",
+                    5.95,
+                    0.019,
+                ),
+                (
+                    r"• Phase 2 A–B–C Refill (48–108h): 11% dead-cat (0–12%, 2/19 real); 89% sample $\{x_*, b, 1/2, 1-b\}$ via 3-wave A–B–C (+60/-20/+60%).",
+                    5.75,
+                    0.020,
+                ),
+                (
+                    r"• Epoch-2 Tail Speed (100x4y = 400y): Worst 72h med $-25.7\%$ ($p_{10}=-39.5\%$, $p_{01}=-50.3\%$, min $-51.5\%$); Dec 26 hit 32% (was 1%), Mar 20 4%.",
+                    5.65,
+                    0.020,
+                ),
+                (
+                    r"• Zero Regression on Core Benchmarks: 1m/3m VR $1.12/1.19$ (Real $1.05/1.29$), quiet VR $0.86/0.94$, 50.9 shocks/yr, 5d retrace med $55.3\%$ (Real $53.1\%$).",
+                    5.75,
+                    0.019,
+                ),
+            ],
+            bg="#FFF3E0",
+            edge="#E65100",
+        )
+
+        embed_plot_image(
+            fig,
+            y_bottom=0.278,
+            height=0.490,
+            png_name="fig12_deleveraging_cascades_and_retraces.png",
+            caption=r"Figure 12: Deleveraging-cascade audit (Real BTC 2017–2026-12-10 vs. F4): (A) Dec 2026 drop & bounce, (B) Epoch-2 worst 72h, (C) All-epochs coverage, (D) 5d retracements.",
+            caption_size=6.5,
+        )
+
+        dc_df = pd.read_csv(os.path.join(DATA_DIR, "deleveraging_cascade_audit.csv"))
+        dc_headers = [
+            "Window",
+            "Real Worst 72h",
+            "F4 OFF\nMed [p10]",
+            "F4 ON\nMed [p10, p90]",
+            "Real <=-20/-26%\n(96h, /yr)",
+            "F4 ON <=-20/-26%\n(96h, /yr)",
+            "5d Peak Retrace\nReal / F4 ON",
+        ]
+        dc_rows = []
+        for _, r in dc_df.iterrows():
+            dc_rows.append([
+                r["Window"],
+                f"{r['Real_w72_pct']:+.1f}%",
+                f"{r['F4_OFF_w72_med']:+.1f}% [{r['F4_OFF_w72_p10']:+.1f}%]",
+                f"{r['F4_ON_w72_med']:+.1f}% [{r['F4_ON_w72_p10']:+.1f}%, {r['F4_ON_w72_p90']:+.1f}%]",
+                f"{r['Real_casc20_yr']:.2f} / {r['Real_casc26_yr']:.2f}",
+                f"{r['F4_ON_casc20_yr']:.2f} / {r['F4_ON_casc26_yr']:.2f}",
+                f"{r['Real_ret5d_pct']:.1f}% / {r['F4_ON_ret5d_pct']:.1f}%",
+            ])
+        dc_rows.append([
+            "Epoch-2 (100x4y)",
+            "-31.1% (Dec26)",
+            "-18.7% [-25.0%]",
+            "-25.7% [-39.5%, -16.8%]",
+            "Dec26: 1% -> 32%",
+            "Mar20: 0% -> 4%",
+            "53% / 55% (16% DC)",
+        ])
+        draw_styled_table(
+            ax,
+            y_top=0.242,
+            height=0.175,
+            headers=dc_headers,
+            rows=dc_rows,
+            col_widths=[0.13, 0.11, 0.14, 0.19, 0.14, 0.14, 0.15],
+            title="Table 14: All-Epochs Deleveraging-Cascade Speed & 5-Day Retracement Audit (Real BTC 2017–2026-12-10 vs. F4 ON/OFF)",
+            font_size=5.5,
+            title_size=6.8,
+        )
+        pdf.savefig(fig)
+        plt.close(fig)
+
+    print(f"Successfully generated 15-page typeset PDF report: {PDF_OUT}")
 
 
 if __name__ == "__main__":

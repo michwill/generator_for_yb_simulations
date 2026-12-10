@@ -39,6 +39,7 @@ Derived from "The Living Tree of the Zero Universe" (Chapters 186 & 187):
      are drawn from the treatise, the specific multi-factor architecture (4 AR(1) rungs split into
      Log-Normal 16d/91d slow weather and bounded Inverse-Gamma 1h/4h/36h bursts, variance cap at 3.0,
      post-shock local Cartan chamber ringing around the new shelf via enable_post_shock_chop,
+     the rare-event deleveraging-cascade & liquidity-refill tail extension via enable_deleveraging_cascade,
      cycle-phase modulation, and the 2024 ETF front-running ramp) represents structural modeling choices
      iteratively calibrated against 2017–2026 Binance BTCUSDT multi-horizon and AMM stress diagnostics.
 """
@@ -137,6 +138,23 @@ class F4OscillatorConfig:
     hook_decay_rate: float = _X_STAR                        # Hourly D1 throwback relaxation rate = x* ≈ 0.267785
     garch_alpha: float = _CARTAN_SKEW_A23                   # Reactive variance innovation weight = 1/13 ≈ 0.076923
     garch_beta: float = 1.0 - _DELTA_RHO_HALF - _DELTA_SWEEP  # Persistence = 1 - Delta_rho_1/2 - Delta_sweep ≈ 0.890238
+
+    # Empirical Deleveraging-Cascade & Liquidity-Refill Tail Extension
+    # (Qualitative motivation: Theorems 766/771/774/776 order-book evaporation & leverage rupture,
+    #  Section 186.3.1 / Eq. 187.7 zero-balance retracement attractors {x*, b, 1/2, 1-b}, and
+    #  Prop. 765(ii) 3-wave A-B-C spatial relaxation; arrival clock & duration are empirically
+    #  calibrated against 2017-2026 BTC crashes: Mar 2020, May 2021, Jun/Nov 2022, Aug 2024, Dec 2026.)
+    enable_deleveraging_cascade: bool = True
+    cascade_hazard_per_yr: float = 0.50                     # ~0.5/yr (~2 cascades per 4-year halving epoch)
+    cascade_drift_med: float = 0.16                         # Core forced-selling log drift (with vol boost -> -25..-48% 72h)
+    cascade_drift_scale: float = 0.08                       # Pareto(alpha_tail = 1+sqrt(3)) severity overhang scale
+    cascade_drift_cap: float = 0.45                         # Upper cap on drift component (bounds tail near Mar 2020 ~-50%)
+    cascade_vol_boost: float = 3.6                          # Conductance-collapse volatility multiplier during waterfall
+    cascade_vol_boost_cap: float = 4.2                      # Upper cap on conductance-collapse vol multiplier
+    cascade_sigma_cap: float = 0.036                        # Epoch-invariant hourly sigma cap during cascade (~3.6%/h, Mar 2020)
+    cascade_deadcat_prob: float = 0.11                      # ~11% dead-cat / no-bounce stall share (2/19 real BTC crashes)
+    cascade_retrace_mean: float = 0.40                      # Target mean refill share (used when quantized attractors disabled)
+    cascade_cooldown_hours: int = 720                       # 30-day minimum cooldown between distinct leverage cascades
 
     # =========================================================================
     # C. EMPIRICAL DIMENSIONAL SCALE ANCHOR (Only 1 Volatility Scale Input)
@@ -382,6 +400,22 @@ class F4StepOscillatorGenerator:
         returns = np.empty(n_steps, dtype=np.float64)
         sigmas = np.empty(n_steps, dtype=np.float64)
         cascade_flow = np.empty(n_steps, dtype=np.float64)
+        cascade_phase_arr = np.zeros(n_steps, dtype=np.int8)
+
+        # Dedicated deterministic sub-stream for Deleveraging Cascade so core RNG stream stays invariant
+        casc_rng = np.random.default_rng((seed if seed is not None else 0) + 774186)
+        casc_phase = 0           # 0=idle, 1=forced liquidation waterfall, 2=liquidity-refill partial recovery
+        casc_armed = False
+        casc_cooldown = 0
+        casc_rem_h = 0
+        casc_weights = None
+        casc_step_i = 0
+        casc_target_drop = 0.0
+        casc_start_lp = 0.0
+        casc_bounce_target = 0.0
+        casc_vol_mult_cur = 1.0
+        p_arm_hr = c.cascade_hazard_per_yr / 8766.0
+        pareto_med = (2.0 ** (1.0 / c.df_f4)) - 1.0
 
         garch_mult = 1.0
         g_alpha = c.garch_alpha
@@ -432,11 +466,41 @@ class F4StepOscillatorGenerator:
                 quiet_dip = 0.0
             phase_mult = ((1.0 - c.cartan_skew_a23) + mania_boost + halving_pulse - quiet_dip) ** 2
 
-            s2 = base_v * phase_mult * superstat_var_mult[t] * garch_mult
-            sig = math.sqrt(max(s2, 1e-10))
+            # Arm leverage-fragility catalyst via rare Poisson clock when idle & off cooldown
+            if c.enable_deleveraging_cascade and casc_phase == 0:
+                if casc_cooldown > 0:
+                    casc_cooldown -= 1
+                elif (not casc_armed) and (casc_rng.random() < p_arm_hr):
+                    casc_armed = True
+
+            # Active deleveraging cascade conductance-collapse volatility boost
+            # Bounded by epoch-invariant cascade_sigma_cap (~3.6%/h, Mar 2020 peak) so early high-vol
+            # epochs (Epoch 0) don't stack multiplicatively into unphysical -70% 72h drops.
+            s2_unboosted = base_v * phase_mult * superstat_var_mult[t] * garch_mult
+            sig_unboosted = math.sqrt(max(s2_unboosted, 1e-10))
+            if casc_phase == 1:
+                sig = min(sig_unboosted * casc_vol_mult_cur, max(sig_unboosted, c.cascade_sigma_cap))
+            elif casc_phase == 2:
+                frac_b = casc_rem_h / max(1, len(casc_weights))
+                cur_b = 1.0 + (0.65 * (casc_vol_mult_cur - 1.0)) * frac_b
+                sig = min(sig_unboosted * cur_b, max(sig_unboosted, c.cascade_sigma_cap))
+            else:
+                sig = sig_unboosted
             sigmas[t] = sig
+            cascade_phase_arr[t] = casc_phase
 
             u_raw = sig * eps[t]
+
+            # Forced-liquidation (Phase 1) / liquidity-refill (Phase 2) drift impulse
+            casc_drift = 0.0
+            if casc_phase == 1:
+                casc_drift = -casc_target_drop * casc_weights[casc_step_i]
+                casc_step_i += 1
+                casc_rem_h -= 1
+            elif casc_phase == 2:
+                casc_drift = casc_bounce_target * casc_weights[casc_step_i]
+                casc_step_i += 1
+                casc_rem_h -= 1
 
             # -----------------------------------------------------------------
             # Microstructure Execution & Post-Shock Local Cartan Chamber
@@ -447,7 +511,7 @@ class F4StepOscillatorGenerator:
                 hook_now = c.hook_decay_rate * q_hook
                 q_hook -= hook_now
 
-                if c.enable_post_shock_chop:
+                if c.enable_post_shock_chop and casc_phase == 0:
                     run_now = lam_run * q_run
                     q_run -= run_now
                     x_shelf += run_now
@@ -455,8 +519,8 @@ class F4StepOscillatorGenerator:
                     run_now = 0.0
 
                 # Post-shock local Cartan chamber ringing around moving shelf x_shelf
-                # (restoring rate = R_Rayleigh = 0.1689, dipole = A_23 = 1/13, gated by a_chop^2)
-                if c.enable_post_shock_chop and a_chop > 0.0:
+                # Suspended during Phase 1 waterfall while order-book conductance is evaporated
+                if c.enable_post_shock_chop and a_chop > 0.0 and casc_phase != 1:
                     chop_gate = a_chop * a_chop
                     chop_pull = -c.rayleigh_hook_ratio * chop_gate * (log_prices[t] - x_shelf)
                     chop_dipole = -(c.cartan_skew_a23 * chop_gate) * prev_u_chop
@@ -487,22 +551,23 @@ class F4StepOscillatorGenerator:
                     c.enable_post_shock_chop
                     and (a_chop < c.rayleigh_hook_ratio)
                     and (trig_1h or trig_4h)
+                    and (casc_phase == 0)
                 )
 
-                # When shock breaches elastic wall |u_raw| > sqrt(3)*sigma (outside calm breakout),
+                # When shock breaches elastic wall |u_raw| > sqrt(3)*sigma (outside calm breakout/waterfall),
                 # queue a D1 throwback hook of ratio R_Rayleigh = 0.1689 (Theorem 779(i), Eq. 187.4)
-                if abs(u_raw) > xc_t and (not is_calm_breakout):
+                if abs(u_raw) > xc_t and (not is_calm_breakout) and (casc_phase != 1):
                     excess_u = u_raw - math.copysign(xc_t, u_raw)
                     q_hook -= c.rayleigh_hook_ratio * (c.x_star * u_raw + 0.5 * excess_u)
 
-                stoch_step = u_raw + hook_now + dipole_recoil + chop_pull + run_now
-                cascade_flow[t] = hook_now + dipole_recoil + chop_pull + run_now
+                stoch_step = u_raw + hook_now + dipole_recoil + chop_pull + run_now + casc_drift
+                cascade_flow[t] = hook_now + dipole_recoil + chop_pull + run_now + casc_drift
             else:
                 chop_gate = 0.0
                 trig_4h = False
                 is_calm_breakout = False
-                stoch_step = u_raw
-                cascade_flow[t] = 0.0
+                stoch_step = u_raw + casc_drift
+                cascade_flow[t] = casc_drift
 
             # -----------------------------------------------------------------
             # Update Reactive Asymmetric Volatility Multiplier (Cartan 1/13 Skew)
@@ -555,8 +620,78 @@ class F4StepOscillatorGenerator:
             returns[t] = step_return
             log_prices[t + 1] = log_prices[t] + step_return
 
+            # Advance Deleveraging Cascade & Liquidity-Refill state machine
+            if c.enable_deleveraging_cascade:
+                if casc_phase == 0 and casc_armed:
+                    if (u_raw < -c.xc_sigma_ratio * sig_macro) and (step_return < 0.0):
+                        casc_armed = False
+                        casc_phase = 1
+                        casc_start_lp = log_prices[t]
+                        T_drop = int(casc_rng.integers(48, 97))
+                        u_p = casc_rng.random()
+                        pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
+                        d_tot = c.cascade_drift_med * 0.65 + c.cascade_drift_scale * (pareto_draw / pareto_med)
+                        casc_target_drop = min(d_tot, c.cascade_drift_cap)
+                        w_raw = casc_rng.gamma(shape=0.45, scale=1.0, size=T_drop)
+                        casc_weights = w_raw / np.sum(w_raw)
+                        casc_step_i = 0
+                        casc_rem_h = T_drop
+                        casc_vol_mult_cur = min(
+                            c.cascade_vol_boost * math.sqrt(casc_target_drop / c.cascade_drift_med),
+                            c.cascade_vol_boost_cap,
+                        )
+                        q_hook = 0.0
+                        q_run = 0.0
+                        a_chop = 0.0
+                        x_shelf = log_prices[t + 1]
+                elif casc_phase == 1 and casc_rem_h == 0:
+                    actual_drop = max(0.05, casc_start_lp - log_prices[t + 1])
+                    # ~11% dead-cat / no-bounce stall (2/19 real BTC crashes, e.g. Nov 2018);
+                    # otherwise sample around F4 zero-balance retracement attractors {x*, b, 1/2, 1-b}
+                    if casc_rng.random() < c.cascade_deadcat_prob:
+                        f_ret = float(casc_rng.uniform(0.0, 0.12))
+                        is_deadcat = True
+                    else:
+                        attractors = (c.x_star, c.b_offset, 0.5, c.triage_1_minus_b)
+                        attr_idx = int(casc_rng.choice(4, p=(0.15, 0.30, 0.35, 0.20)))
+                        f_ret = float(np.clip(attractors[attr_idx] + casc_rng.normal(0.0, 0.05), 0.15, 0.80))
+                        is_deadcat = False
+                    casc_bounce_target = f_ret * actual_drop
+                    T_bounce = int(casc_rng.integers(48, 109))
+                    if is_deadcat:
+                        t_grid = np.arange(T_bounce, dtype=np.float64)
+                        w_b = casc_rng.gamma(shape=0.7, scale=1.0, size=T_bounce) * np.exp(-t_grid / (0.85 * T_bounce))
+                        casc_weights = w_b / np.sum(w_b)
+                    else:
+                        # 3-wave A-B-C spatial repacking relaxation (Prop. 765(ii)):
+                        # A-leg (+0.60, initial relief pop), B-leg (-0.20, mid-bounce retest), C-leg (+0.60, refill push)
+                        n_a = max(12, int(round(0.35 * T_bounce)))
+                        n_b = max(10, int(round(0.25 * T_bounce)))
+                        n_c = max(12, T_bounce - n_a - n_b)
+                        T_bounce = n_a + n_b + n_c
+                        w_a = casc_rng.gamma(shape=0.7, scale=1.0, size=n_a)
+                        w_a = 0.60 * (w_a / np.sum(w_a))
+                        w_b_leg = casc_rng.gamma(shape=0.8, scale=1.0, size=n_b)
+                        w_b_leg = -0.20 * (w_b_leg / np.sum(w_b_leg))
+                        w_c = casc_rng.gamma(shape=0.7, scale=1.0, size=n_c)
+                        w_c = 0.60 * (w_c / np.sum(w_c))
+                        casc_weights = np.concatenate((w_a, w_b_leg, w_c))
+                    casc_step_i = 0
+                    casc_rem_h = T_bounce
+                    casc_phase = 2
+                    x_shelf = log_prices[t + 1]
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    last_shock_t = t
+                elif casc_phase == 2:
+                    x_shelf += casc_drift
+                    if casc_rem_h == 0:
+                        casc_phase = 0
+                        casc_cooldown = c.cascade_cooldown_hours
+                        x_shelf = log_prices[t + 1]
+
             # Advance Post-Shock Local Cartan Chamber state machine (immediate chop, zero delay)
-            if c.enable_fast_cascade and c.enable_post_shock_chop:
+            if c.enable_fast_cascade and c.enable_post_shock_chop and casc_phase != 1:
                 is_sec_shock = (not is_calm_breakout) and (
                     ((abs(step_return) > c.x2_leverage * sig_macro) and (abs(eps[t]) > c.xc_sigma_ratio))
                     or trig_4h
@@ -580,6 +715,8 @@ class F4StepOscillatorGenerator:
                     if a_chop < 0.01:
                         a_chop = 0.0
                     x_shelf += (alpha_shelf * (1.0 - chop_gate)) * (log_prices[t + 1] - x_shelf)
+            elif casc_phase == 1:
+                x_shelf = log_prices[t + 1]
 
         # ---------------------------------------------------------------------
         # 5. Ontological Oological Candlestick Foam (Open, High, Low, Close)
@@ -659,6 +796,7 @@ class F4StepOscillatorGenerator:
             "planb_s2f_prices": planb_s2f_price,
             "osc_prices": np.exp(osc_log_prices),
             "cascade_flow": cascade_flow,
+            "cascade_phase": cascade_phase_arr,
             "hours": hours,
         }
 
