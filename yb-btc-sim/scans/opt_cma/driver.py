@@ -172,7 +172,9 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
 # --set compare: the point (a driver point with its own donation and base fee, as f4-drv-soft searches them) against
 # f4-drv's and f4-gm60-8d's best points (their RPF settings, donation and fee; every other parameter the same) and the
 # ridge favourite of f4-drv's heatmaps at f4-drv's fee, each read at its own fee (fixed, not solved: own_table)
-COMPARE_RUNS = ("mintail-y2026-g1", "f4c-drv", "f4-drv", "f4-gm60-8d")  # the run being compared is skipped (its point is the first)
+# each run's pick (chosen.json, finalists.py) where it has one, else its best; the run being compared is skipped (its
+# point is the first)
+COMPARE_RUNS = ("mintail-y2026-fg75", "mintail-y2026-g1", "f4c-drv", "f4-drv", "f4-gm60-8d")
 CURRENT_RUN = ""
 COMPARE_RIDGE = (0.33, 0.95, 2.21)
 
@@ -191,11 +193,16 @@ def compare_candidates(base: dict) -> tuple[list[str], list[dict]]:
         if run == CURRENT_RUN:
             continue
         rd = HERE / "results" / run
-        b = json.loads((rd / "best.json").read_text())["best"]
-        p, own = b["params"], {DON: b["params"].get(DON, 0.0), FEE_KEY: b["fee"]}
-        # the run's own settings (its fixed values and dims) over the point's: the same keys, each run's values
         rc = json.loads((rd / "config.json").read_text())
-        mine = {k: v for k, v in run_candidate(rc, point(rd, "best")).items() if k in base}
+        chosen = rd / "chosen.json"
+        full = run_candidate(rc, json.loads(chosen.read_text()) if chosen.exists() else point(rd, "best"))
+        if chosen.exists() and FEE_KEY in full:  # the pick, with its own (searched) fee
+            p, own = full, {DON: full.get(DON, 0.0), FEE_KEY: full[FEE_KEY]}
+        else:  # the best, with the fee solved in the search
+            b = json.loads((rd / "best.json").read_text())["best"]
+            p, own = b["params"], {DON: b["params"].get(DON, 0.0), FEE_KEY: b["fee"]}
+        # the run's own settings (its fixed values and dims) over the point's: the same keys, each run's values
+        mine = {k: v for k, v in full.items() if k in base}
         if "pool.hot_rpf" in p:
             add(f"drv {p[RPF]:.3f}/{p['pool.hot_rpf']:.3f} at {p['pool.regime_hot']:.2f}x ({run})",
                 {**mine, **drv(p[RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own)})

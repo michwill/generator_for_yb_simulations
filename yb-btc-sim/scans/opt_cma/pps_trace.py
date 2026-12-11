@@ -9,9 +9,9 @@ both candidates (each at its own base fee; live 30 bp), each replayed with a ful
 
 The tape: Binance one-second klines 2026-01-01 .. 2026-12-05 20:00 (the scans' real path, SCAN_WINDOW=2026 SCAN_END=1205),
 the feed = the tape (SCAN_ORACLE=pyth: the real Pyth feed, as driver.py's real-pyth tables), crvUSD = 1, a fresh pool on
-2026-01-01. Writes results/pps-trace/pps-<run>[-pyth].{npz,png}.
+2026-01-01. Writes results/pps-trace/pps-<run>[-<at>][-pyth].{npz,png}.
 
-  uv run python scans/opt_cma/pps_trace.py [--run f4-drv]
+  uv run python scans/opt_cma/pps_trace.py [--run f4-drv] [--at best | chosen | g61c11]
 """
 from __future__ import annotations
 
@@ -43,25 +43,32 @@ KEYS = ("t", "token0", "token1", "total_supply", "price_scale", "p_cex", "yb_deb
         "yb_lt_stable_balance", "yb_growth_par", "yb_initialized", "yb_par_valid")
 
 
-def candidates(run: str) -> tuple[list[str], list[dict]]:
-    """The run's best driver point at its own fee, and live at 30 bp, as driver.py --set compare builds them."""
+def candidates(run: str, at: str = "best") -> tuple[list[str], list[dict]]:
+    """A driver point of the run at its own fee (its best, the finalists' pick in chosen.json, or a history candidate),
+    and live at 30 bp, as driver.py --set compare builds them."""
     rd = HERE / "results" / run
     cfg = json.loads((rd / "config.json").read_text())
     use_bounds(cfg.get("bounds", ""))
-    base = run_candidate(cfg, point(rd, "best"))
-    b = json.loads((rd / "best.json").read_text())["best"]
-    p = b["params"]
-    own = {D.DON: p.get(D.DON, 0.0), FEE_KEY: b["fee"]}
+    base = run_candidate(cfg, json.loads((rd / "chosen.json").read_text()) if at == "chosen" else point(rd, at))
+    if FEE_KEY in base:  # a run that searches the fee: the point's own settings carry it
+        p, fee = base, base[FEE_KEY]
+    elif at == "best":  # the fee solved in the search, kept in best.json
+        b = json.loads((rd / "best.json").read_text())["best"]
+        p, fee = b["params"], b["fee"]
+    else:
+        raise SystemExit(f"{run} solves the fee: only its best point has one (--at best)")
+    own = {D.DON: p.get(D.DON, 0.0), FEE_KEY: fee}
     name = (f"calm RPF {p[D.RPF]:.2f} / storm {p['pool.hot_rpf']:.2f}, hot at {p['pool.regime_hot']:.2f}x, "
-            f"{b['fee'] * 1e4:.1f} bp ({run} best)")
+            f"{fee * 1e4:.1f} bp ({run} {'pick' if at == 'chosen' else at})")
     cand = {**base, **D.OFF, **D.drv(p[D.RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own)}
     live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
     return [name, "live (RPF 0.45, 30 bp)"], [cand, live]
 
 
-def stem(run: str, source: str, i: int) -> str:
+def stem(run: str, source: str, i: int, at: str = "best") -> str:
     from gridscan import WINDOW
     feed = "" if ORACLE == "binance" else f"-{ORACLE}"
+    run = run if at == "best" else f"{run}-{at}"
     if source == "real":
         return f"pps-{run}{feed}" if WINDOW == "2026" else f"pps-{run}-{WINDOW}-real{feed}"
     return f"pps-{run}-{WINDOW}-{source}{i}{feed}"
@@ -75,9 +82,9 @@ def label(source: str, i: int) -> str:
             "genay": f"Generator A path, seed {i - 1}, {year} (same-year weeks)"}[source]
 
 
-def simulate(run: str, source: str = "real", i: int = 0) -> Path:
-    names, cands = candidates(run)
-    work = OUT / f"work-{stem(run, source, i)}"
+def simulate(run: str, source: str = "real", i: int = 0, at: str = "best") -> Path:
+    names, cands = candidates(run, at)
+    work = OUT / f"work-{stem(run, source, i, at)}"
     subprocess.run(["rm", "-rf", str(work)], check=True)
     lib = Library.load(WIN)
     E.GEN.update({"source": "f4" if source == "real" else source, "candidates": cands, "fees": []})
@@ -115,7 +122,7 @@ def simulate(run: str, source: str = "real", i: int = 0) -> Path:
         print(f"{names[k]}: {len(hour)} hours; end pps {pps[-1] / pps[0]:.4f}, redemption {redeem[-1] / redeem[0]:.4f}",
               flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    f = OUT / f"{stem(run, source, i)}.npz"
+    f = OUT / f"{stem(run, source, i, at)}.npz"
     np.savez_compressed(f, **out)
     subprocess.run(["rm", "-rf", str(work)], check=True)
     return f
@@ -181,11 +188,12 @@ def main() -> None:
     ap.add_argument("--source", default="real", choices=["real", "f4", "genay"],
                     help="the real tape, or an F4 / same-year Generator A path of SCAN_WINDOW (y<year>)")
     ap.add_argument("--id", type=int, default=0, help="the path id (F4 seed; Generator A seed + 1)")
+    ap.add_argument("--at", default="best", help="best, chosen (the finalists' pick) or a history candidate (g61c11)")
     ap.add_argument("--plot-only", action="store_true")
     args = ap.parse_args()
-    f = OUT / f"{stem(args.run, args.source, args.id)}.npz"
+    f = OUT / f"{stem(args.run, args.source, args.id, args.at)}.npz"
     if not args.plot_only:
-        f = simulate(args.run, args.source, args.id)
+        f = simulate(args.run, args.source, args.id, args.at)
     print(plot(f))
 
 
