@@ -260,6 +260,26 @@ def volfee_candidates(base: dict) -> tuple[list[str], list[dict]]:
     return names, cands
 
 
+# --set fallback: the point with other fallback fees (the fee of every non-corrective swap, of swaps on a report older
+# than relax_time, and of liquidity operations; also the cap on the capture fee of a corrective swap), at the point's
+# own base fee; that fee is added to the sweep, so the own-fee table reads it exactly (no interpolation)
+FALLBACK_KEY = "policy_params.2"
+FALLBACKS = (0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.10)
+
+
+def fallback_candidates(base: dict) -> tuple[list[str], list[dict]]:
+    """The point, and the same at each of FALLBACKS (never below its base fee); FEE_KEY in each the point's fee."""
+    c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
+    keep = drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]})
+    f0 = base[FALLBACK_KEY]
+    names, cands = [f"fallback {f0:.2%} (point)"], [{**base, **OFF, **keep}]
+    for f in FALLBACKS:
+        if f > base.get(FEE_KEY, 0.0) and abs(f - f0) > 1e-4:
+            names.append(f"fallback {f:.2%}" + (" (live)" if f == 0.02 else ""))
+            cands.append({**base, **OFF, **keep, FALLBACK_KEY: f})
+    return names, cands
+
+
 def own_table(npz: Path) -> list[str]:
     """Each candidate read at its own base fee (own_fee; live at 30 bp), whatever its tail risk: the objective, the mask
     statistic against the cap and the secondary metrics, log-linear between sweep fees."""
@@ -424,12 +444,14 @@ def main() -> None:
     ap.add_argument("--local", action="store_true")
     ap.add_argument("--report", action="store_true", help="only the table and figure from the lean file")
     ap.add_argument("--no-report", action="store_true", help="the lean files only (stress.py collects them)")
-    ap.add_argument("--set", default="grid", choices=["grid", "check", "ridge", "compare", "volfee", "years"],
+    ap.add_argument("--set", default="grid", choices=["grid", "check", "ridge", "compare", "volfee", "years",
+                                                      "fallback"],
                     help="grid: the driver grid at a static point; check: around a driver point (driver-check[-tag]); "
                          "ridge: the heatmaps' ridge points (driver-ridge[-tag]); compare: the point against the other "
                          "runs' best points, each at its own fee (driver-compare[-tag]); volfee: a vol_lean point with "
                          "other elasticities and f4-drv's best, each at its own fee (driver-volfee[-tag]); years: "
-                         "the per-year runs' best points and f4-drv's, each at its own fee (driver-years[-tag])")
+                         "the per-year runs' best points and f4-drv's, each at its own fee (driver-years[-tag]); "
+                         "fallback: the point at other fallback fees, at its own base fee (driver-fallback[-tag])")
     args = ap.parse_args()
     from optimize import all_ids, days_of, evaluate, summarise
     global CURRENT_RUN
@@ -447,7 +469,7 @@ def main() -> None:
     dims = cfg["dims"].split(",")
     u0 = point(run, args.at)
     pick = {"grid": candidates, "check": check_candidates, "ridge": ridge_candidates, "compare": compare_candidates,
-            "volfee": volfee_candidates, "years": years_candidates}
+            "volfee": volfee_candidates, "years": years_candidates, "fallback": fallback_candidates}
     names, cands = pick[args.set](run_candidate(cfg, u0))
     names.append("live")
     cands.append({**run_live(cfg), **OFF, FEE_KEY: LIVE_FEE})
@@ -456,6 +478,8 @@ def main() -> None:
     # vol_lean (evaluate.policy_of: a candidate sets policy_params.9 or up) rejects base fees above its base_max_fee
     vol = any(k.startswith("policy_params.") and int(k.split(".")[1]) >= 9 for c in cands for k in c)
     fees = [f for f in HEAT_FEES if f <= VOL_MAX_FEE] if vol else HEAT_FEES
+    if args.set == "fallback":  # the point's own fee on the sweep: read exactly
+        fees = sorted({*fees, *[float(f) for f in own_fee if np.isfinite(f)]})
     out = run / "eval" / stem
     out.mkdir(parents=True, exist_ok=True)
     gen_file = out / "grid.json"

@@ -896,8 +896,10 @@ It is close to g1's pick (RPF 0.336 / 0.358, short EMAs, small steps) at a much 
 | Generator A 2026, g1's pick | 32.3% | 3.08% | 3.61% | 5.61% | 19.4% | 2.6% |
 | Generator A 2026, live | 42.3% | 4.42% | 5.06% | 8.09% | 14.8% | 3.8% |
 
-The F4 score on these paths (1.37%) is below the floor it met on the fresh ones (1.61%): about ±0.2 pp between sets
-of 1,000 paths.
+The own-fee values are log-linear between the sweep fees around each fee (30 and 37.8 bp for the pick), and that is
+not exact. The fallback sweep below runs the pick at exactly 32.7 bp on the same paths: F4 tail 24.2%, score 1.57%,
+gm60 2.29%, APY 3.73% (above the 1.5% floor, unlike the 1.37% here); Generator A tail 26.4%, score 3.02%, gm60 3.29%,
+APY 4.34%, ends above 20% 5.0%, total loss 2.0%.
 
 **Each path's worst week by percentile.** At the sweep fee nearest each pick's own (`trd-percentile.png`):
 
@@ -939,6 +941,31 @@ Mid-run, generation 9's best (g9c10, RPF 0.372 / storm 0.546, 35.1 bp) ran the s
   within 0.005 of the calm one; fg75's pick relied on its storm RPF (0.273 calm, 0.553 in storms).
 - **Search progress** (`progress.png`, and against fg75 `progress-vs-mintail-y2026-fg75.png`): the best tail on the
   search paths fell from 32.3% to 24.6%. From generation 5 on, its best's F4 gm60 stays 0.3–0.9 pp above fg75's.
+- **The 9.4% fallback fee does nothing** (below): anything from 1% to 10% gives the same results. The fallback fee
+  stays at live's 2% from here on, which drops a 9.4% fee on stale-feed swaps and imbalanced liquidity operations.
+
+**The fallback fee** (`driver.py --set fallback`, `fallback-chain.sh`, `driver-fallback{,-gena,-real,-real-pyth}.txt`).
+In this policy the fallback fee is the fee on every swap that doesn't move the price toward the report, on every swap
+once the report is older than the 90 s relax time, and on imbalanced liquidity operations. It is also the cap on the
+fee of a corrective swap (the base fee plus 0.875 × the edge above it). The pick at other fallback fees, all at its
+own 32.7 bp (read exactly):
+
+| fallback | F4 score | F4 gm60 | F4 APY | F4 tail | Gen A score | Gen A gm60 | Gen A tail | real, Pyth: score / worst week | real, Binance: score / worst week |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.5% | 0.18% | 0.71% | 2.80% | 22.6% | 2.04% | 2.29% | 24.1% | 1.29% / 1.0% | 2.01% / 4.1% |
+| 1% | 1.50% | 2.29% | 3.69% | 23.0% | 3.00% | 3.26% | 27.0% | 2.02% / 2.8% | 2.57% / 5.0% |
+| 2% (live) | 1.60% | 2.36% | 3.74% | 23.5% | 3.06% | 3.31% | 25.7% | 2.09% / 1.1% | 2.73% / 4.7% |
+| 3% | 1.60% | 2.36% | 3.74% | 23.6% | 3.05% | 3.28% | 29.7% | 2.08% / 1.1% | 2.71% / 4.7% |
+| 5% | 1.62% | 2.33% | 3.75% | 23.0% | 3.04% | 3.30% | 26.1% | 2.08% / 1.1% | 2.75% / 4.7% |
+| 7.5% | 1.58% | 2.30% | 3.73% | 23.7% | 3.09% | 3.32% | 25.3% | 1.90% / 1.1% | 2.71% / 4.6% |
+| 9.4% (the pick) | 1.57% | 2.29% | 3.73% | 24.2% | 3.02% | 3.29% | 26.4% | 2.07% / 1.1% | 2.64% / 4.6% |
+| 10% | 1.60% | 2.30% | 3.74% | 23.7% | 3.07% | 3.31% | 26.4% | 1.52% / 1.1% | 2.69% / 4.8% |
+
+- From 1% to 10% the score, gm60 and APY move by less than 0.1 pp on F4 and Generator A. The tails move by about
+  ±1 pp (F4) and ±2 pp (Generator A) with no trend: path noise. The search drifted to 9.4% along a flat direction,
+  as g1 drifted to its 8% bound.
+- At 0.5% the score collapses (F4 0.18%): the cap leaves the pool almost none of a large move's arbitrage edge.
+- The real tape is one path: on the Pyth feed 10% scores 1.52% but 9.4% scores 2.07%, and Binance shows no pattern.
 
 ## Running it
 
@@ -999,7 +1026,8 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # mintail-y2026-g1: results/mintail-y2026-g1/launch.sh, then validate-chain.sh (finalists.py on fresh seeds, then
 # driver.py --set compare --at the pick on F4 held-out, the real tape with both feeds and Generator A 2026)
 # mintail-y2026-fg75, mintail-y2026-fg75-f15: the same, launch.sh then validate-chain.sh; fg75's real-now.sh ran the
-# search's best points on the real tape
+# search's best points on the real tape; f15's fallback-chain.sh: its pick at other fallback fees (--set fallback,
+# about 3 min on 14 blades)
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs
 # adds the best so far of two runs side by side
 uv run python scans/opt_cma/mintail_plots.py --run mintail-y2026-fg75-f15 --vs mintail-y2026-fg75

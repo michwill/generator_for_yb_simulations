@@ -1,0 +1,35 @@
+driver-fallback-gena: F4 paths, 500 paths; objective gm60_adj with the fee solved on the mask (cap 42.3%); live 4.42% gm60_adj, 5.06% gm60 at 30 bp, 14.8% of paths end above 20% TRD
+vs static: the objective minus static RPF's at the same profit-weighted RPF (interpolated along a curve with a cliff above RPF 0.42 on F4: read the objective itself); end>10/20%: the share of paths whose TRD at the end of the window is above 10/20%, at the solved fee
+
+candidate                                          objective vs static  fee bp  RPF $  RPF t   hot   det  res %   gm60 lose60 mkt med mkt p10  wkTRD end>10% end>20%  rebal
+fallback 9.40% (point)                                  3.62       nan    23.8  0.336  0.336  0.00   nan  0.007   4.21   1.36    4.83  -28.54   7.12   15.20   12.20  18656
+fallback 0.50%                                          3.54       nan    23.8  0.336  0.336  0.00   nan  0.006   3.89   1.31    4.56  -11.12   4.74   11.00    8.20  21574
+fallback 1.00%                                          3.60       nan    23.8  0.336  0.336  0.00   nan  0.007   4.25   1.47    4.82  -31.11   6.79   15.20   12.20  18502
+fallback 2.00% (live)                                   3.69       nan    23.8  0.336  0.336  0.00   nan  0.006   4.27   1.20    4.85  -18.99   6.43   13.00   10.20  19150
+fallback 3.00%                                          3.64       nan    23.8  0.336  0.336  0.00   nan  0.007   4.20   1.36    4.83  -27.59   7.01   15.00   12.60  18708
+fallback 5.00%                                          3.62       nan    23.8  0.336  0.336  0.00   nan  0.007   4.27   1.39    4.83  -29.16   6.94   15.60   12.60  18885
+fallback 7.50%                                          3.71       nan    23.8  0.336  0.336  0.00   nan  0.007   4.22   1.21    4.86  -19.91   6.40   13.60   10.80  19240
+fallback 10.00%                                         3.65       nan    23.8  0.336  0.336  0.00   nan  0.007   4.24   1.26    4.79  -29.37   6.85   15.40   12.60  18979
+
+the twelve highest objectives:
+  fallback 7.50%                                     3.71%
+  fallback 2.00% (live)                              3.69%
+  fallback 10.00%                                    3.65%
+  fallback 3.00%                                     3.64%
+  fallback 5.00%                                     3.62%
+  fallback 9.40% (point)                             3.62%
+  fallback 1.00%                                     3.60%
+  fallback 0.50%                                     3.54%
+
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 42.3%), end>10/20%: paths ending above 10/20% TRD; loss%: paths whose redemption value is gone at some point (highest TRD >= 100%, at the sweep fee nearest the own fee)
+
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $  loss%
+fallback 9.40% (point)                               32.7      3.02  26.43   3.29   4.34   0.86    3.91    0.56   4.20    7.20    5.00  0.336   2.00
+fallback 0.50%                                       32.7      2.04  24.07   2.29   3.26   0.83    2.74    1.82   3.52    6.20    4.40  0.336   1.40
+fallback 1.00%                                       32.7      3.00  26.97   3.26   4.60   1.08    3.75    1.40   4.06    7.20    4.80  0.336   2.00
+fallback 2.00% (live)                                32.7      3.06  25.71   3.31   4.33   0.83    3.89    2.38   3.98    6.00    4.00  0.336   2.20
+fallback 3.00%                                       32.7      3.05  29.67   3.28   4.74   1.15    3.88    0.21   4.07    7.20    5.20  0.336   3.00
+fallback 5.00%                                       32.7      3.04  26.13   3.30   4.34   0.88    3.88    0.95   4.09    7.40    5.20  0.336   2.00
+fallback 7.50%                                       32.7      3.09  25.32   3.32   4.38   0.79    3.97    2.34   4.18    6.00    3.80  0.336   1.80
+fallback 10.00%                                      32.7      3.07  26.44   3.31   4.35   0.90    3.93    1.29   4.10    7.20    4.80  0.336   2.40
+live                                                 30.0      4.42  42.26   5.06   8.09   3.89   -0.56  -29.94   8.60   18.60   14.80          3.80
