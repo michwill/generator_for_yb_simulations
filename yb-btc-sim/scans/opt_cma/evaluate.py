@@ -5,6 +5,10 @@ has no fees), keep the metrics the optimizer needs as <out>/<id>.npz (each an ar
 
   .venv/bin/python scans/opt_cma/evaluate.py --gen results/<run>/gen-0003.json --ids 1-500 --procs 6 --workers 24 \\
       --out results/<run>/eval/gen-0003
+  --job GEN IDS OUT (repeatable)   several generation files (e.g. F4 and Generator A) in one pool of --procs
+  --cache <run>:f4,genay           keep these sources' inputs on this host for the run's next generations (the paths
+                                   are the same in every generation; ~0.75 GB a path in /tmp, which is RAM on the
+                                   blades); the builds then happen once (Generator A's take 10-17 s, F4's 2 s)
 
 Sources (the generation file's "source"):
   f4    F4 seeds over 2026-01-01 .. 2026-12-05 20:00 as scans/lib builds them with SCAN_END=1205 (id 0: the real tape)
@@ -63,6 +67,10 @@ GEN: dict = {}
 LIB: Library | None = None
 WRAPPER: Path | None = None
 POLICY: dict | None = None  # None: the live config's report_lean; else gridscan.VOL_LEAN
+JOBS: list[dict] = []  # per --job: its generation, out dir, ids to do, policy and evaluator wrapper
+CACHE: Path | None = None  # --cache: this host's store of path inputs, kept across the run's generations
+CACHE_SOURCES: set[str] = set()
+CACHE_IDLE_H = 12  # a cache no evaluation touched for this long belongs to a finished (or dead) run
 REPORT_LEAN_PARAMS = 9  # report_lean's parameter count: a candidate key policy_params.N with N >= 9 is vol_lean's
 
 
@@ -183,68 +191,150 @@ def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: in
     return "\n".join(out) + "\n"
 
 
-def run_one(task: tuple[int, int, Path]) -> str:
-    i, workers, out_dir = task
+def use_job(j: int) -> dict:
+    """Job j's generation as the module's globals (a forked worker's own copy)."""
+    global POLICY, WRAPPER
+    job = JOBS[j]
+    GEN.clear()
+    GEN.update(job["gen"])
+    POLICY, WRAPPER = job["policy"], job["wrapper"]
+    return job
+
+
+def build_inputs(i: int, work: Path):
+    """Path i's window and its tape, feed and template, written into work."""
+    win, S = build_path(i)
+    oracle = oracle_for(i, S) if GEN["source"] == "f4" else None
+    return (win, *write_inputs(win, S, work, oracle=oracle))
+
+
+def inputs(i: int, work: Path):
+    """Path i's window and inputs: built into the work dir, or with --cache from this host's cache (built there by the
+    first generation that needs it: every generation of a run evaluates the same paths)."""
+    src = GEN["source"]
+    if CACHE is None or src not in CACHE_SOURCES:
+        return build_inputs(i, work)
+    key = CACHE / f"{src}-{i:04d}"
+    if not (key / "done").exists():
+        tmp = CACHE / f".{src}-{i:04d}.{os.getpid()}"
+        shutil.rmtree(tmp, ignore_errors=True)
+        build_inputs(i, tmp)
+        (tmp / "done").touch()
+        try:
+            os.rename(tmp, key)
+        except OSError:  # another process built it meanwhile
+            shutil.rmtree(tmp, ignore_errors=True)
+    os.utime(key)
+    return WIN, key / "tape.npz", key / "feed.npz", key / "template.json"
+
+
+def run_one(task: tuple[int, int, int]) -> str:
+    j, i, workers = task
+    job = use_job(j)
+    out_dir = job["out"]
     dest = out_dir / f"{i:04d}.npz"
     if dest.exists():
         return f"{i:4d}: already done"
     t0 = time.time()
-    win, S = build_path(i)
     work = SCRATCH / f"opt-{i:04d}-{socket.gethostname()}-{os.getpid()}"
     shutil.rmtree(work, ignore_errors=True)
-    oracle = oracle_for(i, S) if GEN["source"] == "f4" else None
-    tape, feed, template = write_inputs(win, S, work, oracle=oracle)
-    del oracle
-    del S
+    win, tape, feed, template = inputs(i, work)
+    work.mkdir(parents=True, exist_ok=True)
     cfg = work / "opt.toml"
     cfg.write_text(config(win, tape, feed, template, f"opt-{i:04d}", workers))
     t_build = time.time() - t0
     proc = subprocess.run(FXOPT_CMD + ["run", str(cfg), "--output", str(work / "run")], capture_output=True, text=True,
                           env={**os.environ, "MPLBACKEND": "Agg"})
+    tag = f"{GEN['source']} {i:4d}" if len(JOBS) > 1 else f"{i:4d}"
     if proc.returncode:
         shutil.rmtree(work, ignore_errors=True)
-        return f"{i:4d}: FAILED\n{proc.stdout[-1500:]}\n{proc.stderr[-3000:]}"
+        return f"{tag}: FAILED\n{proc.stdout[-1500:]}\n{proc.stderr[-3000:]}"
     m = load_run(work / "run")
     n, k = len(GEN["candidates"]), max(1, len(GEN["fees"]))
     swap = bool(GEN["fees"]) and sorted([CAND_AXIS, FEE_KEY])[0] != CAND_AXIS  # fxopt orders the axes by name
     grid = lambda a: (np.asarray(a, float).reshape(k, n).T if swap else np.asarray(a, float).reshape(n, k))  # noqa: E731
     res = {name: grid(m[name]) for name in OPT_METRICS if name in m}
     tmp = out_dir / f".{i:04d}.{os.getpid()}.npz"
-    np.savez(tmp, status=grid(m["status"]), host=np.array(socket.gethostname()), build_s=t_build,
-             run_s=time.time() - t0 - t_build, **res)
+    with open(tmp, "wb") as fh:  # synced before the rename: the head node opens fresh files much faster
+        np.savez(fh, status=grid(m["status"]), host=np.array(socket.gethostname()), build_s=t_build,
+                 run_s=time.time() - t0 - t_build, **res)
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, dest)
     shutil.rmtree(work, ignore_errors=True)
-    return f"{i:4d}: built {t_build:.0f}s, {n} x {k} cells {time.time() - t0 - t_build:.0f}s on {socket.gethostname()}"
+    return f"{tag}: built {t_build:.0f}s, {n} x {k} cells {time.time() - t0 - t_build:.0f}s on {socket.gethostname()}"
+
+
+def sweep() -> None:
+    """Delete this user's dead leftovers on this host: work dirs of processes that no longer run (killed paths leave
+    their ~0.75 GB of inputs in /tmp, which is RAM on the blades) and input caches unused for CACHE_IDLE_H hours."""
+    host, me = socket.gethostname(), os.getuid()
+    for d in SCRATCH.glob(f"opt-*-{host}-*"):
+        try:
+            pid = int(d.name.rsplit("-", 1)[1])
+            if d.stat().st_uid == me and not Path(f"/proc/{pid}").exists():
+                shutil.rmtree(d, ignore_errors=True)
+        except (ValueError, OSError):
+            pass
+    for d in (SCRATCH / "cache").glob("*"):
+        try:
+            if d.stat().st_uid == me and time.time() - d.stat().st_mtime > CACHE_IDLE_H * 3600:
+                shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
 
 
 def main() -> None:
-    global LIB, WRAPPER, POLICY
+    global LIB, CACHE, CACHE_SOURCES
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gen", required=True)
-    ap.add_argument("--ids", required=True)
+    ap.add_argument("--gen", help="the generation file (with --ids and --out; or --job)")
+    ap.add_argument("--ids")
+    ap.add_argument("--out")
+    ap.add_argument("--job", nargs=3, action="append", default=[], metavar=("GEN", "IDS", "OUT"),
+                    help="a generation file, its ids and its out dir; several jobs share one pool of --procs")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--workers", type=int, default=16)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--cache", default="", help="TAG:SOURCES, e.g. myrun:f4,genay: keep these sources' path inputs on "
+                    "this host (SCRATCH/cache/TAG, ~0.75 GB a path for 2026) for the next generations")
     args = ap.parse_args()
-    GEN.update(json.loads(Path(args.gen).read_text()))
-    out_dir = Path(args.out)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    jobs = ([(args.gen, args.ids, args.out)] if args.gen else []) + [tuple(j) for j in args.job]
+    if not jobs:
+        raise SystemExit("--gen/--ids/--out or --job")
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    POLICY = policy_of(GEN["candidates"])
-    WRAPPER = evaluator_wrapper(Path(POLICY["evaluator"]) if POLICY else EVALUATOR)
-    if GEN["source"] in ("f4", "genay"):
-        if GEN["source"] == "genay" and not YEAR_WINDOW:
+    sweep()
+    if args.cache:
+        tag, _, sources = args.cache.partition(":")
+        CACHE_SOURCES = set(sources.split(",")) - {""}
+        if CACHE_SOURCES - {"f4", "genay"}:
+            raise SystemExit(f"--cache: only f4 and genay paths (on the scan window), not {CACHE_SOURCES}")
+        CACHE = SCRATCH / "cache" / tag
+        CACHE.mkdir(parents=True, exist_ok=True)
+        os.utime(CACHE)  # in use: sweep() keeps it
+    for gen_file, ids, out in jobs:
+        gen = json.loads(Path(gen_file).read_text())
+        if gen["source"] == "genay" and not YEAR_WINDOW:
             raise SystemExit(f"genay: a calendar-year window (SCAN_WINDOW=y2018 .. y2026), not {WINDOW}")
+        if gen["source"] not in ("f4", "genay") and ORACLE != "binance":
+            raise SystemExit(f"SCAN_ORACLE={ORACLE}: only for F4 paths")
+        policy = policy_of(gen["candidates"])
+        out_dir = Path(out)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        JOBS.append({"gen": gen, "out": out_dir, "policy": policy, "file": Path(gen_file),
+                     "wrapper": evaluator_wrapper(Path(policy["evaluator"]) if policy else EVALUATOR),
+                     "ids": [i for i in parse_ids(ids) if not (out_dir / f"{i:04d}.npz").exists()]})
+    if any(job["gen"]["source"] in ("f4", "genay") for job in JOBS):
         LIB = Library.load(WIN)  # before forking: the workers share it
-    elif ORACLE != "binance":
-        raise SystemExit(f"SCAN_ORACLE={ORACLE}: only for F4 paths")
-    ids = [i for i in parse_ids(args.ids) if not (out_dir / f"{i:04d}.npz").exists()]
-    print(f"{socket.gethostname()}: {Path(args.gen).name} ({POLICY['id'] if POLICY else 'report_lean'}): "
-          f"{len(GEN['candidates'])} candidates x {len(GEN['fees'])} fees "
-          f"on {len(ids)} paths ({GEN['source']}), {args.procs} at a time, {max(1, args.workers // args.procs)} evaluators each",
-          flush=True)
+    each = max(1, args.workers // args.procs)
+    for job in JOBS:
+        print(f"{socket.gethostname()}: {job['file'].name} ({job['policy']['id'] if job['policy'] else 'report_lean'}): "
+              f"{len(job['gen']['candidates'])} candidates x {len(job['gen']['fees'])} fees on {len(job['ids'])} paths "
+              f"({job['gen']['source']}){' (inputs cached)' if CACHE and job['gen']['source'] in CACHE_SOURCES else ''}"
+              f", {args.procs} at a time, {each} evaluators each", flush=True)
+    # the slow builds first (Generator A's take 10-17 s, F4's 2 s), so no process is left with one at the end
+    order = sorted(range(len(JOBS)), key=lambda j: JOBS[j]["gen"]["source"] == "f4")
+    tasks = [(j, i, each) for j in order for i in JOBS[j]["ids"]]
     with mp.get_context("fork").Pool(args.procs) as pool:
-        for msg in pool.imap_unordered(run_one, [(i, max(1, args.workers // args.procs), out_dir) for i in ids]):
+        for msg in pool.imap_unordered(run_one, tasks):
             print(time.strftime("%H:%M:%S"), msg, flush=True)
 
 

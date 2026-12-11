@@ -50,6 +50,7 @@ import shutil  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
+from concurrent.futures import ThreadPoolExecutor  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
@@ -61,7 +62,7 @@ import cma  # noqa: E402
 from space import (DEFAULT_DIMS, FEE_KEY, FEES, LIVE_FEE, OBJECTIVES, PARAMS, candidate, describe, fixed_of,  # noqa: E402
                    gm60_adj, live_coords, mask_label, mask_stat, objective, objective_matrix, objective_values,
                    soft_objective, trd_adj, use_bounds)
-from runner import parse_ids  # noqa: E402
+from runner import SCRATCH, parse_ids  # noqa: E402
 from gridscan import H as F4_H, ROOT, WINDOW as F4_WINDOW  # noqa: E402
 
 
@@ -82,64 +83,113 @@ def all_ids(source: str, spec: str) -> list[int]:
     return parse_ids(spec)
 
 
-def dispatch(gen_file: Path, out: Path, ids: list[int], hosts: list[str], procs: int, workers: int, logs: Path,
-             by_start: bool = False) -> None:
-    """Split ids over hosts: round robin, or (Generator A, which fits once per start and process) whole starts."""
+LOADED: dict[Path, dict] = {}  # per-path results read while the generation still runs (summarise takes them)
+READERS = ThreadPoolExecutor(32)  # opening files other blades just wrote on ceph takes ~7 ms each: read many at once
+CLEANER = ThreadPoolExecutor(1)  # deletes a summarised generation's per-path files while the next one runs
+
+
+def load_result(f: Path) -> dict:
+    z = np.load(f)
+    return {key: z[key] for key in z.files}
+
+
+def dispatch(jobs: list[tuple], hosts: list[str], procs: int, workers: int, logs: Path, cache: str = "") -> None:
+    """Split each job's (gen_file, out, ids, source) ids over hosts: round robin (the same split every generation, as
+    the input cache needs), or for Generator A's 112-day windows (which fit once per start and process) whole starts.
+    One evaluate.py per host runs its share of every job in one pool; the hosts are started in parallel."""
     logs.mkdir(parents=True, exist_ok=True)
     py = sys.executable
-    starts = sorted({i // 100 for i in ids})
+    env = (f"SCAN_END={os.environ.get('SCAN_END', '1205')} SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
+           f"SCAN_WINDOW={os.environ.get('SCAN_WINDOW', '2026')} SCAN_F4={os.environ.get('SCAN_F4', 'cascade')} "
+           f"SCAN_KLINES={os.environ.get('SCAN_KLINES', '')}")
+    cmds = []
     for j, host in enumerate(hosts):
-        mine = [i for i in ids if starts.index(i // 100) % len(hosts) == j] if by_start else ids[j::len(hosts)]
-        if not mine:
-            continue
-        cmd = (f"cd {ROOT} && SCAN_END={os.environ.get('SCAN_END', '1205')} "
-               f"SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
-               f"SCAN_WINDOW={os.environ.get('SCAN_WINDOW', '2026')} "
-               f"SCAN_F4={os.environ.get('SCAN_F4', 'cascade')} "
-               f"SCAN_KLINES={os.environ.get('SCAN_KLINES', '')} "
-               f"setsid -f nice -n 19 {py} {HERE / 'evaluate.py'} --gen {gen_file} "
-               f"--ids {','.join(map(str, mine))} --procs {procs} --workers {workers} --out {out} "
-               f"< /dev/null >> {logs}/{host}.log 2>&1")
-        subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, cmd], check=True, timeout=60)
+        parts = []
+        for gen_file, out, ids, source in jobs:
+            starts = sorted({i // 100 for i in ids})
+            mine = ([i for i in ids if starts.index(i // 100) % len(hosts) == j] if source == "gena"
+                    else ids[j::len(hosts)])
+            if mine:
+                parts.append(f"--job {gen_file} {','.join(map(str, mine))} {out}")
+        if parts:
+            cmds.append((host, f"cd {ROOT} && {env} setsid -f nice -n 19 {py} {HERE / 'evaluate.py'} {' '.join(parts)} "
+                               f"--procs {procs} --workers {workers}{f' --cache {cache}' if cache else ''} "
+                               f"< /dev/null >> {logs}/{host}.log 2>&1"))
+    with ThreadPoolExecutor(max(1, len(cmds))) as ex:
+        for f in [ex.submit(subprocess.run, ["ssh", "-n", "-o", "BatchMode=yes", h, c], check=True, timeout=60)
+                  for h, c in cmds]:
+            f.result()
 
 
-def evaluate(gen_file: Path, out: Path, ids: list[int], args, logs: Path) -> list[int]:
-    """Run a generation on every path; returns the ids with results (missing ones redispatched once, then dropped)."""
-    done = lambda: {int(p.stem) for p in out.glob("[0-9]*.npz")}  # noqa: E731
+def evaluate_jobs(jobs: list[tuple], args, logs: Path) -> list[list[int]]:
+    """Run generation files on their paths together, [(gen_file, out, ids, source)]: one pool per host for all of
+    them. Returns each job's ids with results (missing ones redispatched once, then dropped); the results are read as
+    they arrive (LOADED), so the generation's end waits on no file reads."""
+    done = lambda out: {int(p.stem) for p in out.glob("[0-9]*.npz")}  # noqa: E731
     if args.local:
-        subprocess.run([sys.executable, str(HERE / "evaluate.py"), "--gen", str(gen_file), "--ids",
-                        ",".join(map(str, ids)), "--procs", str(args.procs), "--workers", str(args.workers),
-                        "--out", str(out)], check=True)
-        return sorted(done() & set(ids))
+        subprocess.run([sys.executable, str(HERE / "evaluate.py"),
+                        *[a for g, o, ids, _ in jobs for a in ("--job", str(g), ",".join(map(str, ids)), str(o))],
+                        "--procs", str(args.procs), "--workers", str(args.workers)], check=True)
+        return [sorted(done(o) & set(ids)) for _, o, ids, _ in jobs]
+    cache = f"{args.run}:{args.cache_inputs}" if getattr(args, "cache_inputs", "") else ""
+    total = sum(len(ids) for _, _, ids, _ in jobs)
+    pending = {}
     for attempt in range(2):
-        todo = sorted(set(ids) - done())
-        if not todo:
+        todo = [(g, o, sorted(set(ids) - done(o)), src) for g, o, ids, src in jobs]
+        if not any(t[2] for t in todo):
             break
         hosts = args.hosts.split(",")
-        dispatch(gen_file, out, todo, hosts if attempt == 0 else hosts[::-1], args.procs, args.workers, logs,
-                 by_start=getattr(args, "source", "f4") == "gena")
-        t0, last, last_n = time.time(), time.time(), len(done())
+        dispatch([t for t in todo if t[2]], hosts if attempt == 0 else hosts[::-1], args.procs, args.workers, logs,
+                 cache)
+        t0, last, last_n = time.time(), time.time(), -1
         while True:
-            time.sleep(10)
-            n = len(done() & set(ids))
-            if n >= len(ids):
+            time.sleep(2)
+            n = 0
+            for _, o, ids, _ in jobs:
+                have = done(o) & set(ids)
+                n += len(have)
+                for i in have:
+                    f = o / f"{i:04d}.npz"
+                    if f not in pending:
+                        pending[f] = READERS.submit(load_result, f)
+            if n >= total:
                 break
             if n > last_n:
                 last, last_n = time.time(), n
             # stalled: nothing new for --stall s (a hung host, a failed path): redispatch what is left (once)
             if time.time() - last > args.stall:
-                print(f"   stalled at {n}/{len(ids)} paths after {time.time() - t0:.0f} s", flush=True)
+                print(f"   stalled at {n}/{total} paths after {time.time() - t0:.0f} s", flush=True)
                 break
-    return sorted(done() & set(ids))
+    for f, fut in pending.items():
+        try:
+            LOADED[f] = fut.result()
+        except Exception:  # noqa: BLE001  (summarise reads it again)
+            pass
+    return [sorted(done(o) & set(ids)) for _, o, ids, _ in jobs]
+
+
+def evaluate(gen_file: Path, out: Path, ids: list[int], args, logs: Path) -> list[int]:
+    """Run one generation file on its paths; returns the ids with results (evaluate_jobs)."""
+    return evaluate_jobs([(gen_file, out, ids, getattr(args, "source", "f4"))], args, logs)[0]
+
+
+def drop_cache(args) -> None:
+    """Delete the run's input caches on its hosts (evaluate.py --cache)."""
+    if not getattr(args, "cache_inputs", "") or args.local:
+        return
+    d = SCRATCH / "cache" / args.run
+    for host in args.hosts.split(","):
+        subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", host, f"rm -rf {d}"], timeout=120, check=False)
 
 
 def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tuple = ()):
     """Per path [paths, candidates, fees]: yb_apy_trd_adj, yb_trd_max_7d and the secondary metrics (SECONDARY_KEYS and
     `keys`; NaN where a file lacks one)."""
     A, T, extra = [], [], {}
-    for i in ids:
-        z = np.load(out / f"{i:04d}.npz")
-        m = {key: z[key] for key in z.files}
+    files = [out / f"{i:04d}.npz" for i in ids]
+    rest = dict(zip([f for f in files if f not in LOADED], READERS.map(load_result, [f for f in files if f not in LOADED])))
+    for f in files:
+        m = LOADED.pop(f) if f in LOADED else rest[f]
         A.append(trd_adj(m, days))
         t7 = m["yb_trd_max_7d"]
         T.append(np.where(t7 >= 0, t7, np.nan))
@@ -227,6 +277,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=24)
     ap.add_argument("--stall", type=float, default=900.0, help="seconds without new paths before a redispatch")
     ap.add_argument("--local", action="store_true")
+    ap.add_argument("--cache-inputs", default="", help="sources (f4,genay) whose path inputs each host keeps in its /tmp "
+                    "for the run's later generations (~0.75 GB a path for 2026, in RAM on the blades; deleted at the end)")
     args = ap.parse_args()
     run = HERE / "results" / args.run
     run.mkdir(parents=True, exist_ok=True)
@@ -316,17 +368,23 @@ def main() -> None:
         gen_file.write_text(json.dumps({"source": args.source, "candidates": cands, "fees": fees_run}))
         out = run / "eval" / f"gen-{gen:04d}"
         shutil.rmtree(out, ignore_errors=True)  # a restarted generation has new candidates: no stale per-path results
-        got = evaluate(gen_file, out, ids, args, run / "logs")
-        A, T, ext = summarise(out, got, len(cands), k, days)
-        Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
-        O = objective_matrix(args.objective, A, ext["yb_apy_gm60"], ext["yb_pressure_frac_avg"])
-        Vm = objective_values(args.objective, O)
-        if two:  # the same candidates on the second source's paths
+        jobs = [(gen_file, out, ids, args.source)]
+        if two:  # the same candidates on the second source's paths, in the same pools
             gen_file2 = run / f"gen-{gen:04d}-2.json"
             gen_file2.write_text(json.dumps({"source": args.source2, "candidates": cands, "fees": fees_run}))
             out2 = run / "eval" / f"gen-{gen:04d}-2"
             shutil.rmtree(out2, ignore_errors=True)
-            got2 = evaluate(gen_file2, out2, ids2, args, run / "logs")
+            jobs.append((gen_file2, out2, ids2, args.source2))
+        t_paths = time.time()
+        gots = evaluate_jobs(jobs, args, run / "logs")
+        t_paths = time.time() - t_paths
+        got = gots[0]
+        A, T, ext = summarise(out, got, len(cands), k, days)
+        Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+        O = objective_matrix(args.objective, A, ext["yb_apy_gm60"], ext["yb_pressure_frac_avg"])
+        Vm = objective_values(args.objective, O)
+        if two:
+            got2 = gots[1]
             A2, T2, ext2 = summarise(out2, got2, len(cands), k, days_of(args.source2))
             Q2 = mask_stat(T2, args.mask_q, args.mask_stat)
             V2 = objective_values(args.objective, objective_matrix(args.objective, A2, ext2["yb_apy_gm60"],
@@ -411,12 +469,12 @@ def main() -> None:
                             trd7=T.astype(np.float32), objective=args.objective,
                             fees=np.array([float(c[FEE_KEY]) for c in cands]) if searched else np.array(FEES),
                             **({} if args.objective == "trd_adj" else {"obj": O.astype(np.float32)}))
-        shutil.rmtree(out, ignore_errors=True)
+        CLEANER.submit(shutil.rmtree, out, True)
         if two:
             np.savez_compressed(run / f"gen-{gen:04d}-2.npz", ids=np.array(got2), trd_adj=A2.astype(np.float32),
                                 trd7=T2.astype(np.float32), objective=args.objective,
                                 fees=np.array([float(c[FEE_KEY]) for c in cands]))
-            shutil.rmtree(out2, ignore_errors=True)
+            CLEANER.submit(shutil.rmtree, out2, True)
         gen += 1
         state_file.write_bytes(pickle.dumps({"es": es, "gen": gen, "cap": cap, "live": live_ref, "best": best,
                                              "live2": live2}))
@@ -437,7 +495,7 @@ def main() -> None:
             per = (f" [{args.source} {best.get('q_1', float('nan')):.2%}, {args.source2} {best.get('q_2', float('nan')):.2%}"
                    f"; objectives {best.get('value_1', float('nan')):+.2%} / {best.get('value_2', float('nan')):+.2%}]"
                    if two else "")
-            print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s, {len(got)}{f' + {len(got2)}' if two else ''} paths, "
+            print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s ({t_paths:.0f} on the paths), {len(got)}{f' + {len(got2)}' if two else ''} paths, "
                   f"{sum(r['feasible'] for r in res)}/"
                   f"{len(res)} at the floor or above; best: {mask_label(args.mask_q, args.mask_stat)} "
                   f"{best.get('q', float('nan')):.2%} (live {live_ref['q']:.2%}){per}, objective "
@@ -445,10 +503,12 @@ def main() -> None:
                   f"{best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp{extra[extra.find('; total'):] if args.loss_cap > 0 else ''}",
                   flush=True)
             continue
-        print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s, {len(got)}{f' + {len(got2)}' if two else ''} paths, values {min(vals):+.3%} .. {max(vals):+.3%} "
+        print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s ({t_paths:.0f} on the paths), {len(got)}{f' + {len(got2)}' if two else ''} paths, values {min(vals):+.3%} .. {max(vals):+.3%} "
               f"({sum(r['feasible'] for r in res)}/{len(res)} feasible{extra}), sigma {es.sigma:.3f} | best "
               f"{best['value'] - live_ref.get('value', live_ref['apr']):+.3%} "
               f"vs live: {best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp", flush=True)
+    CLEANER.shutdown(wait=True)
+    drop_cache(args)
     print(f"done: {gen} generations; stop {es.stop()}", flush=True)
 
 

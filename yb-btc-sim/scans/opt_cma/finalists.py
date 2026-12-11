@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "lib"))
 import driver as D  # noqa: E402
-from optimize import days_of, evaluate, summarise  # noqa: E402
+from optimize import days_of, evaluate_jobs, summarise  # noqa: E402
 from space import (FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_label, mask_stat, run_candidate, run_live,  # noqa: E402
                    use_bounds)
 
@@ -77,12 +77,15 @@ def main() -> None:
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     sources = [(cfg["source"], args.ids)] + ([(cfg["source2"], args.ids2)] if cfg.get("source2") else [])
-    per = []  # per source: (label, paths, tail, score, gm60, APY, total loss), each per candidate
-    for s, (source, spec) in enumerate(sources):
+    jobs = []
+    for s, (source, spec) in enumerate(sources):  # every source in the same pools
         gen = work / f"gen-{s}.json"
         gen.write_text(json.dumps({"source": source, "candidates": cands, "fees": []}))
-        args.source = source
-        got = evaluate(gen, work / f"eval-{s}", parse_ids(spec), args, work / "logs")
+        jobs.append((gen, work / f"eval-{s}", parse_ids(spec), source))
+    gots = evaluate_jobs(jobs, args, work / "logs")
+    per = []  # per source: (label, paths, tail, score, gm60, APY, total loss), each per candidate
+    for s, (source, spec) in enumerate(sources):
+        got = gots[s]
         A, T, ext = summarise(work / f"eval-{s}", got, len(cands), 1, days_of(source))
         tm = ext["yb_trd_max"][:, :, 0].astype(float)
         per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],

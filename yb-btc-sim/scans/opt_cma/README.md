@@ -934,6 +934,10 @@ Run `f4-ema` was the same with `--mask-stat pct`, 500 paths (`--ids 1-500`), 24 
   - `--bounds rpf=0.2:0.9` overrides bounds for a run (kept in its config). The policy refuses a fast half-life
     below 600 s.
   - `--local` evaluates on this machine.
+  - `--cache-inputs f4,genay` keeps each path's built inputs (about 0.7 GB per 2026 path) in RAM-backed /tmp on each
+    blade for the whole run, instead of rebuilding them every generation; they are removed at the end, and anything
+    left idle for 12 h is swept. Both sources of a generation go out in one dispatch, and results are read as they
+    land.
 - **Slices and checks** recompute live, and the cap, on their own paths. `--at` takes `best`, a history candidate
   (`g33c8`: generation 33, candidate 8) or coordinates.
 - **The choice in `validate.py`:** `--top-loss` and `--within` add plateau points with few losing windows. `--extra`
