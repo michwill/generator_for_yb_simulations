@@ -1,9 +1,11 @@
 """Pick a run's point on fresh paths instead of taking its best evaluation (which carries the luck of the search's own
 paths): the best point, the final centre of the CMA-ES distribution and the --top best distinct feasible candidates of
 the history (at least --min-dist apart in the search coordinates), each at its own base fee as the search ran them,
-with live, on paths the search never saw (--ids, F4 seeds of the run's window). The pick is the candidate the run's
-own criterion prefers there: with --minimize-tail, the lowest tail statistic among those with the objective at the floor
-or above; otherwise the highest objective with the tail within the cap. Writes results/<run>/finalists.txt and
+with live, on paths the search never saw (--ids, F4 seeds of the run's window; a run with a second source also on
+--ids2, fresh paths of it). The pick is the candidate the run's own criterion prefers there: with --minimize-tail, the
+lowest tail statistic (the mean of the two sources' with --tail-both) among those with the objective at the floor or
+above (the mean of the two sources', or each with --floor-each); otherwise the highest objective with the tail within
+the cap. Writes results/<run>/finalists.txt and
 chosen.json (the pick's search coordinates: driver.py --at "$(cat chosen.json)").
 
   SCAN_WINDOW=y2026 SCAN_KLINES=... python scans/opt_cma/finalists.py --run mintail-y2026-g1 --ids 6001-7000 --hosts ...
@@ -28,7 +30,8 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "lib"))
 import driver as D  # noqa: E402
 from optimize import days_of, evaluate, summarise  # noqa: E402
-from space import (FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_stat, run_candidate, run_live, use_bounds)  # noqa: E402
+from space import (FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_label, mask_stat, run_candidate, run_live,  # noqa: E402
+                   use_bounds)
 
 
 def finalists(run: Path, top: int, min_dist: float) -> tuple[list[str], list[list[float]]]:
@@ -54,6 +57,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True)
     ap.add_argument("--ids", default="6001-7000")
+    ap.add_argument("--ids2", default="3001-3500", help="fresh paths of the run's second source, if it has one")
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--min-dist", type=float, default=0.1)
     ap.add_argument("--hosts", default="")
@@ -72,33 +76,44 @@ def main() -> None:
     work = run / "finalists-work"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    gen = work / "gen.json"
-    gen.write_text(json.dumps({"source": cfg["source"], "candidates": cands, "fees": []}))
-    args.source = cfg["source"]
-    got = evaluate(gen, work / "eval", parse_ids(args.ids), args, work / "logs")
-    A, T, ext = summarise(work / "eval", got, len(cands), 1, days_of(cfg["source"]))
-    Q = mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0]
-    V = np.nanmedian(gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]), axis=0)
-    gm = np.nanmedian(ext["yb_apy_gm60"][:, :, 0], axis=0)
-    apy = np.nanmean(ext["yb_apy"][:, :, 0], axis=0)
-    tm = ext["yb_trd_max"][:, :, 0].astype(float)
-    loss = np.array([np.mean(tm[:, c][tm[:, c] >= 0] >= 1.0) for c in range(len(cands))])
+    sources = [(cfg["source"], args.ids)] + ([(cfg["source2"], args.ids2)] if cfg.get("source2") else [])
+    per = []  # per source: (label, paths, tail, score, gm60, APY, total loss), each per candidate
+    for s, (source, spec) in enumerate(sources):
+        gen = work / f"gen-{s}.json"
+        gen.write_text(json.dumps({"source": source, "candidates": cands, "fees": []}))
+        args.source = source
+        got = evaluate(gen, work / f"eval-{s}", parse_ids(spec), args, work / "logs")
+        A, T, ext = summarise(work / f"eval-{s}", got, len(cands), 1, days_of(source))
+        tm = ext["yb_trd_max"][:, :, 0].astype(float)
+        per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],
+                    np.nanmedian(gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]), axis=0),
+                    np.nanmedian(ext["yb_apy_gm60"][:, :, 0], axis=0), np.nanmean(ext["yb_apy"][:, :, 0], axis=0),
+                    np.array([np.mean(tm[:, c][tm[:, c] >= 0] >= 1.0) for c in range(len(cands))])))
+    Q = np.mean([p[2] for p in per], axis=0) if cfg.get("tail_both") else per[0][2]
+    V = np.mean([p[3] for p in per], axis=0)
+    Vmin = np.min([p[3] for p in per], axis=0) if cfg.get("floor_each") else V
     floor = cfg.get("floor", 0.0)
     n = len(us)
     if cfg.get("minimize_tail"):
-        ok = [c for c in range(n) if V[c] >= floor]
-        pick = min(ok, key=lambda c: Q[c]) if ok else int(np.argmax(V[:n]))
-        rule = f"the lowest tail with the objective at least {floor:.2%}"
+        ok = [c for c in range(n) if Vmin[c] >= floor]
+        pick = min(ok, key=lambda c: Q[c]) if ok else int(np.argmax(Vmin[:n]))
+        rule = (f"the lowest tail{' (the mean over the sources)' if cfg.get('tail_both') and len(per) > 1 else ''} "
+                f"with the objective at least {floor:.2%}{' on each source' if cfg.get('floor_each') else ''}")
     else:
         cap = cfg["mask_rel"] * Q[-1]
         ok = [c for c in range(n) if Q[c] <= cap]
         pick = max(ok, key=lambda c: V[c]) if ok else int(np.argmin(Q[:n]))
         rule = f"the highest objective with the tail within {cap:.1%}"
-    lines = [f"{args.run}: finalists on fresh F4 paths ({args.ids}, {len(got)} paths), each at its own fee; the pick: {rule}",
-             "", f"{'':3s}{'candidate':62s} {'tail':>6s} {'score':>6s} {'gm60':>6s} {'APY':>6s} {'loss%':>6s}"]
+    lines = [f"{args.run}: finalists on fresh paths ({', '.join(f'{p[0]}: {p[1]} paths' for p in per)}), each at its "
+             f"own fee; tail: {mask_label(cfg['mask_q'], cfg.get('mask_stat', 'pct'))}; the pick: {rule}", "",
+             f"{'':3s}{'candidate':62s} " + " | ".join(f"{'tail':>6s} {'score':>6s} {'gm60':>6s} {'APY':>6s} {'loss%':>6s}"
+                                                       for _ in per)]
+    if len(per) > 1:
+        lines.insert(2, f"{'':66s}" + " | ".join(f"{p[0]:^34s}" for p in per))
     for c, name in enumerate(names + ["live (30 bp)"]):
         mark = "-> " if c == pick else "   "
-        lines.append(f"{mark}{name:62s} {Q[c]:6.1%} {V[c]:6.2%} {gm[c]:6.2%} {apy[c]:6.2%} {loss[c]:6.2%}")
+        lines.append(f"{mark}{name:62s} " + " | ".join(f"{p[2][c]:6.1%} {p[3][c]:6.2%} {p[4][c]:6.2%} {p[5][c]:6.2%} "
+                                                       f"{p[6][c]:6.2%}" for p in per))
         if c < n:
             lines.append(f"{'':6s}{describe(dims, us[c])}")
     (run / "finalists.txt").write_text("\n".join(lines) + "\n")

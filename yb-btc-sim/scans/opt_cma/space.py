@@ -92,6 +92,9 @@ DRIVER_FIXED = {"pool.rpf_update_s": 3600.0, "pool.regime_long_hl": 864000.0}
 DEFAULT_DIMS = ["rpf", "donation", "fast_hl", "slow_ratio"]
 
 
+DEFAULT_PARAMS = dict(PARAMS)  # the bounds before any run's override (use_bounds)
+
+
 def use_bounds(spec: str) -> None:
     """Override bounds for a run, as "name=lo:hi,name=lo:hi" (the run's config keeps it, so its stored coordinates
     always map back to the same values)."""
@@ -147,8 +150,17 @@ def fixed_of(cfg: dict) -> tuple[dict, dict]:
 
 
 def run_candidate(cfg: dict, u) -> dict:
-    """The fxopt parameters of a run's coordinate vector u: its dims and its --fixed values."""
-    return {**fixed_of(cfg)[0], **candidate(cfg["dims"].split(","), u)}
+    """The fxopt parameters of a run's coordinate vector u: its dims and its --fixed values, decoded under the run's own
+    bounds (another run's, set by use_bounds, would map u elsewhere), the current bounds restored after."""
+    saved = dict(PARAMS)
+    try:
+        PARAMS.clear()
+        PARAMS.update(DEFAULT_PARAMS)
+        use_bounds(cfg.get("bounds", ""))
+        return {**fixed_of(cfg)[0], **candidate(cfg["dims"].split(","), u)}
+    finally:
+        PARAMS.clear()
+        PARAMS.update(saved)
 
 
 def run_live(cfg: dict) -> dict:

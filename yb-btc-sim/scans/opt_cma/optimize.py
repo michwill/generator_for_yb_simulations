@@ -186,6 +186,12 @@ def main() -> None:
                     help="minimise the mask statistic itself (absolute, not against live), subject to the objective "
                          "at least --floor (fee searched only)")
     ap.add_argument("--floor", type=float, default=0.01, help="with --minimize-tail: the objective's floor")
+    ap.add_argument("--tail-both", action="store_true",
+                    help="with --minimize-tail and --source2: minimise the mean of the two sources' mask statistics "
+                         "(default: --source's alone)")
+    ap.add_argument("--floor-each", action="store_true",
+                    help="with --minimize-tail and --source2: the floor on each source's objective (default: on their "
+                         "mean)")
     ap.add_argument("--floor-lam", type=float, default=10.0,
                     help="with --minimize-tail: below the floor a candidate ranks under every feasible one (value "
                          "-10 - floor_lam x shortfall)")
@@ -229,7 +235,7 @@ def main() -> None:
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam",
-                    "minimize_tail", "floor", "floor_lam"):
+                    "minimize_tail", "floor", "floor_lam", "tail_both", "floor_each"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
         args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
         # the F4 variant the run's paths come from (gridscan SCAN_F4): runs before 2026-12-10 ran on chop
@@ -268,6 +274,8 @@ def main() -> None:
         raise SystemExit("--loss-cap needs --fee-mode searched")
     if args.minimize_tail and not searched:
         raise SystemExit("--minimize-tail needs --fee-mode searched")
+    if (args.tail_both or args.floor_each) and not (two and args.minimize_tail):
+        raise SystemExit("--tail-both and --floor-each need --minimize-tail and --source2")
     k = max(1, len(fees_run))
     hist_file, state_file = run / "history.jsonl", run / "cma.pkl"
     if state_file.exists():
@@ -291,8 +299,10 @@ def main() -> None:
              f"fees {FEES[0] * 1e4:.1f} .. {FEES[-1] * 1e4:.0f} bp ({k})")
           + f", mask: {mask_label(args.mask_q, args.mask_stat)} <= "
           + (f"{args.mask_abs:.1%}" if args.mask_abs > 0 else f"{args.mask_rel:g} x live's")
-          + (f" -- replaced: minimise {mask_label(args.mask_q, args.mask_stat)} with the objective at least "
-             f"{args.floor:.2%}" if args.minimize_tail else "")
+          + (f" -- replaced: minimise {mask_label(args.mask_q, args.mask_stat)}"
+             + (" (the mean of the two sources')" if args.tail_both else "")
+             + f" with the objective at least {args.floor:.2%}" + (" on each source" if args.floor_each else "")
+             if args.minimize_tail else "")
           + (f"; total loss (highest TRD >= {args.loss_trd:.0%}) on fewer than {args.loss_cap:.1%} of paths"
              + (" on each source" if two else "") if args.loss_cap > 0 else ""), flush=True)
     while gen < args.generations and not es.stop():
@@ -332,6 +342,8 @@ def main() -> None:
                 live2 = {"value": float(V2[-1, j]), "q": float(Q2[-1, j]), **secondary(ext2, len(cands) - 1, j)}
                 print(f"   live on {args.source2}: objective {live2['value']:.3%}, "
                       f"{mask_label(args.mask_q, args.mask_stat)} {live2['q']:.2%}", flush=True)
+            if two and args.tail_both:  # live's tail as the search reads it: the mean of the two sources'
+                live_ref.update({"q_1": live_ref["q"], "q_2": live2["q"], "q": (live_ref["q"] + live2["q"]) / 2})
             cap = args.mask_abs if args.mask_abs > 0 else args.mask_rel * live_ref["q"]
             print(f"   live: mean yb_apy_trd_adj {live_ref['apr']:.3%}, {mask_label(args.mask_q, args.mask_stat)} "
                   f"{live_ref['q']:.2%} -> cap {cap:.2%}; losing 60-day windows {live_ref['loss60']:.1%}, gm60 median "
@@ -341,15 +353,21 @@ def main() -> None:
             res = []
             for c in range(len(X)):
                 v, q = float(Vm[c, 0]), float(Qm[c, 0])
-                short = max(0.0, args.floor - v) if np.isfinite(v) else args.floor
+                if two and args.tail_both:
+                    q = (q + float(Q2[c, 0])) / 2
+                if two and args.floor_each:  # the shortfalls of both sources
+                    short = sum(max(0.0, args.floor - float(w)) if np.isfinite(w) else args.floor
+                                for w in (V1[c, 0], V2[c, 0]))
+                else:
+                    short = max(0.0, args.floor - v) if np.isfinite(v) else args.floor
                 # strict: below the floor ranks under every candidate at or above it (CMA-ES uses only the ranking),
                 # and among themselves by how far short they fall
                 ok = short == 0 and np.isfinite(q)
                 res.append({"value": -q if ok else -10.0 - args.floor_lam * short, "raw": v, "q": q, "excess": short,
                             "within": bool(short == 0), "feasible": bool(short == 0 and np.isfinite(q)),
                             "fee": float(cands[c][FEE_KEY]), "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0]),
-                            **({"value_1": float(V1[c, 0]), "value_2": float(V2[c, 0]), "q_2": float(Q2[c, 0])}
-                               if two else {})})
+                            **({"value_1": float(V1[c, 0]), "value_2": float(V2[c, 0]), "q_1": float(Qm[c, 0]),
+                                "q_2": float(Q2[c, 0])} if two else {})})
         elif searched:
             res = [{**soft_objective(float(Vm[c, 0]), float(Qm[c, 0]), cap, args.lam), "fee": float(cands[c][FEE_KEY]),
                     "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0]),
@@ -416,9 +434,13 @@ def main() -> None:
                       + f", least this generation {least['loss_1']:.1%}"
                       + (f" / {least['loss_2']:.1%}" if two else ""))
         if args.minimize_tail:  # the value is minus the mask statistic: say what the best is
-            print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s, {len(got)} paths, {sum(r['feasible'] for r in res)}/"
+            per = (f" [{args.source} {best.get('q_1', float('nan')):.2%}, {args.source2} {best.get('q_2', float('nan')):.2%}"
+                   f"; objectives {best.get('value_1', float('nan')):+.2%} / {best.get('value_2', float('nan')):+.2%}]"
+                   if two else "")
+            print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s, {len(got)}{f' + {len(got2)}' if two else ''} paths, "
+                  f"{sum(r['feasible'] for r in res)}/"
                   f"{len(res)} at the floor or above; best: {mask_label(args.mask_q, args.mask_stat)} "
-                  f"{best.get('q', float('nan')):.2%} (live {live_ref['q']:.2%}), objective "
+                  f"{best.get('q', float('nan')):.2%} (live {live_ref['q']:.2%}){per}, objective "
                   f"{best.get('raw', float('nan')):+.3%} (live {live_ref['value']:+.3%}), sigma {es.sigma:.3f} | "
                   f"{best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp{extra[extra.find('; total'):] if args.loss_cap > 0 else ''}",
                   flush=True)

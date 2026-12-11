@@ -172,7 +172,7 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
 # --set compare: the point (a driver point with its own donation and base fee, as f4-drv-soft searches them) against
 # f4-drv's and f4-gm60-8d's best points (their RPF settings, donation and fee; every other parameter the same) and the
 # ridge favourite of f4-drv's heatmaps at f4-drv's fee, each read at its own fee (fixed, not solved: own_table)
-COMPARE_RUNS = ("f4c-drv", "f4-drv", "f4-gm60-8d")  # the run being compared is skipped (its point is the first)
+COMPARE_RUNS = ("mintail-y2026-g1", "f4c-drv", "f4-drv", "f4-gm60-8d")  # the run being compared is skipped (its point is the first)
 CURRENT_RUN = ""
 COMPARE_RIDGE = (0.33, 0.95, 2.21)
 

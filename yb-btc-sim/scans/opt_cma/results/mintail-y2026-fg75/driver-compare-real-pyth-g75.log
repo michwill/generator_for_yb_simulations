@@ -1,0 +1,20 @@
+driver-compare-real-pyth-g75: 7 candidates x 12 fees on 1 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py:307: RuntimeWarning: All-NaN slice encountered
+  return {key: np.nanmedian(np.array(v), axis=0) for key, v in acc.items()}, np.array(end)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py:465: RuntimeWarning: Mean of empty slice
+  ends = {f"end{round(x * 100)}": np.nanmean(np.where(np.isfinite(E), E > x, np.nan), axis=0) for x in END_TRD}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:71: RuntimeWarning: Mean of empty slice
+  return {"apr": np.nanmean(A, axis=0), "q": mask_stat(T, q, kind),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:72: RuntimeWarning: Mean of empty slice
+  "apy": np.nanmean(ext["yb_apy"], axis=0),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:73: RuntimeWarning: All-NaN slice encountered
+  "apy_med": np.nanmedian(ext["yb_apy"], axis=0), "gm60_med": np.nanmedian(ext["yb_apy_gm60"], axis=0),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:74: RuntimeWarning: Mean of empty slice
+  "loss60": np.nanmean(np.where(fs >= 0, fs, np.nan), axis=0),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:76: RuntimeWarning: All-NaN slice encountered
+  "market_p10": np.nanpercentile(ext["market"], 10, axis=0), "trd7_med": np.nanmedian(T, axis=0),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:77: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": np.nanmedian(gm60_adj(ext["yb_apy_gm60"], ext["yb_pressure_frac_avg"]), axis=0),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/heatmap.py:78: RuntimeWarning: Mean of empty slice
+  "pressure": np.nanmean(np.where(ext["yb_pressure_frac_avg"] >= 0, ext["yb_pressure_frac_avg"], np.nan),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/mintail-y2026-fg75/driver-compare-real-pyth-g75.txt /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/mintail-y2026-fg75/driver-compare-real-pyth-g75.png

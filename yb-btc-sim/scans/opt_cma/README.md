@@ -783,6 +783,79 @@ live at 30 bp (`trd-percentile.png`):
 - **Search progress** (`progress.png`): the best tail on the search paths fell from 36.6% (generation 0) to 29.6%.
   The population's median converged to about 31.5%.
 
+### `mintail-y2026-fg75`: the lowest weekly tail on F4 and Generator A together
+
+**Method** (`results/mintail-y2026-fg75/launch.sh`). As `mintail-y2026-g1`, with these changes:
+- Two sources in every generation: cascade F4 2026 seeds 1–2000 and same-year Generator A 2026 seeds 1–1000.
+- A wider tail: the mean of the worst 25% of the paths' worst-week mean TRD (CVaR75). The value is the mean of the two
+  sources' tails (`--tail-both`).
+- The score (the median gm60 less the peg expense) must be at least 1% on each source (`--floor-each`).
+- The fallback fee's range is widened to 10%, because g1 ended at its 8% bound.
+- 16 candidates × 80 generations from live, about 230 s each (5.1 h on 14 blades).
+
+**The pick on fresh paths** (`finalists.py`, F4 6001–7000 and Generator A 3001–3500, each at its own fee). The best
+evaluation (g75c2, 21.7% on the search paths) came back at 24.3% / 22.2%. The pick is g61c11 (22.6% in the search),
+whose tail held on fresh paths:
+
+| on fresh paths | F4 tail | F4 score | F4 APY | Gen A tail | Gen A score | Gen A APY |
+|---|---|---|---|---|---|---|
+| the pick (g61c11) | 23.9% | 1.23% | 3.65% | 21.1% | 2.48% | 4.02% |
+| live, 30 bp | 29.9% | 2.18% | 6.25% | 40.8% | 4.43% | 7.69% |
+
+The pick's settings:
+- RPF 0.273 in calm and 0.553 in storms (the 8 h variance rate at least 2.05× the 10-day one). Donation 0.01%.
+- Fee 25.8 bp, fallback fee 2.09%.
+- Fast EMA 1.19 h, slow 3.14 h, trend gate 0.18%.
+- Step cap 0.28%, pool step limit 2.23%.
+
+**Checks.** `driver.py --set compare --at "$(cat chosen.json)"`, at own fees (the pick 25.8 bp, g1 50.9 bp, live 30 bp):
+
+| | tail | score | gm60 | APY | ends above 20% | total loss |
+|---|---|---|---|---|---|---|
+| F4 held-out (4001–5000), the pick | 24.2% | 0.97% | 1.53% | 3.55% | 1.9% | 0.2% |
+| F4 held-out, g1's pick | 22.7% | 0.93% | 1.68% | 4.13% | 1.7% | 0.3% |
+| F4 held-out, live | 30.8% | 2.05% | 3.11% | 6.16% | 2.2% | 0.3% |
+| Generator A 2026 (2001–2500), the pick | 20.6% | 2.41% | 2.54% | 4.14% | 3.1% | 1.0% |
+| Generator A 2026, g1's pick | 32.3% | 3.08% | 3.61% | 5.61% | 19.4% | 2.6% |
+| Generator A 2026, live | 42.3% | 4.42% | 5.06% | 8.09% | 14.8% | 3.8% |
+| real tape (Binance), the pick | 3.5%* | 2.21% | 2.27% | 3.48% | 0 | 0 |
+| real tape (Binance), g1's pick | 7.8%* | 2.39% | 2.94% | 4.34% | 1 path | 0 |
+| real tape (Binance), live | 12.4%* | 1.14% | 3.98% | 6.04% | 0 | 0 |
+| real tape (Pyth feed), the pick | 1.2%* | 1.01% | 1.09% | 3.65% | 0 | 0 |
+| real tape (Pyth feed), g1's pick | 3.2%* | 1.76% | 1.87% | 4.45% | 0 | 0 |
+| real tape (Pyth feed), live | 14.6%* | 2.64% | 3.60% | 5.99% | 1 path | 0 |
+
+\* the path's single worst week. The tails here are this run's (CVaR75), so g1's and live's differ from the table
+above. The search's best points at gens 49 and 75 on the real tape (`real-now.sh`, `driver-compare-real{,-pyth}-g{49,75}.txt`):
+worst week 1.6% / 1.6% (Binance) and 2.1% / 1.1% (Pyth).
+
+**Each path's worst week by percentile.** At the sweep fee nearest each pick's own (`trd-percentile.png`):
+
+| | p50 | p90 | p99 | tail | paths above 50% |
+|---|---|---|---|---|---|
+| F4: the pick, 23.8 bp | 5.4 | 24.0 | 54.4 | 25.7 | 1.4% |
+| F4: g1's pick, 47.6 bp | 3.2 | 21.8 | 55.5 | 23.5 | 1.8% |
+| F4: live, 30 bp | 7.6 | 28.5 | 67.5 | 30.8 | 2.7% |
+| F4: live, 23.8 bp | 9.1 | 31.4 | 72.7 | 33.5 | 3.0% |
+| Generator A: the pick, 23.8 bp | 3.4 | 20.3 | 50.1 | 22.1 | 1.2% |
+| Generator A: g1's pick, 47.6 bp | 7.1 | 27.2 | 85.3 | 32.6 | 3.0% |
+| Generator A: live, 30 bp | 8.6 | 34.4 | 101.4 | 42.3 | 4.8% |
+| Generator A: live, 23.8 bp | 12.5 | 44.2 | 148.7 | 52.3 | 8.0% |
+
+**Findings:**
+- **The gain is the settings, not the fee.** The pick's fee is below live's, and live at the same fee is worse on both
+  sources (F4 33.5%, Generator A 52.3%). g1's F4 gain was its higher fee.
+- **Generator A gains most:** the tail halves, paths ending above 20% TRD fall from 14.8% to 3.1%, the market mark's
+  p10 is +1.6% (live −29.9%) and total loss is 1.0%.
+- **On F4 alone it doesn't beat g1's pick,** which was tuned on F4 only and is slightly better there on the tail and
+  the median worst week.
+- **The cost is yield:** about half of live's gm60 and APY on every set. The F4 score sits at the 1% floor (0.97% on
+  held-out paths), so the floor is what binds.
+- **The storm RPF works:** it is on only 3–8% of the time, but lifts the profit-weighted RPF from 0.273 to 0.32–0.37.
+  g1's pick (0.336 / 0.358) was effectively static.
+- **Search progress** (`progress.png`): the best tail on the search paths fell from 32.3% (generation 0) to 21.7%;
+  the population's median converged to about 25%.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -841,8 +914,10 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # SCAN_KLINES=$HOME/data/gena-native-ext on every command (Generator A's extended source is cluster-only)
 # mintail-y2026-g1: results/mintail-y2026-g1/launch.sh, then validate-chain.sh (finalists.py on fresh seeds, then
 # driver.py --set compare --at the pick on F4 held-out, the real tape with both feeds and Generator A 2026)
+# mintail-y2026-fg75: the same, launch.sh then validate-chain.sh; real-now.sh ran the search's best points on the
+# real tape
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz)
-uv run python scans/opt_cma/mintail_plots.py --run mintail-y2026-g1
+uv run python scans/opt_cma/mintail_plots.py --run mintail-y2026-fg75
 # pricePerShare and redemption on the real tape, the run's best against live (one blade, a few minutes)
 SCAN_WINDOW=y2026 SCAN_KLINES=$HOME/data/gena-native-ext [SCAN_ORACLE=pyth] .venv/bin/python scans/opt_cma/pps_trace.py \
     --run mintail-y2026-g1 --source real
