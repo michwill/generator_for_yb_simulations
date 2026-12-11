@@ -67,6 +67,9 @@ POOL = ("pool_rpf_profit_avg", "pool_rpf_eff_avg", "pool_regime_closed_share", "
         "pool_detached_share")
 
 
+DRV_KEYS = {"pool.regime_short_hl", "pool.regime_hot", "pool.hot_rpf", "pool.rpf_update_s"}
+
+
 def drv(calm: float, hot: float, thresh: float, **extra) -> dict:
     return {RPF: calm, "pool.regime_short_hl": 28800.0, "pool.regime_hot": thresh, "pool.hot_rpf": hot,
             "pool.rpf_update_s": 3600.0, **extra}
@@ -179,23 +182,48 @@ def compare_candidates(base: dict) -> tuple[list[str], list[dict]]:
     names, cands = [], []
     def add(name: str, over: dict) -> None:
         names.append(name)
-        cands.append({**base, **OFF, **over})
+        o = {k: v for k, v in over.items() if k not in OFF or k in DRV_KEYS}  # OFF's keys stay off unless drv sets them
+        cands.append({**base, **OFF, **o})
     c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
     add(f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x (point)",
         drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]}))
     for run in COMPARE_RUNS:
         if run == CURRENT_RUN:
             continue
-        b = json.loads((HERE / "results" / run / "best.json").read_text())["best"]
+        rd = HERE / "results" / run
+        b = json.loads((rd / "best.json").read_text())["best"]
         p, own = b["params"], {DON: b["params"].get(DON, 0.0), FEE_KEY: b["fee"]}
+        # the run's own settings (its fixed values and dims) over the point's: the same keys, each run's values
+        rc = json.loads((rd / "config.json").read_text())
+        mine = {k: v for k, v in run_candidate(rc, point(rd, "best")).items() if k in base}
         if "pool.hot_rpf" in p:
             add(f"drv {p[RPF]:.3f}/{p['pool.hot_rpf']:.3f} at {p['pool.regime_hot']:.2f}x ({run})",
-                drv(p[RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own))
+                {**mine, **drv(p[RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own)})
         else:
-            add(f"static {p[RPF]:.3f} ({run})", {RPF: p[RPF], **own})
+            add(f"static {p[RPF]:.3f} ({run})", {**mine, RPF: p[RPF], **own})
         if run == "f4-drv":
             c, h, k = COMPARE_RIDGE
-            add(f"drv {c:.3f}/{h:.3f} at {k:.2f}x (ridge)", drv(c, h, k, **own))
+            add(f"drv {c:.3f}/{h:.3f} at {k:.2f}x (ridge)", {**mine, **drv(c, h, k, **own)})
+    return names, cands
+
+
+# --set years: the per-year runs' best points (results/y<year>, F4 and same-year Generator A of that year) and f4-drv's
+# best, each with its own donation and fee: run on each year's held-out paths (SCAN_WINDOW=y<year>), the walk-forward
+# check of re-tuning every year
+YEAR_RUNS = ("y2024", "y2025", "y2026")
+
+
+def years_candidates(base: dict) -> tuple[list[str], list[dict]]:
+    """The per-year best points that exist, then f4-drv's best; FEE_KEY in each is its own fee."""
+    names, cands = [], []
+    for run in (*YEAR_RUNS, "f4-drv"):
+        f = HERE / "results" / run / "best.json"
+        if not f.exists():
+            continue
+        b = json.loads(f.read_text())["best"]
+        p, own = b["params"], {DON: b["params"].get(DON, 0.0), FEE_KEY: b["fee"]}
+        names.append(f"drv {p[RPF]:.3f}/{p['pool.hot_rpf']:.3f} at {p['pool.regime_hot']:.2f}x ({run})")
+        cands.append({**base, **OFF, **drv(p[RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own)})
     return names, cands
 
 
@@ -234,20 +262,29 @@ def own_table(npz: Path) -> list[str]:
     obj = str(z["objective"])
     at = lambda key, i: at_fee(z[f"cell_{key}"][i], fees, own[i]) if f"cell_{key}" in z.files else np.nan  # noqa: E731
     lv = lambda key: float(z[f"live_{key}"]) * 100 if f"live_{key}" in z.files else np.nan  # noqa: E731
+    pf = npz.with_name(npz.stem + "-paths.npz")  # total redemption loss: the share of paths whose highest TRD reaches 1
+    tmax = np.load(pf)["trd_max"] if pf.exists() else None
+    def loss(i: int, fee: float) -> float:
+        if tmax is None:
+            return np.nan
+        v = tmax[:, i, int(np.argmin(np.abs(np.log(np.asarray(fees)) - np.log(fee))))]
+        v = v[np.isfinite(v)]
+        return float(np.mean(v >= 1.0)) * 100 if len(v) else np.nan
     lines = ["", f"at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective ({obj}), the mask "
-             f"statistic (cap {float(z['cap']) * 100:.1f}%), end>10/20%: paths ending above 10/20% TRD", "",
+             f"statistic (cap {float(z['cap']) * 100:.1f}%), end>10/20%: paths ending above 10/20% TRD; loss%: paths "
+             f"whose redemption value is gone at some point (highest TRD >= 100%, at the sweep fee nearest the own fee)", "",
              f"{'candidate':50s} {'fee bp':>6s} {'objective':>9s} {'mask':>6s} {'gm60':>6s} {'APY':>6s} {'lose60':>6s} "
-             f"{'mkt med':>7s} {'mkt p10':>7s} {'wkTRD':>6s} {'end>10%':>7s} {'end>20%':>7s} {'RPF $':>6s}"]
+             f"{'mkt med':>7s} {'mkt p10':>7s} {'wkTRD':>6s} {'end>10%':>7s} {'end>20%':>7s} {'RPF $':>6s} {'loss%':>6s}"]
     for i, s in enumerate(names):
         lines.append(f"{s:50s} {own[i] * 1e4:6.1f} {at(OBJ_KEY[obj], i) * 100:9.2f} {at('q', i) * 100:6.2f} "
                      f"{at('gm60_med', i) * 100:6.2f} {at('apy', i) * 100:6.2f} {at('loss60', i) * 100:6.2f} "
                      f"{at('market_med', i) * 100:7.2f} {at('market_p10', i) * 100:7.2f} {at('trd7_med', i) * 100:6.2f} "
                      f"{at('end10', i) * 100:7.2f} {at('end20', i) * 100:7.2f} "
-                     f"{at_fee(z['med_pool_rpf_profit_avg'][i], fees, own[i]):6.3f}")
+                     f"{at_fee(z['med_pool_rpf_profit_avg'][i], fees, own[i]):6.3f} {loss(i, own[i]):6.2f}")
     lines.append(f"{'live':50s} {LIVE_FEE * 1e4:6.1f} {lv(OBJ_KEY[obj]):9.2f} "
                  f"{float(z['cap']) / float(z['mask_rel']) * 100:6.2f} {lv('gm60_med'):6.2f} {lv('apy'):6.2f} "
                  f"{lv('loss60'):6.2f} {lv('market_med'):7.2f} {lv('market_p10'):7.2f} {lv('trd7_med'):6.2f} "
-                 f"{lv('end10'):7.2f} {lv('end20'):7.2f}")
+                 f"{lv('end10'):7.2f} {lv('end20'):7.2f} {'':6s} {loss(len(names), LIVE_FEE):6.2f}")
     return lines
 
 
@@ -370,7 +407,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True)
     ap.add_argument("--at", default="best")
-    ap.add_argument("--source", default="", choices=["", "f4", "gena", "gena2y"])
+    ap.add_argument("--source", default="", choices=["", "f4", "gena", "gena2y", "genay"])
     ap.add_argument("--ids", default="")
     ap.add_argument("--tag", default="")
     ap.add_argument("--hosts", default="")
@@ -380,11 +417,12 @@ def main() -> None:
     ap.add_argument("--local", action="store_true")
     ap.add_argument("--report", action="store_true", help="only the table and figure from the lean file")
     ap.add_argument("--no-report", action="store_true", help="the lean files only (stress.py collects them)")
-    ap.add_argument("--set", default="grid", choices=["grid", "check", "ridge", "compare", "volfee"],
+    ap.add_argument("--set", default="grid", choices=["grid", "check", "ridge", "compare", "volfee", "years"],
                     help="grid: the driver grid at a static point; check: around a driver point (driver-check[-tag]); "
                          "ridge: the heatmaps' ridge points (driver-ridge[-tag]); compare: the point against the other "
                          "runs' best points, each at its own fee (driver-compare[-tag]); volfee: a vol_lean point with "
-                         "other elasticities and f4-drv's best, each at its own fee (driver-volfee[-tag])")
+                         "other elasticities and f4-drv's best, each at its own fee (driver-volfee[-tag]); years: "
+                         "the per-year runs' best points and f4-drv's, each at its own fee (driver-years[-tag])")
     args = ap.parse_args()
     from optimize import all_ids, days_of, evaluate, summarise
     global CURRENT_RUN
@@ -402,7 +440,7 @@ def main() -> None:
     dims = cfg["dims"].split(",")
     u0 = point(run, args.at)
     pick = {"grid": candidates, "check": check_candidates, "ridge": ridge_candidates, "compare": compare_candidates,
-            "volfee": volfee_candidates}
+            "volfee": volfee_candidates, "years": years_candidates}
     names, cands = pick[args.set](run_candidate(cfg, u0))
     names.append("live")
     cands.append({**run_live(cfg), **OFF, FEE_KEY: LIVE_FEE})

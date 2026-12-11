@@ -1,0 +1,62 @@
+How often and how long TRD is on, y2026: median [10th .. 90th percentile] over paths (the real tape: its one value)
+
+calm RPF 0.37 / storm 0.70, hot at 2.21x, 47.6 bp (f4-drv best)
+                                                   real tape                      F4             Generator A
+  average TRD, %                                         1.8       1.7 [0.2 .. 10.9]       4.2 [0.7 .. 15.5]
+  hours above 1%, %                                       45            26 [6 .. 57]           47 [18 .. 82]
+  hours above 5%, %                                       13            12 [0 .. 40]            30 [2 .. 70]
+  hours above 10%, %                                       0             3 [0 .. 27]            16 [0 .. 54]
+  longest stretch above 1%, days                          81          69 [13 .. 134]         115 [26 .. 244]
+  longest stretch above 5%, days                          17           19 [0 .. 105]           58 [2 .. 183]
+  stretches above 5%                                       9              2 [0 .. 9]             5 [2 .. 10]
+  peak TRD, %                                             16            16 [5 .. 53]          26 [15 .. 124]
+  paths                                                    1                      30                      60
+
+live (RPF 0.45, 30 bp)
+                                                   real tape                      F4             Generator A
+  average TRD, %                                         2.4        0.8 [0.1 .. 8.9]       1.2 [0.1 .. 10.8]
+  hours above 1%, %                                       46            21 [4 .. 55]            27 [3 .. 68]
+  hours above 5%, %                                       18             6 [0 .. 46]            10 [0 .. 54]
+  hours above 10%, %                                       5             1 [0 .. 33]             1 [0 .. 47]
+  longest stretch above 1%, days                          76           39 [7 .. 165]           50 [2 .. 199]
+  longest stretch above 5%, days                          28           11 [0 .. 106]           26 [0 .. 172]
+  stretches above 5%                                       6              2 [0 .. 4]              2 [1 .. 8]
+  peak TRD, %                                             18            14 [4 .. 42]            13 [5 .. 58]
+  paths                                                    1                      30                      60
+
+the point with live step limits (12 -> 30 bp a step, pool cap 0.16% -> 0.6%)
+                                                   real tape                      F4             Generator A
+  average TRD, %                                         1.9       1.8 [0.4 .. 11.2]       4.0 [0.8 .. 16.0]
+  hours above 1%, %                                       46           26 [11 .. 57]           48 [25 .. 82]
+  hours above 5%, %                                       14             9 [0 .. 42]            30 [2 .. 66]
+  hours above 10%, %                                       0             4 [0 .. 34]            16 [0 .. 52]
+  longest stretch above 1%, days                          81          54 [13 .. 188]         123 [29 .. 233]
+  longest stretch above 5%, days                          17           25 [0 .. 143]           54 [2 .. 183]
+  stretches above 5%                                       9              3 [1 .. 7]             6 [2 .. 11]
+  peak TRD, %                                             16            17 [6 .. 57]          27 [15 .. 127]
+  paths                                                    1                      30                      60
+
+the point with live step limits, EMAs and trend gate
+                                                   real tape                      F4             Generator A
+  average TRD, %                                         1.0        0.6 [0.0 .. 6.1]       2.3 [0.1 .. 12.3]
+  hours above 1%, %                                       24            15 [0 .. 38]            32 [2 .. 74]
+  hours above 5%, %                                        5             1 [0 .. 35]            17 [0 .. 58]
+  hours above 10%, %                                       0             0 [0 .. 29]             2 [0 .. 47]
+  longest stretch above 1%, days                          80           21 [0 .. 126]           89 [2 .. 220]
+  longest stretch above 5%, days                           7            3 [0 .. 106]           33 [0 .. 181]
+  stretches above 5%                                       4              1 [0 .. 4]              3 [1 .. 7]
+  peak TRD, %                                             15            11 [1 .. 32]            16 [6 .. 82]
+  paths                                                    1                      30                      60
+
+the point with at 30 bp
+                                                   real tape                      F4             Generator A
+  average TRD, %                                         3.0       1.9 [0.3 .. 11.5]       3.9 [0.8 .. 17.8]
+  hours above 1%, %                                       51           29 [11 .. 59]           46 [22 .. 86]
+  hours above 5%, %                                       26            12 [0 .. 47]            27 [2 .. 71]
+  hours above 10%, %                                       6             3 [0 .. 36]            14 [0 .. 59]
+  longest stretch above 1%, days                          82          55 [14 .. 190]         108 [26 .. 269]
+  longest stretch above 5%, days                          28           17 [0 .. 144]           48 [2 .. 207]
+  stretches above 5%                                      11              2 [1 .. 5]             6 [2 .. 11]
+  peak TRD, %                                             18            17 [5 .. 57]          27 [15 .. 118]
+  paths                                                    1                      30                      60
+

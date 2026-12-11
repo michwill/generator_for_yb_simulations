@@ -1,0 +1,18 @@
+mintail-y2026-g1: finalists on fresh F4 paths (6001-7000, 1000 paths), each at its own fee; the pick: the lowest tail with the objective at least 1.00%
+
+   candidate                                                        tail  score   gm60    APY  loss%
+-> best evaluated (g88c4)                                          31.6%  1.09%  1.81%  4.21%  0.10%
+      RPF 0.336, storm RPF 0.358, hot at 2.28x, donation 0.00%, fee 50.9 bp, fallback_fee 0.07994, fast 0.93 h, slow 1.19 h (x1.28), trend_gate 0.004073, step_cap 0.001153, adj_step_max 0.002483
+   final CMA-ES mean                                               38.4%  1.77%  2.79%  5.09%  0.10%
+      RPF 0.326, storm RPF 0.326, hot at 2.21x, donation 0.00%, fee 47.7 bp, fallback_fee 0.08, fast 0.90 h, slow 1.36 h (x1.51), trend_gate 0.003633, step_cap 0.001172, adj_step_max 0.0005
+   g86c2 (search: tail 30.1%, objective 1.06%)                     34.0%  0.92%  1.63%  3.93%  0.10%
+      RPF 0.338, storm RPF 0.370, hot at 2.26x, donation 0.01%, fee 46.4 bp, fallback_fee 0.07532, fast 1.10 h, slow 1.72 h (x1.57), trend_gate 0.003809, step_cap 0.001346, adj_step_max 0.00242
+   g75c14 (search: tail 30.3%, objective 1.15%)                    32.2%  1.08%  1.67%  4.03%  0.00%
+      RPF 0.331, storm RPF 0.373, hot at 2.39x, donation 0.02%, fee 44.1 bp, fallback_fee 0.07728, fast 0.55 h, slow 0.76 h (x1.39), trend_gate 0.005876, step_cap 0.001366, adj_step_max 0.003064
+   g87c14 (search: tail 30.4%, objective 1.08%)                    32.2%  1.02%  1.70%  4.04%  0.10%
+      RPF 0.331, storm RPF 0.379, hot at 2.33x, donation 0.02%, fee 45.4 bp, fallback_fee 0.06924, fast 0.92 h, slow 1.52 h (x1.66), trend_gate 0.00513, step_cap 0.001219, adj_step_max 0.003219
+   g88c2 (search: tail 30.5%, objective 1.02%)                     30.5%  0.93%  1.67%  4.17%  0.10%
+      RPF 0.337, storm RPF 0.421, hot at 2.20x, donation 0.02%, fee 48.5 bp, fallback_fee 0.07583, fast 0.98 h, slow 1.45 h (x1.48), trend_gate 0.004134, step_cap 0.001449, adj_step_max 0.00313
+   g82c11 (search: tail 30.6%, objective 1.17%)                    32.9%  1.16%  1.89%  4.16%  0.00%
+      RPF 0.327, storm RPF 0.387, hot at 2.08x, donation 0.01%, fee 48.8 bp, fallback_fee 0.07711, fast 0.93 h, slow 1.58 h (x1.71), trend_gate 0.003433, step_cap 0.001027, adj_step_max 0.002231
+   live (30 bp)                                                    44.5%  2.18%  3.29%  6.25%  0.30%

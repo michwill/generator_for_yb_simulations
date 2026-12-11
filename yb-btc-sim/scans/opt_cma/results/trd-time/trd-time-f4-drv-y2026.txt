@@ -1,0 +1,26 @@
+How often and how long TRD is on, y2026: median [10th .. 90th percentile] over paths (the real tape: its one value)
+
+calm RPF 0.37 / storm 0.70, hot at 2.21x, 47.6 bp (f4-drv best)
+                                                   real tape                      F4             Generator A
+  average TRD, %                                         1.8        0.9 [0.1 .. 5.0]       4.2 [0.7 .. 15.5]
+  hours above 1%, %                                       45            22 [4 .. 46]           47 [18 .. 82]
+  hours above 5%, %                                       13             5 [0 .. 31]            30 [2 .. 70]
+  hours above 10%, %                                       0             1 [0 .. 20]            16 [0 .. 54]
+  longest stretch above 1%, days                          81           37 [4 .. 127]         115 [26 .. 244]
+  longest stretch above 5%, days                          17            11 [0 .. 72]           58 [2 .. 183]
+  stretches above 5%                                       9              2 [0 .. 7]             5 [2 .. 10]
+  peak TRD, %                                             16            12 [3 .. 40]          26 [15 .. 124]
+  paths                                                    1                      60                      60
+
+live (RPF 0.45, 30 bp)
+                                                   real tape                      F4             Generator A
+  average TRD, %                                         2.4        0.8 [0.1 .. 8.7]       1.2 [0.1 .. 10.8]
+  hours above 1%, %                                       46            19 [2 .. 55]            27 [3 .. 68]
+  hours above 5%, %                                       18             5 [0 .. 46]            10 [0 .. 54]
+  hours above 10%, %                                       5             0 [0 .. 33]             1 [0 .. 47]
+  longest stretch above 1%, days                          76           34 [3 .. 165]           50 [2 .. 199]
+  longest stretch above 5%, days                          28            8 [0 .. 106]           26 [0 .. 172]
+  stretches above 5%                                       6              2 [0 .. 4]              2 [1 .. 8]
+  peak TRD, %                                             18            13 [3 .. 33]            13 [5 .. 58]
+  paths                                                    1                      60                      60
+

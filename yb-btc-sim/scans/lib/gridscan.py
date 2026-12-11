@@ -4,6 +4,8 @@ directory (scans/<name>/) defines its grids in its common.py (a ScanSpec) and ke
 Windows (SCAN_WINDOW)
   2026     2026-01-01 .. 2026-11-30, 333 days (the default)
   2025-26  2025-01-01 .. 2026-11-30, 698 days: results/raw<grid>-2025-26, results/scan<grid>-2025-26.npz
+  y2018 .. y2026  one calendar year (y2026 to 2026-12-05 20:00, SCAN_END ignored); F4 paths start fresh at the real
+           price on 1 January; before 2024-11 the real seconds come from SCAN_KLINES (synth/windows.py)
 End (SCAN_END)
   1130     2026-11-30 00:00, where the F4 two-year paths end (the default)
   1205     2026-12-05 20:00, the end of the kline cache: 338.8 / 703.8 days; results/raw<grid><-window>-to1205. Each F4
@@ -41,6 +43,7 @@ from __future__ import annotations
 import os
 import sys
 from dataclasses import dataclass, replace
+from datetime import datetime as _datetime, timezone as _timezone
 from pathlib import Path
 
 import numpy as np
@@ -52,7 +55,13 @@ from windows import Library, Window, config_for, downscale, pyth_filter, pyth_lo
 
 T_2Y, H_2Y = 1732924800, 17520  # the two-year window of REPORT.md section 6: 2024-11-30 .. 2026-11-30
 WINDOWS = {"2026": 1767225600, "2025-26": 1735689600}  # start: 2026-01-01 / 2025-01-01 00:00 UTC
+# the calendar years y2018 .. y2026 (per-year optimisation): 1 January to 1 January (y2026: to SCAN_END=1205's end),
+# F4 paths continued from the real price on 1 January (fresh_path), not cropped from the two-year path
+WINDOWS.update({f"y{y}": int(_datetime(y, 1, 1, tzinfo=_timezone.utc).timestamp()) for y in range(2018, 2027)})
 WINDOW = os.environ.get("SCAN_WINDOW", "2026")
+if WINDOW not in WINDOWS:
+    raise SystemExit(f"SCAN_WINDOW={WINDOW}: one of {', '.join(WINDOWS)}")
+YEAR_WINDOW = WINDOW.startswith("y")
 T0 = WINDOWS[WINDOW]
 END = os.environ.get("SCAN_END", "1130")
 ENDS = {"1130": T_2Y + 3600 * H_2Y, "1205": 1796500800}  # 2026-11-30 00:00 (the end of the F4 paths) / 2026-12-05 20:00
@@ -73,8 +82,8 @@ def end_time(end: str) -> int:
     raise SystemExit(f"SCAN_END={end}: 1130, 1205 or MMDD[HH] in 2026 up to 2026-12-05 20:00")
 
 
-T1 = end_time(END)
-END_SUFFIX = "" if END == "1130" else f"-to{END}"
+T1 = min(WINDOWS.get(f"y{int(WINDOW[1:]) + 1}", ENDS["1205"]), ENDS["1205"]) if YEAR_WINDOW else end_time(END)
+END_SUFFIX = "" if END == "1130" or YEAR_WINDOW else f"-to{END}"
 H = (T1 - T0) // 3600  # 7992 hours for 2026 to 2026-11-30 00:00
 EXT_H, EXT_SEED = (T1 - T_2Y) // 3600 - H_2Y, 1_000_000  # F4 hours past the two-year path, and the seed offset there
 K0 = (T0 - T_2Y) // 3600  # the crop starts at this hour of the two-year path: 9528 for 2026
@@ -296,8 +305,9 @@ def lean_metrics(out: dict) -> dict:
 
 def real_price(t: int) -> float:
     """The real BTCUSDT price at time t: the close of the kline of second t - 1 (as windows.Library reads it)."""
-    from windows import CACHE, E0, E1
-    return float(np.memmap(CACHE, mode="r", dtype=np.float64, shape=(E1 - E0,))[t - 1 - E0])
+    from windows import klines
+    close, e0, _ = klines()
+    return float(close[t - 1 - e0])
 
 
 def crop_path(seed: int, p0_2y: float, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
@@ -315,9 +325,16 @@ def crop_path(seed: int, p0_2y: float, p0_window: float) -> tuple[np.ndarray, np
 
 
 def fresh_path(seed: int, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
-    """F4 continued from the real price at the window's start directly (for don_rpf_2026's windowing check only)."""
+    """F4 continued from the real price at the window's start directly (the calendar-year windows; earlier only
+    don_rpf_2026's windowing check)."""
     out = f4_hourly(T0, H, p0_window, seed, "conditional", F4_CONFIG)
     return out["logp"], out["sigma"]
+
+
+def f4_window_path(seed: int, p0_window: float) -> tuple[np.ndarray, np.ndarray]:
+    """F4 seed `seed` over the window: fresh from 1 January in a calendar-year window, else cropped from the two-year
+    path."""
+    return fresh_path(seed, p0_window) if YEAR_WINDOW else crop_path(seed, real_price(T_2Y), p0_window)
 
 
 @dataclass(frozen=True)

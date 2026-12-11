@@ -661,6 +661,128 @@ Tooling: `evaluate.py` runs vol_lean when a candidate sets `policy_params.9` or 
 `driver.py` sweep fees to 120 bp (vol_lean refuses a base fee above its 150 bp ceiling). `SCAN_END` takes `MMDD[HH]`
 (scans/lib/gridscan.py), which the stress windows use.
 
+## Results: by calendar year, time in discount, total loss, and the lowest weekly tail at a score floor (2026-12-10/11)
+
+### Windows by calendar year
+
+`SCAN_WINDOW=y2018` .. `y2026` with `SCAN_KLINES=$HOME/data/gena-native-ext` (the extended Binance 1 s source, on the
+cluster):
+- F4 runs fresh from the real price on 1 January (`gridscan.f4_window_path`).
+- The real tape is cropped to the year. `y2026` ends on 2026-12-05 20:00, like the `2026` window.
+- `--source genay` is Generator A on its extended source with same-year donors (generator_a/extended/README.md),
+  cropped to the window and opened at the real price.
+
+`optimize.py --source2 genay --ids2 ...` optimises the mean of the two sources' objectives; the cap stays on F4.
+
+The per-year runs (`results/years/launch.sh`: y2026, y2025, y2024; `driver.py --set years`; `years_table.py` for the
+walk-forward table) were stopped before they finished, for the questions below. A year's parameters are judged on that
+year's tapes only.
+
+### How often and how long TRD is on (`trd_time.py`, `results/trd-time/`)
+
+This compares f4-drv best with live on 2026, from hourly traces. The share of hours with TRD above 5%:
+
+| | f4-drv best | live |
+|---|---|---|
+| real tape | 13% | 18% |
+| F4 median | 5% | 5% |
+| Generator A median | 30% | 10% |
+
+On Generator A, f4-drv best stays in discount longer: the median longest stretch above 5% is 58 days against 26.
+About half of that gap comes from its EMAs and trend gate; its step limits and fee add little.
+
+`pps_trace.py` (`results/pps-trace/`) draws pricePerShare and redemption value hour by hour for a run's best point
+against live. It works on the real 2026 tape (`SCAN_ORACLE=pyth` for the real Pyth feed), an F4 seed or a
+Generator A seed.
+
+### Total loss: redemption value gone at some point on the path (`loss_probe.py`, `results/loss-probe/`)
+
+The share of 2026 paths whose highest TRD reaches 100%:
+
+| setting | F4 | Generator A |
+|---|---|---|
+| live | 0.5% | 5.0% |
+| f4-drv best | 0.8% | 10.3% |
+
+Bringing Generator A under 1% took static RPF 0.30 or a 3% donation. Either one leaves the score below 0 and mean APY
+near 1%. The `driver.py` tables now carry this share as `loss%`. `optimize.py --loss-cap` (a hard cap per source) is
+built but no run has used it; the run below replaced it.
+
+### `mintail-y2026-g1`: the lowest weekly tail with the score at least 1%
+
+**Method:**
+- `--minimize-tail --floor 0.01`: a candidate's value is minus its weekly tail (the mean of the worst 10% of paths'
+  worst-week mean TRD) when its score (the median gm60 less the peg expense) is at least 1%.
+- Below the floor the value is −10 − 10 × the shortfall, so every candidate at the floor ranks above every one below
+  it.
+- 11 dimensions: RPF, the driver (storm gap and threshold), donation, fee, fallback fee, fast EMA, slow/fast ratio,
+  trend gate, step cap and the pool's step limit.
+- 16 candidates × 90 generations on cascade F4 2026 seeds 1–2000, about 2.7 h on 14 blades.
+
+**The pick on fresh paths (`finalists.py`).** The candidates were:
+- the best evaluation;
+- the final CMA-ES mean;
+- the 5 best distinct feasible candidates (at least 0.1 apart in the search coordinates).
+
+Each ran at its own fee on F4 seeds 6001–7000, which neither the search nor the checks used. The pick is the lowest
+tail with the score at least 1%. It was the best evaluation, g88c4 (`finalists.txt`):
+
+| on seeds 6001–7000 | tail | score | gm60 | APY | total loss |
+|---|---|---|---|---|---|
+| the pick (g88c4) | 31.6% | 1.09% | 1.81% | 4.21% | 0.1% |
+| live, 30 bp | 44.5% | 2.18% | 3.29% | 6.25% | 0.3% |
+
+The pick's settings:
+- RPF 0.336, storm RPF 0.358 at 2.28× (the driver is nearly off), donation 0.
+- Fee 50.9 bp. The fallback fee is 8%, the top of its range; it is the fee on any swap that doesn't move toward the
+  report.
+- Fast EMA 0.93 h, slow 1.19 h, trend gate 0.41%.
+- Step cap 0.115%, pool step limit 0.25%.
+
+**Checks.** `driver.py --set compare --at "$(cat chosen.json)"`, at own fees (the pick 50.9 bp, live 30 bp):
+
+| | tail | score | gm60 | APY | total loss |
+|---|---|---|---|---|---|
+| F4 held-out (4001–5000), the pick | 36.6% | 0.93% | 1.68% | 4.13% | 0.3% |
+| F4 held-out, live | 45.1% | 2.05% | 3.11% | 6.16% | 0.3% |
+| Generator A 2026 (2001–2500), the pick | 50.2% | 3.08% | 3.61% | 5.61% | 2.6% |
+| Generator A 2026, live | 66.4% | 4.42% | 5.06% | 8.09% | 3.8% |
+| real tape (Binance), the pick | 7.8%* | 2.39% | 2.94% | 4.34% | 0 |
+| real tape (Binance), live | 12.4%* | 1.14% | 3.98% | 6.04% | 0 |
+| real tape (Pyth feed), the pick | 3.2%* | 1.76% | 1.87% | 4.45% | 0 |
+| real tape (Pyth feed), live | 14.6%* | 2.64% | 3.60% | 5.99% | 0 |
+
+\* the path's single worst week.
+
+**Each path's worst week by percentile.** All at 47.6 bp, f4-drv best's own fee and the sweep fee nearest the pick's;
+live at 30 bp (`trd-percentile.png`):
+
+| | p50 | p90 | p99 | tail | paths above 50% |
+|---|---|---|---|---|---|
+| F4: the pick | 3.2 | 21.8 | 55.5 | 37.5 | 1.8% |
+| F4: f4-drv best | 8.9 | 30.5 | 67.0 | 46.0 | 2.5% |
+| F4: live | 7.6 | 28.5 | 67.5 | 45.1 | 2.7% |
+| Generator A: the pick | 7.1 | 27.2 | 85.3 | 50.8 | 3.0% |
+| Generator A: f4-drv best | 15.9 | 58.9 | 180.7 | 107.0 | 12.8% |
+| Generator A: live | 8.6 | 34.4 | 101.4 | 66.4 | 4.8% |
+
+**Findings:**
+- **On F4 most of the gain is the fee.** Live at the same 47.6 bp has an F4 tail of 34.9%, against the pick's 37.5%.
+  On Generator A the pick is better than live at that fee (50.8% against 60.8%). Live's score above 30 bp has not been
+  measured: the compare scores live at 30 bp only.
+- **The tail is noisy.** The same point gave 31.6% and 36.6% on two fresh sets of 1,000 paths (bootstrap ±4 pp).
+  Differences from live on the same paths are steadier.
+- **Total loss on Generator A is 2.6%**, still above 1%. In the fee sweep both the pick and live go under 1% only near
+  75 bp, where their scores are unknown.
+- **On the real tape** (`results/pps-trace/pps-mintail-y2026-g1-y2026-real{,-pyth}.png`):
+  - The pick avoids live's February–April discount (up to 18% on the Binance feed).
+  - Both carry 3–6% from mid-August to November.
+  - The last days are a coin flip, set by when each pool moved its price scale before the tape ends mid-crash: on the
+    Binance feed the pick ends at 26.8% TRD and live at 6.9%; on the Pyth feed the pick ends at 0 and live at 41%.
+  - pricePerShare ends at 1.040–1.042 against live's 1.055–1.056.
+- **Search progress** (`progress.png`): the best tail on the search paths fell from 36.6% (generation 0) to 29.6%.
+  The population's median converged to about 31.5%.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -715,6 +837,16 @@ uv run python scans/opt_cma/heatmap.py --run f4-gm60-8d --compare 2y,gena2y,real
 # F4), e.g. results/f4-cascade/check-chain.sh; f4c-drv, f4c-drv97: results/<run>/launch.sh, then validate-chain.sh.
 # Where each path's cascades fall (on this machine, about a minute):
 SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
+# by calendar year (F4 from 1 January, the real tape cropped, --source genay): SCAN_WINDOW=y2026 and
+# SCAN_KLINES=$HOME/data/gena-native-ext on every command (Generator A's extended source is cluster-only)
+# mintail-y2026-g1: results/mintail-y2026-g1/launch.sh, then validate-chain.sh (finalists.py on fresh seeds, then
+# driver.py --set compare --at the pick on F4 held-out, the real tape with both feeds and Generator A 2026)
+# the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz)
+uv run python scans/opt_cma/mintail_plots.py --run mintail-y2026-g1
+# pricePerShare and redemption on the real tape, the run's best against live (one blade, a few minutes)
+SCAN_WINDOW=y2026 SCAN_KLINES=$HOME/data/gena-native-ext [SCAN_ORACLE=pyth] .venv/bin/python scans/opt_cma/pps_trace.py \
+    --run mintail-y2026-g1 --source real
+# time in discount and total loss: see the docstrings of trd_time.py and loss_probe.py
 ```
 
 Run `f4-ema` was the same with `--mask-stat pct`, 500 paths (`--ids 1-500`), 24 workers, and validation without

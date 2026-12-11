@@ -13,11 +13,11 @@ the twelve highest objectives:
   drv 0.359/0.853 at 2.53x (point)                   4.59%
   static 0.421 (f4-gm60-8d)                          3.88%
 
-at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 44.4%), end>10/20%: paths ending above 10/20% TRD
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 44.4%), end>10/20%: paths ending above 10/20% TRD; loss%: paths whose redemption value is gone at some point (highest TRD >= 100%, at the sweep fee nearest the own fee)
 
-candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $
-drv 0.359/0.853 at 2.53x (point)                     46.9      4.59  43.02   6.14   8.46   0.34    6.54   -3.33   9.52    9.17    2.51  0.440
-drv 0.369/0.704 at 2.21x (f4-drv)                    47.6      4.62  43.03   6.21   8.45   0.29    6.48   -3.12   9.67    8.70    2.30  0.441
-drv 0.330/0.950 at 2.21x (ridge)                     47.6      4.89  43.67   6.63   9.20   0.43    7.12   -3.29  10.00    9.80    2.40  0.463
-static 0.421 (f4-gm60-8d)                            44.2      4.21  44.91   5.71   7.74   0.24    5.82   -3.90   9.69    9.57    2.40  0.421
-live                                                 30.0      1.77  44.37   2.85   5.94   5.75    4.34   -4.54   8.31    8.70    1.90
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $  loss%
+drv 0.359/0.853 at 2.53x (point)                     46.9      4.59  43.02   6.14   8.46   0.34    6.54   -3.33   9.52    9.17    2.51  0.440   0.30
+drv 0.369/0.704 at 2.21x (f4-drv)                    47.6      4.62  43.03   6.21   8.45   0.29    6.48   -3.12   9.67    8.70    2.30  0.441   0.30
+drv 0.330/0.950 at 2.21x (ridge)                     47.6      4.89  43.67   6.63   9.20   0.43    7.12   -3.29  10.00    9.80    2.40  0.463   0.20
+static 0.421 (f4-gm60-8d)                            44.2      4.21  44.91   5.71   7.74   0.24    5.82   -3.90   9.69    9.57    2.40  0.421   0.50
+live                                                 30.0      1.77  44.37   2.85   5.94   5.75    4.34   -4.54   8.31    8.70    1.90          0.40

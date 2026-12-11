@@ -12,7 +12,11 @@ Sources (the generation file's "source"):
   gena2y  Generator A's full-record calendar (2024-01-02, 1033 days, full-history donors: in-sample) cropped to
         2025-01-01 .. 2026-10-31, where its history ends, 668 days, and shifted to open at the real price (id = seed + 1;
         id 0 the real tape of that window)
-F4 over 2025-01-01 .. 2026-12-05 instead: SCAN_WINDOW=2025-26 (scans/lib/gridscan.py).
+  genay  Generator A by year: same-year donors on the extended source (generator_a/extended, GENA_SOURCE=extended), over
+        a calendar-year window (SCAN_WINDOW=y2018 .. y2026), opening at the real price (id = seed + 1; id 0 the real
+        tape of the year)
+F4 over 2025-01-01 .. 2026-12-05 instead: SCAN_WINDOW=2025-26; one calendar year: SCAN_WINDOW=y<year>, F4 continued from
+the real price on 1 January (scans/lib/gridscan.py; before 2024-11 the real seconds need SCAN_KLINES).
 The oracle feed: the path itself, or for F4 as SCAN_ORACLE sets it (scans/lib/gridscan.py: pyth, shift<+-bp>).
 """
 
@@ -38,7 +42,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 sys.path.insert(0, str(HERE))
 from runner import EVALUATOR, FXOPT_CMD, SCRATCH, evaluator_wrapper, parse_ids  # noqa: E402
-from gridscan import ORACLE, ROOT, T_2Y, VOL_LEAN, WIN, crop_path, oracle_for, real_price  # noqa: E402
+from gridscan import ORACLE, ROOT, T0, VOL_LEAN, WIN, WINDOW, YEAR_WINDOW, f4_window_path, oracle_for  # noqa: E402
 from windows import Library, config_for, downscale, write_inputs  # noqa: E402
 from space import FEE_KEY  # noqa: E402
 
@@ -118,8 +122,36 @@ def build_path(i: int):
         return win, S - S[0] + L0
     if i == 0:
         return WIN, LIB.L
-    logp, sig = crop_path(i, real_price(T_2Y), float(np.exp(LIB.L[0])))
+    if GEN["source"] == "genay":
+        return WIN, genay_log(i - 1) + LIB.L[0]
+    logp, sig = f4_window_path(i, float(np.exp(LIB.L[0])))
     return WIN, downscale(LIB, logp, sig, np.random.default_rng([i, 104729]))
+
+
+def genay_window() -> tuple[int, int]:
+    """Generator A's window for the calendar-year window: from the Monday on or before 1 January, whole weeks to cover
+    the scan window."""
+    monday = T0 - ((T0 // 86400 + 3) % 7) * 86400  # 1970-01-01 was a Thursday
+    days = -(-(T0 + WIN.nsec - monday) // (7 * 86400)) * 7
+    return monday, days
+
+
+def genay_log(seed: int) -> np.ndarray:
+    """ln BTC of same-year Generator A seed `seed` over the scan window, opening at 0 (the extended source)."""
+    os.environ["GENA_SOURCE"] = "extended"  # read when calendar_blocks is first imported in this process
+    sys.path.insert(0, str(HERE.parent / "gena_112d"))
+    from common import GENA_DIR
+    if str(GENA_DIR) not in sys.path:
+        sys.path.insert(0, str(GENA_DIR))
+    from calendar_blocks import generate
+    from calendar_blocks import _constants as GC
+    assert GC.EXTENDED, "calendar_blocks was imported before GENA_SOURCE=extended was set"
+    origin, days = genay_window()
+    a = T0 - origin
+    p = generate(origin, days, seed, "same-year")
+    S = np.log(np.array(p.close[a:a + WIN.nsec + 1, 0]))
+    del p
+    return S - S[0]
 
 
 def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: int) -> str:
@@ -200,7 +232,9 @@ def main() -> None:
     SCRATCH.mkdir(parents=True, exist_ok=True)
     POLICY = policy_of(GEN["candidates"])
     WRAPPER = evaluator_wrapper(Path(POLICY["evaluator"]) if POLICY else EVALUATOR)
-    if GEN["source"] == "f4":
+    if GEN["source"] in ("f4", "genay"):
+        if GEN["source"] == "genay" and not YEAR_WINDOW:
+            raise SystemExit(f"genay: a calendar-year window (SCAN_WINDOW=y2018 .. y2026), not {WINDOW}")
         LIB = Library.load(WIN)  # before forking: the workers share it
     elif ORACLE != "binance":
         raise SystemExit(f"SCAN_ORACLE={ORACLE}: only for F4 paths")

@@ -14,6 +14,7 @@ oracle (pyth_filter): the series as Pyth's aggregation follows it, with no noise
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +24,19 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/klines-cache/btcusdt-1s-close.f64"
 E0, E1 = 1730419200, 1796500800  # the cache: 2024-11-01 .. 2026-12-05 20:00 (earlier: to 2026-12-04 14:00, 2026-11-30)
+# SCAN_KLINES: a directory of generator_a/extended/build_native.py arrays (on the cluster ~/data/gena-native-ext,
+# 2017-08-17 .. 2026-12-10) read in place of the cache; there btc/price.npy[i] is the close of the kline opening at
+# t0 + i - 1, so it is the cache's layout from E0 = t0 - 1. Equal to the cache where both have data.
+KLINES = os.environ.get("SCAN_KLINES", "")
+
+
+def klines() -> tuple[np.ndarray, int, int]:
+    """(closes, E0, E1): closes[j] is the close of the kline of second E0 + j, j < E1 - E0."""
+    if not KLINES:
+        return np.memmap(CACHE, mode="r", dtype=np.float64, shape=(E1 - E0,)), E0, E1
+    root = Path(KLINES).expanduser()
+    meta = json.loads((root / "btc" / "meta.json").read_text())
+    return np.load(root / "btc" / "price.npy", mmap_mode="r"), meta["t0"] - 1, meta["end"] - 1
 TEMPLATE = ROOT / "curve-fx-sim/curve-fx-optimization/configs/templates/btcusd-yb-wbtc-live-20250324.json"
 POOL_USD = 34_819_959.0  # crvUSD side of the template's initial liquidity
 K_NEIGHBOURS = 20
@@ -57,8 +71,9 @@ class Library:
 
     @classmethod
     def load(cls, win: Window) -> "Library":
-        close = np.memmap(CACHE, mode="r", dtype=np.float64, shape=(E1 - E0,))
-        a = win.T0 - 1 - E0
+        close, e0, e1 = klines()
+        a = win.T0 - 1 - e0
+        assert 0 < a and a + win.nsec + 1 <= e1 - e0, f"{win.name}: outside the klines (SCAN_KLINES for other dates)"
         L = np.log(np.asarray(close[a:a + win.nsec + 1]))
         assert not np.isnan(L).any(), f"{win.name}: missing klines"
         r1h = np.diff(L[::3600])
