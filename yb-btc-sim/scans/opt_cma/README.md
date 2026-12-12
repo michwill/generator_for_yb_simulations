@@ -1319,6 +1319,39 @@ path: 28% are identical in both versions, 34% have a squeeze (22% a 72-hour rise
 - **None of the searched settings changes how a pool handles a fast pump.** A search on the sixth version should land
   near the same picks; `minbody-y2026-b85-sq-f20w` / `-f25w` test that (`results/night4-2026-12-12.sh`).
 
+### `minbody-y2026-b85-sq-f20w`: the best 85% at 2% on F4's sixth version
+
+**Method:** as `minbody-y2026-b85-f20w` with F4's sixth version (`SCAN_F4=squeeze`) and Generator A as before
+(`results/night4-2026-12-12.sh`, 2026-12-12 17:25-19:45 UTC). Its 2.5% twin `-sq-f25w` ran after it; the user moved on
+to F4's eighth version before its write-up (`minbody-y2026-b85-v8-f20w` / `-f25w`, `results/night5-2026-12-12.sh`).
+
+**The pick** is the final CMA-ES mean: calm RPF 0.315, storm 0.479 at 1.78×, **windows 1.9 h / 12.7 d**, 33.6 bp,
+LevAMM fee 1.02%, fast / slow EMA 0.42 h / 5.0 h. It is g78c11's region except for the short window: every earlier pick
+had 7-11 h, and this search went to 1-2 h from about generation 45 on (as did its 2.5% twin).
+
+| held-out paths, each at its own fee | F4 v6 best 85% | score | APY | Gen A best 85% | score | APY | real worst week, Binance / Pyth | days above 2%, Binance / Pyth |
+|---|---|---|---|---|---|---|---|---|
+| **b85-sq-f20w** (33.6 bp, exact) | 6.74% | 2.11% | 4.51% | 3.26% | 3.22% | 6.07% | **0.7% / 0.4%** | **0 / 0** |
+| body f20w (g78c11) | 6.77% | 2.25% | 4.35% | 3.94% | 3.05% | 5.98% | 5.0% / 4.1% | 66 / 50 |
+| b85 f20w (g97c3) | 6.09% | 1.98% | 4.41% | 5.80% | 3.13% | 5.90% | 5.4% / 4.3% | 69 / 54 |
+| body f25w (g74c1) | 7.69% | 2.66% | 5.59% | 6.15% | 3.98% | 6.84% | 2.0% / 1.3% | 5 / 1 |
+| live (30 bp) | 9.32% | 2.05% | 6.27% | 9.09% | 4.42% | 8.09% | 12.4% / 14.8% | 135 / 22 |
+
+The other picks' rows are read between sweep fees (`driver-compare{,-gena}.txt`); the pick's own Generator A best-85%
+read that way is 4.54% instead of 3.26%, which shows how much a few basis points move it. On fresh paths
+(`finalists.txt`): F4 best 85% 6.6% (live 9.2%), score 2.16% (live 1.53%); Generator A 2.8% (live 9.1%), score 3.19%.
+
+**Findings:**
+- **On the paths it ties g78c11**: training on the sixth version did not find a better point by these statistics.
+- **On the real tape it has the cleanest year of all the picks**: it follows the August pump, with no day above 2%
+  discount on either feed (`pps-trace/pps-minbody-y2026-b85-sq-f20w-chosen-*`).
+- **That depends on the exact fee.** The same settings' real-tape worst week (`driver-static-real{,-pyth}-paths.npz`):
+  Binance 5.4% at 30 bp, 0.7% at 33.6 bp, 2.2% at 37.8 bp, 13.3% at 47.6 bp; Pyth 4.7%, 0.4%, 0.3%, 0.5%. g74c1 flips
+  between 30 and 33.4 bp in the same way. All the picks tend to stall in August at 30 bp and less often from about
+  34 bp up, as if the fee income is what lets price_scale catch up after a pump.
+- **Its yield is the cost:** about 70-75% of live's mean APY on the paths, like g78c11, and the lowest real-tape APY on
+  Pyth (3.5%, against 4.7% on Binance; the other picks lose at most 0.5 pp between feeds).
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -1386,6 +1419,8 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # results/night2-2026-12-12.sh after the first night
 # minbody-y2026-b85-f20w, -f25w (the best 85%, --mask-q 85): the same, run by results/night3-2026-12-12.sh;
 # minbody-y2026-b85-sq-f20w, -f25w (the same on F4's sixth version, SCAN_F4=squeeze): results/night4-2026-12-12.sh
+# minbody-y2026-b85-v8-f20w, -f25w (on F4's eighth version, SCAN_F4=v8): results/night5-2026-12-12.sh, which waits for
+# night4 and then installs code staged in ~/generator_for_yb_simulations/staged-night5
 # the picks on F4's sixth version against the fifth, on the same held-out seeds (about 2 min on 14 blades):
 bash scans/opt_cma/results/f4-squeeze/check-chain.sh
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs

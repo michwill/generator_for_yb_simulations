@@ -1,0 +1,53 @@
+driver-compare: F4 paths, 1000 paths; objective gm60_adj with the fee solved on the mask (cap 9.3%); live 2.05% gm60_adj, 3.32% gm60 at 30 bp, 2.3% of paths end above 20% TRD
+vs static: the objective minus static RPF's at the same profit-weighted RPF (interpolated along a curve with a cliff above RPF 0.42 on F4: read the objective itself); end>10/20%: the share of paths whose TRD at the end of the window is above 10/20%, at the solved fee
+
+candidate                                          objective vs static  fee bp  RPF $  RPF t   hot   det  res %   gm60 lose60 mkt med mkt p10  wkTRD end>10% end>20%  rebal
+drv 0.315/0.479 at 1.78x (point)                        2.97       nan    23.8  0.369  0.337  0.14   nan  0.009   4.15   1.24    4.06   -5.13   9.43    8.70    2.30  14824
+drv 0.352/0.479 at 1.76x (minbody-y2026-b85-f25w)       2.99       nan    25.8  0.384  0.364  0.09   nan  0.009   4.26   0.95    4.15   -4.88   9.48    8.89    2.46  12916
+drv 0.279/0.492 at 1.59x (minbody-y2026-b85-f20w)       2.51       nan    30.0  0.348  0.309  0.14   nan  0.011   3.32   1.82    3.51   -4.29   7.58    7.00    2.00  16544
+drv 0.343/0.518 at 1.75x (minbody-y2026-f25w)           3.22       nan    27.6  0.392  0.361  0.11   nan  0.009   4.56   1.02    4.53   -4.42   9.51    9.11    2.56  12967
+drv 0.296/0.482 at 1.60x (minbody-y2026-f20w)           2.69       nan    23.8  0.353  0.320  0.13   nan  0.008   3.62   1.72    3.58   -4.49   8.72    7.20    1.90  16106
+drv 0.352/0.653 at 3.53x (mintail-y2026-fg75-f25w)      2.78       nan    24.4  0.361  0.354  0.01   nan  0.006   3.95   1.29    3.80   -5.30   9.52    8.67    2.41  14873
+drv 0.313/0.627 at 2.09x (mintail-y2026-fg75-f20w)      2.75       nan    30.0  0.377  0.335  0.07   nan  0.008   3.80   1.03    3.84   -4.64   8.61    7.90    2.20  15663
+drv 0.326/0.465 at 1.30x (mintail-y2026-fg75-f20)       3.20       nan    26.2  0.388  0.356  0.22   nan  0.009   4.52   0.97    4.34   -4.21   9.59    8.68    2.48  13046
+drv 0.336/0.336 at 5.52x (mintail-y2026-fg75-f15)       2.49       nan    21.8  0.336  0.336  0.00   nan  0.007   3.64   2.35    3.52   -6.02   9.61    9.45    2.60  15736
+drv 0.273/0.553 at 2.05x (mintail-y2026-fg75)           1.73       nan    18.9  0.311  0.287  0.05   nan  0.011   2.64   4.94    3.05   -5.26   9.05    7.80    2.50  18846
+drv 0.336/0.358 at 2.28x (mintail-y2026-g1)             2.71       nan    30.0  0.339  0.337  0.06   nan  0.013   3.75   2.12    3.90   -4.84   8.06    8.20    2.30  16413
+drv 0.359/0.853 at 2.53x (f4c-drv)                      3.16       nan    84.4  0.478  0.394  0.07   nan  0.023   5.26   1.79    6.30   -1.79   9.44    7.65    1.75   9040
+drv 0.369/0.704 at 2.21x (f4-drv)                       3.47       nan    77.3  0.462  0.399  0.09   nan  0.020   5.51   1.37    6.07   -2.12   9.40    8.03    1.81   9206
+drv 0.330/0.950 at 2.21x (ridge)                        2.29       nan   103.3  0.512  0.386  0.09   nan  0.028   4.73   2.87    6.57   -0.74   9.40    7.09    1.49   8496
+static 0.421 (f4-gm60-8d)                               3.44      0.00    62.8  0.421  0.421   nan   nan  0.017   5.24   0.84    5.47   -3.38   9.27    8.56    2.12  10263
+
+the twelve highest objectives:
+  drv 0.369/0.704 at 2.21x (f4-drv)                  3.47%
+  static 0.421 (f4-gm60-8d)                          3.44%
+  drv 0.343/0.518 at 1.75x (minbody-y2026-f25w)      3.22%
+  drv 0.326/0.465 at 1.30x (mintail-y2026-fg75-f20)  3.20%
+  drv 0.359/0.853 at 2.53x (f4c-drv)                 3.16%
+  drv 0.352/0.479 at 1.76x (minbody-y2026-b85-f25w)  2.99%
+  drv 0.315/0.479 at 1.78x (point)                   2.97%
+  drv 0.352/0.653 at 3.53x (mintail-y2026-fg75-f25w) 2.78%
+  drv 0.313/0.627 at 2.09x (mintail-y2026-fg75-f20w) 2.75%
+  drv 0.336/0.358 at 2.28x (mintail-y2026-g1)        2.71%
+  drv 0.296/0.482 at 1.60x (minbody-y2026-f20w)      2.69%
+  drv 0.279/0.492 at 1.59x (minbody-y2026-b85-f20w)  2.51%
+
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 9.3%), end>10/20%: paths ending above 10/20% TRD; loss%: paths whose redemption value is gone at some point (highest TRD >= 100%, at the sweep fee nearest the own fee)
+
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $  loss%
+drv 0.315/0.479 at 1.78x (point)                     33.6      1.83   6.75   2.73   4.44   2.57    3.31   -3.58   6.93    6.62    1.95  0.377   0.50
+drv 0.352/0.479 at 1.76x (minbody-y2026-b85-f25w)    31.2      2.63   7.87   3.64   5.31   1.38    3.90   -4.36   8.03    8.07    2.25  0.388   0.80
+drv 0.279/0.492 at 1.59x (minbody-y2026-b85-f20w)    43.1      1.98   6.09   2.74   4.41   2.51    3.41   -3.55   6.02    5.98    1.07  0.357   0.70
+drv 0.343/0.518 at 1.75x (minbody-y2026-f25w)        33.4      2.66   7.69   3.79   5.59   1.85    4.24   -3.61   7.80    7.78    2.09  0.398   0.80
+drv 0.296/0.482 at 1.60x (minbody-y2026-f20w)        30.2      2.25   6.77   3.02   4.35   1.75    3.29   -3.52   7.08    5.68    1.51  0.359   0.50
+drv 0.352/0.653 at 3.53x (mintail-y2026-fg75-f25w)   33.5      2.42   7.18   3.35   4.73   1.39    3.55   -4.65   7.27    7.87    2.11  0.369   0.80
+drv 0.313/0.627 at 2.09x (mintail-y2026-fg75-f20w)   37.8      2.69   7.58   3.63   5.29   1.16    3.90   -4.75   7.66    8.50    2.20  0.387   0.50
+drv 0.326/0.465 at 1.30x (mintail-y2026-fg75-f20)    35.8      2.05   6.54   3.03   4.93   2.61    3.63   -3.05   6.72    6.57    1.69  0.393   0.60
+drv 0.336/0.336 at 5.52x (mintail-y2026-fg75-f15)    32.7      1.50   6.11   2.35   3.85   3.95    2.93   -4.13   6.00    6.69    1.74  0.336   0.60
+drv 0.273/0.553 at 2.05x (mintail-y2026-fg75)        25.8      0.98   6.78   1.69   3.72   5.67    2.83   -3.46   6.98    5.89    1.56  0.326   0.60
+drv 0.336/0.358 at 2.28x (mintail-y2026-g1)          50.9      1.08   5.21   1.93   4.26   5.07    3.36   -2.76   4.96    6.07    0.93  0.341   0.90
+drv 0.359/0.853 at 2.53x (f4c-drv)                   46.9      4.61  10.76   6.60   8.86   0.35    6.66   -2.47  11.08    8.71    1.74  0.446   1.30
+drv 0.369/0.704 at 2.21x (f4-drv)                    47.6      4.73  10.72   6.69   8.82   0.26    6.60   -2.73  10.89    9.30    1.80  0.445   1.20
+drv 0.330/0.950 at 2.21x (ridge)                     47.6      5.08  11.31   7.18   9.61   0.36    7.27   -2.02  11.56    9.00    1.70  0.469   1.40
+static 0.421 (f4-gm60-8d)                            44.2      4.22  10.71   6.09   8.00   0.29    5.93   -3.96  10.98    9.89    2.23  0.421   1.30
+live                                                 30.0      2.05   9.32   3.32   6.27   6.11    4.43   -4.08   9.58    8.90    2.30          0.80
