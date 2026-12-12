@@ -1322,8 +1322,8 @@ path: 28% are identical in both versions, 34% have a squeeze (22% a 72-hour rise
 ### `minbody-y2026-b85-sq-f20w`: the best 85% at 2% on F4's sixth version
 
 **Method:** as `minbody-y2026-b85-f20w` with F4's sixth version (`SCAN_F4=squeeze`) and Generator A as before
-(`results/night4-2026-12-12.sh`, 2026-12-12 17:25-19:45 UTC). Its 2.5% twin `-sq-f25w` ran after it; the user moved on
-to F4's eighth version before its write-up (`minbody-y2026-b85-v8-f20w` / `-f25w`, `results/night5-2026-12-12.sh`).
+(`results/night4-2026-12-12.sh`, 2026-12-12 17:25-19:45 UTC). Its 2.5% twin `-sq-f25w` ran after it (below); both are
+followed by the same searches on F4's eighth version (`minbody-y2026-b85-v8-f20w` / `-f25w`, `results/night5-2026-12-12.sh`).
 
 **The pick** is the final CMA-ES mean: calm RPF 0.315, storm 0.479 at 1.78×, **windows 1.9 h / 12.7 d**, 33.6 bp,
 LevAMM fee 1.02%, fast / slow EMA 0.42 h / 5.0 h. It is g78c11's region except for the short window: every earlier pick
@@ -1351,6 +1351,34 @@ read that way is 4.54% instead of 3.26%, which shows how much a few basis points
   34 bp up, as if the fee income is what lets price_scale catch up after a pump.
 - **Its yield is the cost:** about 70-75% of live's mean APY on the paths, like g78c11, and the lowest real-tape APY on
   Pyth (3.5%, against 4.7% on Binance; the other picks lose at most 0.5 pp between feeds).
+
+### `minbody-y2026-b85-sq-f25w`: the best 85% at 2.5% on F4's sixth version
+
+**Method:** as `-sq-f20w` with the 2.5% floor (`results/night4-2026-12-12.sh`, 19:45-22:07 UTC). The search settled
+over its last 30 generations (best-85% mean 5.66% at generation 70, 5.36% from 93 on; step size 0.07 at 40, 0.02 at
+the end); its late gains came from Generator A while F4 got slightly worse.
+
+**The pick** is the best evaluation, g82c11: calm RPF 0.347, storm 0.551 at 2.90×, **windows 1.8 h / 14.0 d**, 33.9 bp,
+LevAMM fee 1.33%, fast / slow EMA 0.72 h / 2.31 h. Like the 2% pick it has a short window; its trigger is much higher.
+
+| held-out paths, each at its own fee | F4 v6 best 85% | score | APY | Gen A best 85% | score | APY | real worst week, Binance / Pyth | days above 2%, Binance / Pyth |
+|---|---|---|---|---|---|---|---|---|
+| **b85-sq-f25w** (g82c11, 33.9 bp, exact) | 7.44% | 2.57% | 5.14% | 3.56% | 3.76% | 5.57% | 5.1% / 5.7% | 66 / 71 |
+| b85-sq-f20w (33.6 bp, exact) | 6.74% | 2.11% | 4.51% | 3.26% | 3.22% | 6.07% | 0.7% / 0.4% | 0 / 0 |
+| body f25w (g74c1) | 7.69% | 2.66% | 5.59% | 6.15% | 3.98% | 6.84% | 2.0% / 1.3% | 5 / 1 |
+| body f20w (g78c11) | 6.77% | 2.25% | 4.35% | 3.94% | 3.05% | 5.98% | 5.0% / 4.1% | 66 / 50 |
+| live (30 bp) | 9.32% | 2.05% | 6.27% | 9.09% | 4.42% | 8.09% | 12.4% / 14.8% | 135 / 22 |
+
+On fresh paths (`finalists.txt`): F4 best 85% 7.2% (live 9.2%), score 2.54% (live 1.53%); Generator A 3.5% (live 9.1%),
+score 3.83%; worst 25% 30.0% / 24.9% (live 35.3% / 40.8%).
+
+**Findings:**
+- **Against g74c1 it ties on F4 and roughly halves the Generator A statistic** (3.6% against 6.2%), at about half a
+  point less APY on both.
+- **On the real tape it stalls after the August pump** (66-71 days above 2%), like most picks; real-tape APY 5.3% /
+  4.9%. Its worst week again depends on the exact fee: Pyth 0.9% at 30 bp, 5.7% at its 33.9 bp, 0.4% at 37.8 bp;
+  Binance 14.0%, 5.1%, 5.6%. So the two v6 picks' real years (one clean, one stalled) say little about which is safer.
+- **Both v6 runs moved the short window to about 2 h**, the one consistent change the sixth version made to the picks.
 
 ## Running it
 
