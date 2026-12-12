@@ -154,7 +154,7 @@ def plot(f: Path) -> Path:
         ax[1].plot(d(k), z[f"c{k}_redeem"], color=REDEEM, lw=2.2 if k == 0 else 1.3, ls=ls, alpha=a,
                    label=f"redemption value{lab}")
     ax[1].axhline(1, color=INK2, lw=0.8)
-    ax[1].set_title(f"Per LT share, in BTC (1 = the BTC deposited on 1 January): {names[0]}; dashed: live")
+    ax[1].set_title(f"Per LT share, in BTC (1 = the BTC deposited on 1 January); dashed: live\n{names[0]}")
     ends = []  # the end values, once each (live's two coincide when it has re-pegged)
     for k, who in ((0, ""), (1, "live ")):
         p, r = float(z[f"c{k}_pps"][-1]), float(z[f"c{k}_redeem"][-1])

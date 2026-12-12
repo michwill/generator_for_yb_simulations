@@ -207,7 +207,7 @@ and 12-01.
   - **The mania pulse is narrower.** It no longer spills the late-2017 and late-2021 manias into 2018 and 2022.
 - **Fourth version** (2026-12-05, commit `4af1923`): post-shock choppiness and breakout drift
   (`enable_post_shock_chop`). Every scan from `scans/chop_2026` to 2026-12-10 ran on it.
-- **Fifth version** (2026-12-10), the current one: **deleveraging cascades** (`enable_deleveraging_cascade`).
+- **Fifth version** (2026-12-10): **deleveraging cascades** (`enable_deleveraging_cascade`).
   - **Arming:** a Poisson clock arms a cascade about 0.5 times a year, with a 30-day cooldown between cascades.
   - **Waterfall:** the next sharp down-shock starts it. Over 48–96 h the price takes a heavy-tailed fall of about
     25–48%, with volatility boosted.
@@ -217,6 +217,13 @@ and 12-01.
     version's bit for bit, so a path matches the fourth version's until its first cascade.
   - **In the scans:** `SCAN_F4=cascade` selects the fifth version. The default, `chop`, now switches cascades off
     explicitly, so earlier scans reproduce (checked on 1,000 paths).
+- **Sixth version** (2026-12-12, commit `1bde7ae`), the current one: **squeezes and phase-modulated cascades.**
+  - **Squeezes** (`enable_squeeze_cascade`): upward runs of about +20–30% over 24–52 h, then a shelf that holds most
+    of the gain. The clock runs at 0.075 a year, 16 times faster while the last 30 days sit within a 15% range.
+  - **Cascades:** 0.58 a year, times 1.0 / 1.6 / 0.35 by the halving cycle's phase (1.6 over most of 2026) and 1.6
+    after a 10% monthly fall or 0.5 when calm. Waterfalls are shorter (24–56 h) and front-loaded.
+  - **In the scans:** `SCAN_F4=squeeze` selects it. `cascade` is pinned to the fifth version (`synth/f4_paths.F4_V5`,
+    bit for bit on 400 seeds) and stays the default; `chop` and `nochop` switch squeezes off too.
 
 **The tables in this section were re-run on 2026-12-10 with the fifth version**, the Dec fall with data to
 2026-12-05 20:00. Their previous numbers came from the third version, so the differences include both the chop and
@@ -403,6 +410,36 @@ scale; real 2024–26 had no 40% fall). Right: the share of each 72-hour fall re
 - **What this does to policy choices** is in `scans/opt_cma/README.md` (F4 with cascades). In short, the policies'
   tails all rise, but their order does not change. The high-storm-RPF driver that ended deep on the real Dec fall is
   shallower than f4-drv's best in F4's cascades, as it is on F4 without them.
+
+**Fast moves by year: the sixth version and Generator A** (`synth/fastmove_years.py`, `results/fastmove_years/`).
+Each calendar year 2018–2026 against 400 F4 paths of each version and 100 same-year Generator A paths, built as the
+per-year scans build them: F4 from the real price on 1 January, Generator A from the year's own weeks. Episodes are
+merged within 14 days; "calm" means the 30 days before the move stayed within a 15% range, so moves in a year's first
+30 days are never calm. Means over the nine years, per year:
+
+| | real | F4 sixth | F4 fifth | Gen A |
+| --- | --- | --- | --- | --- |
+| volatility | 64% | 62% | 62% | 62% |
+| 6 h rises ≥5% / falls ≥5% | 6.9 / 7.2 | 5.6 / 5.7 | 5.4 / 5.7 | 7.4 / 7.3 |
+| 72 h rises ≥20% | 2.2 | 1.6 | 1.4 | 2.1 |
+| — after a calm month | 0.23 | 0.13 | 0.01 | 0.12 |
+| 72 h falls ≥20% / ≥30% | 1.35 / 0.45 | 1.24 / 0.33 | 1.17 / 0.29 | 1.24 / 0.37 |
+| largest 72 h rise / fall in the year | 27% / 26% | 27% / 24% | 25% / 24% | 25% / 23% |
+| deepest fall below the 30-day high | 42% | 39% | 39% | 37% |
+
+- **Generator A matches each year's counts best,** but it is built from that year's weeks: it cannot miss what
+  happened, nor produce what did not.
+- **F4 has about 20% too few 6-hour moves, both ways, in almost every year** (the real year is above F4's median in
+  7–8 of 9), and about 28% too few 72-hour rises. Volatility, 72-hour falls and the year's largest rise are close.
+- **The sixth version brings calm-month pumps** to Generator A's rate (0.13 a year, from 0.01) and the year's
+  largest rise to real's.
+- **F4 covers the extremes better.** The real year's largest 72-hour rise and fall and its deepest 30-day fall lie
+  outside the 5–95% range of the sixth version in 2 of 27 year-checks (about chance), of Generator A in 8: its paths
+  reshuffle the same weeks and are too alike. In 2026 the real largest fall (31%) beat every Generator A path.
+- **Both are too shallow in crash years:** the 30-day falls of 2020 (60%) and 2026 (48%) sit at the 94–99th
+  percentile of both, and March 2020's 48% in 72 hours is beyond F4 (99th percentile).
+- With nine years and 0–6 events a year, each year's comparison is coarse. The sixth version's squeezes and cascades
+  were calibrated on 2017–26 events.
 
 ## 5. Generated paths through the pool
 
@@ -699,6 +736,8 @@ uv run python synth/yearly_compare.py 40                                        
 uv run python synth/distribution_compare.py                                             # section 4, return distributions
 uv run python synth/dec2026_move.py                                                     # section 4, the fall of 2026-12-02 .. 05, ~15 min
 uv run python synth/cascade_compare.py                                                  # section 4, fast crashes with and without cascades, ~5 min
+SCAN_WINDOW=y2024 SCAN_KLINES=$HOME/data/gena-native-ext .venv/bin/python synth/fastmove_years.py 400 100  # section 4, by year (cluster: Generator A)
+uv run python synth/fastmove_years.py --table                                           # section 4, the table of all years
 SYNTH_SCRATCH=/some/scratch uv run python synth/start_shift.py                          # section 6, real tape from later starts, ~2 min
 SYNTH_SCRATCH=/some/scratch uv run python synth/param_neighbourhood.py                  # section 6, nearby parameters, ~10 min
 uv run python synth/plot_param_neighbourhood.py

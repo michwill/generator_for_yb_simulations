@@ -1238,6 +1238,87 @@ or 0.2 pp (best 80%) don't rank picks.
     year against live's 6.0%.
 - **Its real-tape result is still partly luck** at the August threshold, as with f20's on Pyth.
 
+### `minbody-y2026-b85-f20w` and `-f25w`: the best 85%
+
+**Why (user):** the best-80% picks behaved differently on the real tape, and 2.5% looked the safer floor. Raising the
+share of paths in the objective might add a safety margin.
+
+**Method:** as `minbody-y2026-f20w` / `-f25w` with `--mask-q 85`: the mean over F4 and Generator A of the best 85% of
+paths' worst-week mean TRD, the worst-25% cap at live's, floors 2% and 2.5%. Both ran in the third night
+(`results/night3-2026-12-12.sh`), 100 generations, about 2.3 h each.
+
+**The picks on fresh paths** (`finalists.txt`; "best 85%" and "worst 25%" are of the paths' worst-week mean TRD):
+
+| on fresh paths | F4 best 85% | F4 worst 25% | F4 score | F4 APY | Gen A best 85% | Gen A worst 25% | Gen A score | Gen A APY |
+|---|---|---|---|---|---|---|---|---|
+| b85 f20w: g97c3 (4.5% in the search) | 3.8% | 22.1% | 2.08% | 4.38% | 4.8% | 24.6% | 3.29% | 5.22% |
+| b85 f25w: g83c0 (4.7% in the search) | 5.7% | 26.9% | 2.59% | 5.15% | 3.4% | 29.3% | 3.70% | 6.82% |
+| live, 30 bp | 7.0% | 29.9% | 2.18% | 6.25% | 9.1% | 40.8% | 4.43% | 7.69% |
+
+| setting | b85 f20w (g97c3) | b85 f25w (g83c0) | body f20w (g78c11) | body f25w (g74c1) |
+|---|---|---|---|---|
+| RPF calm / storm | 0.279 / 0.492 | 0.352 / 0.479 | 0.296 / 0.482 | 0.343 / 0.518 |
+| trigger | 1.59× | 1.76× | 1.60× | 1.75× |
+| short / long window | 7.6 h / 6.1 d | 10.1 h / 26.8 d | 8.9 h / 8.2 d | 10.9 h / 13.9 d |
+| fee | 43.1 bp | 31.2 bp | 30.2 bp | 33.4 bp |
+| LevAMM fee | 0.75% | 1.20% | 1.04% | 1.68% |
+| fast EMA / slow EMA | 0.17 h / 1.84 h | 0.77 h / 3.49 h | 0.45 h / 4.3 h | 0.32 h / 1.47 h |
+
+**On held-out paths at the exact fees** (`driver-static{,-gena}` of each run; F4 4001–5000, Generator A 2001–2500):
+
+| | F4 best 85% | F4 worst 25% | F4 score | F4 gm60 | F4 APY | Gen A best 85% | Gen A worst 25% | Gen A score | Gen A gm60 | Gen A APY |
+|---|---|---|---|---|---|---|---|---|---|---|
+| b85 f20w (g97c3, 43.1 bp) | **4.14%** | **23.2%** | 1.96% | 2.60% | 4.33% | 5.19% | 29.0% | 3.20% | 3.47% | 5.65% |
+| b85 f25w (g83c0, 31.2 bp) | 5.81% | 26.8% | **2.51%** | 3.37% | 5.10% | 4.01% | 25.4% | 3.66% | 4.06% | 5.64% |
+| body f20w (g78c11, 30.2 bp) | 4.98% | 25.1% | 2.13% | 2.78% | 4.14% | **3.65%** | **23.9%** | 3.07% | 3.26% | 5.34% |
+| body f25w (g74c1, 33.4 bp) | 5.63% | 24.9% | 2.43% | **3.45%** | **5.30%** | 4.07% | 27.1% | **3.99%** | **4.34%** | **7.19%** |
+| live (30 bp) | 7.42% | 30.8% | 2.05% | 3.11% | 6.16% | 9.09% | 42.3% | 4.42% | 5.06% | 8.09% |
+
+**On the real tape** at the exact fee (`pps_trace.py --at chosen`; the best-80% picks and live as in the section above):
+
+| | APY (pricePerShare) | TRD peak | worst week | days above 1% / 2% / 5% TRD | end TRD |
+|---|---|---|---|---|---|
+| b85 f20w, Pyth feed | 5.55% | 8.8% | 4.3% | 72 / 54 / 1 | 5.8% |
+| b85 f25w, Pyth feed | 4.79% | 6.6% | 5.4% | 81 / 69 / 12 | 2.3% |
+| b85 f20w, Binance feed | 5.03% | 6.6% | 5.4% | 80 / 69 / 12 | 2.8% |
+| b85 f25w, Binance feed | 5.30% | 6.2% | 5.0% | 76 / 64 / 5 | 0% |
+
+**Findings:**
+- **The best 85% did not give safer picks.**
+  - At 2%, g97c3 has the lowest F4 statistics of all the picks but is worse than g78c11 on Generator A, with its F4
+    score just under the floor (1.96%).
+  - At 2.5%, g83c0 ties g74c1 on F4 and Generator A at a lower yield (Gen A APY 5.6% against 7.2%).
+- **On the real tape both stall after the August pump** like the best-80% f20w pick: a 4–5% worst week, 54–69 days
+  above 2%.
+- **g74c1's clean real year doesn't repeat.** g83c0 has almost the same RPFs, trigger and fee; it differs in a longer
+  long window (26.8 d against 13.9 d), slower EMAs and a lower LevAMM fee.
+- **The real tape is a noisy judge.** On the one path, the worst week moves by several points between neighbouring
+  fees: g83c0 has 12.7% at 30 bp, 5.0% at its own 31.2 bp and 5.3% at 37.8 bp (`driver-compare-real-paths.npz`);
+  g74c1 has 5.5% at 30 bp. Its 2% at 33.4 bp is partly this.
+
+### F4's sixth version: the picks on it
+
+**Method:** F4's sixth version (`SCAN_F4=squeeze`, REPORT.md section 4) adds squeezes out of calm months and
+phase-modulated cascades. `results/f4-squeeze/check-chain.sh` ran `driver.py --set compare` from `minbody-y2026-b85-f25w`
+on held-out F4 4001–5000 with it (`driver-compare-squeeze.*`), paired with the same seeds on the fifth version
+(`driver-compare.*`). Generator A and the real tapes don't change. `results/f4-squeeze/tags-4001-5000.npz` marks each
+path: 28% are identical in both versions, 34% have a squeeze (22% a 72-hour rise of 20% or more after a calm month),
+38% changed only through the cascades.
+
+| mean worst-week TRD, change from the fifth version | g83c0 | g97c3 | g74c1 | g78c11 | live |
+|---|---|---|---|---|---|
+| paths with a squeeze | +4.2 pp | +4.8 pp | +4.1 pp | +4.1 pp | +4.3 pp |
+| paths with only changed cascades | +2.8 pp | +2.7 pp | +2.9 pp | +2.8 pp | +2.7 pp |
+| unchanged paths | 0 | 0 | 0 | 0 | 0 |
+
+- **Every design takes about the same hit.** Over all 15 designs in the comparison (RPF 0.27–0.47 profit-weighted,
+  fees 19–104 bp, static and driver), the best-85% mean rises 1.7–2.0 pp and the worst 25% about 5 pp. Scores rise
+  0.1–0.2 pp; the share of paths with a total loss goes from 0.1–0.7% to 0.5–1.4%.
+- **The ranking doesn't move.** The designs' order on the best-85% mean is the same on both versions (rank
+  correlation 1.00). Its agreement with Generator A (0.66) and the real tape (0.47) is unchanged.
+- **None of the searched settings changes how a pool handles a fast pump.** A search on the sixth version should land
+  near the same picks; `minbody-y2026-b85-sq-f20w` / `-f25w` test that (`results/night4-2026-12-12.sh`).
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -1303,6 +1384,10 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # real-tape traces; f20's static-chain.sh); results/night-2026-12-12.sh ran f20w then f25w
 # minbody-y2026-f20w, -f25w (the best 80%, --mask-stat body --tail-cap-q 75): the same, run by
 # results/night2-2026-12-12.sh after the first night
+# minbody-y2026-b85-f20w, -f25w (the best 85%, --mask-q 85): the same, run by results/night3-2026-12-12.sh;
+# minbody-y2026-b85-sq-f20w, -f25w (the same on F4's sixth version, SCAN_F4=squeeze): results/night4-2026-12-12.sh
+# the picks on F4's sixth version against the fifth, on the same held-out seeds (about 2 min on 14 blades):
+bash scans/opt_cma/results/f4-squeeze/check-chain.sh
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs
 # adds the best so far of two runs side by side
 uv run python scans/opt_cma/mintail_plots.py --run mintail-y2026-fg75-f15 --vs mintail-y2026-fg75
