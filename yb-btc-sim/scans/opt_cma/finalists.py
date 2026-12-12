@@ -84,10 +84,12 @@ def main() -> None:
         jobs.append((gen, work / f"eval-{s}", parse_ids(spec), source))
     gots = evaluate_jobs(jobs, args, work / "logs")
     per = []  # per source: (label, paths, tail, score, gm60, APY, total loss), each per candidate
+    worst = []  # per source: the capped worst tail (--tail-cap-q), each per candidate
     for s, (source, spec) in enumerate(sources):
         got = gots[s]
         A, T, ext = summarise(work / f"eval-{s}", got, len(cands), 1, days_of(source))
         tm = ext["yb_trd_max"][:, :, 0].astype(float)
+        worst.append(mask_stat(T, cfg["tail_cap_q"], "cvar")[:, 0] if cfg.get("tail_cap_q") else None)
         per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],
                     np.nanmedian(gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]), axis=0),
                     np.nanmedian(ext["yb_apy_gm60"][:, :, 0], axis=0), np.nanmean(ext["yb_apy"][:, :, 0], axis=0),
@@ -99,9 +101,14 @@ def main() -> None:
     n = len(us)
     if cfg.get("minimize_tail"):
         ok = [c for c in range(n) if Vmin[c] >= floor]
+        if cfg.get("tail_cap_q"):  # and each source's worst tail within the cap of live's on the same paths
+            rel = cfg.get("tail_cap_rel", 1.0)
+            ok = [c for c in ok if all(w[c] <= rel * w[-1] for w in worst)]
         pick = min(ok, key=lambda c: Q[c]) if ok else int(np.argmax(Vmin[:n]))
         rule = (f"the lowest tail{' (the mean over the sources)' if cfg.get('tail_both') and len(per) > 1 else ''} "
-                f"with the objective at least {floor:.2%}{' on each source' if cfg.get('floor_each') else ''}")
+                f"with the objective at least {floor:.2%}{' on each source' if cfg.get('floor_each') else ''}"
+                + (f" and {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
+                   if cfg.get("tail_cap_q") else ""))
     else:
         cap = cfg["mask_rel"] * Q[-1]
         ok = [c for c in range(n) if Q[c] <= cap]
@@ -116,7 +123,8 @@ def main() -> None:
     for c, name in enumerate(names + ["live (30 bp)"]):
         mark = "-> " if c == pick else "   "
         lines.append(f"{mark}{name:62s} " + " | ".join(f"{p[2][c]:6.1%} {p[3][c]:6.2%} {p[4][c]:6.2%} {p[5][c]:6.2%} "
-                                                       f"{p[6][c]:6.2%}" for p in per))
+                                                       f"{p[6][c]:6.2%}" for p in per)
+                     + (" | worst " + " / ".join(f"{w[c]:.1%}" for w in worst) if cfg.get("tail_cap_q") else ""))
         if c < n:
             lines.append(f"{'':6s}{describe(dims, us[c])}")
     (run / "finalists.txt").write_text("\n".join(lines) + "\n")

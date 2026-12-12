@@ -1,0 +1,29 @@
+driver-sweep-relev_fee-real: real tape (2026), feed = the tape, 1 paths; objective gm60_adj with the fee solved on the mask (cap 12.4%); live 1.14% gm60_adj, 3.98% gm60 at 30 bp, 0.0% of paths end above 20% TRD
+vs static: the objective minus static RPF's at the same profit-weighted RPF (interpolated along a curve with a cliff above RPF 0.42 on F4: read the objective itself); end>10/20%: the share of paths whose TRD at the end of the window is above 10/20%, at the solved fee
+
+candidate                                          objective vs static  fee bp  RPF $  RPF t   hot   det  res %   gm60 lose60 mkt med mkt p10  wkTRD end>10% end>20%  rebal
+relev_fee 0.018 (point)                                 2.80       nan    30.0  0.336  0.336  0.00   nan  0.007   2.97   0.00    3.82    3.82   4.75    0.00    0.00  18127
+relev_fee 0.002                                         2.06       nan    32.7  0.336  0.336  0.00   nan  0.007   2.35   0.00    3.22    3.22   5.59    0.00    0.00  24388
+relev_fee 0.005                                         2.51       nan    32.7  0.336  0.336  0.00   nan  0.007   2.63   0.00    3.73    3.73   4.90    0.00    0.00  19494
+relev_fee 0.01                                          2.61       nan    32.7  0.336  0.336  0.00   nan  0.008   2.73   0.00    3.72    3.72   4.04    0.00    0.00  18680
+relev_fee 0.03                                          2.60       nan    30.0  0.336  0.336  0.00   nan  0.008   2.77   0.00    3.72    3.72   5.06    0.00    0.00  17615
+relev_fee 0.05                                          2.06       nan    15.0  0.336  0.336  0.00   nan  0.008   3.89   0.00   -6.93   -6.93   6.87  100.00    0.00  14823
+
+the twelve highest objectives:
+  relev_fee 0.018 (point)                            2.80%
+  relev_fee 0.01                                     2.61%
+  relev_fee 0.03                                     2.60%
+  relev_fee 0.005                                    2.51%
+  relev_fee 0.002                                    2.06%
+  relev_fee 0.05                                     2.06%
+
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 12.4%), end>10/20%: paths ending above 10/20% TRD; loss%: paths whose redemption value is gone at some point (highest TRD >= 100%, at the sweep fee nearest the own fee)
+
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $  loss%
+relev_fee 0.018 (point)                              32.7      2.64   4.57   2.73   3.65   0.00    3.65    3.65   4.57    0.00    0.00  0.336   0.00
+relev_fee 0.002                                      32.7      2.06   5.59   2.35   3.22   0.00    3.22    3.22   5.59    0.00    0.00  0.336   0.00
+relev_fee 0.005                                      32.7      2.51   4.90   2.63   3.74   0.00    3.73    3.73   4.90    0.00    0.00  0.336   0.00
+relev_fee 0.01                                       32.7      2.61   4.04   2.73   3.72   0.00    3.72    3.72   4.04    0.00    0.00  0.336   0.00
+relev_fee 0.03                                       32.7      2.37   4.47   2.47   3.33   0.00    3.34    3.34   4.47    0.00    0.00  0.336   0.00
+relev_fee 0.05                                       32.7     -0.07   4.57   0.04   2.86   9.46    2.86    2.86   4.57    0.00    0.00  0.336   0.00
+live                                                 30.0      1.14  12.38   3.98   6.04   0.00   -1.68   -1.68  12.38    0.00    0.00          0.00

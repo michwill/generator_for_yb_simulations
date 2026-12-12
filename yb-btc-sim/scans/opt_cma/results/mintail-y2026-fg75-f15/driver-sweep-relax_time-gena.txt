@@ -1,0 +1,26 @@
+driver-sweep-relax_time-gena: F4 paths, 500 paths; objective gm60_adj with the fee solved on the mask (cap 42.3%); live 4.42% gm60_adj, 5.06% gm60 at 30 bp, 14.8% of paths end above 20% TRD
+vs static: the objective minus static RPF's at the same profit-weighted RPF (interpolated along a curve with a cliff above RPF 0.42 on F4: read the objective itself); end>10/20%: the share of paths whose TRD at the end of the window is above 10/20%, at the solved fee
+
+candidate                                          objective vs static  fee bp  RPF $  RPF t   hot   det  res %   gm60 lose60 mkt med mkt p10  wkTRD end>10% end>20%  rebal
+relax_time 90 (point)                                   3.62       nan    23.8  0.336  0.336  0.00   nan  0.007   4.21   1.36    4.83  -28.54   7.12   15.20   12.20  18656
+relax_time 10                                           3.62       nan    23.8  0.336  0.336  0.00   nan  0.007   4.21   1.36    4.83  -28.54   7.12   15.20   12.20  18656
+relax_time 30                                           3.62       nan    23.8  0.336  0.336  0.00   nan  0.007   4.21   1.36    4.83  -28.54   7.12   15.20   12.20  18656
+relax_time 300                                          3.62       nan    23.8  0.336  0.336  0.00   nan  0.007   4.21   1.36    4.83  -28.54   7.12   15.20   12.20  18656
+relax_time 900                                          3.65       nan    23.8  0.336  0.336  0.00   nan  0.007   4.22   1.35    4.84  -22.88   6.60   14.20   11.40  18812
+
+the twelve highest objectives:
+  relax_time 900                                     3.65%
+  relax_time 90 (point)                              3.62%
+  relax_time 10                                      3.62%
+  relax_time 30                                      3.62%
+  relax_time 300                                     3.62%
+
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 42.3%), end>10/20%: paths ending above 10/20% TRD; loss%: paths whose redemption value is gone at some point (highest TRD >= 100%, at the sweep fee nearest the own fee)
+
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $  loss%
+relax_time 90 (point)                                32.7      3.02  26.43   3.29   4.34   0.86    3.91    0.56   4.20    7.20    5.00  0.336   2.00
+relax_time 10                                        32.7      3.02  26.43   3.29   4.34   0.86    3.91    0.56   4.20    7.20    5.00  0.336   2.00
+relax_time 30                                        32.7      3.02  26.43   3.29   4.34   0.86    3.91    0.56   4.20    7.20    5.00  0.336   2.00
+relax_time 300                                       32.7      3.02  26.43   3.29   4.34   0.86    3.91    0.56   4.20    7.20    5.00  0.336   2.00
+relax_time 900                                       32.7      3.03  26.44   3.31   4.33   0.86    3.90    0.93   4.18    7.20    5.00  0.336   2.00
+live                                                 30.0      4.42  42.26   5.06   8.09   3.89   -0.56  -29.94   8.60   18.60   14.80          3.80

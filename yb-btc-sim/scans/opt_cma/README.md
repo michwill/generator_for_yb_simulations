@@ -967,6 +967,277 @@ own 32.7 bp (read exactly):
 - At 0.5% the score collapses (F4 0.18%): the cap leaves the pool almost none of a large move's arbitrage edge.
 - The real tape is one path: on the Pyth feed 10% scores 1.52% but 9.4% scores 2.07%, and Binance shows no pattern.
 
+**The LevAMM fee and the relax time** (`driver.py --set sweep --param relev_fee|relax_time`, `sweep-chain.sh`,
+`driver-sweep-{relev_fee,relax_time}{,-gena,-real,-real-pyth}.txt`). Neither was searched so far. The pick at other
+values, all at its own 32.7 bp (read exactly):
+
+| LevAMM fee | F4 score | F4 gm60 | F4 APY | F4 tail | Gen A score | Gen A gm60 | Gen A tail | real, Pyth: score / worst week | real, Binance: score / worst week |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.2% | 0.89% | 1.60% | 2.79% | 25.4% | 2.13% | 2.49% | 29.9% | −0.10% / 5.7% | 2.06% / 5.6% |
+| 0.5% | 1.52% | 2.14% | 3.31% | 24.1% | 2.56% | 2.86% | 27.6% | 0.95% / 5.1% | 2.51% / 4.9% |
+| 1% | 1.79% | 2.40% | 3.61% | 24.2% | 2.86% | 3.14% | 26.5% | 1.91% / 5.5% | 2.61% / 4.0% |
+| 1.8% (live) | 1.57% | 2.29% | 3.73% | 24.2% | 3.02% | 3.29% | 26.4% | 2.07% / 1.1% | 2.64% / 4.6% |
+| 3% | 0.49% | 1.39% | 3.73% | 23.8% | 2.64% | 2.88% | 26.0% | 2.04% / 3.6% | 2.37% / 4.5% |
+| 5% | −0.17% | 0.07% | 3.67% | 23.5% | 0.03% | 0.22% | 26.5% | −0.09% / 0.7% | −0.07% / 4.6% |
+
+- The score is flat between about 1% and 1.8% and falls on both sides: by 0.8–0.9 pp at 0.2% and to zero at 5%.
+  Above 3% the median gm60 collapses while the mean APY holds. The tails barely move.
+- The relax time (10, 30, 90, 300, 900 s) changes nothing up to 300 s, to the last digit, on every set. At 900 s the
+  F4 tail moves by 0.4 pp. Every simulated swap has a fresh report (reports up to 6 s ahead count as age 0), so the fee
+  never relaxes toward the fallback. The relax time matters only when nobody brings a report, which the simulation
+  doesn't model, so it stays at live's 90 s.
+
+### `mintail-y2026-fg75-f20`: score at least 2%, the LevAMM fee searched
+
+**Method** (`results/mintail-y2026-fg75-f20/launch.sh`): fg75's setup with the floor at 2% on each source.
+- The LevAMM releverage fee joins the search (0.2–5%, log scale, from live's 1.8%).
+- The fallback fee is fixed at 2% and the relax time at 90 s (both above).
+- 11 dimensions: RPF, the driver (storm gap and threshold), donation, fee, fast EMA, slow/fast ratio, trend gate,
+  step cap, the pool's step limit and the LevAMM fee.
+- 80 generations, about 1.7 h with the input cache.
+
+**The pick on fresh paths** (F4 6001–7000 and Generator A 3001–3500, each at its own fee) is the best evaluation,
+g78c2 (24.0% in the search):
+
+| on fresh paths | F4 tail | F4 score | F4 gm60 | F4 APY | Gen A tail | Gen A score | Gen A gm60 | Gen A APY |
+|---|---|---|---|---|---|---|---|---|
+| the pick (g78c2) | 24.0% | 2.14% | 2.99% | 4.83% | 22.1% | 3.79% | 4.00% | 5.43% |
+| live, 30 bp | 29.9% | 2.18% | 3.29% | 6.25% | 40.8% | 4.43% | 5.22% | 7.69% |
+
+The pick's settings:
+- RPF 0.326 in calm and 0.465 in storms. The storm is on at 1.30× (8 h against 10 d windows), 21–24% of the time.
+- Fee 35.8 bp; LevAMM fee 1.49%. Donation 0.
+- Fast EMA 0.79 h, slow 1.34 h, trend gate 0.11%.
+- Step cap 0.27%, pool step limit 0.25%.
+
+**Checks at the pick's exact fee** (`static-chain.sh`: `driver.py --set static` adds the pick's own fee to the sweep;
+`driver-static{,-gena,-real,-real-pyth}.txt`). The static rows are the same point with the driver off:
+
+| | tail | score | gm60 | APY | ends above 20% | total loss |
+|---|---|---|---|---|---|---|
+| F4 held-out (4001–5000), the pick | 25.9% | 1.92% | 2.88% | 4.77% | 2.0% | 0.3% |
+| F4 held-out, static 0.390 | 27.1% | 2.13% | 3.04% | 4.75% | 2.2% | 0.3% |
+| F4 held-out, live | 30.8% | 2.05% | 3.11% | 6.16% | 2.2% | 0.3% |
+| Generator A 2026 (2001–2500), the pick | 24.7% | 3.74% | 4.03% | 5.95% | 5.4% | 2.0% |
+| Generator A 2026, static 0.390 | 30.1% | 3.77% | 4.16% | 6.09% | 7.0% | 2.6% |
+| Generator A 2026, live | 42.3% | 4.42% | 5.06% | 8.09% | 14.8% | 3.8% |
+
+- **The storm RPF earns its place here.** A static RPF at the same score (between the static rows, interpolated) has
+  a 0.6 pp worse F4 tail and a 5.2 pp worse Generator A tail.
+- **The score is under the floor on held-out F4** (1.92% against 2.14% on the fresh paths): the floor holds only
+  within the path noise.
+
+**On the real tape** at the exact fee (`pps_trace.py --at chosen`):
+
+| | earned to 1 November | earned in the crash | end pricePerShare / redemption | TRD peak | days above 2% TRD |
+|---|---|---|---|---|---|
+| the pick, Pyth feed | +2.0% | +1.5% | 1.035 / 1.035 | 2.0% | 0 |
+| live, Pyth feed | +3.8% | +1.7% | 1.055 / 0.623 | 47% | 22 |
+| the pick, Binance feed | +2.9% | +1.7% | 1.046 / 1.046 | 6.6% | 68 |
+| live, Binance feed | +3.7% | +1.8% | 1.056 / 0.983 | 18.2% | 135 |
+
+The pick's 68 days on the Binance feed all fall between 19 August and early November. The next section explains why
+they don't appear on the Pyth feed.
+
+### `mintail-y2026-fg75-f20w` and `-f25w`: the storm detector's windows searched too, floors 2% and 2.5%
+
+**Method** (`results/<run>/launch.sh`; both ran in one night, `results/night-2026-12-12.sh`):
+- f20's setup with the storm detector's two windows searched too:
+  - the short window (half-life 1 h–1 d, live 8 h);
+  - the long window (2–60 d, live 10 d).
+- The trigger (hot at k×, 1.2–6) and the storm RPF were already searched.
+- 13 dimensions, 100 generations, floor 2% (f20w) and 2.5% (f25w), each about 2.2 h.
+- The pick and the checks are as in f20, at exact fees (`validate-chain.sh`: finalists, then `driver.py --set compare`
+  and `--set static`, then the real-tape traces).
+
+**The picks** (`finalists.txt`; on the fresh paths, each at its own fee):
+
+| on fresh paths | F4 tail | F4 score | F4 gm60 | F4 APY | Gen A tail | Gen A score | Gen A gm60 | Gen A APY |
+|---|---|---|---|---|---|---|---|---|
+| f20w: g99c4 (26.9% in the search) | 23.7% | 2.03% | 2.85% | 4.48% | 25.7% | 3.25% | 3.48% | 5.50% |
+| f25w: g64c4 (28.6% in the search) | 25.9% | 2.80% | 3.62% | 4.95% | 26.7% | 3.66% | 3.92% | 4.97% |
+| f20's pick (g78c2) | 24.0% | 2.14% | 2.99% | 4.83% | 22.1% | 3.79% | 4.00% | 5.43% |
+| live, 30 bp | 29.9% | 2.18% | 3.29% | 6.25% | 40.8% | 4.43% | 5.22% | 7.69% |
+
+| setting | f20w pick | f25w pick | f20's pick | live |
+|---|---|---|---|---|
+| RPF calm / storm | 0.313 / 0.627 | 0.352 / 0.653 | 0.326 / 0.465 | 0.45 |
+| trigger | 2.09× | 3.53× | 1.30× | |
+| short / long window | 15.9 h / 13.7 d | 4.0 h / 11.7 d | 8 h / 10 d | 8 h / 10 d |
+| storm on (F4 held-out) | 7% | 2% | 22% | |
+| fee | 37.8 bp | 33.5 bp | 35.8 bp | 30 bp |
+| LevAMM fee | 0.51% | 0.96% | 1.49% | 1.8% |
+| fast EMA / slow EMA / trend gate | 17.1 h / 101 h / 0.055% | 0.36 h / 5.5 h / 1.03% | 0.79 h / 1.34 h / 0.11% | |
+| step cap / pool step limit | 0.10% / 0.21% | 2.6% / 0.15% | 0.27% / 0.25% | |
+
+- **The two runs found different basins, and neither is f20's.**
+  - f20w has slow EMAs with a trend gate so small that the target is always the observed price (the report).
+  - f25w has a fast EMA and a 1% gate, a rarely firing storm and a large step cap.
+- **f20w's search ends above f20's on f20's own paths:** 26.3% (F4 23.0%, Generator A 29.6%) against f20's 24.0%
+  (23.6%, 24.3%), with two more dimensions. This is a local optimum of CMA-ES, not a limit of the setup
+  (`progress-vs-mintail-y2026-fg75-f20.png`).
+
+**Checks at each pick's exact fee** (`driver-static*.txt`; f20's pick from its own run):
+
+| | tail | score | gm60 | APY | ends above 20% | total loss |
+|---|---|---|---|---|---|---|
+| F4 held-out, f20w's pick | 23.7% | 1.98% | 2.70% | 4.45% | 2.0% | 0.2% |
+| F4 held-out, f25w's pick | 26.3% | 2.63% | 3.50% | 4.93% | 2.1% | 0.3% |
+| F4 held-out, f20's pick | 25.9% | 1.92% | 2.88% | 4.77% | 2.0% | 0.3% |
+| F4 held-out, live | 30.8% | 2.05% | 3.11% | 6.16% | 2.2% | 0.3% |
+| Generator A 2026, f20w's pick | 30.0% | 3.10% | 3.40% | 6.57% | 6.6% | 2.0% |
+| Generator A 2026, f25w's pick | 28.1% | 3.57% | 3.81% | 6.08% | 4.6% | 1.8% |
+| Generator A 2026, f20's pick | 24.7% | 3.74% | 4.03% | 5.95% | 5.4% | 2.0% |
+| Generator A 2026, live | 42.3% | 4.42% | 5.06% | 8.09% | 14.8% | 3.8% |
+
+- **Storm against static.** At the same score (interpolated between the static rows), a static RPF's tail is worse by
+  1.0 pp (f20w) and 1.9 pp (f25w) on F4, and by 0.9 and 1.2 pp on Generator A. In f20 it was 0.6 and 5.2 pp: the new
+  picks lean less on the storm on Generator A.
+
+**On the real tape** at the exact fee (`pps_trace.py --at chosen`, `results/pps-trace/`):
+
+| | earned to 1 November | earned in the crash | end pricePerShare / redemption | TRD peak | days above 2% TRD | end TRD |
+|---|---|---|---|---|---|---|
+| f20w's pick, Pyth feed | +3.2% | +2.1% | 1.054 / 0.857 | 23.0% | 74 | 18.7% |
+| f25w's pick, Pyth feed | +3.3% | +2.4% | 1.058 / 1.027 | 6.7% | 69 | 2.9% |
+| f20's pick, Pyth feed | +2.0% | +1.5% | 1.035 / 1.035 | 2.0% | 0 | 0% |
+| live, Pyth feed | +3.8% | +1.7% | 1.055 / 0.623 | 47% | 22 | 41.0% |
+| f20w's pick, Binance feed | +2.8% | +1.8% | 1.046 / 0.807 | 27.6% | 76 | 22.8% |
+| f25w's pick, Binance feed | +3.2% | +1.2% | 1.044 / 1.044 | 6.9% | 70 | 0.1% |
+| f20's pick, Binance feed | +2.9% | +1.7% | 1.046 / 1.046 | 6.6% | 68 | 0% |
+| live, Binance feed | +3.7% | +1.8% | 1.056 / 0.983 | 18.2% | 135 | 6.9% |
+
+**The August pump decides the real-tape ranking.** On 19 August BTC rose 5.7% in a few hours, and about 21% by 22 August.
+- **When price_scale stopped.** On the Binance feed every pick's price_scale stopped at the first jump, f20's and
+  f15's too. It then sat 11–21% below the price until the price came back in November (2–6% TRD for about 70 days).
+- **On the Pyth feed f20's and f15's picks followed the first jump.** They stalled only at the second jump, with a
+  smaller gap, and had re-pegged by mid- to late September.
+- **f20w's and f25w's picks stalled at the first jump on both feeds.**
+- **This is the stalled re-peg** (the "freeze" in earlier sections): moving price_scale costs profit above the LP
+  floor, and once the gap is too large the pool can't pay for a single step.
+- **The real tape mostly measures luck at one threshold.** f20's Pyth result depends on a few hours in August.
+  - Still, f20's pick escaped on one feed and the two new picks on neither.
+  - f20w's pick also ends the year deep in discount on both feeds (19–23%): its December-crash discount hasn't
+    closed by the end of the window.
+
+**Findings:**
+- **f20's pick stays the reference at the 2% floor.** On held-out paths it has the best Generator A tail (24.7%
+  against 28–30%), and its F4 tail is within noise of the others. It is the only pick that avoids the August stall on
+  any feed.
+- **Searching the storm windows didn't help.** f20w found a worse local optimum than f20 had without them. Its pick
+  ends the real year at 19–23% TRD.
+- **The 2.5% floor costs about 3 pp of Generator A tail** against f20's pick (28.1% against 24.7%) and buys 0.7 pp of
+  F4 score (2.63% against 1.92%), with a little less Generator A score (3.57% against 3.74%). Its tails are still far
+  below live's (30.8% and 42.3%).
+- **The LevAMM fee doesn't settle:** 0.5% (f20w), 1.0% (f25w) and 1.5% (f20). The f15 sweep above is flat from 1% to
+  1.8%.
+
+### `minbody-y2026-f20w` and `-f25w`: the best 80% of paths instead of the worst 25%
+
+**Why:** the worst-25% mean is driven by its largest values, so the search spends itself on a few hopeless paths. The
+mean of the best 80% asks instead for no discount on most paths.
+
+**Method** (`results/<run>/launch.sh`; both ran in the second night, `results/night2-2026-12-12.sh`):
+- The searches minimise the mean, over F4 and Generator A, of the best 80% of paths' worst-week mean TRD
+  (`--mask-q 80 --mask-stat body`).
+- The score floor is 2% (f20w) and 2.5% (f25w) on each source, as before.
+- **The tail cap:** each source's worst-25% mean may not exceed live's on the same paths (`--tail-cap-q 75
+  --tail-cap-rel 1`). The excess counts as a shortfall, and `finalists.py` enforces the same cap.
+- The 13 dimensions of f20w and f25w, 100 generations, about 2.2 h each.
+
+**The picks on fresh paths** (`finalists.txt`; each at its own fee; "best 80%" and "worst 25%" are of the paths'
+worst-week mean TRD):
+
+| on fresh paths | F4 best 80% | F4 worst 25% | F4 score | F4 gm60 | F4 APY | Gen A best 80% | Gen A worst 25% | Gen A score | Gen A gm60 | Gen A APY |
+|---|---|---|---|---|---|---|---|---|---|---|
+| f20w: g78c11, the best evaluation (3.4% in the search) | 3.9% | 24.2% | 2.12% | 2.85% | 4.19% | 3.0% | 25.8% | 3.05% | 3.28% | 4.82% |
+| f25w: g74c1 (4.0% in the search) | 4.5% | 26.1% | 2.55% | 3.51% | 5.32% | 3.2% | 24.2% | 4.00% | 4.36% | 6.08% |
+| live, 30 bp | 6.2% | 29.9% | 2.18% | 3.29% | 6.25% | 8.1% | 40.8% | 4.43% | 5.22% | 7.69% |
+
+| setting | body f20w pick | body f25w pick | f20's pick | live |
+|---|---|---|---|---|
+| RPF calm / storm | 0.296 / 0.482 | 0.343 / 0.518 | 0.326 / 0.465 | 0.45 |
+| trigger | 1.60× | 1.75× | 1.30× | |
+| short / long window | 8.9 h / 8.2 d | 10.9 h / 13.9 d | 8 h / 10 d | 8 h / 10 d |
+| storm on (F4 held-out) | 12% | 10% | 22% | |
+| fee | 30.2 bp | 33.4 bp | 35.8 bp | 30 bp |
+| LevAMM fee | 1.04% | 1.68% | 1.49% | 1.8% |
+| fast EMA / slow EMA / trend gate | 0.45 h / 4.3 h / 0.55% | 0.32 h / 1.47 h / 0.53% | 0.79 h / 1.34 h / 0.11% | |
+| step cap / pool step limit | 0.18% / 0.25% | 0.79% / 0.24% | 0.27% / 0.25% | |
+
+- **Both runs land near f20's pick:** a calm RPF of 0.30–0.34, a storm RPF near 0.5, and windows near live's.
+  They also have fast EMAs of a few hours or less and a LevAMM fee of 1–1.7%. The worst-25% runs with free windows
+  (above) went elsewhere.
+- **The cap doesn't bind at either pick:** their worst-25% means are 13–41% below live's.
+
+**All five picks on held-out paths, at their exact fees** (`driver-static*.txt` of each run; the statistics recomputed
+from `driver-static{,-gena}-paths.npz`):
+
+| | F4 best 80% | F4 worst 25% | F4 score | F4 gm60 | F4 APY | Gen A best 80% | Gen A worst 25% | Gen A score | Gen A gm60 | Gen A APY |
+|---|---|---|---|---|---|---|---|---|---|---|
+| body f20w (g78c11, 30.2 bp) | 4.31% | 25.1% | 2.13% | 2.78% | 4.14% | **3.03%** | **23.9%** | 3.07% | 3.26% | 5.34% |
+| body f25w (g74c1, 33.4 bp) | 4.93% | 24.9% | 2.43% | **3.45%** | **5.30%** | 3.40% | 27.1% | **3.99%** | **4.34%** | **7.19%** |
+| f20 (g78c2, 35.8 bp) | 4.51% | 25.9% | 1.92% | 2.88% | 4.77% | 3.14% | 24.7% | 3.74% | 4.03% | 5.95% |
+| f20w (g99c4, 37.8 bp) | **4.26%** | **23.7%** | 1.98% | 2.70% | 4.45% | 5.09% | 30.0% | 3.10% | 3.40% | 6.57% |
+| f25w (g64c4, 33.5 bp) | 5.00% | 26.3% | **2.63%** | 3.50% | 4.93% | 4.91% | 28.1% | 3.57% | 3.81% | 6.08% |
+| live (30 bp) | 6.57% | 30.8% | 2.05% | 3.11% | 6.16% | 8.05% | 42.3% | 4.42% | 5.06% | 8.09% |
+
+- **body f25w pays the most of all the picks.** Its F4 gm60 is above live's (3.45% against 3.11%), and on Generator
+  A it keeps nine tenths of live's APY. Its best-80% and worst-25% statistics are still a fifth to a quarter below
+  live's on F4 and 36–58% below on Generator A.
+  - Its F4 score (2.43%) is under its 2.5% floor on these paths (2.55% on the fresh ones).
+- **body f20w has the lowest Generator A statistics** and ties f20w and f20 on F4, at the lowest yield.
+- **Storm against static.** At the same score (interpolated between the static rows), a static RPF is worse:
+
+  | | F4 best 80% | F4 worst 25% | Gen A best 80% | Gen A worst 25% |
+  |---|---|---|---|---|
+  | body f20w | +0.6 pp | +2.0 pp | +0.8 pp | +2.5 pp |
+  | body f25w | +0.2 pp | +2.2 pp | +1.7 pp | +5.1 pp |
+
+**How much is noise.** On the same paths, f20w's pick at 37.798 bp (a sweep fee) and at its own 37.815 bp moved 11–12%
+of the paths' worst weeks by more than 5 pp. Its Generator A worst-25% went from 28.8% to 30.0%. Whether a path's
+re-peg stalls is a threshold, so a tiny change flips some paths. The bootstrap standard errors at f20w's pick:
+- worst 25%: 1.1 pp on F4 (1,000 paths) and 2.4 pp on Generator A (500);
+- best 80%: 0.19 and 0.35 pp.
+
+The comparisons are on the same paths, so they are tighter than this, but differences under about 1 pp (worst 25%)
+or 0.2 pp (best 80%) don't rank picks.
+
+**On the real tape** at the exact fee (`pps_trace.py --at chosen`, `results/pps-trace/pps-minbody-*`):
+
+| | APY (pricePerShare) | end pricePerShare / redemption | TRD peak | worst week | days above 1% / 2% / 5% TRD | end TRD |
+|---|---|---|---|---|---|---|
+| body f25w, Pyth feed | 5.27% | 1.049 / 1.023 | 4.7% | 1.3% | 15 / 1 / 0 | 2.5% |
+| body f20w, Pyth feed | 4.51% | 1.042 / 1.022 | 5.3% | 4.1% | 71 / 50 / 0 | 1.9% |
+| f20's pick, Pyth feed | 3.79% | 1.035 / 1.035 | 2.0% | 1.2% | 10 / 0 / 0 | 0% |
+| f25w's pick, Pyth feed | 6.23% | 1.058 / 1.027 | 6.7% | 5.5% | 78 / 69 / 13 | 2.9% |
+| live, Pyth feed | 5.99% | 1.055 / 0.623 | 47% | 14.8% | 33 / 22 / 17 | 41% |
+| body f25w, Binance feed | 5.64% | 1.052 / 1.052 | 2.9% | 2.0% | 38 / 5 / 0 | 0% |
+| body f20w, Binance feed | 4.46% | 1.041 / 1.041 | 6.3% | 5.0% | 76 / 66 / 6 | 0% |
+| f20's pick, Binance feed | 4.95% | 1.046 / 1.046 | 6.6% | 5.4% | 77 / 68 / 11 | 0% |
+| f25w's pick, Binance feed | 4.79% | 1.044 / 1.044 | 6.9% | 5.7% | 82 / 70 / 15 | 0.1% |
+| live, Binance feed | 6.03% | 1.056 / 0.983 | 18.2% | 12.4% | 154 / 135 / 62 | 6.9% |
+
+- **body f25w's pick is the only one that gets through the August pump on the Binance feed.**
+  - On Binance its price_scale was within 0.1% of the price six hours after the first jump on 19 August, against
+    1.4–3% for the others. On Pyth it followed too (0.3%), as did f20's, body f20w's and live's.
+  - On Binance it fell behind later: 11% under the price in late September, against 17–20% for the others.
+  - The discount grows roughly with the square of the gap, so that is under 3% TRD rather than 5–6%.
+- **body f20w's pick followed the first jump on Pyth too, but stalled later with a larger gap** (16% in late
+  September): 50 days above 2%. Following the first jump is necessary, not enough.
+
+**Findings:**
+- **The best-80% objective found better all-round points than the worst-25% one.** Both picks sit near f20's pick
+  rather than in the worst-25% runs' basins.
+  - body f20w matches f20 on the held-out statistics at a lower fee (30.2 bp) and lower yield.
+  - body f25w trades a little statistic for much more yield.
+- **body f25w (g74c1) is the strongest candidate so far.**
+  - It earns the most of all the picks on the paths, close to live's yield.
+  - Its best-80% and worst-25% statistics are a fifth to three fifths below live's.
+  - It has the cleanest real year on both feeds: 1 and 5 days above 2% TRD, against live's 22 and 135, and 5.3–5.6% a
+    year against live's 6.0%.
+- **Its real-tape result is still partly luck** at the August threshold, as with f20's on Pyth.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -1027,7 +1298,11 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # driver.py --set compare --at the pick on F4 held-out, the real tape with both feeds and Generator A 2026)
 # mintail-y2026-fg75, mintail-y2026-fg75-f15: the same, launch.sh then validate-chain.sh; fg75's real-now.sh ran the
 # search's best points on the real tape; f15's fallback-chain.sh: its pick at other fallback fees (--set fallback,
-# about 3 min on 14 blades)
+# about 3 min on 14 blades); f15's sweep-chain.sh: the LevAMM fee and the relax time (--set sweep --param P --values V)
+# mintail-y2026-fg75-f20, -f20w, -f25w: launch.sh then validate-chain.sh (f20w and f25w also run static and the
+# real-tape traces; f20's static-chain.sh); results/night-2026-12-12.sh ran f20w then f25w
+# minbody-y2026-f20w, -f25w (the best 80%, --mask-stat body --tail-cap-q 75): the same, run by
+# results/night2-2026-12-12.sh after the first night
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs
 # adds the best so far of two runs side by side
 uv run python scans/opt_cma/mintail_plots.py --run mintail-y2026-fg75-f15 --vs mintail-y2026-fg75

@@ -60,7 +60,7 @@ def candidates(run: str, at: str = "best") -> tuple[list[str], list[dict]]:
     own = {D.DON: p.get(D.DON, 0.0), FEE_KEY: fee}
     name = (f"calm RPF {p[D.RPF]:.2f} / storm {p['pool.hot_rpf']:.2f}, hot at {p['pool.regime_hot']:.2f}x, "
             f"{fee * 1e4:.1f} bp ({run} {'pick' if at == 'chosen' else at})")
-    cand = {**base, **D.OFF, **D.drv(p[D.RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own)}
+    cand = {**base, **D.OFF, **D.drv(p[D.RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **D.windows(base), **own)}
     live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
     return [name, "live (RPF 0.45, 30 bp)"], [cand, live]
 
@@ -158,11 +158,15 @@ def plot(f: Path) -> Path:
     ends = []  # the end values, once each (live's two coincide when it has re-pegged)
     for k, who in ((0, ""), (1, "live ")):
         p, r = float(z[f"c{k}_pps"][-1]), float(z[f"c{k}_redeem"][-1])
-        ends += [(p, f"{who}{p:.3f}" + (" (both)" if abs(p - r) < 0.002 else ""))]
-        if abs(p - r) >= 0.002:
-            ends.append((r, f"{who}{r:.3f}"))
-    for v, txt in ends:
-        ax[1].annotate(txt, (d(0)[-1], v), xytext=(6, 0), textcoords="offset points", va="center", fontsize=9,
+        if abs(p - r) < 0.002:
+            ends.append((p, f"{who}both {p:.3f}"))
+        else:
+            ends += [(p, f"{who}pps {p:.3f}"), (r, f"{who}redemption {r:.3f}")]
+    lo, hi = ax[1].get_ylim()
+    y = -np.inf
+    for v, txt in sorted(ends):  # bottom up, each label at least a line above the one below it
+        y = max(v, y + 0.045 * (hi - lo))
+        ax[1].annotate(txt, (d(0)[-1], y), xytext=(6, 0), textcoords="offset points", va="center", fontsize=9,
                        color=INK)
     ax[1].legend(frameon=False, ncol=2, loc="lower center")
     for k, color, lw, ls, name in ((0, REDEEM, 2.0, "-", names[0]), (1, LIVE, 1.4, (0, (3, 2)), names[1])):

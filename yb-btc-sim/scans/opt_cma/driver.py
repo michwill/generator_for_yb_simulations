@@ -67,7 +67,13 @@ POOL = ("pool_rpf_profit_avg", "pool_rpf_eff_avg", "pool_regime_closed_share", "
         "pool_detached_share")
 
 
-DRV_KEYS = {"pool.regime_short_hl", "pool.regime_hot", "pool.hot_rpf", "pool.rpf_update_s"}
+DRV_KEYS = {"pool.regime_short_hl", "pool.regime_long_hl", "pool.regime_hot", "pool.hot_rpf", "pool.rpf_update_s"}
+
+
+def windows(base: dict) -> dict:
+    """A point's detector windows (short and long half-lives), for drv(): searched since mintail-y2026-fg75-f20w."""
+    return {"pool.regime_short_hl": base["pool.regime_short_hl"],
+            "pool.regime_long_hl": base.get("pool.regime_long_hl", 864000.0)}
 
 
 def drv(calm: float, hot: float, thresh: float, **extra) -> dict:
@@ -125,8 +131,7 @@ def check_candidates(base: dict) -> tuple[list[str], list[dict]]:
         names.append(name)
         cands.append({**base, **OFF, **over})
     c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
-    hl0 = base["pool.regime_short_hl"]
-    pt = drv(c0, h0, k0, **{"pool.regime_short_hl": hl0})
+    pt = drv(c0, h0, k0, **windows(base))
     tag = f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x"
     add(tag, pt)
     for r in CHECK_STATIC:
@@ -161,7 +166,7 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
         names.append(name)
         cands.append({**base, **OFF, **over})
     c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
-    add(f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x", drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]}))
+    add(f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x", drv(c0, h0, k0, **windows(base)))
     for r in RIDGE_STATIC:
         add(f"static {r:.3f}", {RPF: r})
     for c, h, k in RIDGE:
@@ -174,7 +179,8 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
 # ridge favourite of f4-drv's heatmaps at f4-drv's fee, each read at its own fee (fixed, not solved: own_table)
 # each run's pick (chosen.json, finalists.py) where it has one, else its best; the run being compared is skipped (its
 # point is the first)
-COMPARE_RUNS = ("mintail-y2026-fg75", "mintail-y2026-g1", "f4c-drv", "f4-drv", "f4-gm60-8d")
+COMPARE_RUNS = ("minbody-y2026-f20w", "mintail-y2026-fg75-f25w", "mintail-y2026-fg75-f20w", "mintail-y2026-fg75-f20",
+                "mintail-y2026-fg75-f15", "mintail-y2026-fg75", "mintail-y2026-g1", "f4c-drv", "f4-drv", "f4-gm60-8d")
 CURRENT_RUN = ""
 COMPARE_RIDGE = (0.33, 0.95, 2.21)
 
@@ -188,11 +194,11 @@ def compare_candidates(base: dict) -> tuple[list[str], list[dict]]:
         cands.append({**base, **OFF, **o})
     c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
     add(f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x (point)",
-        drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]}))
+        drv(c0, h0, k0, **windows(base)))
     for run in COMPARE_RUNS:
-        if run == CURRENT_RUN:
-            continue
         rd = HERE / "results" / run
+        if run == CURRENT_RUN or not (rd / "best.json").exists():  # itself, or a run not there yet
+            continue
         rc = json.loads((rd / "config.json").read_text())
         chosen = rd / "chosen.json"
         full = run_candidate(rc, json.loads(chosen.read_text()) if chosen.exists() else point(rd, "best"))
@@ -201,8 +207,9 @@ def compare_candidates(base: dict) -> tuple[list[str], list[dict]]:
         else:  # the best, with the fee solved in the search
             b = json.loads((rd / "best.json").read_text())["best"]
             p, own = b["params"], {DON: b["params"].get(DON, 0.0), FEE_KEY: b["fee"]}
-        # the run's own settings (its fixed values and dims) over the point's: the same keys, each run's values
-        mine = {k: v for k, v in full.items() if k in base}
+        # the run's own settings (its fixed values and dims) over the point's; what it never set is live's (same_keys),
+        # not the point's
+        mine = {**{k: live_value(k) for k in base if k not in full and k not in OFF and k != FEE_KEY}, **full}
         if "pool.hot_rpf" in p:
             add(f"drv {p[RPF]:.3f}/{p['pool.hot_rpf']:.3f} at {p['pool.regime_hot']:.2f}x ({run})",
                 {**mine, **drv(p[RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **own)})
@@ -212,6 +219,24 @@ def compare_candidates(base: dict) -> tuple[list[str], list[dict]]:
             c, h, k = COMPARE_RIDGE
             add(f"drv {c:.3f}/{h:.3f} at {k:.2f}x (ridge)", {**mine, **drv(c, h, k, **own)})
     return names, cands
+
+
+def live_value(key: str) -> float:
+    """The live value of an fxopt key of space.PARAMS (the slow half-life in seconds, not the ratio)."""
+    from space import DEFAULT_PARAMS
+    if key == "policy_params.5":
+        return 18000.0
+    for p in DEFAULT_PARAMS.values():
+        if p.key == key and p.name != "slow_ratio":
+            return p.live
+    raise SystemExit(f"no live value for {key}")
+
+
+def same_keys(cands: list[dict]) -> list[dict]:
+    """Every candidate with the union of their keys, a key one leaves out at its live value (fxopt's mapping axis needs
+    the same keys; a run that never set a parameter ran it at live's)."""
+    keys = list(dict.fromkeys(k for c in cands for k in c))
+    return [{**{k: live_value(k) for k in keys if k not in c}, **c} for c in cands]
 
 
 # --set years: the per-year runs' best points (results/y<year>, F4 and same-year Generator A of that year) and f4-drv's
@@ -248,7 +273,7 @@ def volfee_candidates(base: dict) -> tuple[list[str], list[dict]]:
         names.append(name)
         cands.append({**base, **OFF, **over})
     c0, h0, k0, e0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"], base[VOL_E_KEY]
-    keep = drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]})
+    keep = drv(c0, h0, k0, **windows(base))
     tag = f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x"
     add(f"{tag}, vol e {e0:+.2f} (point)", keep)
     for e in VOLFEE_ES:
@@ -270,13 +295,45 @@ FALLBACKS = (0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.10)
 def fallback_candidates(base: dict) -> tuple[list[str], list[dict]]:
     """The point, and the same at each of FALLBACKS (never below its base fee); FEE_KEY in each the point's fee."""
     c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
-    keep = drv(c0, h0, k0, **{"pool.regime_short_hl": base["pool.regime_short_hl"]})
+    keep = drv(c0, h0, k0, **windows(base))
     f0 = base[FALLBACK_KEY]
     names, cands = [f"fallback {f0:.2%} (point)"], [{**base, **OFF, **keep}]
     for f in FALLBACKS:
         if f > base.get(FEE_KEY, 0.0) and abs(f - f0) > 1e-4:
             names.append(f"fallback {f:.2%}" + (" (live)" if f == 0.02 else ""))
             cands.append({**base, **OFF, **keep, FALLBACK_KEY: f})
+    return names, cands
+
+
+# --set sweep --param NAME --values a,b,...: the point at other values of one parameter of space.PARAMS (its value
+# where the run searched it, else live's), at the point's own base fee, added to the sweep as with --set fallback
+SWEEP: tuple[str, list[float]] = ("", [])
+
+
+def sweep_candidates(base: dict) -> tuple[list[str], list[dict]]:
+    from space import PARAMS
+    name, values = SWEEP
+    par = PARAMS[name]
+    c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
+    keep = drv(c0, h0, k0, **windows(base))
+    v0 = base.get(par.key, par.live)
+    names, cands = [f"{name} {v0:.4g} (point)"], [{**base, **OFF, **keep, par.key: v0}]  # every candidate sets it
+    for v in values:
+        if abs(v / v0 - 1) > 1e-6:
+            names.append(f"{name} {v:.4g}" + (" (live)" if abs(v / par.live - 1) < 1e-6 else ""))
+            cands.append({**base, **OFF, **keep, par.key: v})
+    return names, cands
+
+
+def static_candidates(base: dict) -> tuple[list[str], list[dict]]:
+    """--set static --values r1,r2,...: the point, and the same with the driver off at each static RPF (every other
+    setting the point's), at the point's own base fee."""
+    c0, h0, k0 = base[RPF], base["pool.hot_rpf"], base["pool.regime_hot"]
+    names = [f"drv {c0:.3f}/{h0:.3f} at {k0:.2f}x (point)"]
+    cands = [{**base, **OFF, **drv(c0, h0, k0, **windows(base))}]
+    for r in SWEEP[1]:
+        names.append(f"static {r:.3f}")
+        cands.append({**base, **OFF, RPF: r})
     return names, cands
 
 
@@ -445,19 +502,27 @@ def main() -> None:
     ap.add_argument("--report", action="store_true", help="only the table and figure from the lean file")
     ap.add_argument("--no-report", action="store_true", help="the lean files only (stress.py collects them)")
     ap.add_argument("--set", default="grid", choices=["grid", "check", "ridge", "compare", "volfee", "years",
-                                                      "fallback"],
+                                                      "fallback", "sweep", "static"],
                     help="grid: the driver grid at a static point; check: around a driver point (driver-check[-tag]); "
                          "ridge: the heatmaps' ridge points (driver-ridge[-tag]); compare: the point against the other "
                          "runs' best points, each at its own fee (driver-compare[-tag]); volfee: a vol_lean point with "
                          "other elasticities and f4-drv's best, each at its own fee (driver-volfee[-tag]); years: "
                          "the per-year runs' best points and f4-drv's, each at its own fee (driver-years[-tag]); "
-                         "fallback: the point at other fallback fees, at its own base fee (driver-fallback[-tag])")
+                         "fallback: the point at other fallback fees, at its own base fee (driver-fallback[-tag]); "
+                         "sweep: the point at --values of --param, at its own base fee (driver-sweep-<param>[-tag]); "
+                         "static: the point with the driver off at --values static RPFs, at its own base fee")
+    ap.add_argument("--param", default="", help="with --set sweep: a parameter of space.PARAMS")
+    ap.add_argument("--values", default="", help="with --set sweep: its values, comma-separated")
     args = ap.parse_args()
     from optimize import all_ids, days_of, evaluate, summarise
     global CURRENT_RUN
     CURRENT_RUN = args.run
     run = HERE / "results" / args.run
-    stem = f"driver{'' if args.set == 'grid' else '-' + args.set}{'-' + args.tag if args.tag else ''}"
+    if args.set in ("sweep", "static"):
+        global SWEEP
+        SWEEP = (args.param, [float(v) for v in args.values.split(",")])
+    sweep_tag = f"-{args.param}" if args.set == "sweep" else ""
+    stem = f"driver{'' if args.set == 'grid' else '-' + args.set}{sweep_tag}{'-' + args.tag if args.tag else ''}"
     npz = run / f"{stem}.npz"
     if args.report:
         print(*report(npz))
@@ -469,16 +534,18 @@ def main() -> None:
     dims = cfg["dims"].split(",")
     u0 = point(run, args.at)
     pick = {"grid": candidates, "check": check_candidates, "ridge": ridge_candidates, "compare": compare_candidates,
-            "volfee": volfee_candidates, "years": years_candidates, "fallback": fallback_candidates}
+            "volfee": volfee_candidates, "years": years_candidates, "fallback": fallback_candidates,
+            "sweep": sweep_candidates, "static": static_candidates}
     names, cands = pick[args.set](run_candidate(cfg, u0))
     names.append("live")
     cands.append({**run_live(cfg), **OFF, FEE_KEY: LIVE_FEE})
+    cands = same_keys(cands)  # e.g. live without the swept parameter, or another run's pick without a newer dim
     # the fee axis sets the base fee: a run that searches it (dims with fee) has it in every candidate, kept as own_fee
     own_fee = np.array([c.pop(FEE_KEY, np.nan) for c in cands], dtype=float)
     # vol_lean (evaluate.policy_of: a candidate sets policy_params.9 or up) rejects base fees above its base_max_fee
     vol = any(k.startswith("policy_params.") and int(k.split(".")[1]) >= 9 for c in cands for k in c)
     fees = [f for f in HEAT_FEES if f <= VOL_MAX_FEE] if vol else HEAT_FEES
-    if args.set == "fallback":  # the point's own fee on the sweep: read exactly
+    if args.set in ("fallback", "sweep", "static"):  # the point's own fee on the sweep: read exactly
         fees = sorted({*fees, *[float(f) for f in own_fee if np.isfinite(f)]})
     out = run / "eval" / stem
     out.mkdir(parents=True, exist_ok=True)

@@ -62,12 +62,17 @@ PARAMS = {p.name: p for p in [
     Param("adj_step_max", "pool.adjustment_step_max", 0.0005, 0.03, "log", 0.006),
     # the fee of non-corrective swaps, stale reports and liquidity operations; sweep fees above it fail (NaN)
     Param("fallback_fee", "policy_params.2", 0.005, 0.08, "log", 0.02),
+    # the LevAMM's releverage fee (its fee band: arbitrageurs rebalance its leverage only beyond it; it keeps the fee),
+    # set per candidate in the pool's run table (live 1.8%, YieldBasis proposal 62)
+    Param("relev_fee", "pool.run.yb_releverage_fee", 0.002, 0.05, "log", 0.018),
     # the RPF driver (patches/twocrypto-reserve.patch; scans/opt_cma/driver.py): with these dims "rpf" is the calm RPF,
     # the storm RPF is rpf + hot_gap (at most HOT_MAX), set while the hot_hl variance rate of ln price_oracle is at least
     # hot_k x its 10-day one, decided hourly. hot_gap 0 (its live value) is the static RPF exactly.
     Param("hot_gap", "pool.hot_rpf", 0.0, 0.8, "lin", 0.0),
     Param("hot_k", "pool.regime_hot", 1.2, 6.0, "log", 2.0),
     Param("hot_hl", "pool.regime_short_hl", 3600.0, 86400.0, "log", 28800.0, integer=True),   # 1 h .. 1 day
+    # the detector's long window: the half-life of the baseline variance rate the short one is compared with
+    Param("hot_long_hl", "pool.regime_long_hl", 172800.0, 5184000.0, "log", 864000.0, integer=True),  # 2 .. 60 days
     # heatmap axes (set as they are, not through candidate()'s coupling): the storm RPF itself, and the detachment
     # override, checked at each hourly decision: while |price_oracle / price_scale - 1| >= detach_gap the driver sets
     # detach_rpf instead (above the storm RPF: LPs keep the profit; below: the pool catches up). 0 is off.
@@ -124,7 +129,8 @@ def candidate(dims: list[str], u) -> dict:
         out[PARAMS["hot_gap"].key] = min(HOT_MAX, calm + vals.get("hot_gap", PARAMS["hot_gap"].live))
         for d in ("hot_k", "hot_hl"):
             out.setdefault(PARAMS[d].key, vals.get(d, PARAMS[d].live))
-        out.update(DRIVER_FIXED)
+        for k, v in DRIVER_FIXED.items():  # unless searched (the long window)
+            out.setdefault(k, v)
         out.setdefault(PARAMS["rpf"].key, calm)
     if "slow_ratio" in vals:
         fast = vals.get("fast_hl", PARAMS["fast_hl"].live)
@@ -186,13 +192,19 @@ def describe(dims: list[str], u) -> str:
         elif d == "hot_k":
             parts.append(f"hot at {v:.2f}x")
         elif d == "hot_hl":
-            parts.append(f"vol window {v / 3600:.1f} h")
+            parts.append(f"short window {v / 3600:.1f} h")
+        elif d == "hot_long_hl":
+            parts.append(f"long window {v / 86400:.1f} d")
         elif d == "vol_e":
             parts.append(f"vol fee e {v:+.2f}")
         elif d == "vol_hl":
             parts.append(f"vol fee hl {v / 3600:.1f} h")
         elif d == "fee":
             parts.append(f"fee {v * 1e4:.1f} bp")
+        elif d == "relev_fee":
+            parts.append(f"LevAMM fee {v:.2%}")
+        elif d == "relax_time":
+            parts.append(f"relax {v:.0f} s")
         else:
             parts.append(f"{d} {v:.4g}")
     return ", ".join(parts)
@@ -234,7 +246,7 @@ def objective_values(kind: str, M: np.ndarray) -> np.ndarray:
         return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
 
 
-MASK_STATS = {"pct": "the p{q:g}", "cvar": "the mean of the worst {tail:g}%"}
+MASK_STATS = {"pct": "the p{q:g}", "cvar": "the mean of the worst {tail:g}%", "body": "the mean of the best {q:g}%"}
 
 
 def mask_stat(T: np.ndarray, q: float, kind: str = "pct") -> np.ndarray:
@@ -243,6 +255,14 @@ def mask_stat(T: np.ndarray, q: float, kind: str = "pct") -> np.ndarray:
     counts, not only the few near the percentile). NaN values (invalid paths) are left out."""
     if kind == "pct":
         return np.nanpercentile(T, q, axis=0)
+    if kind == "body":  # the mean of the best (lowest) q %: the m = ceil(n q / 100) smallest finite values
+        X = np.sort(np.where(np.isfinite(T), T, np.inf), axis=0)  # ascending, the invalid ones last
+        n = np.isfinite(T).sum(axis=0)
+        m = np.maximum(np.ceil(n * q / 100).astype(int), 1)
+        rank = np.arange(T.shape[0]).reshape((-1,) + (1,) * (T.ndim - 1))
+        low = np.where(rank < m, X, 0.0)
+        with np.errstate(invalid="ignore"):
+            return np.where(n > 0, low.sum(axis=0) / m, np.nan)
     if kind != "cvar":
         raise ValueError(kind)
     X = np.sort(np.where(np.isfinite(T), T, -np.inf), axis=0)[::-1]  # descending, the invalid ones last

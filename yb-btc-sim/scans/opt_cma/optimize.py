@@ -236,6 +236,11 @@ def main() -> None:
                     help="minimise the mask statistic itself (absolute, not against live), subject to the objective "
                          "at least --floor (fee searched only)")
     ap.add_argument("--floor", type=float, default=0.01, help="with --minimize-tail: the objective's floor")
+    ap.add_argument("--tail-cap-q", type=float, default=0.0,
+                    help="with --minimize-tail: a candidate is feasible only if the mean of its worst (100 - this) %% of "
+                         "the weekly TRD is at most --tail-cap-rel x live's, on each source (0: no cap); for a search "
+                         "of the body (--mask-stat body), which leaves the worst paths out")
+    ap.add_argument("--tail-cap-rel", type=float, default=1.0)
     ap.add_argument("--tail-both", action="store_true",
                     help="with --minimize-tail and --source2: minimise the mean of the two sources' mask statistics "
                          "(default: --source's alone)")
@@ -262,7 +267,7 @@ def main() -> None:
     ap.add_argument("--objective", default="trd_adj", choices=list(OBJECTIVES),
                     help="trd_adj: mean yb_apy_trd_adj; gm60: median yb_apy_gm60; gm60_adj: that less the peg expense")
     ap.add_argument("--mask-q", type=float, default=90.0, help="the percentile of yb_trd_max_7d the mask caps")
-    ap.add_argument("--mask-stat", default="cvar", choices=["pct", "cvar"],
+    ap.add_argument("--mask-stat", default="cvar", choices=["pct", "cvar", "body"],
                     help="cap the percentile (pct) or the mean of the tail beyond it (cvar)")
     ap.add_argument("--mask-rel", type=float, default=1.0, help="cap = this x the live pool's percentile")
     ap.add_argument("--mask-abs", type=float, default=0.0, help="cap as an absolute weekly TRD (overrides --mask-rel)")
@@ -287,7 +292,7 @@ def main() -> None:
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam",
-                    "minimize_tail", "floor", "floor_lam", "tail_both", "floor_each"):
+                    "minimize_tail", "floor", "floor_lam", "tail_both", "floor_each", "tail_cap_q", "tail_cap_rel"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
         args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
         # the F4 variant the run's paths come from (gridscan SCAN_F4): runs before 2026-12-10 ran on chop
@@ -402,6 +407,13 @@ def main() -> None:
                       f"{mask_label(args.mask_q, args.mask_stat)} {live2['q']:.2%}", flush=True)
             if two and args.tail_both:  # live's tail as the search reads it: the mean of the two sources'
                 live_ref.update({"q_1": live_ref["q"], "q_2": live2["q"], "q": (live_ref["q"] + live2["q"]) / 2})
+            if args.tail_cap_q:  # live's worst tail on each source: the cap's reference
+                live_ref["tcap_1"] = float(mask_stat(T, args.tail_cap_q, "cvar")[-1, j])
+                if two:
+                    live_ref["tcap_2"] = float(mask_stat(T2, args.tail_cap_q, "cvar")[-1, j])
+                print(f"   live: {mask_label(args.tail_cap_q, 'cvar')} "
+                      + " / ".join(f"{live_ref[k_]:.2%}" for k_ in ("tcap_1", "tcap_2") if k_ in live_ref)
+                      + f" -> capped at {args.tail_cap_rel:g} x that on each source", flush=True)
             cap = args.mask_abs if args.mask_abs > 0 else args.mask_rel * live_ref["q"]
             print(f"   live: mean yb_apy_trd_adj {live_ref['apr']:.3%}, {mask_label(args.mask_q, args.mask_stat)} "
                   f"{live_ref['q']:.2%} -> cap {cap:.2%}; losing 60-day windows {live_ref['loss60']:.1%}, gm60 median "
@@ -409,6 +421,8 @@ def main() -> None:
                   f"{live_ref['value']:.3%}", flush=True)
         if searched and args.minimize_tail:  # the safest candidate with the objective at its floor or above
             res = []
+            if args.tail_cap_q:  # each source's worst tail, against live's
+                TC = [mask_stat(T, args.tail_cap_q, "cvar")] + ([mask_stat(T2, args.tail_cap_q, "cvar")] if two else [])
             for c in range(len(X)):
                 v, q = float(Vm[c, 0]), float(Qm[c, 0])
                 if two and args.tail_both:
@@ -418,11 +432,18 @@ def main() -> None:
                                 for w in (V1[c, 0], V2[c, 0]))
                 else:
                     short = max(0.0, args.floor - v) if np.isfinite(v) else args.floor
-                # strict: below the floor ranks under every candidate at or above it (CMA-ES uses only the ranking),
-                # and among themselves by how far short they fall
+                capped = {}
+                if args.tail_cap_q:  # over the cap counts as a shortfall too (in units of the weekly TRD)
+                    tails = [float(t_[c, 0]) for t_ in TC]
+                    over = sum(max(0.0, t_ - args.tail_cap_rel * live_ref[f"tcap_{s_ + 1}"]) if np.isfinite(t_) else 1.0
+                               for s_, t_ in enumerate(tails))
+                    capped = {f"tail_{s_ + 1}": t_ for s_, t_ in enumerate(tails)} | {"tail_over": over}
+                    short += over
+                # strict: below the floor (or over the cap) ranks under every candidate within both (CMA-ES uses only
+                # the ranking), and among themselves by how far short they fall
                 ok = short == 0 and np.isfinite(q)
                 res.append({"value": -q if ok else -10.0 - args.floor_lam * short, "raw": v, "q": q, "excess": short,
-                            "within": bool(short == 0), "feasible": bool(short == 0 and np.isfinite(q)),
+                            "within": bool(short == 0), "feasible": bool(short == 0 and np.isfinite(q)), **capped,
                             "fee": float(cands[c][FEE_KEY]), "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0]),
                             **({"value_1": float(V1[c, 0]), "value_2": float(V2[c, 0]), "q_1": float(Qm[c, 0]),
                                 "q_2": float(Q2[c, 0])} if two else {})})
