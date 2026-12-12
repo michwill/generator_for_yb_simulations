@@ -1,5 +1,5 @@
-"""Fast moves per calendar year 2018 .. 2026: real BTC against F4 (sixth version, SCAN_F4=squeeze; fifth, cascade) and
-same-year Generator A, built as the per-year scans build them: F4 fresh from the real price on 1 January
+"""Fast moves per calendar year 2018 .. 2026: real BTC against F4 (by gridscan's SCAN_F4 variant: v7, squeeze = the sixth
+version, cascade = the fifth) and same-year Generator A, built as the per-year scans build them: F4 fresh from the real price on 1 January
 (gridscan.fresh_path), Generator A from same-year donors (extended source, evaluate.genay_log). Hourly closes; 2026 to
 2026-12-05 20:00. Statistics only: no pool runs.
 
@@ -14,6 +14,8 @@ Per path and year (episodes: runs of hits merged within 14 days; 'calm': the 30 
 
   cd yb-btc-sim && SCAN_WINDOW=y2024 SCAN_KLINES=~/data/gena-native-ext .venv/bin/python synth/fastmove_years.py 400 100
       -> results/fastmove_years/y2024.npz
+  uv run python synth/fastmove_years.py --add v7          -> adds F4 v7 to every year's npz (no data needed: the window
+                                                             and its opening price are in the npz)
   uv run python synth/fastmove_years.py --table          -> results/fastmove_years/table.txt
 """
 import os
@@ -58,10 +60,10 @@ def stats(lp: np.ndarray) -> np.ndarray:
 
 
 def f4_job(args):
-    seed, cfg_name, t0, h, p0 = args
+    seed, variant, t0, h, p0 = args
     sys.path.insert(0, str(ROOT / "synth"))
-    from f4_paths import F4_V5, f4_hourly
-    return stats(f4_hourly(t0, h, p0, seed, "conditional", {"squeeze": None, "cascade": F4_V5}[cfg_name])["logp"])
+    from f4_paths import VARIANTS, f4_hourly
+    return stats(f4_hourly(t0, h, p0, seed, "conditional", VARIANTS[variant])["logp"])
 
 
 def gena_job(seed):
@@ -77,9 +79,9 @@ def run(n_f4: int, n_gena: int) -> None:
     L = Library.load(WIN).L
     real = L[::3600][:H + 1]
     p0 = float(np.exp(L[0]))
-    res = {"real": stats(real), "hours": len(real) - 1, "window": WINDOW}
+    res = {"real": stats(real), "hours": len(real) - 1, "window": WINDOW, "p0": p0, "t0": T0}
     with mp.Pool(int(os.environ.get("PROCS", "32"))) as pool:
-        for v in ("squeeze", "cascade"):
+        for v in os.environ.get("F4_VARIANTS", "squeeze,cascade").split(","):
             res[f"f4_{v}"] = np.array(pool.map(f4_job, [(s, v, T0, H, p0) for s in range(1, n_f4 + 1)]))
             print(f"{WINDOW}: F4 {v} {n_f4} paths", flush=True)
     with mp.get_context("spawn").Pool(int(os.environ.get("GENA_PROCS", "24"))) as pool:
@@ -89,10 +91,38 @@ def run(n_f4: int, n_gena: int) -> None:
     np.savez_compressed(OUT / f"{WINDOW}.npz", metrics=np.array(METRICS), **res)
 
 
+# each year's opening price (exp of gridscan Library's first second, read on the cluster 2026-12-12) for npz files
+# written before the price was stored
+P0_READ = {"y2018": 13716.36, "y2019": 3702.9, "y2020": 7195.23, "y2021": 28923.63, "y2022": 46216.93,
+           "y2023": 16542.4, "y2024": 42283.58, "y2025": 93576.0, "y2026": 87648.22}
+
+
+def add(variant: str, n: int = 400) -> None:
+    """F4 `variant` for every year already run: the same window, opening price and seeds."""
+    import datetime as dt
+    import multiprocessing as mp
+    for f in sorted(OUT.glob("y20*.npz")):
+        z = dict(np.load(f))
+        y = int(f.stem[1:])
+        t0 = int(dt.datetime(y, 1, 1, tzinfo=dt.timezone.utc).timestamp())
+        h = int(z["hours"])
+        assert h == (min(int(dt.datetime(y + 1, 1, 1, tzinfo=dt.timezone.utc).timestamp()), 1796500800) - t0) // 3600
+        p0 = float(z["p0"]) if "p0" in z else P0_READ[f.stem]
+        with mp.get_context("fork").Pool(int(os.environ.get("PROCS", "14"))) as pool:
+            z[f"f4_{variant}"] = np.array(pool.map(f4_job, [(s, variant, t0, h, p0) for s in range(1, n + 1)]))
+        z.update(p0=p0, t0=t0)
+        np.savez_compressed(f, **z)
+        print(f"{f.stem}: F4 {variant} {n} paths", flush=True)
+
+
+LABELS = {"f4_latest": "F4 latest", "f4_v8": "F4 v8", "f4_v7": "F4 v7", "f4_squeeze": "F4 v6", "f4_cascade": "F4 v5", "gena": "Gen A"}
+
+
 def table() -> str:
     years = sorted(OUT.glob("y20*.npz"))
     Z = {f.stem: np.load(f) for f in years}
-    src = [("f4_squeeze", "F4 new"), ("f4_cascade", "F4 old"), ("gena", "Gen A")]
+    keys = set.intersection(*(set(z.files) for z in Z.values()))
+    src = [(k, LABELS[k]) for k in LABELS if k in keys]
     rate = {"vol", "dd30", "maxup", "maxdn"}  # per year as is; the counts per year of window
 
     def pct(gen, x):
@@ -129,7 +159,9 @@ def table() -> str:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--table"]:
+    if sys.argv[1:2] == ["--add"]:
+        add(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 400)
+    elif sys.argv[1:2] == ["--table"]:
         t = table()
         (OUT / "table.txt").write_text(t + "\n")
         print(t)

@@ -1,0 +1,1227 @@
+"""
+F4 Step-Equilibrium Noisy Oscillator & Multi-Scale Bitcoin Trajectory Simulator
+===============================================================================
+Derived from "The Living Tree of the Zero Universe" (Chapters 186 & 187):
+
+1. TREATISE ALGEBRAIC CONSTANTS USED IN THE SIMULATOR:
+   - Fine-structure inverse: alpha^-1 = 137 + (4 ln 2)/77 ≈ 137.0360076
+   - Continuous self-closure productive floor: x* = alpha^(x*) ≈ 0.26778532 (Thm. 764)
+   - First vacuum half-offset: b = (1 - x*)/2 ≈ 0.36610734 (Thm. 768)
+   - Complementary triage root: 1 - b = (1 + x*)/2 ≈ 0.63389266 (Thm. 783, Table 187.4)
+   - Spatial expansion / leverage ceiling: x_2 = 2 + sqrt(3) ≈ 3.73205081 (Thm. 770)
+   - Inverse-cubic power-law tail exponent: alpha_tail = nu = x_2 - 1 = 1 + sqrt(3) ≈ 2.73205081 (Eq. 186.29)
+   - Elastic-to-cascade crossover ratio: x_c / sigma = sqrt(3) ≈ 1.73205081 (Thm. 774(ii), Eq. 186.44)
+   - Cartan condition number: kappa = cot^2(pi/24) - 1 ≈ 56.6954805 (Thm. 763(i), Eq. 186.2)
+   - Lorentzian corridor half-width: Delta_rho_1/2 = 1 / sqrt(2*kappa) ≈ 0.09390322 (Thm. 774(ii))
+   - Cartan downside leverage skew: A_23 = (|A_23| - |A_32|)/(h_Cox + 1) = 1/13 ≈ 0.07692308 (Eq. 186.30)
+   - Chevalley Knight-jump gap fraction: f_gap = h_Cox^2 / 816 = 144/816 = 3/17 ≈ 17.647% (Eq. 186.16)
+   - Continuous order-book charge drainage fraction: 1 - f_gap = 14/17 ≈ 82.353% (Eq. 186.16)
+   - Golden-ratio retail stop-sweep gap: Delta_sweep = (1 - b) - phi^-1 ≈ 0.01585867 (Eq. 187.3)
+   - Rayleigh doublet / Rozhdestvensky hook ratio: R_Rayleigh = Delta_sweep / Delta_rho_1/2 ≈ 0.16888316 (Eq. 187.4)
+   - Inverse Basel Weyl-chamber coprime coherence ratio: q_Basel = 1/zeta(2) = 6/pi^2 ≈ 0.60792710 (Eq. 187.20)
+
+2. FINITE ASYMPTOTIC SATURATION VALUE OF BITCOIN (Theorems 771(ii) & 777(iii)):
+   Because each halving's log-equilibrium step decays by q_Basel = 6/pi^2 < 1:
+       Delta_x_k = (x_2 - x*) * (6 / pi^2)^k * ln(2)   (k = 0, 1, 2, ...)
+   the cumulative log-price gain over all future halvings (k -> infinity) converges to a finite geometric sum:
+       Delta_x_inf = ((x_2 - x*) * ln(2)) / (1 - 6/pi^2) ≈ 6.1244925
+   Anchored at P_base = $650.00 at the July 9, 2016 Halving 2 boundary, the real purchasing-power
+   equilibrium price saturates at a finite ceiling rather than diverging to infinity:
+       P_eq^(infinity) = $650 * exp(6.1244925) ≈ $296,993  (in constant 2016 purchasing-power USD).
+
+3. EMPIRICAL BOUNDARY / SCALE ANCHORS & STRUCTURAL CHOICES:
+   - P_base = $650.00 USD: Historical BTC price at Halving 2 (July 9, 2016, t = 0 boundary condition).
+   - sigma0_hourly = 0.01240: Initial Epoch-0 (July 9, 2016) baseline 1-hour return volatility scale.
+     Across continuous halving time t / T_H, baseline volatility contracts along block issuance halving
+     2^(-t / T_H) toward the self-closure floor x* = 0.267785:
+         sigma_base(t) = sigma0_hourly * [x* + (1 - x*) * 2^(-t / T_H)].
+   - Note on model provenance: While individual dimensionless constants (x*, b, x_2, nu, A_23, etc.)
+     are drawn from the treatise, the specific multi-factor architecture (4 AR(1) rungs split into
+     Log-Normal 16d/91d slow weather and bounded Inverse-Gamma 1h/4h/36h bursts, variance cap at 3.0,
+     post-shock local Cartan chamber ringing around the new shelf via enable_post_shock_chop,
+     the rare-event deleveraging-cascade & liquidity-refill tail extension via enable_deleveraging_cascade,
+     cycle-phase modulation, and the 2024 ETF front-running ramp) represents structural modeling choices
+     iteratively calibrated against 2017–2026 Binance BTCUSDT multi-horizon and AMM stress diagnostics.
+"""
+
+import math
+from collections import deque
+import numpy as np
+from scipy.stats import norm, gamma as gamma_dist
+from scipy.special import erf
+from scipy.signal import lfilter
+from dataclasses import dataclass
+from typing import Tuple, Optional, Dict
+
+
+def solve_x_star(tol: float = 1e-14) -> float:
+    """Solves continuous fine-structure self-closure x* = alpha^(x*) via Newton-Raphson (Theorem 764)."""
+    ln2 = math.log(2.0)
+    alpha_inv = 137.0 + (4.0 * ln2) / 77.0
+    alpha = 1.0 / alpha_inv
+    ln_a = math.log(alpha)
+    x = 0.2678
+    for _ in range(60):
+        dx = (x - (alpha ** x)) / (1.0 - (alpha ** x) * ln_a)
+        x -= dx
+        if abs(dx) < tol:
+            break
+    return x
+
+
+# Precompute fundamental constants for dataclass defaults
+_X_STAR = solve_x_star()
+_B_OFFSET = 0.5 * (1.0 - _X_STAR)
+_TRIAGE_1_MINUS_B = 1.0 - _B_OFFSET
+_X2_LEVERAGE = 2.0 + math.sqrt(3.0)
+_DF_F4 = 1.0 + math.sqrt(3.0)
+_KAPPA_F4 = (1.0 / math.tan(math.pi / 24.0)) ** 2 - 1.0
+_DELTA_RHO_HALF = 1.0 / math.sqrt(2.0 * _KAPPA_F4)
+_PHI_INV = 2.0 / (1.0 + math.sqrt(5.0))
+_DELTA_SWEEP = _TRIAGE_1_MINUS_B - _PHI_INV
+_RAYLEIGH_HOOK = _DELTA_SWEEP / _DELTA_RHO_HALF
+_BASEL_COHERENCE = 6.0 / (math.pi ** 2)
+_KNIGHT_GAP_FRAC = 144.0 / 816.0  # 3/17
+_CARTAN_SKEW_A23 = 1.0 / 13.0
+
+
+@dataclass
+class F4OscillatorConfig:
+    # =========================================================================
+    # A. HARD-SET TREATISE ALGEBRAIC CONSTANTS (Zero Free Parameters)
+    # =========================================================================
+    alpha_inv: float = 137.0 + (4.0 * math.log(2.0)) / 77.0 # 137.0360076 (Fine-structure inverse, Thm. 764)
+    x_star: float = _X_STAR                                 # 0.26778532 (Productive self-closure floor, Thm. 764)
+    b_offset: float = _B_OFFSET                             # 0.36610734 (1st vacuum half-offset, Thm. 768)
+    triage_1_minus_b: float = _TRIAGE_1_MINUS_B             # 0.63389266 (2nd triage level, Thm. 783)
+    x2_leverage: float = _X2_LEVERAGE                       # 3.73205081 (Spatial expansion root 2+sqrt(3), Thm. 770)
+    df_f4: float = _DF_F4                                   # 2.73205081 (Tail exponent alpha_tail = 1+sqrt(3), Eq. 186.29)
+    xc_sigma_ratio: float = math.sqrt(3.0)                  # 1.73205081 (Elastic-yield crossover x_c/sigma, Eq. 186.44)
+    kappa_f4: float = _KAPPA_F4                             # 56.6954805 (Cartan condition number, Eq. 186.2)
+    delta_rho_half: float = _DELTA_RHO_HALF                 # 0.09390322 (Lorentzian half-width 1/sqrt(2*kappa))
+    cartan_skew_a23: float = _CARTAN_SKEW_A23               # 1/13 ≈ 0.07692308 (Downside skew, Eq. 186.30)
+    knight_gap_frac: float = _KNIGHT_GAP_FRAC               # 3/17 ≈ 0.17647059 (Discontinuous Knight gap, Eq. 186.16)
+    charge_drain_frac: float = 1.0 - _KNIGHT_GAP_FRAC       # 14/17 ≈ 0.82352941 (Continuous charge drainage, Eq. 186.16)
+    delta_sweep: float = _DELTA_SWEEP                       # 0.01585867 (Stop-hunt sweep gap (1-b) - phi^-1, Eq. 187.3)
+    rayleigh_hook_ratio: float = _RAYLEIGH_HOOK             # 0.16888316 (Rozhdestvensky hook ratio, Eq. 187.4)
+    basel_coherence: float = _BASEL_COHERENCE               # 6/pi^2 ≈ 0.60792710 (Inverse Basel ratio, Eq. 187.20)
+
+    # =========================================================================
+    # B. HARD-SET PROTON-COMPTON FRUSTRATION LADDER TIMESCALES & WEIGHTS
+    # =========================================================================
+    halving_period_hours: float = 35064.0                   # 210,000 blocks * 10 min (m = 105 = 3*5*7 sphaleron lock)
+    tether_timescale_hours: float = 8766.0                  # Annual fiscal shell (m = 103, dim F4 = 52 weeks)
+    fast_half_period_hours: float = 0.5 * 8766.0            # 6-month fast shell (m = 102, |Phi+(F4)| = 24 roots)
+
+    # 4-Rung Proton-Compton Volatility Cascade (m in {90..93, 95, 98, 101})
+    # Rung timescales in hours: [4h (intraday), 36h (diurnal), 384h (16d options), 2190h (91.25d quarter)]
+    rung_taus_hours: Tuple[float, ...] = (4.0, 36.0, 384.0, 2190.0)
+    # Parameter-free F4 shell weights: (b, 1/2, 6/pi^2, 1/sqrt(3)) = (0.3661, 0.5000, 0.6079, 0.5774)
+    rung_amplitudes: Tuple[float, ...] = (
+        _B_OFFSET,
+        0.5,
+        _BASEL_COHERENCE,
+        1.0 / math.sqrt(3.0),
+    )
+    # Instantaneous local thermal share: c_0 = 1 / h_Cox = 1/12 ≈ 0.083333
+    white_vol_share: float = 1.0 / 12.0
+
+    # Pre-Halving Spot ETF Reflexive Front-Running (Theorem 778: Broadcast Oracle Absorption at t1 < t2)
+    # Window = 1 quarter (m = 101 = 2,190h) before Halving 4 (Jan-Apr 2024).
+    # Absorbed fraction = continuous charge drainage fraction 14/17 ≈ 82.35% (Eq. 186.16), leaving 3/17 at block.
+    enable_etf_frontrun: bool = True
+    etf_frontrun_window_hours: float = 2190.0
+    etf_frontrun_fraction_ep2: float = 1.0 - _KNIGHT_GAP_FRAC  # 14/17 ≈ 0.82352941
+
+    # Fast-Not-Instant Microstructure & Rozhdestvensky Hook Parameters (Hard-Set from x* and A_23)
+    enable_fast_cascade: bool = True
+    enable_post_shock_chop: bool = True                     # Post-shock local Cartan chamber ringing around new shelf
+    hook_decay_rate: float = _X_STAR                        # Hourly D1 throwback relaxation rate = x* ≈ 0.267785
+    garch_alpha: float = _CARTAN_SKEW_A23                   # Reactive variance innovation weight = 1/13 ≈ 0.076923
+    garch_beta: float = 1.0 - _DELTA_RHO_HALF - _DELTA_SWEEP  # Persistence = 1 - Delta_rho_1/2 - Delta_sweep ≈ 0.890238
+
+    # Empirical Bidirectional Leverage-Cascade & Short-Squeeze Breakout Tail Extension
+    # (Qualitative motivation: Theorems 766/771/774/776 order-book evaporation & leverage rupture,
+    #  Section 186.3.1 / Eq. 187.7 zero-balance retracement attractors {x*, b, 1/2, 1-b}, and
+    #  Prop. 765(ii) 3-wave A-B-C spatial relaxation; arrival clock & duration are empirically
+    #  calibrated against 2017-2026 BTC crashes [Mar 2020, May 2021, Jun/Nov 2022, Aug 2024, Feb/Dec 2026]
+    #  and calm-compression short-squeeze breakouts [Apr 2019, Jan 2023, Feb 2024, Aug 2026].)
+    enable_deleveraging_cascade: bool = True
+    cascade_hazard_per_yr: float = 0.58                     # Cycle-avg downward liquidation hazard (phase-modulated below)
+    cascade_phase_modulation: bool = True                   # Phase-dependent fragility: 1.0x [0,b), 1.6x [b,1-b), 0.35x [1-b,1) + drawdown boost
+    cascade_drift_med: float = 0.19                         # Core forced-selling log drift (with vol boost -> -22..-48% 72h)
+    cascade_drift_scale: float = 0.08                       # Pareto(alpha_tail = 1+sqrt(3)) severity overhang scale
+    cascade_drift_cap: float = 0.45                         # Upper cap on drift component (bounds tail near Mar 2020 ~-50%)
+    cascade_vol_boost: float = 3.6                          # Conductance-collapse volatility multiplier during waterfall
+    cascade_vol_boost_cap: float = 4.2                      # Upper cap on conductance-collapse vol multiplier
+    cascade_sigma_cap: float = 0.036                        # Epoch-invariant hourly sigma cap during cascade (~3.6%/h, Mar 2020)
+    cascade_deadcat_prob: float = 0.11                      # ~11% dead-cat / no-bounce stall share (2/19 real BTC crashes)
+    cascade_retrace_mean: float = 0.40                      # Target mean refill share (used when quantized attractors disabled)
+    cascade_cooldown_hours: int = 720                       # 30-day cooldown between distinct downward cascades in normal/calm regimes
+    cascade_drawdown_cooldown_hours: int = 120              # 5-day cooldown when already in >10% 30d drawdown (allows clustered 2nd legs)
+    cascade_drawdown_loc_mult: float = 2.20                 # Local fragility boost when trailing 30d return < -10%
+    cascade_hours_min: int = 28                             # Minimum downward waterfall duration (hours)
+    cascade_hours_max: int = 64                             # Maximum downward waterfall duration (hours, inclusive)
+    cascade_gamma_shape: float = 0.50                       # Bursty Gamma shape for Phase 1 waterfall weights
+    cascade_front_loaded: bool = False                      # Legacy exp(-t/1.1T) front-load toggle (False = pure Gamma multi-wave)
+
+    # Upward Short-Squeeze / Calm-Compression Breakout Cascade (Apr 2019, Jan 2023, Aug 2026)
+    enable_squeeze_cascade: bool = True
+    squeeze_hazard_per_yr: float = 0.075                    # Minimal active-regime base hazard (~0.075/yr)
+    squeeze_calm_boost: float = 16.0                        # Strong coiling boost when trailing 30d range <= 15% (~1.20/yr while calm)
+    squeeze_calm_range_max: float = 0.15                    # 30-day calm-compression threshold (15% high/low range)
+    squeeze_drift_med: float = 0.175                        # Core upward short-squeeze log drift (+20..+28% peak 72h climb)
+    squeeze_drift_scale: float = 0.025                      # Pareto(alpha_tail) severity overhang scale
+    squeeze_drift_cap: float = 0.240                        # Upper cap on upward squeeze drift (prevents >+40% overshoots)
+    squeeze_vol_boost: float = 1.45                         # Low vol boost -> reproduces steady, low-pullback real climbs (-1.0..-1.8% dd)
+    squeeze_sigma_floor: float = 0.0045                     # Gentle hourly vol floor during calm climb (~0.45%/h)
+    squeeze_sigma_cap: float = 0.018                        # Hourly sigma cap during upward short squeeze
+    squeeze_hold_prob: float = 0.45                         # ~45% near-zero giveback shelf-hold share (Jan 2023, Aug 2026)
+    squeeze_cooldown_hours: int = 720                       # 30-day minimum cooldown between distinct upward squeezes
+    squeeze_hours_min: int = 36                             # Minimum upward squeeze climb duration (hours)
+    squeeze_hours_max: int = 64                             # Maximum upward squeeze climb duration (hours, inclusive)
+    squeeze_gamma_shape: float = 0.45                       # Bursty positive Gamma shape for Phase 3 climb weights
+    squeeze_pause_mult: float = 0.25                        # Consolidation pause weight multiplier between advancing legs
+    squeeze_pause_hours: int = 3                            # Duration (hours) of each brief consolidation pause (0 disables pauses)
+    squeeze_front_loaded: bool = False                      # Legacy exp(-t/1.1T) front-load toggle (False = multi-wave climb)
+
+    # =========================================================================
+    # C. EMPIRICAL DIMENSIONAL SCALE ANCHOR (Only 1 Volatility Scale Input)
+    # =========================================================================
+    # Epoch-0 (July 9, 2016 Halving 2) baseline hourly volatility scale sigma_0.
+    # Decays continuously along block issuance halving 2^(-t/T_H) (Eq. 187.7 two-beam
+    # crossover resonance 1/2) toward the continuous self-closure floor x* = 0.267785:
+    #     sigma_base(t) = sigma0_hourly * [x* + (1 - x*) * 2^(-t / T_H)]
+    sigma0_hourly: float = 0.01240
+
+
+class F4StepOscillatorGenerator:
+    """
+    Generates Bitcoin price trajectories where:
+      - Halvings act as instantaneous S2F equilibrium step shifts,
+      - Price responds as a noisy underdamped F4 anharmonic oscillator around the new equilibrium,
+      - Volatility clusters across a 4-rung Proton-Compton timescale ladder with 1/13 downside skew,
+      - Extreme jumps (> sqrt(3)*sigma) unfold rapidly via 3/17 Knight gap + 14/17 intra-hour charge
+        drainage and exhibit the treatise's fine-structure D1 throwback / Rozhdestvensky price hook.
+    """
+
+    def __init__(self, config: Optional[F4OscillatorConfig] = None):
+        self.config = config if config is not None else F4OscillatorConfig()
+
+    def compute_saturation_ceiling(self, initial_price: float = 650.0, max_epochs: int = 33) -> Dict[str, object]:
+        """
+        Computes the exact analytical and epoch-by-epoch saturation trajectory of Bitcoin's
+        F4-damped S2F equilibrium price (Theorems 771(ii) & 777(iii)).
+        """
+        c = self.config
+        q = c.basel_coherence  # 6 / pi^2 ≈ 0.60792710
+        dx0 = (c.x2_leverage - c.x_star) * math.log(2.0)  # ≈ 2.4012475
+
+        # Infinite geometric series limit as k -> infinity (S2F -> infinity, block reward -> 0)
+        total_log_gain_inf = dx0 / (1.0 - q)  # ≈ 6.1244925
+        eq_price_inf = initial_price * math.exp(total_log_gain_inf)
+
+        # Maximum mania overshoot peak in asymptotic regime (+Delta_rho_1/2 or +b*Delta_x_k)
+        epochs = np.arange(max_epochs)
+        step_increments = dx0 * (q ** epochs)
+        cum_log_gains = np.cumsum(step_increments)
+        eq_prices = initial_price * np.exp(cum_log_gains)
+        mania_peaks = eq_prices * np.exp(c.b_offset * step_increments)
+        trough_levels = eq_prices * np.exp(-(c.b_offset ** 2) * step_increments)
+
+        # Secular baseline hourly volatility per epoch: sigma_base(k) = sigma_0 * [x* + (1 - x*) * 2^(-k)]
+        sigma_epochs = c.sigma0_hourly * (c.x_star + (1.0 - c.x_star) * (0.5 ** epochs))
+        sigma_inf = c.sigma0_hourly * c.x_star
+
+        return {
+            "initial_price": initial_price,
+            "dx0": dx0,
+            "q_basel": q,
+            "total_log_gain_inf": total_log_gain_inf,
+            "multiplier_inf": math.exp(total_log_gain_inf),
+            "P_eq_infinity": eq_price_inf,
+            "market_cap_infinity_trillions": (21.0e6 * eq_price_inf) / 1.0e12,
+            "sigma_hourly_infinity": sigma_inf,
+            "sigma_annual_infinity_pct": sigma_inf * math.sqrt(24.0 * 365.25) * 100.0,
+            "epochs": epochs,
+            "step_increments": step_increments,
+            "eq_prices": eq_prices,
+            "mania_peaks": mania_peaks,
+            "trough_levels": trough_levels,
+            "sigma_epochs": sigma_epochs,
+        }
+
+    def compute_equilibrium_staircase(
+        self,
+        hours: np.ndarray,
+        initial_price: float = 650.0
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """
+        Computes:
+          1. F4-Damped S2F Step-Equilibrium Price P_eq(t) (piecewise constant per epoch),
+          2. PlanB Undamped Cubic S2F Staircase P_s2f_planb(t) = 0.4 * S2F^3,
+          3. Epoch index array,
+          4. Step increments Delta_x_k = (x_2 - x*) * (6 / pi^2)^k * ln(2).
+        """
+        c = self.config
+        epoch_float = hours / c.halving_period_hours
+        epoch_idx = np.floor(epoch_float).astype(int)
+        max_ep = max(6, int(np.max(epoch_idx)) + 1)
+
+        # Parameter-free F4-damped S2F step heights:
+        #   Epoch 0 (2016-2020): P_eq = $7,168
+        #   Epoch 1 (2020-2024): P_eq = $30,856
+        #   Epoch 2 (2024-2028): P_eq = $74,904
+        #   Epoch 3 (2028-2032): P_eq = $128,450
+        #   Epoch -> infinity:   P_eq^(inf) = $296,993
+        step_increments = np.array([
+            (c.x2_leverage - c.x_star) * (c.basel_coherence ** k) * math.log(2.0)
+            for k in range(max_ep)
+        ])
+
+        cum_log_eq = np.log(initial_price) + np.cumsum(step_increments)
+        log_eq_series = cum_log_eq[np.clip(epoch_idx, 0, max_ep - 1)].copy()
+
+        # Apply Pre-Halving Spot ETF Reflexive Front-Running Ramp ONLY to the Extraordinary 2024 ETF Event (k=2)
+        # Absorbs exactly 14/17 (82.35%, continuous charge drainage fraction) over the m=101 quarter prior to Halving 4.
+        if c.enable_etf_frontrun and max_ep > 2:
+            target_ep = 2
+            front_frac = c.etf_frontrun_fraction_ep2
+            h_boundary = target_ep * c.halving_period_hours
+            pre_mask = (hours >= h_boundary - c.etf_frontrun_window_hours) & (hours < h_boundary)
+            if np.any(pre_mask):
+                u_ramp = (hours[pre_mask] - (h_boundary - c.etf_frontrun_window_hours)) / c.etf_frontrun_window_hours
+                smooth_ramp = 0.5 * (1.0 - np.cos(math.pi * u_ramp))
+                log_eq_series[pre_mask] += front_frac * step_increments[target_ep] * smooth_ramp
+
+        f4_eq_price = np.exp(log_eq_series)
+
+        # Undamped PlanB S2F reference staircase: P = 0.4 * (27 * 2^k)^3
+        curr_s2f = 27.0 * (2.0 ** epoch_idx)
+        planb_s2f_price = 0.40 * (curr_s2f ** 3.0)
+
+        return f4_eq_price, planb_s2f_price, epoch_idx, step_increments
+
+    def generate(
+        self,
+        n_steps: int,
+        initial_price: float = 650.0,
+        hours_into_cycle: float = 0.0,
+        seed: Optional[int] = 42,
+        enable_secular_vol_decay: bool = True,
+        base_price: float = 650.0,
+    ) -> Dict[str, np.ndarray]:
+        """
+        Simulates n_steps hourly bars using the hard-set F4 step-equilibrium noisy oscillator recipe.
+        If hours_into_cycle == 0.0 and base_price == 650.0, initial_price anchors the 2016 staircase;
+        if hours_into_cycle > 0.0 (continuation mode), base_price (default $650.0) anchors the 2016
+        halving staircase while initial_price sets the starting price at hours_into_cycle.
+        """
+        rng = np.random.default_rng(seed)
+        c = self.config
+
+        hours = np.arange(n_steps + 1, dtype=np.float64) + hours_into_cycle
+        staircase_anchor = initial_price if (hours_into_cycle == 0.0 and base_price == 650.0) else base_price
+        f4_eq_price, planb_s2f_price, epoch_idx, step_increments = self.compute_equilibrium_staircase(
+            hours, initial_price=staircase_anchor
+        )
+        log_eq = np.log(f4_eq_price)
+        phase_in_epoch = (hours / c.halving_period_hours) - np.floor(hours / c.halving_period_hours)
+
+        # ---------------------------------------------------------------------
+        # 1. Anharmonic F4 Lorentzian Softening Resonator Kinematics
+        # ---------------------------------------------------------------------
+        # By Theorem 766(ii) Eq. (186.12) & Theorem 774(i) Eq. (186.42), effective Onsager conductance
+        # is throttled at large detuning |delta| by T_F4(delta) = 1 / (1 + kappa_osc * delta^2), where
+        # the macro softening coefficient is twice the net spatial overhang:
+        #     kappa_osc = 2 * (x_2 - x*) ≈ 6.92853  (≈ rank(F4) * sqrt(3))
+        # yielding effective squared frequency:
+        #     omega_eff^2(delta) = omega_fast^2 / (1 + 2 * (x_2 - x*) * delta^2).
+        omega_fast = math.pi / c.fast_half_period_hours
+        omega_fast_sq = omega_fast ** 2
+        kappa_osc = 2.0 * (c.x2_leverage - c.x_star)
+
+        # Damping ratio zeta_f4 from vacuum half-offset amplitude retention b = (1 - x*)/2 per half-cycle:
+        zeta_f4 = -math.log(c.b_offset) / math.sqrt(math.pi ** 2 + (math.log(c.b_offset) ** 2))
+
+        # ---------------------------------------------------------------------
+        # 2. Orthogonal F4 Short-Root / Long-Root Hierarchical Volatility
+        #    (292*.tex Eq. 16.19, 054*.tex Theorems 770 & 774, 223*.tex Thm. 782):
+        #    In F4, the 48 roots split 50/50 into 24 Short Roots and 24 Long Roots:
+        #    (A) 24 Long Roots ONLY (16d & 91d slow shells) -> Log-Normal Macro Regime
+        #        Weather V_long(t) = exp(2*b*g_long - 2*b^2) with scale sigma_long = b ≈ 0.3661;
+        #    (B) 24 Short Roots ONLY (1h local, 4h intraday, 36h diurnal shells) -> Bounded
+        #        Inverse-Gamma(nu/2) Cavity Bursts V_short(t) driven by the exact unit-sum
+        #        triage partition: 1/2 (1h) + b (4h) + x*/2 (36h) = 1, capped at z_c^2 = 3.0.
+        # ---------------------------------------------------------------------
+        eps = rng.standard_normal(n_steps)
+        eps_lagged = np.concatenate(([0.0], eps[:-1]))
+
+        # Generate 4 stationary unit-normal AR(1) rungs (4h, 36h, 384h, 2190h)
+        # Initialized at exact stationary variance 1.0 (no in-sample centering so short
+        # continuation windows retain the exact ergodic regime distribution of 2016 slices!)
+        rungs = []
+        for k_idx, tau_h in enumerate(c.rung_taus_hours):
+            phi = math.exp(-1.0 / tau_h)
+            g_indep = rng.standard_normal(n_steps)
+            # Outward short-root Cartan weight |A_23| = 2 on fast rungs vs |A_32| = 1 on slow rungs (Eq. 186.30)
+            skew_rho = 2.0 * c.cartan_skew_a23 if k_idx < 2 else c.cartan_skew_a23
+            combined_innov = (
+                math.sqrt(1.0 - skew_rho * skew_rho) * g_indep - skew_rho * eps_lagged
+            ) * math.sqrt(1.0 - phi * phi)
+            ar_rung = lfilter([1.0], [1.0, -phi], combined_innov, zi=[rng.standard_normal()])[0]
+            rungs.append(ar_rung)
+
+        # (A) 24 Long Roots ONLY (rungs[2]=384h/16d, rungs[3]=2190h/91d): Log-Normal Macro Weather
+        amps = np.array(c.rung_amplitudes, dtype=np.float64)
+        w_long = np.array([amps[2] ** 2, amps[3] ** 2], dtype=np.float64)
+        w_long /= np.sum(w_long)
+        g_long = math.sqrt(w_long[0]) * rungs[2] + math.sqrt(w_long[1]) * rungs[3]
+        sig_long = c.b_offset  # 1st vacuum half-offset b = (1 - x*)/2 ≈ 0.366107
+        regime_var_mult = np.exp(2.0 * sig_long * g_long - 2.0 * (sig_long ** 2))
+
+        # (B) 24 Short Roots ONLY (1h white, 4h rung 0, 36h rung 1): Bounded Inverse-Gamma Cavity Bursts
+        # Exact algebraic unit partition: b (1h) + 1/2 (4h intraday burst) + x*/2 (36h) = 1.0
+        eta_1h = rng.standard_normal(n_steps)
+        g_short = (
+            math.sqrt(c.b_offset) * eta_1h
+            + math.sqrt(0.5) * rungs[0]
+            + math.sqrt(0.5 * c.x_star) * rungs[1]
+        )
+
+        grid_g = np.linspace(-7.5, 7.5, 5001)
+        chi_grid = gamma_dist.ppf(norm.cdf(-grid_g), a=0.5 * c.df_f4, scale=2.0)
+        # Single-hour cavity ceiling at z_c^2 = (sqrt(3))^2 = 3.0 = h_Cox / rank(F4) (054*.tex Thm. 774(ii)):
+        max_mult_1h = c.xc_sigma_ratio ** 2  # 3.0
+        chi_grid = np.maximum(chi_grid, (c.df_f4 - 2.0) / (max_mult_1h ** 2))
+        ig_var_grid = (c.df_f4 - 2.0) / chi_grid
+        w_gauss = norm.pdf(grid_g)
+        ig_var_grid /= np.sum(ig_var_grid * w_gauss) / np.sum(w_gauss)
+        fast_ig_var_mult = np.exp(np.interp(g_short, grid_g, np.log(ig_var_grid)))
+
+        superstat_var_mult = regime_var_mult * fast_ig_var_mult
+
+        # ---------------------------------------------------------------------
+        # 3. Parameter-Free Continuous Secular Volatility Decay (043*.tex Shell III
+        #    & 223*.tex Eq. 187.7):
+        #    sigma_base(t) = sigma_0 * [x* + (1 - x*) * 2^(-t / T_H)]
+        # ---------------------------------------------------------------------
+        epoch_float = hours[:-1] / c.halving_period_hours
+        if enable_secular_vol_decay:
+            base_sig_arr = c.sigma0_hourly * (c.x_star + (1.0 - c.x_star) * (0.5 ** epoch_float))
+        else:
+            base_sig_arr = np.full(n_steps, c.sigma0_hourly, dtype=np.float64)
+        base_v_arr = base_sig_arr ** 2
+
+        # ---------------------------------------------------------------------
+        # 4. State Variables for Price, Noisy Oscillator, and Microstructure Hooks
+        # ---------------------------------------------------------------------
+        log_prices = np.empty(n_steps + 1, dtype=np.float64)
+        log_prices[0] = math.log(initial_price)
+
+        osc_log_prices = np.empty(n_steps + 1, dtype=np.float64)
+        osc_log_prices[0] = math.log(initial_price)
+
+        delta_osc = log_prices[0] - log_eq[0]
+        v_osc = 0.0
+        v_price = 0.0
+
+        returns = np.empty(n_steps, dtype=np.float64)
+        sigmas = np.empty(n_steps, dtype=np.float64)
+        cascade_flow = np.empty(n_steps, dtype=np.float64)
+        cascade_phase_arr = np.zeros(n_steps, dtype=np.int8)
+
+        # Dedicated deterministic sub-streams for Deleveraging Cascade & Upward Squeeze so core RNG stays invariant
+        casc_rng = np.random.default_rng((seed if seed is not None else 0) + 774186)
+        sqz_rng = np.random.default_rng((seed if seed is not None else 0) + 774187)
+        casc_phase = 0           # 0=idle, 1=down waterfall, 2=down refill, 3=up squeeze, 4=up shelf consolidation
+        casc_armed = False
+        casc_cooldown = 0
+        sqz_armed = False
+        sqz_cooldown = 0
+        casc_rem_h = 0
+        casc_weights = None
+        casc_step_i = 0
+        casc_target_drop = 0.0
+        sqz_target_gain = 0.0
+        casc_start_lp = 0.0
+        casc_bounce_target = 0.0
+        casc_vol_mult_cur = 1.0
+        sqz_vol_mult_cur = 1.0
+        p_arm_hr = c.cascade_hazard_per_yr / 8766.0
+        p_sqz_hr = c.squeeze_hazard_per_yr / 8766.0
+        calm_log_rng_max = math.log(1.0 + c.squeeze_calm_range_max)
+        pareto_med = (2.0 ** (1.0 / c.df_f4)) - 1.0
+        dq_min = deque()
+        dq_max = deque()
+        dq_min.append((0, log_prices[0]))
+        dq_max.append((0, log_prices[0]))
+
+        garch_mult = 1.0
+        g_alpha = c.garch_alpha
+        g_beta = c.garch_beta
+
+        q_hook = 0.0
+        prev_u = 0.0
+        prev_u_chop = 0.0
+        lam_tether = 1.0 / c.tether_timescale_hours
+
+        # Immediate Post-Shock Local Cartan Chamber & Calm-Breakout Shelf Drift:
+        # - Unified shock predicate: 1h shock (|u_raw| > x_2 * sig_macro and |eps| > sqrt(3)) OR
+        #   4h breakout (|ret_4h| > 2 * nu * sig_macro, debounced by 4h).
+        # - Out of calm (a_chop < R_Rayleigh): suppress premature q_hook, immediately snap x_shelf
+        #   to the post-shock level and arm a_chop = 1.0 (so post-shock chop starts on bar t+1,
+        #   matching real first-6h VR), and queue (1 - x*) of the 4h breakout into q_run draining on
+        #   the 36h diurnal shell (m=95, >99% completed inside 1 week so 1mo/3mo VR stays uninflated).
+        # - Secondary shock while already agitated: snap x_shelf, re-arm a_chop = 1.0, and flush
+        #   q_run = 0 (extinguishing prior breakout momentum on a fresh shock).
+        # - While agitated: local Cartan chamber rings around moving x_shelf with restoring rate
+        #   R_Rayleigh = 0.1689, dipole A_23 = 1/13, and quadratic gate a_chop^2 decaying on tau=36h.
+        x_shelf = log_prices[0]
+        a_chop = 0.0
+        tau_diurnal = c.rung_taus_hours[1]        # 36h diurnal shell (m=95)
+        phi_chop = math.exp(-1.0 / tau_diurnal)
+        alpha_shelf = 1.0 / 168.0                 # 1-week relaxation of local shelf once calm
+        q_run = 0.0
+        lam_run = 1.0 / tau_diurnal               # 36h diurnal breakout shelf drift (>99% done in 1w)
+        z4_shock_mult = 2.0 * c.df_f4             # 2 * (1 + sqrt(3)) ≈ 5.464 (nu on 4h scale)
+        last_shock_t = -10
+
+        for t in range(n_steps):
+            ep = int(epoch_idx[t])
+            base_v = base_v_arr[t]
+
+            # 4-Phase Eversion Cycle Energy Modulation (043*.tex Thm. 26, 054*.tex Thm. 774(i), 262*.tex Thm. 498):
+            # - Phase E^1..E^2: true Lorentzian mania resonance at phi = b = 0.3661 with HWHM Delta_rho_1/2
+            # - Phase E^0: true Lorentzian halving-boundary resonance with HWHM A_23 = 1/13
+            # - Phase E^3..E^4 (phi in [1-b, 1.0]): Archive consolidation shelf relaxing by -b(1-b)*sin^2
+            # - In Epoch k >= 2 (post-ETF front-run, Theorem 778), only the 3/17 Knight-gap share remains.
+            ph = phase_in_epoch[t]
+            ep_diseq = c.knight_gap_frac if (c.enable_etf_frontrun and ep >= 2) else 1.0
+            u_mania = (ph - c.b_offset) / c.delta_rho_half
+            mania_boost = ep_diseq * c.b_offset / (1.0 + u_mania * u_mania)
+            u_halv = ph / c.cartan_skew_a23
+            halving_pulse = ep_diseq * c.rayleigh_hook_ratio / (1.0 + u_halv * u_halv)
+            if ph > c.triage_1_minus_b:
+                u_quiet = (ph - c.triage_1_minus_b) / c.b_offset
+                quiet_dip = c.b_offset * c.triage_1_minus_b * (math.sin(math.pi * u_quiet) ** 2)
+            else:
+                quiet_dip = 0.0
+            phase_mult = ((1.0 - c.cartan_skew_a23) + mania_boost + halving_pulse - quiet_dip) ** 2
+
+            # Check trailing 30-day (720h) calm-compression regime in O(1) via monotonic deques
+            if c.enable_squeeze_cascade or c.enable_deleveraging_cascade:
+                win_lo = t - 720
+                while dq_min and dq_min[0][0] < win_lo:
+                    dq_min.popleft()
+                while dq_max and dq_max[0][0] < win_lo:
+                    dq_max.popleft()
+                is_calm_30d = (t >= 168) and ((dq_max[0][1] - dq_min[0][1]) <= calm_log_rng_max)
+            else:
+                is_calm_30d = False
+
+            # Arm leverage-fragility catalysts via rare Poisson clocks when idle & off cooldown
+            if casc_phase == 0:
+                if c.enable_deleveraging_cascade:
+                    if casc_cooldown > 0:
+                        casc_cooldown -= 1
+                    elif not casc_armed:
+                        if c.cascade_phase_modulation:
+                            # Empirical 2017-2026 BTC & Prop. 765(i) Wyckoff cycle-phase dependence:
+                            # Distribution/Markdown [b, 1-b) = 1.6x, Markup [0, b) = 1.0x, Late Bear [1-b, 1) = 0.35x;
+                            # plus local 30d fragility boost (1.6x when r30 < -10%, 0.5x when dead calm <=15% rng).
+                            if ph < c.b_offset:
+                                ph_mult_c = 1.00
+                            elif ph < c.triage_1_minus_b:
+                                ph_mult_c = 1.60
+                            else:
+                                ph_mult_c = 0.35
+                            if (t >= 720) and ((log_prices[t] - log_prices[t - 720]) < -0.105):
+                                loc_mult_c = c.cascade_drawdown_loc_mult
+                            elif is_calm_30d:
+                                loc_mult_c = 0.50
+                            else:
+                                loc_mult_c = 1.00
+                            p_arm_now = p_arm_hr * ph_mult_c * loc_mult_c
+                        else:
+                            p_arm_now = p_arm_hr
+                        if casc_rng.random() < p_arm_now:
+                            casc_armed = True
+                if c.enable_squeeze_cascade:
+                    if sqz_cooldown > 0:
+                        sqz_cooldown -= 1
+                    elif not sqz_armed:
+                        p_sqz_now = p_sqz_hr * (c.squeeze_calm_boost if is_calm_30d else 1.0)
+                        if sqz_rng.random() < p_sqz_now:
+                            sqz_armed = True
+
+            # Active cascade / squeeze volatility modulation
+            s2_unboosted = base_v * phase_mult * superstat_var_mult[t] * garch_mult
+            sig_unboosted = math.sqrt(max(s2_unboosted, 1e-10))
+            if casc_phase == 1:
+                sig = min(sig_unboosted * casc_vol_mult_cur, max(sig_unboosted, c.cascade_sigma_cap))
+            elif casc_phase == 2:
+                frac_b = casc_rem_h / max(1, len(casc_weights))
+                cur_b = 1.0 + (0.65 * (casc_vol_mult_cur - 1.0)) * frac_b
+                sig = min(sig_unboosted * cur_b, max(sig_unboosted, c.cascade_sigma_cap))
+            elif casc_phase == 3:
+                sig_sqz = max(sig_unboosted * sqz_vol_mult_cur, c.squeeze_sigma_floor)
+                sig = min(sig_sqz, max(sig_unboosted, c.squeeze_sigma_cap))
+            elif casc_phase == 4:
+                frac_b = casc_rem_h / max(1, len(casc_weights))
+                cur_b = 1.0 + (0.45 * (sqz_vol_mult_cur - 1.0)) * frac_b
+                sig = min(sig_unboosted * cur_b, max(sig_unboosted, c.squeeze_sigma_cap))
+            else:
+                sig = sig_unboosted
+            sigmas[t] = sig
+            cascade_phase_arr[t] = casc_phase
+
+            u_raw = sig * eps[t]
+
+            # Forced-liquidation (1/2) & short-squeeze breakout (3/4) drift impulse
+            casc_drift = 0.0
+            if casc_phase == 1:
+                casc_drift = -casc_target_drop * casc_weights[casc_step_i]
+                casc_step_i += 1
+                casc_rem_h -= 1
+            elif casc_phase == 2:
+                casc_drift = casc_bounce_target * casc_weights[casc_step_i]
+                casc_step_i += 1
+                casc_rem_h -= 1
+            elif casc_phase == 3:
+                casc_drift = sqz_target_gain * casc_weights[casc_step_i]
+                casc_step_i += 1
+                casc_rem_h -= 1
+            elif casc_phase == 4:
+                casc_drift = casc_bounce_target * casc_weights[casc_step_i]
+                casc_step_i += 1
+                casc_rem_h -= 1
+
+            # -----------------------------------------------------------------
+            # Microstructure Execution & Post-Shock Local Cartan Chamber
+            # -----------------------------------------------------------------
+            xc_t = c.xc_sigma_ratio * sig  # F4 elastic-yield threshold x_c = sqrt(3)*sigma
+            sig_macro = math.sqrt(max(base_v * phase_mult * regime_var_mult[t], 1e-10))
+            if c.enable_fast_cascade:
+                hook_now = c.hook_decay_rate * q_hook
+                q_hook -= hook_now
+
+                if c.enable_post_shock_chop and casc_phase == 0:
+                    run_now = lam_run * q_run
+                    q_run -= run_now
+                    x_shelf += run_now
+                else:
+                    run_now = 0.0
+
+                # Post-shock local Cartan chamber ringing around moving shelf x_shelf
+                # Suspended during active Phase 1 waterfall / Phase 3 squeeze run
+                if c.enable_post_shock_chop and a_chop > 0.0 and casc_phase not in (1, 3):
+                    chop_gate = a_chop * a_chop
+                    chop_pull = -c.rayleigh_hook_ratio * chop_gate * (log_prices[t] - x_shelf)
+                    chop_dipole = -(c.cartan_skew_a23 * chop_gate) * prev_u_chop
+                else:
+                    chop_gate = 0.0
+                    chop_pull = 0.0
+                    chop_dipole = 0.0
+
+                # Young's double-slit bid-ask dipole bounce inside elastic passband (Prop. 767(i)):
+                # amplitude = -Delta_sweep / 2 ≈ -0.00793
+                dipole_recoil = -0.5 * c.delta_sweep * prev_u + chop_dipole
+                prev_u = u_raw
+                prev_u_chop = u_raw
+
+                # Unified 1h / 4h shock detection
+                trig_1h = (
+                    c.enable_post_shock_chop
+                    and (abs(u_raw) > c.x2_leverage * sig_macro)
+                    and (abs(eps[t]) > c.xc_sigma_ratio)
+                )
+                trig_4h = False
+                if c.enable_post_shock_chop and (not trig_1h) and (t >= 3) and (t - last_shock_t >= 4):
+                    r4_est = (log_prices[t] - log_prices[t - 3]) + u_raw
+                    if abs(r4_est) > z4_shock_mult * sig_macro:
+                        trig_4h = True
+
+                is_calm_breakout = (
+                    c.enable_post_shock_chop
+                    and (a_chop < c.rayleigh_hook_ratio)
+                    and (trig_1h or trig_4h)
+                    and (casc_phase == 0)
+                )
+
+                # When shock breaches elastic wall |u_raw| > sqrt(3)*sigma (outside calm breakout/waterfall/squeeze),
+                # queue a D1 throwback hook of ratio R_Rayleigh = 0.1689 (Theorem 779(i), Eq. 187.4)
+                if abs(u_raw) > xc_t and (not is_calm_breakout) and (casc_phase not in (1, 3)):
+                    excess_u = u_raw - math.copysign(xc_t, u_raw)
+                    q_hook -= c.rayleigh_hook_ratio * (c.x_star * u_raw + 0.5 * excess_u)
+
+                stoch_step = u_raw + hook_now + dipole_recoil + chop_pull + run_now + casc_drift
+                cascade_flow[t] = hook_now + dipole_recoil + chop_pull + run_now + casc_drift
+            else:
+                chop_gate = 0.0
+                trig_4h = False
+                is_calm_breakout = False
+                stoch_step = u_raw + casc_drift
+                cascade_flow[t] = casc_drift
+
+            # -----------------------------------------------------------------
+            # Update Reactive Asymmetric Volatility Multiplier (Cartan 1/13 Skew)
+            # -----------------------------------------------------------------
+            skew_weight = 1.0 + 2.0 * c.cartan_skew_a23 if u_raw < 0.0 else 1.0 - 2.0 * c.cartan_skew_a23
+            norm_sq = min((u_raw / sig) ** 2, c.x2_leverage ** 2)
+            garch_mult = (1.0 - g_alpha - g_beta) + g_alpha * norm_sq * skew_weight + g_beta * garch_mult
+
+            # -----------------------------------------------------------------
+            # Update Underdamped Noisy F4 Oscillator Around S2F Step-Equilibrium
+            # -----------------------------------------------------------------
+            # Dynamic damping factor = (1 - x*) * zeta_f4 ≈ 0.7322 * zeta_f4;
+            # Skeleton coupling = (1 - b) * omega_fast^2 ≈ 0.6339 * omega_fast^2;
+            # Nonlinear Cartan corridor stiffness = 1 + b * kappa * gap^2.
+            dyn_complement = 1.0 - c.x_star  # 0.732215
+
+            omega_eff_clean_sq = omega_fast_sq / (1.0 + kappa_osc * (delta_osc ** 2))
+            gamma_eff_clean = dyn_complement * zeta_f4 * math.sqrt(omega_eff_clean_sq)
+            accel_clean = -omega_eff_clean_sq * delta_osc - 2.0 * gamma_eff_clean * v_osc
+            v_osc = v_osc + accel_clean + 0.5 * c.delta_rho_half * math.sqrt(omega_eff_clean_sq) * u_raw
+            delta_osc = delta_osc + v_osc
+
+            actual_delta = log_prices[t] - log_eq[t]
+            gap_from_osc = actual_delta - delta_osc
+            omega_eff_price_sq = omega_fast_sq / (1.0 + kappa_osc * (actual_delta ** 2))
+            gamma_eff_price = dyn_complement * zeta_f4 * math.sqrt(omega_eff_price_sq)
+            corridor_stiffness = 1.0 + c.b_offset * c.kappa_f4 * (gap_from_osc ** 2)
+            accel_price = (
+                -omega_eff_price_sq * actual_delta
+                - 2.0 * gamma_eff_price * v_price
+                - c.triage_1_minus_b * omega_fast_sq * gap_from_osc
+            )
+            v_price = v_price + accel_price
+
+            # Equilibrium step shift at halving boundary vs pre-halving Spot ETF inflow ramp
+            eq_jump = log_eq[t + 1] - log_eq[t]
+            is_halving_block = (int(epoch_idx[t + 1]) > int(epoch_idx[t]))
+            if is_halving_block:
+                delta_osc -= eq_jump
+                etf_inflow_drift = 0.0
+            else:
+                etf_inflow_drift = eq_jump
+
+            osc_log_prices[t + 1] = log_eq[t + 1] + delta_osc
+
+            # Corridor tether drift scaled by (1 + A_23) = 14/13 ≈ 1.0769
+            tether_drift = -(1.0 + c.cartan_skew_a23) * lam_tether * corridor_stiffness * gap_from_osc
+
+            step_return = v_price + etf_inflow_drift + tether_drift + stoch_step
+            returns[t] = step_return
+            lp_next = log_prices[t] + step_return
+            log_prices[t + 1] = lp_next
+
+            if c.enable_squeeze_cascade or c.enable_deleveraging_cascade:
+                while dq_min and dq_min[-1][1] >= lp_next:
+                    dq_min.pop()
+                dq_min.append((t + 1, lp_next))
+                while dq_max and dq_max[-1][1] <= lp_next:
+                    dq_max.pop()
+                dq_max.append((t + 1, lp_next))
+
+            # Advance Bidirectional Deleveraging Cascade (1/2) & Short-Squeeze Breakout (3/4) state machine
+            if c.enable_deleveraging_cascade or c.enable_squeeze_cascade:
+                if casc_phase == 0:
+                    if c.enable_deleveraging_cascade and casc_armed and (u_raw < -c.xc_sigma_ratio * sig_macro) and (step_return < 0.0):
+                        casc_armed = False
+                        casc_phase = 1
+                        casc_start_lp = log_prices[t]
+                        T_drop = int(casc_rng.integers(c.cascade_hours_min, c.cascade_hours_max + 1))
+                        u_p = casc_rng.random()
+                        pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
+                        d_tot = c.cascade_drift_med * 0.65 + c.cascade_drift_scale * (pareto_draw / pareto_med)
+                        casc_target_drop = min(d_tot, c.cascade_drift_cap)
+                        w_raw = casc_rng.gamma(shape=c.cascade_gamma_shape, scale=1.0, size=T_drop)
+                        if c.cascade_front_loaded:
+                            w_raw = w_raw * np.exp(-np.arange(T_drop, dtype=np.float64) / (1.1 * T_drop))
+                        casc_weights = w_raw / np.sum(w_raw)
+                        casc_step_i = 0
+                        casc_rem_h = T_drop
+                        casc_vol_mult_cur = min(
+                            c.cascade_vol_boost * math.sqrt(casc_target_drop / c.cascade_drift_med),
+                            c.cascade_vol_boost_cap,
+                        )
+                        q_hook = 0.0
+                        q_run = 0.0
+                        a_chop = 0.0
+                        x_shelf = lp_next
+                    elif c.enable_squeeze_cascade and sqz_armed and (u_raw > 1.35 * sig_macro) and (step_return > 0.0):
+                        sqz_armed = False
+                        casc_phase = 3
+                        casc_start_lp = log_prices[t]
+                        T_sqz = int(sqz_rng.integers(c.squeeze_hours_min, c.squeeze_hours_max + 1))
+                        u_p = sqz_rng.random()
+                        pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
+                        g_tot = c.squeeze_drift_med * 0.90 + c.squeeze_drift_scale * (pareto_draw / pareto_med)
+                        sqz_target_gain = min(g_tot, c.squeeze_drift_cap)
+                        # Multi-wave breakout climb (no unphysical front-loaded exponential; Prop. 765(ii)):
+                        # Bursty positive Gamma legs with 2 brief consolidation pauses (3+2=5 impulse)
+                        # reproduces crisp +4..7% 1h / +6..13% 6h breakout candles with low -1.0..-1.8% pullbacks
+                        w_raw = sqz_rng.gamma(shape=c.squeeze_gamma_shape, scale=1.0, size=T_sqz)
+                        if c.squeeze_front_loaded:
+                            w_raw = w_raw * np.exp(-np.arange(T_sqz, dtype=np.float64) / (1.1 * T_sqz))
+                        if c.squeeze_pause_hours > 0 and c.squeeze_pause_mult < 1.0:
+                            n_leg = max(8, T_sqz // 3)
+                            p1 = max(2, n_leg - 2)
+                            p2 = max(p1 + 4, 2 * n_leg - 2)
+                            w_raw[p1:min(T_sqz, p1 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
+                            w_raw[p2:min(T_sqz, p2 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
+                        casc_weights = w_raw / np.sum(w_raw)
+                        casc_step_i = 0
+                        casc_rem_h = T_sqz
+                        sqz_vol_mult_cur = c.squeeze_vol_boost * math.sqrt(sqz_target_gain / c.squeeze_drift_med)
+                        q_hook = 0.0
+                        q_run = 0.0
+                        a_chop = 0.0
+                        x_shelf = lp_next
+                elif casc_phase == 1 and casc_rem_h == 0:
+                    actual_drop = max(0.05, casc_start_lp - lp_next)
+                    # ~11% dead-cat / no-bounce stall (2/19 real BTC crashes, e.g. Nov 2018);
+                    # otherwise sample around F4 zero-balance retracement attractors {x*, b, 1/2, 1-b}
+                    if casc_rng.random() < c.cascade_deadcat_prob:
+                        f_ret = float(casc_rng.uniform(0.0, 0.12))
+                        is_deadcat = True
+                    else:
+                        attractors = (c.x_star, c.b_offset, 0.5, c.triage_1_minus_b)
+                        attr_idx = int(casc_rng.choice(4, p=(0.15, 0.30, 0.35, 0.20)))
+                        f_ret = float(np.clip(attractors[attr_idx] + casc_rng.normal(0.0, 0.05), 0.15, 0.80))
+                        is_deadcat = False
+                    casc_bounce_target = f_ret * actual_drop
+                    T_bounce = int(casc_rng.integers(48, 109))
+                    if is_deadcat:
+                        t_grid = np.arange(T_bounce, dtype=np.float64)
+                        w_b = casc_rng.gamma(shape=0.7, scale=1.0, size=T_bounce) / (1.0 + (t_grid / (0.5 * T_bounce)) ** 2)
+                        casc_weights = w_b / np.sum(w_b)
+                    else:
+                        # 3-wave A-B-C spatial repacking relaxation (Prop. 765(ii)):
+                        # A-leg (+0.60, initial relief pop), B-leg (-0.20, mid-bounce retest), C-leg (+0.60, refill push)
+                        n_a = max(12, int(round(0.35 * T_bounce)))
+                        n_b = max(10, int(round(0.25 * T_bounce)))
+                        n_c = max(12, T_bounce - n_a - n_b)
+                        T_bounce = n_a + n_b + n_c
+                        w_a = casc_rng.gamma(shape=0.7, scale=1.0, size=n_a)
+                        w_a = 0.60 * (w_a / np.sum(w_a))
+                        w_b_leg = casc_rng.gamma(shape=0.8, scale=1.0, size=n_b)
+                        w_b_leg = -0.20 * (w_b_leg / np.sum(w_b_leg))
+                        w_c = casc_rng.gamma(shape=0.7, scale=1.0, size=n_c)
+                        w_c = 0.60 * (w_c / np.sum(w_c))
+                        casc_weights = np.concatenate((w_a, w_b_leg, w_c))
+                    casc_step_i = 0
+                    casc_rem_h = T_bounce
+                    casc_phase = 2
+                    x_shelf = lp_next
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    last_shock_t = t
+                elif casc_phase == 2:
+                    x_shelf += casc_drift
+                    if casc_rem_h == 0:
+                        casc_phase = 0
+                        in_dd_30d = (t >= 720) and ((lp_next - log_prices[t - 720]) < -0.105)
+                        casc_cooldown = c.cascade_drawdown_cooldown_hours if in_dd_30d else c.cascade_cooldown_hours
+                        x_shelf = lp_next
+                elif casc_phase == 3 and casc_rem_h == 0:
+                    actual_gain = max(0.05, lp_next - casc_start_lp)
+                    # Real BTC upward short squeezes hold most of their gain (median 7d retrace ~22-30%,
+                    # ~14-22% after calm compression): 45% pure shelf-hold (0-6%), else modest pullback
+                    # around {x*/4, x*/2, x*} so observed 7d min retrace (including noise) lands ~25-30%.
+                    if sqz_rng.random() < c.squeeze_hold_prob:
+                        f_ret = float(sqz_rng.uniform(0.0, 0.06))
+                    else:
+                        sqz_attrs = (0.25 * c.x_star, 0.5 * c.x_star, c.x_star)
+                        attr_idx = int(sqz_rng.choice(3, p=(0.30, 0.45, 0.25)))
+                        f_ret = float(np.clip(sqz_attrs[attr_idx] + sqz_rng.normal(0.0, 0.03), 0.03, 0.35))
+                    casc_bounce_target = -f_ret * actual_gain
+                    T_cool = int(sqz_rng.integers(48, 97))
+                    t_grid = np.arange(T_cool, dtype=np.float64)
+                    w_c = sqz_rng.gamma(shape=0.8, scale=1.0, size=T_cool) / (1.0 + (t_grid / (0.5 * T_cool)) ** 2)
+                    casc_weights = w_c / np.sum(w_c)
+                    casc_step_i = 0
+                    casc_rem_h = T_cool
+                    casc_phase = 4
+                    x_shelf = lp_next
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    last_shock_t = t
+                elif casc_phase == 4:
+                    x_shelf += casc_drift
+                    if casc_rem_h == 0:
+                        casc_phase = 0
+                        sqz_cooldown = c.squeeze_cooldown_hours
+                        x_shelf = lp_next
+
+            # Advance Post-Shock Local Cartan Chamber state machine (immediate chop, zero delay)
+            if c.enable_fast_cascade and c.enable_post_shock_chop and casc_phase not in (1, 3):
+                is_sec_shock = (not is_calm_breakout) and (
+                    ((abs(step_return) > c.x2_leverage * sig_macro) and (abs(eps[t]) > c.xc_sigma_ratio))
+                    or trig_4h
+                )
+                if is_calm_breakout:
+                    last_shock_t = t
+                    x_shelf = lp_next
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    if t >= 3:
+                        ret_4h = lp_next - log_prices[t - 3]
+                        q_run += dyn_complement * ret_4h  # (1 - x*) ≈ 0.7322 breakout drift over 36h shell
+                elif is_sec_shock:
+                    last_shock_t = t
+                    x_shelf = lp_next
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    q_run = 0.0  # fresh shock extinguishes prior breakout drift
+                else:
+                    a_chop *= phi_chop
+                    if a_chop < 0.01:
+                        a_chop = 0.0
+                    x_shelf += (alpha_shelf * (1.0 - chop_gate)) * (lp_next - x_shelf)
+            elif casc_phase in (1, 3):
+                x_shelf = lp_next
+
+        # ---------------------------------------------------------------------
+        # 5. Ontological Oological Candlestick Foam (Open, High, Low, Close)
+        #    & Delta-Cell Dual-Flow Decomposition (Chapters 43, 182, 186, 187, 243, 292)
+        # ---------------------------------------------------------------------
+        # Using a dedicated deterministic sub-stream so the primary Close-to-Close
+        # RNG trajectory remains 100% invariant.
+        wick_rng = np.random.default_rng((seed if seed is not None else 0) + 137036)
+        log_open = log_prices[:-1].copy()
+        log_close = log_prices[1:].copy()
+        log_body_top = np.maximum(log_open, log_close)
+        log_body_bot = np.minimum(log_open, log_close)
+        abs_body = np.abs(returns)
+
+        # Intra-bubble Albumen frustration membrane breathing (Ch. 243.10 Thm. 946 & Ch. 182.2.3):
+        # Two-way cancelled sub-bubble excursions scaled by b = (1-x*)/2 and x* = 0.2678,
+        # plus Rayleigh-Taylor splash fingers (R_Rayleigh = 0.1689, Eq. 187.4) when |r_t| > sqrt(3)*sigma_t
+        z_up = np.abs(wick_rng.standard_normal(n_steps))
+        z_dn = np.abs(wick_rng.standard_normal(n_steps))
+        xc_arr = c.xc_sigma_ratio * sigmas
+        excess_shock = np.maximum(abs_body - xc_arr, 0.0)
+
+        # Upper wick (log H_t - max(log O_t, log C_t)):
+        wick_up = (
+            c.b_offset * sigmas * z_up
+            + 0.5 * c.x_star * abs_body * (1.0 + 0.5 * z_up)
+            + c.rayleigh_hook_ratio * excess_shock * np.where(returns >= 0.0, 1.0, c.x_star)
+        )
+        # Lower wick (min(log O_t, log C_t) - log L_t), including Cartan 14/13 downside skew:
+        down_skew = 1.0 + c.cartan_skew_a23
+        wick_dn = (
+            c.b_offset * down_skew * sigmas * z_dn
+            + 0.5 * c.x_star * abs_body * (1.0 + 0.5 * z_dn)
+            + c.rayleigh_hook_ratio * down_skew * excess_shock * np.where(returns < 0.0, 1.0, c.x_star)
+        )
+
+        log_high = log_body_top + wick_up
+        log_low = log_body_bot - wick_dn
+
+        # Delta-cell dual flows Phi_t^+ (Universe expansion) and Phi_t^- (Antiverse shedding)
+        # satisfying Eq. (292.2):  Delta x_t = Phi_t^+ - Phi_t^-  and  ln(H_t / L_t) = Phi_t^+ + Phi_t^-
+        cancelled_foam_flux = 0.5 * (wick_up + wick_dn)
+        phi_plus = np.maximum(returns, 0.0) + cancelled_foam_flux
+        phi_minus = np.maximum(-returns, 0.0) + cancelled_foam_flux
+
+        # 4-Phase Wyckoff / Eversion Cycle state Delta s in {0, 1, 2, 3} (Proposition 765(i)):
+        # 0: Accumulation floor (delta < 0, rising/flat)
+        # 1: Markup expansion (E^0 -> E^1, forward impulse)
+        # 2: Frustration / Distribution focus (E^1 -> E^2, |delta| near peak)
+        # 3: Markdown / Archive shedding (E^2 -> E^3, return flow)
+        eversion_phase = np.zeros(n_steps, dtype=np.int32)
+        for t in range(n_steps):
+            ph = phase_in_epoch[t]
+            if ph < 0.08:
+                eversion_phase[t] = 0
+            elif ph < c.b_offset:
+                eversion_phase[t] = 1
+            elif ph < c.triage_1_minus_b:
+                eversion_phase[t] = 2
+            else:
+                eversion_phase[t] = 3
+
+        return {
+            "prices": np.exp(log_prices),
+            "open_prices": np.exp(log_open),
+            "high_prices": np.exp(log_high),
+            "low_prices": np.exp(log_low),
+            "close_prices": np.exp(log_close),
+            "wick_up_log": wick_up,
+            "wick_down_log": wick_dn,
+            "phi_plus": phi_plus,
+            "phi_minus": phi_minus,
+            "eversion_phase": eversion_phase,
+            "returns": returns,
+            "sigmas": sigmas,
+            "f4_eq_prices": f4_eq_price,
+            "planb_s2f_prices": planb_s2f_price,
+            "osc_prices": np.exp(osc_log_prices),
+            "cascade_flow": cascade_flow,
+            "cascade_phase": cascade_phase_arr,
+            "hours": hours,
+        }
+
+    @staticmethod
+    def aggregate_candlestick_foam(
+        open_p: np.ndarray,
+        high_p: np.ndarray,
+        low_p: np.ndarray,
+        close_p: np.ndarray,
+        caliber_hours: int,
+    ) -> Dict[str, np.ndarray]:
+        """
+        Aggregates elementary 1-hour oological bubbles (m=90) into higher-caliber
+        candlestick foam bubbles (e.g., 4h [m=92], 1d [m=94], 1w [m=97], 1mo [m=99]),
+        computing Open (0D Yolk seed), High/Low Wicks (Albumen frustration membrane),
+        Close (Shell crystallization at E^4 = I), and Dual Flows (Phi^+, Phi^-).
+        """
+        n_bars = len(close_p) // caliber_hours
+        o_agg = np.empty(n_bars, dtype=np.float64)
+        h_agg = np.empty(n_bars, dtype=np.float64)
+        l_agg = np.empty(n_bars, dtype=np.float64)
+        c_agg = np.empty(n_bars, dtype=np.float64)
+
+        for i in range(n_bars):
+            s = i * caliber_hours
+            e = s + caliber_hours
+            o_agg[i] = open_p[s]
+            h_agg[i] = np.max(high_p[s:e])
+            l_agg[i] = np.min(low_p[s:e])
+            c_agg[i] = close_p[e - 1]
+
+        log_o = np.log(o_agg)
+        log_h = np.log(h_agg)
+        log_l = np.log(l_agg)
+        log_c = np.log(c_agg)
+
+        body_signed = log_c - log_o
+        body_abs = np.abs(body_signed)
+        total_range = np.maximum(log_h - log_l, 1e-12)
+        wick_up = log_h - np.maximum(log_o, log_c)
+        wick_dn = np.minimum(log_o, log_c) - log_l
+        phi_p = np.maximum(body_signed, 0.0) + 0.5 * (wick_up + wick_dn)
+        phi_m = np.maximum(-body_signed, 0.0) + 0.5 * (wick_up + wick_dn)
+
+        return {
+            "open": o_agg,
+            "high": h_agg,
+            "low": l_agg,
+            "close": c_agg,
+            "body_abs_log": body_abs,
+            "total_range_log": total_range,
+            "wick_up_log": wick_up,
+            "wick_down_log": wick_dn,
+            "body_to_range_ratio": body_abs / total_range,
+            "wick_to_range_ratio": (wick_up + wick_dn) / total_range,
+            "phi_plus": phi_p,
+            "phi_minus": phi_m,
+        }
+
+    def compute_complex_aggregator_kernel(self, max_depth: int = 4) -> Dict[str, object]:
+        """
+        Evaluates the Unified Complex Aggregator Kernel A(n) from 292*.tex (Ch. 16 Eq. 16.19),
+        298*.tex (Ch. 60 Eq. 60.19), and 265*.tex (Ch. 61 Eq. 61.22):
+            A(n) = sum_{k=1}^n (-1)^{k-1} i^{n-k} gamma^{n - k/d} + b
+        with zero-free-parameter dual-flow closure constants:
+            2*d = alpha^{-1/2},  gamma = d ≈ 5.853119,  b_agg = 0.5 * gamma^{-1/d} ≈ 0.369711,
+        and verifies the Dual-Route Convergence Theorem (Koide K_agg = 2/3 <-> x + 1/x = 4).
+        """
+        alpha_inv = self.config.alpha_inv
+        d_agg = 0.5 * math.sqrt(alpha_inv)
+        gamma_agg = d_agg
+        b_agg = 0.5 * (gamma_agg ** (-1.0 / d_agg))
+
+        A_vals = {}
+        A_obs = {}
+        for n in range(1, max_depth + 1):
+            re_val = b_agg
+            im_val = 0.0
+            for k in range(1, n + 1):
+                sign = (-1.0) ** (k - 1)
+                ph = (n - k) % 4
+                scale = gamma_agg ** (n - (k / d_agg))
+                if ph == 0:
+                    re_val += sign * scale
+                elif ph == 1:
+                    im_val += sign * scale
+                elif ph == 2:
+                    re_val -= sign * scale
+                elif ph == 3:
+                    im_val -= sign * scale
+            A_vals[n] = complex(re_val, im_val)
+            mod = abs(A_vals[n])
+            A_obs[n] = mod if n == 1 else (mod ** 2)
+
+        # Dual-Route Koide invariant across open shells n = 1, 2, 3 (Ch. 60 Listing 60.1):
+        # K_agg = (|A(1)| + |A(2)|^2 + |A(3)|^2) / (sqrt(|A(1)|) + |A(2)| + |A(3)|)^2 ≈ 2/3
+        s1 = math.sqrt(A_obs[1])
+        s2 = math.sqrt(A_obs[2])
+        s3 = math.sqrt(A_obs[3])
+        k_koide = (A_obs[1] + A_obs[2] + A_obs[3]) / ((s1 + s2 + s3) ** 2)
+
+        return {
+            "d_agg": d_agg,
+            "gamma_agg": gamma_agg,
+            "b_agg": b_agg,
+            "b_f4": self.config.b_offset,
+            "A_complex": A_vals,
+            "A_observable": A_obs,
+            "koide_K_agg": k_koide,
+            "koide_target_2_3": 2.0 / 3.0,
+        }
+
+    def simulate_markov_eversion_aggregator(
+        self, n_steps_per_cycle: int = 400, n_cycles: int = 2
+    ) -> Dict[str, np.ndarray]:
+        """
+        Directly simulates the 4x4 Markov-Eversion Phase-Population Matrix N(n+1) = M(n) N(n)
+        from 262*.tex (Chapter 134.7.4, Theorem 498, Eqs. 134.45–134.47):
+            N_k(n+1) = (1 - p_0) N_k(n) + p_0 N_{(k-1) mod 4}(n),   k in {0, 1, 2, 3},
+        and proves numerically that:
+          1. The 1st-order Complex Aggregator eigenmode
+                 Z(n) = sum_{k=0}^3 i^k N_k(n) = [N_0(n) - N_2(n)] + i [N_1(n) - N_3(n)]
+             evolves via Z(n+1) = r(p_0) e^{-i theta(p_0)} Z(n).
+          2. Eliminating the imaginary dynamic component Im(Z(n)) = N_1(n) - N_3(n) (the net
+             Universe-Antiverse flux Phi^+ - Phi^-) produces the EXACT 2nd-order real oscillator
+             recurrence delta_{n+1} - 2*r*cos(theta)*delta_n + r^2*delta_{n-1} = 0 for the
+             real static projection delta(n) = Re(Z(n)) = N_0(n) - N_2(n)!
+        """
+        c = self.config
+        # Match one-step transition probability p_0 to the vacuum half-offset damping b per half-cycle:
+        # In one half-cycle (phase advance pi = n_half * theta), r(p_0)^{n_half} = b_offset.
+        n_half = n_steps_per_cycle * c.b_offset
+        theta_step = math.pi / n_half
+        p0 = math.tan(theta_step) / (1.0 + math.tan(theta_step))
+        # Exact damping modulus per step anchored to b_offset per half-cycle:
+        r_step = c.b_offset ** (1.0 / n_half)
+
+        total_steps = n_steps_per_cycle * n_cycles
+        phi_axis = np.arange(total_steps + 1, dtype=np.float64) / n_steps_per_cycle
+
+        N_pop = np.zeros((4, total_steps + 1), dtype=np.float64)
+        delta_complex_proj = np.zeros(total_steps + 1, dtype=np.float64)
+        flux_imag_proj = np.zeros(total_steps + 1, dtype=np.float64)
+        delta_2nd_order = np.zeros(total_steps + 1, dtype=np.float64)
+
+        for cyc in range(n_cycles):
+            s_idx = cyc * n_steps_per_cycle
+            amp_init = 1.0 if cyc == 0 else (c.basel_coherence ** cyc)
+            # At halving step (n = 0+), price sits at bottom delta(0+) = -amp_init (Phase k=2 opposition)
+            N_vec = np.array([0.25 * (1.0 - amp_init), 0.25, 0.25 * (1.0 + amp_init), 0.25], dtype=np.float64)
+            Z_val = complex(-amp_init, 0.0)
+
+            # Initialize 2nd-order real difference recurrence with identical initial state
+            d_prev = -amp_init
+            d_curr = -amp_init * r_step * math.cos(theta_step)
+
+            for step in range(n_steps_per_cycle + 1):
+                g_idx = s_idx + step
+                if g_idx > total_steps:
+                    break
+                # 4-phase populations from Theorem 498 Eq. (134.46)
+                N_pop[0, g_idx] = 0.25 * (1.0 + 2.0 * Z_val.real)
+                N_pop[1, g_idx] = 0.25 * (1.0 + 2.0 * Z_val.imag)
+                N_pop[2, g_idx] = 0.25 * (1.0 - 2.0 * Z_val.real)
+                N_pop[3, g_idx] = 0.25 * (1.0 - 2.0 * Z_val.imag)
+
+                delta_complex_proj[g_idx] = N_pop[0, g_idx] - N_pop[2, g_idx]
+                flux_imag_proj[g_idx] = N_pop[1, g_idx] - N_pop[3, g_idx]
+
+                if step == 0:
+                    delta_2nd_order[g_idx] = d_prev
+                elif step == 1:
+                    delta_2nd_order[g_idx] = d_curr
+                else:
+                    d_next = 2.0 * r_step * math.cos(theta_step) * d_curr - (r_step ** 2) * d_prev
+                    delta_2nd_order[g_idx] = d_next
+                    d_prev, d_curr = d_curr, d_next
+
+                # Advance 1st-order complex 4-phase aggregator Z(n+1) = r * e^{-i*theta} * Z(n)
+                Z_val = Z_val * r_step * complex(math.cos(theta_step), -math.sin(theta_step))
+
+        return {
+            "phi_axis": phi_axis,
+            "N_populations": N_pop,
+            "delta_from_4phase_aggregator": delta_complex_proj,
+            "flux_from_4phase_aggregator": flux_imag_proj,
+            "delta_from_2nd_order_ode": delta_2nd_order,
+            "max_equiv_error": float(np.max(np.abs(delta_complex_proj - delta_2nd_order))),
+            "p0": p0,
+            "r_step": r_step,
+            "theta_step": theta_step,
+        }
+
+    def simulate_subhourly_fast_cascade(
+        self,
+        total_move_pct: float = -12.0,
+        dt_minutes: float = 1.0,
+        pre_minutes: int = 30,
+        post_minutes: int = 180,
+        seed: int = 42,
+    ) -> Dict[str, np.ndarray]:
+        """
+        Simulates the sub-hourly (1-minute resolution) anatomy of a sharp price change:
+          - 3/17 (17.65%) immediate Knight-jump price gap at t = 0 (Prop. 767(iii), Eq. 186.16)
+          - 14/17 (82.35%) continuous order-book charge drainage with relaxation time
+            tau_drain = h_Cox = 12.0 minutes (completing 95% in 36 min, inside the m=90 1h bar)
+          - Rozhdestvensky hook / D1 throwback bounce of fraction R_Rayleigh = 16.89% (Eq. 187.4)
+            with relaxation time tau_hook = 1 / x*^2 * dt ≈ 38 minutes.
+        """
+        rng = np.random.default_rng(seed)
+        c = self.config
+        t_min = np.arange(-pre_minutes, post_minutes + 1, dt_minutes)
+        n_pts = len(t_min)
+        idx_zero = int(pre_minutes / dt_minutes)
+
+        total_log_move = math.log(1.0 + total_move_pct / 100.0)
+
+        # Background 1-minute microstructure noise scaled from sigma0_hourly / sqrt(60)
+        sig_1m = (c.sigma0_hourly * c.triage_1_minus_b) / math.sqrt(60.0)
+        bg_noise = rng.standard_t(c.df_f4, size=n_pts) * (sig_1m / math.sqrt(c.x2_leverage))
+        bg_noise[idx_zero] = 0.0
+
+        # 1. Naive Instant Jump Model
+        log_p_instant = np.zeros(n_pts)
+        for i in range(1, n_pts):
+            step = bg_noise[i] + (total_log_move if i == idx_zero else 0.0)
+            log_p_instant[i] = log_p_instant[i - 1] + step
+
+        # 2. F4 Fast-Not-Instant Order-Book Drainage + Knight-Gap + Rozhdestvensky Hook Model
+        log_p_f4 = np.zeros(n_pts)
+        climax_log_move = total_log_move / (1.0 - c.rayleigh_hook_ratio * (1.0 - c.x_star))
+        hook_total = total_log_move - climax_log_move
+
+        q_drain = 0.0
+        q_hook = 0.0
+        # Coxeter drainage time tau_drain = h_Cox = 12.0 minutes; hook time = 12.0 * pi ≈ 37.7 minutes
+        tau_drain_min = 12.0
+        tau_hook_min = 12.0 * math.pi
+        rate_drain = 1.0 - math.exp(-dt_minutes / tau_drain_min)
+        rate_hook = 1.0 - math.exp(-dt_minutes / tau_hook_min)
+
+        for i in range(1, n_pts):
+            if i == idx_zero:
+                knight_gap = c.knight_gap_frac * climax_log_move
+                q_drain += c.charge_drain_frac * climax_log_move
+                step = knight_gap + bg_noise[i]
+            else:
+                d_step = rate_drain * q_drain
+                q_drain -= d_step
+                # Trigger D1 hook when charge drainage reaches (1 - x*) = 73.2% completion (at ~22 min)
+                if i == idx_zero + int(round(-tau_drain_min * math.log(c.x_star) / dt_minutes)):
+                    q_hook += hook_total
+                h_step = rate_hook * q_hook
+                q_hook -= h_step
+                step = d_step + h_step + bg_noise[i]
+
+            log_p_f4[i] = log_p_f4[i - 1] + step
+
+        return {
+            "t_minutes": t_min,
+            "pct_instant": (np.exp(log_p_instant) - 1.0) * 100.0,
+            "pct_f4_fast": (np.exp(log_p_f4) - 1.0) * 100.0,
+        }

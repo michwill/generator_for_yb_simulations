@@ -217,13 +217,23 @@ and 12-01.
     version's bit for bit, so a path matches the fourth version's until its first cascade.
   - **In the scans:** `SCAN_F4=cascade` selects the fifth version. The default, `chop`, now switches cascades off
     explicitly, so earlier scans reproduce (checked on 1,000 paths).
-- **Sixth version** (2026-12-12, commit `1bde7ae`), the current one: **squeezes and phase-modulated cascades.**
+- **Sixth version** (2026-12-12, commit `1bde7ae`): **squeezes and phase-modulated cascades.**
   - **Squeezes** (`enable_squeeze_cascade`): upward runs of about +20–30% over 24–52 h, then a shelf that holds most
     of the gain. The clock runs at 0.075 a year, 16 times faster while the last 30 days sit within a 15% range.
   - **Cascades:** 0.58 a year, times 1.0 / 1.6 / 0.35 by the halving cycle's phase (1.6 over most of 2026) and 1.6
     after a 10% monthly fall or 0.5 when calm. Waterfalls are shorter (24–56 h) and front-loaded.
   - **In the scans:** `SCAN_F4=squeeze` selects it. `cascade` is pinned to the fifth version (`synth/f4_paths.F4_V5`,
     bit for bit on 400 seeds) and stays the default; `chop` and `nochop` switch squeezes off too.
+- **Seventh version** (2026-12-12): squeezes smaller, slower (36–64 h with two short pauses) and calmer inside; in
+  the base model the 4-hour bursts and the 1-hour noise swap weights, and the cycle's bumps become Lorentzians. The base
+  model changed, so no setting of it gives the earlier versions back.
+- **Eighth version** (2026-12-12, commit `f71e853`), the current one: the seventh with cascades that can cluster (a
+  5-day cooldown and a 2.2× hazard once the price is 10% down over 30 days), and the waterfall and squeeze timings as
+  settings again (with the cooldown at 720 h and the boost at 1.6 it is the seventh, bit for bit).
+- **Frozen copies.** So that a scan's paths never change under it, the scans take each version from a frozen copy
+  (`synth/f4_frozen/f4_v6.py`, `f4_v7.py`, `f4_v8.py`; the fifth and earlier are settings of the sixth):
+  `SCAN_F4=v8`, `v7`, `squeeze` (the sixth), `cascade` (the fifth, still the default), `chop`, `nochop`; `latest` is
+  the generator file as it is. Each was checked against the commit it names on 200 seeds.
 
 **The tables in this section were re-run on 2026-12-10 with the fifth version**, the Dec fall with data to
 2026-12-05 20:00. Their previous numbers came from the third version, so the differences include both the chop and
@@ -417,15 +427,15 @@ per-year scans build them: F4 from the real price on 1 January, Generator A from
 merged within 14 days; "calm" means the 30 days before the move stayed within a 15% range, so moves in a year's first
 30 days are never calm. Means over the nine years, per year:
 
-| | real | F4 sixth | F4 fifth | Gen A |
-| --- | --- | --- | --- | --- |
-| volatility | 64% | 62% | 62% | 62% |
-| 6 h rises ≥5% / falls ≥5% | 6.9 / 7.2 | 5.6 / 5.7 | 5.4 / 5.7 | 7.4 / 7.3 |
-| 72 h rises ≥20% | 2.2 | 1.6 | 1.4 | 2.1 |
-| — after a calm month | 0.23 | 0.13 | 0.01 | 0.12 |
-| 72 h falls ≥20% / ≥30% | 1.35 / 0.45 | 1.24 / 0.33 | 1.17 / 0.29 | 1.24 / 0.37 |
-| largest 72 h rise / fall in the year | 27% / 26% | 27% / 24% | 25% / 24% | 25% / 23% |
-| deepest fall below the 30-day high | 42% | 39% | 39% | 37% |
+| | real | F4 eighth | F4 seventh | F4 sixth | F4 fifth | Gen A |
+| --- | --- | --- | --- | --- | --- | --- |
+| volatility | 64% | 64% | 64% | 62% | 62% | 62% |
+| 6 h rises ≥5% / falls ≥5% | 6.9 / 7.2 | 5.7 / 6.0 | 5.7 / 6.0 | 5.6 / 5.7 | 5.4 / 5.7 | 7.4 / 7.3 |
+| 72 h rises ≥20% | 2.2 | 1.8 | 1.7 | 1.6 | 1.4 | 2.1 |
+| — after a calm month | 0.23 | 0.11 | 0.11 | 0.13 | 0.01 | 0.12 |
+| 72 h falls ≥20% / ≥30% | 1.35 / 0.45 | 1.42 / 0.40 | 1.37 / 0.36 | 1.24 / 0.33 | 1.17 / 0.29 | 1.24 / 0.37 |
+| largest 72 h rise / fall in the year | 27% / 26% | 27% / 25% | 27% / 25% | 27% / 24% | 25% / 24% | 25% / 23% |
+| deepest fall below the 30-day high | 42% | 40% | 40% | 39% | 39% | 37% |
 
 - **Generator A matches each year's counts best,** but it is built from that year's weeks: it cannot miss what
   happened, nor produce what did not.
@@ -440,6 +450,15 @@ merged within 14 days; "calm" means the 30 days before the move stayed within a 
   percentile of both, and March 2020's 48% in 72 hours is beyond F4 (99th percentile).
 - With nine years and 0–6 events a year, each year's comparison is coarse. The sixth version's squeezes and cascades
   were calibrated on 2017–26 events.
+- **The seventh and eighth versions** raise volatility to real's on average (mostly as a level shift: 2018, 2022, 2023
+  and 2025 now run above real, 2021 below), bring 72-hour falls to real's rate, and deepen crash years a little: the
+  deepest 30-day fall of 2020 (real 60%) and 2026 (48%) still sits at the eighth version's 95th and 90th percentile.
+  The 6-hour moves stay about 17% short.
+- **Squeeze shape** (`synth/squeeze_anatomy.py`, `results/squeeze_anatomy/`): against the three real calm-month pumps
+  (2019-03-31, 2023-01-11, 2026-08-18), the sixth version's squeezes were too big, too fast over 6–24 hours and too
+  choppy. From the seventh on, size, speed and pullbacks bracket the real ones, but the climbs are too straight
+  (variance ratio over 72 h: median 11 against 5.4–8.5 real) with too-small hourly candles (largest hour 3.2% against
+  4.0–7.6%).
 
 ## 5. Generated paths through the pool
 
@@ -737,7 +756,9 @@ uv run python synth/distribution_compare.py                                     
 uv run python synth/dec2026_move.py                                                     # section 4, the fall of 2026-12-02 .. 05, ~15 min
 uv run python synth/cascade_compare.py                                                  # section 4, fast crashes with and without cascades, ~5 min
 SCAN_WINDOW=y2024 SCAN_KLINES=$HOME/data/gena-native-ext .venv/bin/python synth/fastmove_years.py 400 100  # section 4, by year (cluster: Generator A)
+uv run python synth/fastmove_years.py --add v8                                          # section 4, another F4 version for every year (local)
 uv run python synth/fastmove_years.py --table                                           # section 4, the table of all years
+SCAN_WINDOW=y2026 uv run python synth/squeeze_anatomy.py v8 squeeze                    # section 4, squeeze shape (real.json: --real on the cluster)
 SYNTH_SCRATCH=/some/scratch uv run python synth/start_shift.py                          # section 6, real tape from later starts, ~2 min
 SYNTH_SCRATCH=/some/scratch uv run python synth/param_neighbourhood.py                  # section 6, nearby parameters, ~10 min
 uv run python synth/plot_param_neighbourhood.py
