@@ -148,7 +148,7 @@ class F4OscillatorConfig:
     #  and calm-compression short-squeeze breakouts [Apr 2019, Jan 2023, Feb 2024, Aug 2026].)
     enable_deleveraging_cascade: bool = True
     cascade_hazard_per_yr: float = 0.58                     # Cycle-avg downward liquidation hazard (phase-modulated below)
-    cascade_phase_modulation: bool = True                   # Phase-dependent fragility: 1.0x [0,b), 1.6x [b,1-b), 0.35x [1-b,1) + 1.6x if r30<-10%
+    cascade_phase_modulation: bool = True                   # Phase-dependent fragility: 1.0x [0,b), 1.6x [b,1-b), 0.35x [1-b,1) + drawdown boost
     cascade_drift_med: float = 0.19                         # Core forced-selling log drift (with vol boost -> -22..-48% 72h)
     cascade_drift_scale: float = 0.08                       # Pareto(alpha_tail = 1+sqrt(3)) severity overhang scale
     cascade_drift_cap: float = 0.45                         # Upper cap on drift component (bounds tail near Mar 2020 ~-50%)
@@ -157,24 +157,33 @@ class F4OscillatorConfig:
     cascade_sigma_cap: float = 0.036                        # Epoch-invariant hourly sigma cap during cascade (~3.6%/h, Mar 2020)
     cascade_deadcat_prob: float = 0.11                      # ~11% dead-cat / no-bounce stall share (2/19 real BTC crashes)
     cascade_retrace_mean: float = 0.40                      # Target mean refill share (used when quantized attractors disabled)
-    cascade_cooldown_hours: int = 720                       # 30-day minimum cooldown between distinct downward cascades
-    cascade_hours_min: int = 24                             # Waterfall length drawn from [min, max] hours (fifth version: 48..96)
-    cascade_hours_max: int = 56
-    cascade_front_loaded: bool = True                       # Waterfall weights decay as exp(-t/1.1T) (fifth version: flat)
+    cascade_cooldown_hours: int = 720                       # 30-day cooldown between distinct downward cascades in normal/calm regimes
+    cascade_drawdown_cooldown_hours: int = 120              # 5-day cooldown when already in >10% 30d drawdown (allows clustered 2nd legs)
+    cascade_drawdown_loc_mult: float = 2.20                 # Local fragility boost when trailing 30d return < -10%
+    cascade_hours_min: int = 28                             # Minimum downward waterfall duration (hours)
+    cascade_hours_max: int = 64                             # Maximum downward waterfall duration (hours, inclusive)
+    cascade_gamma_shape: float = 0.50                       # Bursty Gamma shape for Phase 1 waterfall weights
+    cascade_front_loaded: bool = False                      # Legacy exp(-t/1.1T) front-load toggle (False = pure Gamma multi-wave)
 
     # Upward Short-Squeeze / Calm-Compression Breakout Cascade (Apr 2019, Jan 2023, Aug 2026)
     enable_squeeze_cascade: bool = True
     squeeze_hazard_per_yr: float = 0.075                    # Minimal active-regime base hazard (~0.075/yr)
     squeeze_calm_boost: float = 16.0                        # Strong coiling boost when trailing 30d range <= 15% (~1.20/yr while calm)
     squeeze_calm_range_max: float = 0.15                    # 30-day calm-compression threshold (15% high/low range)
-    squeeze_drift_med: float = 0.195                        # Core upward short-squeeze log drift (+20..+30% 72h run)
-    squeeze_drift_scale: float = 0.040                      # Pareto(alpha_tail) severity overhang scale
-    squeeze_drift_cap: float = 0.28                         # Upper cap on upward squeeze drift
-    squeeze_vol_boost: float = 2.80                         # Realistic breakout vol expansion -> matches real VR72 (~4.5-6.5)
-    squeeze_sigma_floor: float = 0.0095                     # Minimum hourly vol during active squeeze (~0.95%/h)
-    squeeze_sigma_cap: float = 0.024                        # Hourly sigma cap during upward short squeeze
+    squeeze_drift_med: float = 0.175                        # Core upward short-squeeze log drift (+20..+28% peak 72h climb)
+    squeeze_drift_scale: float = 0.025                      # Pareto(alpha_tail) severity overhang scale
+    squeeze_drift_cap: float = 0.240                        # Upper cap on upward squeeze drift (prevents >+40% overshoots)
+    squeeze_vol_boost: float = 1.45                         # Low vol boost -> reproduces steady, low-pullback real climbs (-1.0..-1.8% dd)
+    squeeze_sigma_floor: float = 0.0045                     # Gentle hourly vol floor during calm climb (~0.45%/h)
+    squeeze_sigma_cap: float = 0.018                        # Hourly sigma cap during upward short squeeze
     squeeze_hold_prob: float = 0.45                         # ~45% near-zero giveback shelf-hold share (Jan 2023, Aug 2026)
     squeeze_cooldown_hours: int = 720                       # 30-day minimum cooldown between distinct upward squeezes
+    squeeze_hours_min: int = 36                             # Minimum upward squeeze climb duration (hours)
+    squeeze_hours_max: int = 64                             # Maximum upward squeeze climb duration (hours, inclusive)
+    squeeze_gamma_shape: float = 0.45                       # Bursty positive Gamma shape for Phase 3 climb weights
+    squeeze_pause_mult: float = 0.25                        # Consolidation pause weight multiplier between advancing legs
+    squeeze_pause_hours: int = 3                            # Duration (hours) of each brief consolidation pause (0 disables pauses)
+    squeeze_front_loaded: bool = False                      # Legacy exp(-t/1.1T) front-load toggle (False = multi-wave climb)
 
     # =========================================================================
     # C. EMPIRICAL DIMENSIONAL SCALE ANCHOR (Only 1 Volatility Scale Input)
@@ -372,11 +381,11 @@ class F4StepOscillatorGenerator:
         regime_var_mult = np.exp(2.0 * sig_long * g_long - 2.0 * (sig_long ** 2))
 
         # (B) 24 Short Roots ONLY (1h white, 4h rung 0, 36h rung 1): Bounded Inverse-Gamma Cavity Bursts
-        # Exact algebraic unit partition: 1/2 + b + x*/2 = 1/2 + (1 - x*)/2 + x*/2 = 1.0
+        # Exact algebraic unit partition: b (1h) + 1/2 (4h intraday burst) + x*/2 (36h) = 1.0
         eta_1h = rng.standard_normal(n_steps)
         g_short = (
-            math.sqrt(0.5) * eta_1h
-            + math.sqrt(c.b_offset) * rungs[0]
+            math.sqrt(c.b_offset) * eta_1h
+            + math.sqrt(0.5) * rungs[0]
             + math.sqrt(0.5 * c.x_star) * rungs[1]
         )
 
@@ -482,14 +491,17 @@ class F4StepOscillatorGenerator:
             ep = int(epoch_idx[t])
             base_v = base_v_arr[t]
 
-            # 4-Phase Eversion Cycle Energy Modulation (043*.tex Thm. 26 & 262*.tex Thm. 498):
-            # - Phase E^1..E^2: sharp mania focus at phi = b = 0.3661 with Lorentzian width Delta_rho_1/2
+            # 4-Phase Eversion Cycle Energy Modulation (043*.tex Thm. 26, 054*.tex Thm. 774(i), 262*.tex Thm. 498):
+            # - Phase E^1..E^2: true Lorentzian mania resonance at phi = b = 0.3661 with HWHM Delta_rho_1/2
+            # - Phase E^0: true Lorentzian halving-boundary resonance with HWHM A_23 = 1/13
             # - Phase E^3..E^4 (phi in [1-b, 1.0]): Archive consolidation shelf relaxing by -b(1-b)*sin^2
             # - In Epoch k >= 2 (post-ETF front-run, Theorem 778), only the 3/17 Knight-gap share remains.
             ph = phase_in_epoch[t]
             ep_diseq = c.knight_gap_frac if (c.enable_etf_frontrun and ep >= 2) else 1.0
-            mania_boost = ep_diseq * c.b_offset * math.exp(-((ph - c.b_offset) / c.delta_rho_half) ** 2)
-            halving_pulse = ep_diseq * c.rayleigh_hook_ratio * math.exp(-((ph - 0.0) / c.cartan_skew_a23) ** 2)
+            u_mania = (ph - c.b_offset) / c.delta_rho_half
+            mania_boost = ep_diseq * c.b_offset / (1.0 + u_mania * u_mania)
+            u_halv = ph / c.cartan_skew_a23
+            halving_pulse = ep_diseq * c.rayleigh_hook_ratio / (1.0 + u_halv * u_halv)
             if ph > c.triage_1_minus_b:
                 u_quiet = (ph - c.triage_1_minus_b) / c.b_offset
                 quiet_dip = c.b_offset * c.triage_1_minus_b * (math.sin(math.pi * u_quiet) ** 2)
@@ -525,7 +537,7 @@ class F4StepOscillatorGenerator:
                             else:
                                 ph_mult_c = 0.35
                             if (t >= 720) and ((log_prices[t] - log_prices[t - 720]) < -0.105):
-                                loc_mult_c = 1.60
+                                loc_mult_c = c.cascade_drawdown_loc_mult
                             elif is_calm_30d:
                                 loc_mult_c = 0.50
                             else:
@@ -724,10 +736,9 @@ class F4StepOscillatorGenerator:
                         pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
                         d_tot = c.cascade_drift_med * 0.65 + c.cascade_drift_scale * (pareto_draw / pareto_med)
                         casc_target_drop = min(d_tot, c.cascade_drift_cap)
-                        t_grid_d = np.arange(T_drop, dtype=np.float64)
-                        w_raw = casc_rng.gamma(shape=0.45, scale=1.0, size=T_drop)
+                        w_raw = casc_rng.gamma(shape=c.cascade_gamma_shape, scale=1.0, size=T_drop)
                         if c.cascade_front_loaded:
-                            w_raw = w_raw * np.exp(-t_grid_d / (1.1 * T_drop))
+                            w_raw = w_raw * np.exp(-np.arange(T_drop, dtype=np.float64) / (1.1 * T_drop))
                         casc_weights = w_raw / np.sum(w_raw)
                         casc_step_i = 0
                         casc_rem_h = T_drop
@@ -743,13 +754,23 @@ class F4StepOscillatorGenerator:
                         sqz_armed = False
                         casc_phase = 3
                         casc_start_lp = log_prices[t]
-                        T_sqz = int(sqz_rng.integers(24, 53))
+                        T_sqz = int(sqz_rng.integers(c.squeeze_hours_min, c.squeeze_hours_max + 1))
                         u_p = sqz_rng.random()
                         pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
-                        g_tot = c.squeeze_drift_med * 0.85 + c.squeeze_drift_scale * (pareto_draw / pareto_med)
+                        g_tot = c.squeeze_drift_med * 0.90 + c.squeeze_drift_scale * (pareto_draw / pareto_med)
                         sqz_target_gain = min(g_tot, c.squeeze_drift_cap)
-                        t_grid_s = np.arange(T_sqz, dtype=np.float64)
-                        w_raw = sqz_rng.gamma(shape=0.70, scale=1.0, size=T_sqz) * np.exp(-t_grid_s / (1.1 * T_sqz))
+                        # Multi-wave breakout climb (no unphysical front-loaded exponential; Prop. 765(ii)):
+                        # Bursty positive Gamma legs with 2 brief consolidation pauses (3+2=5 impulse)
+                        # reproduces crisp +4..7% 1h / +6..13% 6h breakout candles with low -1.0..-1.8% pullbacks
+                        w_raw = sqz_rng.gamma(shape=c.squeeze_gamma_shape, scale=1.0, size=T_sqz)
+                        if c.squeeze_front_loaded:
+                            w_raw = w_raw * np.exp(-np.arange(T_sqz, dtype=np.float64) / (1.1 * T_sqz))
+                        if c.squeeze_pause_hours > 0 and c.squeeze_pause_mult < 1.0:
+                            n_leg = max(8, T_sqz // 3)
+                            p1 = max(2, n_leg - 2)
+                            p2 = max(p1 + 4, 2 * n_leg - 2)
+                            w_raw[p1:min(T_sqz, p1 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
+                            w_raw[p2:min(T_sqz, p2 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
                         casc_weights = w_raw / np.sum(w_raw)
                         casc_step_i = 0
                         casc_rem_h = T_sqz
@@ -774,7 +795,7 @@ class F4StepOscillatorGenerator:
                     T_bounce = int(casc_rng.integers(48, 109))
                     if is_deadcat:
                         t_grid = np.arange(T_bounce, dtype=np.float64)
-                        w_b = casc_rng.gamma(shape=0.7, scale=1.0, size=T_bounce) * np.exp(-t_grid / (0.85 * T_bounce))
+                        w_b = casc_rng.gamma(shape=0.7, scale=1.0, size=T_bounce) / (1.0 + (t_grid / (0.5 * T_bounce)) ** 2)
                         casc_weights = w_b / np.sum(w_b)
                     else:
                         # 3-wave A-B-C spatial repacking relaxation (Prop. 765(ii)):
@@ -801,7 +822,8 @@ class F4StepOscillatorGenerator:
                     x_shelf += casc_drift
                     if casc_rem_h == 0:
                         casc_phase = 0
-                        casc_cooldown = c.cascade_cooldown_hours
+                        in_dd_30d = (t >= 720) and ((lp_next - log_prices[t - 720]) < -0.105)
+                        casc_cooldown = c.cascade_drawdown_cooldown_hours if in_dd_30d else c.cascade_cooldown_hours
                         x_shelf = lp_next
                 elif casc_phase == 3 and casc_rem_h == 0:
                     actual_gain = max(0.05, lp_next - casc_start_lp)
@@ -817,7 +839,7 @@ class F4StepOscillatorGenerator:
                     casc_bounce_target = -f_ret * actual_gain
                     T_cool = int(sqz_rng.integers(48, 97))
                     t_grid = np.arange(T_cool, dtype=np.float64)
-                    w_c = sqz_rng.gamma(shape=0.8, scale=1.0, size=T_cool) * np.exp(-t_grid / (0.85 * T_cool))
+                    w_c = sqz_rng.gamma(shape=0.8, scale=1.0, size=T_cool) / (1.0 + (t_grid / (0.5 * T_cool)) ** 2)
                     casc_weights = w_c / np.sum(w_c)
                     casc_step_i = 0
                     casc_rem_h = T_cool

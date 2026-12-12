@@ -1,5 +1,5 @@
 Horizon,Hours,Inner_Corridor_Formula,Outer_Corridor_Formula,Real_BTC_In_Inner_Elastic_Pct,F4_20Samples_In_Inner_Elastic_Pct,Real_BTC_In_Outer_Cascade_Pct,F4_20Samples_In_Outer_Cascade_Pct
-1 Day (24 Hours: 2021-03-01 to 2021-03-02 UTC),24,±sqrt(3)*sigma(tau) (±1.732*sigma),"[-14/13*(2+sqrt(3))*sigma, +(2+sqrt(3))*sigma]",100.0,92.08333333333333,100.0,99.79166666666667
-1 Week (168 Hours: 2021-03-01 to 2021-03-08 UTC),168,±sqrt(3)*sigma(tau) (±1.732*sigma),"[-14/13*(2+sqrt(3))*sigma, +(2+sqrt(3))*sigma]",100.0,91.9047619047619,100.0,99.9702380952381
-1 Month (720 Hours: 2021-03-01 to 2021-03-31 UTC),720,±sqrt(3)*sigma(tau) (±1.732*sigma),"[-14/13*(2+sqrt(3))*sigma, +(2+sqrt(3))*sigma]",100.0,89.44444444444444,100.0,99.99305555555556
-"Full History (2017–2026, 80,580h)",80708,P_osc(t) * exp(±x_2 * Delta_rho_1/2) (±35.05% log),Hard Epoch Triage Envelope [x_eq ± (1 - x*)*Delta_x_k],66.90662635674283,92.4225603409823,100.0,99.66267284531892
+1 Day (24 Hours: 2021-03-01 to 2021-03-02 UTC),24,±sqrt(3)*sigma(tau) (±1.732*sigma),"[-14/13*(2+sqrt(3))*sigma, +(2+sqrt(3))*sigma]",100.0,93.33333333333333,100.0,100.0
+1 Week (168 Hours: 2021-03-01 to 2021-03-08 UTC),168,±sqrt(3)*sigma(tau) (±1.732*sigma),"[-14/13*(2+sqrt(3))*sigma, +(2+sqrt(3))*sigma]",100.0,93.15476190476191,100.0,99.76190476190476
+1 Month (720 Hours: 2021-03-01 to 2021-03-31 UTC),720,±sqrt(3)*sigma(tau) (±1.732*sigma),"[-14/13*(2+sqrt(3))*sigma, +(2+sqrt(3))*sigma]",100.0,86.61111111111111,100.0,99.92361111111111
+"Full History (2017–2026, 80,580h)",80708,P_osc(t) * exp(±x_2 * Delta_rho_1/2) (±35.05% log),Hard Epoch Triage Envelope [x_eq ± (1 - x*)*Delta_x_k],67.04415919115824,91.09431530951083,100.0,99.45327600733509

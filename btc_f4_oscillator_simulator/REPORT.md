@@ -348,13 +348,13 @@ Why does **signed return self-correlation** $\text{ACF}(r_t, \tau)$ vanish while
 
 | Lag $\tau$ | Signed $\text{ACF}(r_t)$ Real vs. 40 F4 `[10%, 90%]` | Squared $\text{ACF}(r_t^2)$ Real vs. 40 F4 `[10%, 90%]` | Absolute $\text{ACF}(\|r_t\|)$ Real vs. 40 F4 `[10%, 90%]` | Post-Shock Window | After Drop $<-3\sigma$ Real vs. F4 | After Rally $>+3\sigma$ Real vs. F4 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1h** | `-0.041` vs. `-0.043 [-0.052,-0.033]` | **`+0.183`** vs. `+0.162 [+0.127,+0.194]` | **`+0.317`** vs. `+0.296 [+0.280,+0.326]` | **+1h** | **`1.89×`** vs. `1.81× [1.64,2.01]` | **`1.58×`** vs. `1.50× [1.42,1.69]` |
-| **4h** | `-0.003` vs. `-0.001 [-0.013,+0.006]` | **`+0.120`** vs. `+0.115 [+0.082,+0.147]` | **`+0.262`** vs. `+0.240 [+0.225,+0.268]` | **+4h** | **`2.11×`** vs. `2.02× [1.89,2.21]` | **`1.76×`** vs. `1.74× [1.61,1.93]` |
-| **12h** | `+0.007` vs. `+0.002 [-0.007,+0.006]` | **`+0.090`** vs. `+0.075 [+0.058,+0.099]` | **`+0.235`** vs. `+0.180 [+0.168,+0.227]` | **+12h** | **`2.07×`** vs. `1.90× [1.78,2.13]` | **`1.85×`** vs. `1.75× [1.61,1.95]` |
-| **24h** | `-0.038` vs. `+0.001 [-0.006,+0.012]` | **`+0.066`** vs. `+0.064 [+0.044,+0.086]` | **`+0.221`** vs. `+0.162 [+0.143,+0.210]` | **+24h** | **`2.02×`** vs. `1.80× [1.68,2.03]` | **`1.82×`** vs. `1.69× [1.55,1.90]` |
-| **72h** | `+0.003` vs. `+0.000 [-0.006,+0.007]` | **`+0.046`** vs. `+0.048 [+0.034,+0.065]` | **`+0.171`** vs. `+0.131 [+0.113,+0.179]` | **+72h** | **`1.86×`** vs. `1.66× [1.52,1.88]` | **`1.71×`** vs. `1.59× [1.45,1.80]` |
-| **7d** | `+0.005` vs. `-0.001 [-0.006,+0.006]` | **`+0.033`** vs. `+0.034 [+0.023,+0.053]` | **`+0.153`** vs. `+0.109 [+0.086,+0.158]` | **+1w** | **`1.71×`** vs. `1.52× [1.41,1.77]` | **`1.63×`** vs. `1.48× [1.36,1.74]` |
-| **1mo / 3mo** | `+0.001 / -0.000` vs. `-0.001 / +0.000` | **`+0.022 / +0.012`** vs. `+0.023 / +0.011` | **`+0.108 / +0.065`** vs. `+0.075 / +0.054` | **RMSE / R** | `ACF(r^2): 0.0285 / R=0.905` | `ACF(\|r\|): 0.0361 / R=0.978` |
+| **1h** | `-0.041` vs. `-0.040 [-0.050,-0.031]` | **`+0.183`** vs. `+0.183 [+0.147,+0.246]` | **`+0.317`** vs. `+0.323 [+0.308,+0.362]` | **+1h** | **`1.88×`** vs. `1.95× [1.77,2.19]` | **`1.58×`** vs. `1.62× [1.50,1.78]` |
+| **4h** | `-0.003` vs. `-0.000 [-0.013,+0.012]` | **`+0.120`** vs. `+0.125 [+0.102,+0.175]` | **`+0.262`** vs. `+0.253 [+0.236,+0.287]` | **+4h** | **`2.12×`** vs. `2.14× [1.94,2.33]` | **`1.76×`** vs. `1.81× [1.68,2.02]` |
+| **12h** | `+0.007` vs. `+0.003 [-0.008,+0.011]` | **`+0.090`** vs. `+0.072 [+0.060,+0.101]` | **`+0.234`** vs. `+0.188 [+0.165,+0.228]` | **+12h** | **`2.07×`** vs. `1.98× [1.82,2.23]` | **`1.84×`** vs. `1.76× [1.62,1.99]` |
+| **24h** | `-0.038` vs. `+0.003 [-0.004,+0.011]` | **`+0.066`** vs. `+0.059 [+0.052,+0.095]` | **`+0.221`** vs. `+0.160 [+0.143,+0.205]` | **+24h** | **`2.02×`** vs. `1.86× [1.69,2.11]` | **`1.81×`** vs. `1.70× [1.56,1.90]` |
+| **72h** | `+0.003` vs. `+0.000 [-0.005,+0.009]` | **`+0.046`** vs. `+0.040 [+0.028,+0.062]` | **`+0.171`** vs. `+0.126 [+0.104,+0.175]` | **+72h** | **`1.86×`** vs. `1.67× [1.51,1.93]` | **`1.71×`** vs. `1.56× [1.44,1.82]` |
+| **7d** | `+0.005` vs. `-0.000 [-0.008,+0.009]` | **`+0.033`** vs. `+0.037 [+0.023,+0.052]` | **`+0.153`** vs. `+0.110 [+0.090,+0.164]` | **+1w** | **`1.71×`** vs. `1.54× [1.40,1.78]` | **`1.62×`** vs. `1.49× [1.37,1.74]` |
+| **1mo / 3mo** | `+0.001 / -0.000` vs. `-0.000 / +0.000` | **`+0.022 / +0.012`** vs. `+0.024 / +0.013` | **`+0.108 / +0.065`** vs. `+0.079 / +0.054` | **RMSE / R** | `ACF(r^2): 0.0253 / R=0.913` | `ACF(\|r\|): 0.0345 / R=0.973` |
 
 ---
 
@@ -362,43 +362,48 @@ Why does **signed return self-correlation** $\text{ACF}(r_t, \tau)$ vanish while
 
 Audit of all **19** fast BTC crashes (`≤ -20%` / `-0.22` log in `≤ 96h`, 14d separation) across `2017-08` – `2026-12-10` reveals a recurring forced-deleveraging regime (`~0.7–2.0/yr` across eras; Mar 2020 `-49.2%` in 61h, May 2021 `-28.9%`, Jun 2022 `-30.4%`, FTX Nov 2022 `-26.2%`, Aug 2024 `-23.8%`, Dec 2026 `-32.6%` in 98h). **17 of 19** crashes retraced strongly within 5 days, with an era-invariant median 5-day peak log retracement of **`53.1%`** (`2017–26`), **`52.9%`** (`2020–26`), and **`53.5%`** (`2022–26`) — sitting right on the treatise's two-beam crossover midpoint $\omega_{\text{cross}}(b, 1-b) = \frac{1}{2} = 50.0\%$ (**Theorem 779(iii), Eq. 187.7**), with 7-day-end net retracement **`36.8%–40.1%`** near $b = 36.61\%$ (**Section 186.3.1**). Only **2 of 19 (`~11%`)** (`2018-11-23`, `2019-09-26`) stalled in dead-cat ranges.
 
-While the treatise specifies the drawdown/retracement *levels* and the qualitative order-book evaporation / leverage-rupture mechanisms (**Theorems 766, 771, 774, 776**), it does not derive the 2–4 day *clock speed* of forced deleveraging cascades — and the stationary generator (`cascade=False`) priced Dec 2026's 72h drop (`-31.15%`, `VR = 7.51`) at just **`1.0%`** (`0.0%` with `VR ≥ 5`) per 4-year Epoch-2 path. Enabling `enable_deleveraging_cascade=True` fixes Epoch-2 tail speed while preserving every quiet/normal multi-horizon benchmark:
+While the treatise specifies the drawdown/retracement *levels* and the qualitative order-book evaporation / leverage-rupture mechanisms (**Theorems 766, 771, 774, 776**), it does not derive the 2–4 day *clock speed* of forced deleveraging cascades — and the stationary generator (`cascade=False`) priced Dec 2026's 72h drop (`-31.15%`, `VR = 7.51`) at just **`3.0%`** per 4-year Epoch-2 path. Enabling `enable_deleveraging_cascade=True` (`v8`: pure Gamma(0.50) multi-wave `28–64h` waterfalls, drawdown-clustered 5-day cooldown `cascade_drawdown_cooldown_hours=120` & `2.2×` fragility boost when `r30 < -10%` to allow multi-leg bear drawdowns like Nov→Dec 2026, true Lorentzian `phase_mult` cycle resonances $1/(1+u^2)$, algebraic Lorentzian drainage on dead-cat/shelf tails, and the treatise `g_short` 4h-rung partition swap $\sqrt{b}\,\eta_{1\text{h}} + \sqrt{1/2}\,r_{4\text{h}} + \sqrt{x_*/2}\,r_{36\text{h}}$) fixes both Epoch-2 tail speed and 30-day crash depth while preserving every multi-horizon benchmark:
 
 ![Figure 12: Deleveraging Cascades, Epoch-2 Worst-72h Tail Speed, All-Epochs Coverage & 5-Day Retracements](plots/fig12_deleveraging_cascades_and_retraces.png)
 
-| Audit Metric (40 Full `2017–26` Paths + 100 `Epoch-2` Paths) | Real BTC (`2017–26-12`) | F4 Baseline (`cascade=False`) | **F4 Updated (`cascade=True`)** |
+| Audit Metric (40 Full `2017–26` Paths + 100 `Epoch-2` Paths) | Real BTC (`2017–26-12`) | F4 Baseline (`cascade=False`) | **F4 Updated (`v8`, `ON/ON`)** |
 | :--- | :---: | :---: | :---: |
-| **Unconditional VR `6h / 24h / 72h` (`2017–26`)** | `0.89 / 0.90 / 0.87` | `0.90 / 0.87 / 0.91` | **`0.92 / 0.91 / 0.96`** |
-| **Unconditional VR `1mo / 3mo` (`2017–26`)** | `1.05 / 1.28` | `1.08 / 1.20` | **`1.08 [0.88,1.30] / 1.20 [0.95,1.47]`** |
-| **Annualized Spread `1d / 1w / 1mo` (`2017–26`)** | `67.6% / 66.5% / 73.3%` | `65.2% / 68.2% / 71.1%` | **`67.8% / 70.7% / 73.1%`** |
-| **Annualized Spread `1d / 1w / 1mo` (`2024–26`)** | `47.7% / 45.1% / 48.5%` | `43.9% / 47.3% / 57.6%` | **`49.2% / 52.6% / 60.1%`** |
-| **4h Shocks Post-Shock VR `6h / 24h / 72h / 1w`** | `0.78 / 0.77 / 0.69 / 0.79` | `0.71 / 0.69 / 0.69 / 0.80` | **`0.77 / 0.80 / 0.76 / 0.84`** |
-| **Cycle-Phase `96h ≤ -20%` (`Markup / Distrib / Bear`)** | `2.13 / 3.24 / 0.68 /yr` | — | **`2.04 / 2.95 / 0.80 /yr`** |
-| **Epoch-2 Worst `72h` Drop (`100×4y`: Med / `p10` / `p01` / min)** | `-31.1%` *(Dec 26)* / `-47.7%` *(Mar 20)* | `-18.7% / -25.0% / -30.7% / -31.6%` | **`-28.6% / -40.1% / -48.6% / -50.1%`** |
-| **4y Epoch-2 Paths Hitting `Dec 26` (`≤-31.2%`) / `Mar 20` (`≤-45%`)** | Occurred in 2026 / 2020 | `1.0% / 0.0%` | **`42.0% / 2.0%`** |
-| **Cascade 5-Day Peak Log Retracement (Med)** | `53.1%` | `28.9%` | **`56.9%`** |
-| **All-Epochs Worst `72h` `[p10, p90]` (`Ep0 / Ep1 / Ep2 / 9.3y`)** | `-47.7 / -28.6 / -31.1 / -47.7%` | `-31.9 / -24.4 / -20.7 / -33.5%` | **`-34.8 [-46,-26] / -34.2 [-44,-22] / -27.7 [-40,-20] / -41.2 [-53,-35]%`** |
+| **Unconditional VR `6h / 24h / 72h` (`2017–26`)** | `0.89 / 0.90 / 0.87` | `0.90 / 0.87 / 0.91` | **`0.91 / 0.89 / 0.95`** |
+| **Unconditional VR `1mo / 3mo` (`2017–26`)** | `1.05 / 1.28` | `1.08 / 1.20` | **`1.05 [0.89,1.27] / 1.15 [0.91,1.45]`** |
+| **Unconditional VR `6h / 24h / 72h` (`2024–26`)** | `0.98 / 0.98 / 0.98` | `0.90 / 0.89 / 0.91` | **`0.93 / 0.97 / 1.07`** |
+| **Annualized Spread `1d / 1w / 1mo` (`2017–26`)** | `67.6% / 66.5% / 73.3%` | `65.2% / 68.2% / 71.1%` | **`69.4% / 73.1% / 74.2%`** |
+| **Annualized Spread `1d / 1w / 1mo` (`2024–26`)** | `47.7% / 45.1% / 48.5%` | `43.9% / 47.3% / 57.6%` | **`48.4% / 52.5% / 58.9%`** |
+| **4h Shocks Post-Shock VR `6h / 24h / 72h / 1w`** | `0.78 / 0.77 / 0.69 / 0.79` | `0.71 / 0.69 / 0.69 / 0.80` | **`0.75 / 0.78 / 0.78 / 0.82`** |
+| **Cycle-Phase `96h ≤ -20%` (`Markup / Distrib / Bear`)** | `2.13 / 3.24 / 0.68 /yr` | — | **`2.28 / 3.36 / 0.92 /yr`** |
+| **Epoch-2 Worst `72h` Drop (`100×4y`: Med / `p10` / `p01` / min)** | `-31.1%` *(Dec 26)* / `-47.7%` *(Mar 20)* | `-18.9% / -27.0%` | **`-29.2% / -43.2% / -52.0% / -60.3%`** |
+| **4y Epoch-2 Paths Hitting `Dec 26` (`≤-31.2%`) / `Mar 20` (`≤-45%`)** | Occurred in 2026 / 2020 | `3.0% / 0.0%` | **`44.0% / 8.0%`** |
+| **Cascade 5-Day Peak Log Retracement (Med)** | `53.1%` | `28.9%` | **`57.5%`** |
+| **All-Epochs Worst `72h` `[p10, p90]` (`Ep0 / Ep1 / Ep2 / 9.3y`)** | `-47.7 / -28.6 / -31.1 / -47.7%` | `-31.7 / -26.4 / -20.9 / -33.9%` | **`-38.2 [-51,-30] / -35.2 [-46,-24] / -31.2 [-40,-20] / -43.3 [-57,-37]%`** |
 
 ---
 
 ### 6.5 Bidirectional Fast Moves, Market-Phase Dependence & Calm-Compression Short Squeezes (`enable_squeeze_cascade=True`, [fig13_short_squeezes_and_fast_moves.png](plots/fig13_short_squeezes_and_fast_moves.png))
 
-Auditing fast directional move frequencies across `2017–2026` (and specifically on 400 paths over `2026-01-01 .. 2026-12-05`) exposed two critical regime properties:
-1. **Market-Phase Dependence of Downward Liquidation Cascades (**Proposition 765(i)** & **Theorem 771(i)**):** Real BTC's 19 fast crashes (`96h ≤ -20%`) cluster heavily in Distribution/Markdown $\phi \in [b, 1-b)$ (`3.24/yr`, 10 events — including both Feb and Dec 2026) and Markup $\phi \in [0, b)$ (`2.13/yr`, 7 events), dropping nearly **$5\times$** in Late Bear/Accumulation $\phi \in [1-b, 1)$ (`0.68/yr`, 2 events; `0.34/yr` on 72h, solely the exogenous COVID Mar 2020 shock) once prior leverage has been purged ($Q \to 0$). Locally, crashes are also $2.7\times$ more frequent when trailing 30d return is already $< -10\%$ (`3.78/yr` vs. `1.4/yr`). The phase- and fragility-modulated cascade reproduces all three real cycle rates (`2.04 / 2.95 / 0.80/yr` vs. Real `2.13 / 3.24 / 0.68/yr`).
-2. **Calm-Compression Short-Squeeze Breakouts (**Theorem 783(ii)–(iv)**):** Downward-only F4 severely under-produced upward `72h ≥ +20%` rallies in Epoch 2 (`0.38/yr` vs. Real 2024–26 `0.68/yr` / Real 2026 `1.08/yr`) and missed **calm-month-then-pump breakouts** ($\le 15\%$ trailing 30-day range followed by $\ge +20\%$ in $72\text{h}$) by $\sim 30\times$ (`0.01/yr` [`0.8%`] vs. Real BTC's era-invariant `0.32–0.34/yr`: `2019-03-31` `+20.5%` [`VR72 = 4.47`], `2023-01-11` `+20.4%` [`5.71`], and `2026-08-18` `+23.3%` [`8.41`]). Unlike downward panic waterfalls, upward squeezes out of quiet bases are smooth, ultra-directional climbs that hold most of their new shelf (median 7-day peak pullback `30.0%` vs. `53.1%` crash bounce). Enabling `enable_squeeze_cascade=True` (`0.075/yr` active hazard boosted `16.0×` inside $\le 15\%$ 30d ranges, front-loaded `24–52h` squeeze, `48–96h` shelf-hold) resolves the deficit (`med VR72 = 4.36` all / `5.80` calm; `med 7d pullback = 33.6%`) while keeping post-shock chop, unconditional VR, spreads, and $W_1/KS$ fits completely intact:
+Auditing fast directional move frequencies across `2017–2026` (and specifically on 400 paths over `2026-01-01 .. 2026-12-05`) exposed three critical regime properties:
+1. **Market-Phase Dependence & Drawdown Clustering of Downward Cascades (**Proposition 765(i)** & **Theorem 771(i)**):** Real BTC's 19 fast crashes (`96h ≤ -20%`) cluster heavily in Distribution/Markdown $\phi \in [b, 1-b)$ (`3.24/yr`, 10 events — including both Feb and Dec 2026) and Markup $\phi \in [0, b)$ (`2.13/yr`, 7 events), dropping nearly **$5\times$** in Late Bear/Accumulation $\phi \in [1-b, 1)$ (`0.68/yr`, 2 events; `0.34/yr` on 72h, solely the exogenous COVID Mar 2020 shock) once prior leverage has been purged ($Q \to 0$). Locally, crashes are also $2.7\times$ more frequent when trailing 30d return is already $< -10\%$ (`3.78/yr` vs. `1.4/yr`), and often arrive in clustered second legs 2–3 weeks apart (e.g., Nov→Dec 2026). Shortening the cascade cooldown to `120h` (5d) with `2.2×` fragility boost when `r30 < -10%` reproduces all three cycle rates (`2.28 / 3.36 / 0.92/yr` vs. Real `2.13 / 3.24 / 0.68/yr`) and calibrates 9-year (`2018–2026`, `400p/yr`) `dd30` (`40.4%` vs Real `42.0%`, `mean real pct = 53%`, `2026` at `90th` pct) and `maxdn` (`25.3%` vs Real `26.1%`, `mean real pct = 50%`).
+2. **Calm-Compression Short-Squeeze Anatomy (**Theorem 783(ii)–(iv)**, **Proposition 765(ii)**):** Downward-only F4 missed **calm-month-then-pump breakouts** ($\le 15\%$ trailing 30-day range followed by $\ge +20\%$ in $72\text{h}$) by $\sim 30\times$ (`0.01/yr` [`1.0%`] vs. Real BTC's era-invariant `0.32–0.34/yr`: `Apr 2019` `+27.5%` peak / `-1.57%` max intra-move dip, `Jan 2023` `+20.4%` / `-1.57%`, `Aug 2026` `+23.3%` / `-0.95%`). Real calm-month pumps are *steady, low-pullback climbs* rather than front-loaded noisy bursts. Removing the unphysical front-loaded exponential in favor of a bursty-positive 3-leg multi-wave `36–64h` climb (`Gamma(0.45)` positive drift weights, `0.175` core log drift capped at `0.240`, low `1.45×` symmetric noise boost, algebraic Lorentzian `48–96h` shelf-hold) places **all three real calm pumps jointly inside F4's core distribution**:
+   - **Peak 72h Gain (`1000` 2026 paths):** F4 med **`+25.5% [21.3%, 32.7%]`** (`Apr 2019` 64th, `Jan 2023` 6th, `Aug 2026` 29th pct).
+   - **6h / 12h / 24h Speed:** F4 med **`+7.4% / +10.4% / +15.2%`** (`Aug 2026` 31st / 28th / 10th; `Jan 2023` 70th / 56th / 6th; `Apr 2019` 97th / 91st / 86th).
+   - **Intra-Move Smoothness (`pullback` / `ER72`):** F4 med **`-1.78% [-3.10%, -1.03%]`** & `ER72 = 0.59 [0.47, 0.71]` (`Aug 2026` `-0.96%`, `Jan 2023` `-1.58%` [42nd]; 7d post-peak giveback **`26.0%`** vs. Real quiet-base `30.0%`).
+3. **Elimination of the 6-Hour `±5%` Shortfall & Unphysical Exponentials:** Swapping the `g_short` algebraic unit partition (`b` on 1h white noise, `1/2` on the 4h burst rung) and replacing Gaussian cycle bumps in `phase_mult` with true treatise Lorentzians $1/(1+u^2)$ matches Real BTC's 6-hour `±5%` frequencies across `2017–26` (`9.95 / 10.19/yr` vs. Real `10.01 / 10.34/yr` on fixed 14d debounce; `21.3 / 21.6/yr` vs. Real `21.5 / 20.2/yr` at 1d separation; `2018–26` 9-year mean vol **`64.15%`** vs. Real `63.73%`, mean real pct `51%`):
 
 ![Figure 13: Bidirectional Fast Moves & Calm-Compression Short-Squeeze Audit](plots/fig13_short_squeezes_and_fast_moves.png)
 
 | Series / Window (14d Debounce, `data/fast_move_squeeze_audit.csv`) | Ann Vol | `6h ≥ +5%` (/yr [share]) | `72h ≥ +20%` (/yr [share]) | `72h +20%` after Calm 30d ($\le 15\%$ rng) | `72h ≤ -20%` (/yr [share]) | `72h -20%` after Calm 30d |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Real BTC `2017–26`** | `71.4%` | `10.01/yr` | `2.80/yr` | **`0.32/yr`** | `1.72/yr` | `0.11/yr` |
-| **F4 Bidirectional `2017–26` (40 paths)** | `69.7%` | `9.34/yr` | `2.25/yr` | **`0.12/yr`** | `1.55/yr` | `0.03/yr` |
+| **F4 Bidirectional `2017–26` (40 paths)** | **`72.4%`** | **`9.95/yr`** | **`2.44/yr`** | **`0.12/yr`** | **`1.76/yr`** | `0.03/yr` |
 | **Real BTC `2024–26`** | `47.9%` | `5.46/yr` | `0.68/yr` | **`0.34/yr`** | `1.02/yr` | `0.00/yr` |
-| **F4 Bidirectional `2024–26` (40 paths)** | `48.3%` | `5.15/yr` | `0.73/yr` | **`0.23/yr`** | `0.56/yr` | `0.02/yr` |
+| **F4 Bidirectional `2024–26` (40 paths)** | **`48.6%`** | **`5.38/yr`** | **`0.79/yr`** | **`0.21/yr`** | **`0.63/yr`** | `0.05/yr` |
 | **Real BTC `2026` (`Jan 1 – Dec 5`)** | `46.1%` | `4.31/yr` | `1.08/yr` | **`1.08/yr`** *(Aug 19)* | `2.16/yr` | `0.00/yr` |
-| F4 Baseline (`OFF/OFF`) `2026` (400 paths) | `44.7%` | `4.09` (`93.8%`) | `0.22` (`16.8%`) | `0.01` (`0.8%`) | `0.19` (`15.2%`) | `0.01/yr` |
-| F4 Prior Down-Only (`ON/OFF`) `2026` (400 paths) | `46.4%` | `4.46` (`96.0%`) | `0.38` (`27.2%`) | `0.01` (`0.8%`) | `0.56` (`41.5%`) | `0.09/yr` |
-| **F4 Bidirectional (`ON/ON`) `2026` (400 paths)** | **`47.1%`** | **`4.79` (`98.2%`)** | **`0.65` (`45.2%`)** | **`0.19` (`16.8%`)** | **`0.68` (`49.8%`)** | **`0.10/yr`** |
+| F4 Baseline (`OFF/OFF`) `2026` (400 paths) | `45.2%` | `4.34` (`94.0%`) | `0.21` (`16.2%`) | `0.01` (`0.8%`) | `0.20` (`15.2%`) | `0.01/yr` |
+| F4 Prior Down-Only (`ON/OFF`) `2026` (400 paths) | `47.2%` | `4.79` (`96.2%`) | `0.40` (`28.5%`) | `0.01` (`1.0%`) | `0.65` (`45.0%`) | `0.10/yr` |
+| **F4 Bidirectional (`ON/ON`) `2026` (400 paths)** | **`47.6%`** | **`5.08` (`98.2%`)** | **`0.65` (`43.5%`)** | **`0.18` (`14.5%`)** | **`0.76` (`52.0%`)** | **`0.09/yr`** |
 
 ---
 

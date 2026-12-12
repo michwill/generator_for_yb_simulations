@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 
 from f4_oscillator_generator import F4StepOscillatorGenerator, F4OscillatorConfig
 
-BASE_DIR = "/home/michwill/btc_f4_oscillator_simulator"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PLOTS_DIR = os.path.join(BASE_DIR, "plots")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 os.makedirs(PLOTS_DIR, exist_ok=True)

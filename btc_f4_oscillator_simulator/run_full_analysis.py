@@ -35,7 +35,7 @@ plt.rcParams["legend.fontsize"] = 9.5
 plt.rcParams["xtick.labelsize"] = 9.5
 plt.rcParams["ytick.labelsize"] = 9.5
 
-BASE_DIR = "/home/michwill/btc_f4_oscillator_simulator"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PLOTS_DIR = os.path.join(BASE_DIR, "plots")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 os.makedirs(PLOTS_DIR, exist_ok=True)

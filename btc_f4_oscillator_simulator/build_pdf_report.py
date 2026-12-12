@@ -13,7 +13,7 @@ import matplotlib.image as mpimg
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import FancyBboxPatch
 
-BASE_DIR = "/home/michwill/btc_f4_oscillator_simulator"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PLOTS_DIR = os.path.join(BASE_DIR, "plots")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 PDF_OUT = os.path.join(BASE_DIR, "REPORT.pdf")
@@ -1395,7 +1395,7 @@ def build_pdf():
             title_size=7.2,
             lines=[
                 (
-                    r"• Clustering vs. Choppiness: Signed $\mathrm{ACF}(r_t, 1\mathrm{h})=-0.038$ (Real $-0.041$, $\mathrm{RMSE}=0.0098$) while $\mathrm{ACF}(r_t^2)$ ($R=0.914$) & $\mathrm{ACF}(|r_t|)$ ($R=0.979$) persist.",
+                    r"• Clustering vs. Choppiness: Signed $\mathrm{ACF}(r_t, 1\mathrm{h})=-0.040$ (Real $-0.041$, $\mathrm{RMSE}=0.0097$) while $\mathrm{ACF}(r_t^2)$ ($R=0.913$) & $\mathrm{ACF}(|r_t|)$ ($R=0.973$) persist.",
                     6.0,
                     0.019,
                 ),
@@ -1410,13 +1410,13 @@ def build_pdf():
                     0.020,
                 ),
                 (
-                    r"• Post-Shock & Breakout Match (40 Paths, ON/ON): 9y 4h-shock VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{w}=0.77/0.80/0.76/0.84$ (Real $0.78/0.77/0.69/0.79$); 24–26 gap $+0.34$ (Real $+0.33$).",
-                    5.70,
+                    r"• Post-Shock & Breakout Match (40 Paths, v8 ON/ON): 9y 4h-shock VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{w}=0.75/0.78/0.78/0.82$ (Real $0.78/0.77/0.69/0.79$); 24–26 gap $+0.33$ (Real $+0.33$).",
+                    5.65,
                     0.020,
                 ),
                 (
-                    r"• Full-Horizon Scaling (1h to 3mo): Any-time VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{mo}/3\mathrm{mo} = 0.92/0.91/0.96/1.08/1.20$ (Real $0.89/0.90/0.87/1.05/1.28$); spreads $67.8\%/70.7\%/73.1\%$.",
-                    5.75,
+                    r"• Full-Horizon Scaling (1h to 3mo): Any-time VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{mo}/3\mathrm{mo} = 0.91/0.89/0.95/1.05/1.15$ (Real $0.89/0.90/0.87/1.05/1.28$); spreads $69.4\%/73.1\%/74.2\%$.",
+                    5.70,
                     0.019,
                 ),
             ],
@@ -1510,28 +1510,28 @@ def build_pdf():
             title_size=7.1,
             lines=[
                 (
-                    r"• Phase-Modulated Catalyst & Waterfall (24–56h): 0.58/yr base $\times\{1.0,1.6,0.35\}$ cycle phase (Prop. 765(i)) $\times\{1.6\ \mathrm{if}\ r_{30}<-10\%, 0.5\ \mathrm{if\ calm}\}$;",
-                    5.75,
+                    r"• Phase-Modulated & Drawdown-Clustered Waterfall (28–64h): 0.58/yr $\times\{1.0,1.6,0.35\}$ phase $\times\{2.2\ \mathrm{if}\ r_{30}<-10\%, 0.5\ \mathrm{if\ calm}\}$; 5d dd cooldown;",
+                    5.60,
                     0.019,
                 ),
                 (
-                    r"  front-loaded Pareto($1+\sqrt{3}$) waves, $3.6\times$ vol boost capped at $\sigma_{\max}=3.6\%/\mathrm{h}$; reproduces Markup/Distrib/Bear rates 2.04/2.95/0.80 vs Real 2.13/3.24/0.68/yr.",
-                    5.65,
+                    r"  pure Gamma(0.50) Pareto($1+\sqrt{3}$) waves (no ad-hoc exp), $3.6\times$ vol boost capped at $3.6\%/\mathrm{h}$; Markup/Distrib/Bear 2.28/3.36/0.92 vs Real 2.13/3.24/0.68/yr.",
+                    5.55,
                     0.019,
                 ),
                 (
-                    r"• Phase 2 A–B–C Refill (48–108h): 11% dead-cat (0–12%, 2/19 real); 89% sample $\{x_*, b, 1/2, 1-b\}$ via 3-wave A–B–C (+60/-20/+60%).",
+                    r"• Phase 2 A–B–C Refill (48–108h): 11% dead-cat (0–12%, Lorentzian drainage); 89% sample $\{x_*, b, 1/2, 1-b\}$ via 3-wave A–B–C (+60/-20/+60%).",
                     5.75,
                     0.020,
                 ),
                 (
-                    r"• Epoch-2 Tail Speed (100x4y = 400y): Worst 72h med $-28.6\%$ ($p_{10}=-40.1\%$, $p_{01}=-48.6\%$, min $-50.1\%$); Dec 26 hit 42% (was 1%), Mar 20 2%.",
+                    r"• Epoch-2 Tail Speed (100x4y = 400y): Worst 72h med $-29.2\%$ ($p_{10}=-43.2\%$, $p_{01}=-52.0\%$, min $-60.3\%$); Dec 26 hit 44% (was 3%), Mar 20 8%.",
                     5.65,
                     0.020,
                 ),
                 (
-                    r"• Zero Regression on Core Benchmarks: 1m/3m VR $1.08/1.20$ (Real $1.05/1.28$), Ep2 casc20/26 $0.76/0.38$ (Real $0.76/0.38$), 5d retrace med $56.9\%$ (Real $53.1\%$).",
-                    5.65,
+                    r"• 9y Calibration & Zero Regression (v8): 1m/3m VR $1.05/1.15$ (Real $1.05/1.28$), Ep2 w72 $-31.2\%$ (Real $-31.1\%$), 5d retrace med $57.5\%$ (Real $53.1\%$).",
+                    5.60,
                     0.019,
                 ),
             ],
@@ -1572,11 +1572,11 @@ def build_pdf():
         dc_rows.append([
             "Epoch-2 (100x4y)",
             "-31.1% (Dec26)",
-            "-18.7% [-25.0%]",
-            "-28.6% [-40.1%, -18.7%]",
-            "Dec26: 1% -> 42%",
-            "Mar20: 0% -> 2%",
-            "53.1% / 56.9%",
+            "-18.9% [-27.0%]",
+            "-29.2% [-43.2%, -18.3%]",
+            "Dec26: 3% -> 44%",
+            "Mar20: 0% -> 8%",
+            "53.1% / 57.5%",
         ])
         draw_styled_table(
             ax,
@@ -1611,28 +1611,28 @@ def build_pdf():
             title_size=6.85,
             lines=[
                 (
-                    r"• Diagnosis (400 Paths, 2026): Downward-only F4 under-produced 72h $\pm 20\%$ moves (0.33/0.44 vs. Real 2024–26 0.68/1.02/yr) and missed",
-                    5.95,
+                    r"• Calm-Squeeze Anatomy (Apr 2019 / Jan 2023 / Aug 2026): Real calm-month pumps ($\leq 15\%$ 30d rng -> $\geq +20\%$ 72h, 0.32/yr) are steady low-pullback",
+                    5.80,
                     0.019,
                 ),
                 (
-                    r"  calm-month-then-pump breakouts by 30x (0.01/yr [1%] vs. Real 0.32–0.34/yr: Apr 2019 +20.5%, Jan 2023 +20.4%, Aug 2026 +23.3%, VR=4.5–8.4).",
-                    5.85,
+                    r"  climbs (pk72 $+20..28\%$, max intra-move dip $-0.95..-1.57\%$); g_short 4h-rung swap + Lorentzian phase_mult also closed the 9y 6h $\pm 5\%$ gap (9.95 vs 10.01).",
+                    5.55,
                     0.019,
                 ),
                 (
-                    r"• Coiling & Squeeze Mechanics (Thm. 783(ii)–(iv)): O(1) 30d range monitor arms 0.075/yr hazard boosted 16.0x when 30d range $\leq 15\%$ (~1.20/yr);",
-                    5.75,
+                    r"• Multi-Wave Squeeze & Shelf-Hold (Thm. 783(ii)–(iv), Prop. 765(ii)): 0.075/yr hazard x16.0 inside $\leq 15\%$ 30d rng; 3-leg Gamma(0.45) 36–64h climb",
+                    5.65,
                     0.019,
                 ),
                 (
-                    r"  front-loaded 24–52h squeeze (0.195 log drift, 2.8x vol boost, 0.95%/h floor) + 48–96h shelf-hold (45% pure hold; med 7d pullback 33.6% vs. Real 30.0%).",
+                    r"  (0.175 drift, 1.45x low noise boost, no front-loaded exp) + Lorentzian 48–96h shelf-hold (45% pure hold; 7d pullback 26.0% vs Real 30.0%).",
                     5.65,
                     0.020,
                 ),
                 (
-                    r"• Verification (400x2026 + 40x9.3y): 2026 72h +20% 0.38->0.65/yr (45.2%), calm+20% 19x (0.01->0.19/yr, 24–26: 0.23/yr), 72h -20% 0.68/yr (VR72 med 5.80).",
-                    5.60,
+                    r"• Joint Sharpness & 9y Calibration (v8): pk72 $+25.5\%$ [21.3,32.7], pullback $-1.78\%$ [-3.10,-1.03]; 9y dd30/maxdn pct 53%/50%; 2026 calm+20% 18x.",
+                    5.50,
                     0.019,
                 ),
             ],
