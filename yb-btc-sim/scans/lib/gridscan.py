@@ -25,10 +25,12 @@ Oracle (SCAN_ORACLE)
   shift<x> a diagnostic only: the series times exp(x bp), e.g. shift+6 / shift-3, the report x bp above / below the price
            arbitrageurs trade at (scans/oracle_2026); results/raw<...>-shift+6
 F4 variant (SCAN_F4)
-  cascade  the generator as it is, with its deleveraging cascades (enable_deleveraging_cascade, 2026-12-10; the default
-           from then on): the same seeds as chop until a path's first cascade; results/raw<...>-cascade
-  chop     post-shock choppiness and breakout drift (enable_post_shock_chop, from commit 4af1923), deleveraging
-           cascades off: the paths every scan from scans/chop_2026 to 2026-12-10 ran on; results/raw<...> (no suffix,
+  squeeze  the generator as it is (sixth version, 2026-12-12): cascades modulated by cycle phase and the last 30 days, and
+           upward squeezes out of calm months (enable_squeeze_cascade); results/raw<...>-squeeze
+  cascade  the fifth version, deleveraging cascades only (2026-12-10; the default from then on): f4_paths.F4_V5, the
+           same seeds as chop until a path's first cascade; results/raw<...>-cascade
+  chop     post-shock choppiness and breakout drift (enable_post_shock_chop, from commit 4af1923), cascades and
+           squeezes off: the paths every scan from scans/chop_2026 to 2026-12-10 ran on; results/raw<...> (no suffix,
            as those scans wrote them)
   nochop   chop and cascades off: the paths every scan before scans/chop_2026 ran on; results/raw<...>-nochop
 Mirror (SCAN_MIRROR=1): each path upside down in log price, 2 ln p0 - ln p (a diagnostic of up/down asymmetry);
@@ -50,7 +52,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]  # yb-btc-sim
 sys.path.insert(0, str(ROOT / "synth"))
-from f4_paths import F4OscillatorConfig, f4_hourly  # noqa: E402
+from f4_paths import F4_V5, f4_hourly  # noqa: E402
 from windows import Library, Window, config_for, downscale, pyth_filter, pyth_log, write_inputs  # noqa: E402
 
 T_2Y, H_2Y = 1732924800, 17520  # the two-year window of REPORT.md section 6: 2024-11-30 .. 2026-11-30
@@ -94,12 +96,12 @@ if ORACLE not in ("binance", "pyth") and SHIFT_BP is None:
     raise SystemExit(f"SCAN_ORACLE={ORACLE}: binance, pyth or shift<+-bp>")
 MIRROR = os.environ.get("SCAN_MIRROR", "0") == "1"
 F4_VARIANT = os.environ.get("SCAN_F4", "cascade")
-if F4_VARIANT not in ("chop", "cascade", "nochop"):
-    raise SystemExit(f"SCAN_F4={F4_VARIANT}: chop, cascade or nochop")
+if F4_VARIANT not in ("chop", "cascade", "squeeze", "nochop"):
+    raise SystemExit(f"SCAN_F4={F4_VARIANT}: chop, cascade, squeeze or nochop")
 # the generator's config per variant (None: as it is)
-F4_CONFIG = {"cascade": None,
-             "chop": replace(F4OscillatorConfig(), enable_deleveraging_cascade=False),
-             "nochop": replace(F4OscillatorConfig(), enable_deleveraging_cascade=False, enable_post_shock_chop=False)}[F4_VARIANT]
+_CHOP = replace(F4_V5, enable_deleveraging_cascade=False)
+F4_CONFIG = {"squeeze": None, "cascade": F4_V5, "chop": _CHOP,
+             "nochop": replace(_CHOP, enable_post_shock_chop=False)}[F4_VARIANT]
 
 
 def oracle_for(i: int, S) -> "np.ndarray | None":

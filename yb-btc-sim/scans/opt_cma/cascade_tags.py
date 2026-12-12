@@ -24,13 +24,13 @@ import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
-from gridscan import EXT_H, EXT_SEED, H, H_2Y, K0, T_2Y, WINDOW, real_price  # noqa: E402
+from gridscan import EXT_H, EXT_SEED, F4_CONFIG, H, H_2Y, K0, T_2Y, WINDOW, real_price  # noqa: E402
 from runner import parse_ids  # noqa: E402
 from f4_paths import P_BASE, F4StepOscillatorGenerator, hours_into_cycle  # noqa: E402
 
 
 def tags(seed: int) -> dict:
-    g = F4StepOscillatorGenerator()  # as it is: the cascade variant
+    g = F4StepOscillatorGenerator(F4_CONFIG)  # SCAN_F4's variant (cascade by default)
     out = g.generate(n_steps=H_2Y, initial_price=real_price(T_2Y), hours_into_cycle=hours_into_cycle(T_2Y), seed=seed,
                      base_price=P_BASE)
     ph, lp = out["cascade_phase"].astype(int), np.log(out["prices"])

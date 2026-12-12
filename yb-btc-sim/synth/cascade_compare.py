@@ -31,7 +31,7 @@ import numpy as np  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dec2026_move import real_hourly  # noqa: E402
-from f4_paths import HALVING2_TS, P_BASE, F4OscillatorConfig, f4_hourly  # noqa: E402
+from f4_paths import F4_V5, HALVING2_TS, P_BASE, f4_hourly  # noqa: E402
 from plot_trajectories import GEN, GRID, INK, INK2, MUTED, REAL, SURFACE  # noqa: E402
 from windows import E1  # noqa: E402
 
@@ -43,7 +43,8 @@ FALLS = (-0.20, -0.25, -0.30, -0.40)
 DROPS = (-0.30, -0.40)
 SEP_H = 24 * 14
 N_SLICE, N_CONT = 200, 1000
-OFF = replace(F4OscillatorConfig(), enable_deleveraging_cascade=False)
+ON = F4_V5  # the fifth version, as this compare was made (the generator has moved on: f4_paths.F4_V5)
+OFF = replace(F4_V5, enable_deleveraging_cascade=False)
 OLD = "#9aa0a6"  # F4 without cascades: muted grey (the previous version)
 
 
@@ -86,13 +87,13 @@ def crash_stats(lp):
 
 def _slice(args):
     seed, cascade, n_model, k0 = args
-    x = f4_hourly(HALVING2_TS, n_model, P_BASE, 10_000 + seed, "slice", None if cascade else OFF)["logp"]
+    x = f4_hourly(HALVING2_TS, n_model, P_BASE, 10_000 + seed, "slice", ON if cascade else OFF)["logp"]
     return crash_stats(x[k0:])
 
 
 def _cont(args):
     seed, cascade, h_c, p0 = args
-    return crash_stats(f4_hourly(T_2Y, h_c, p0, seed, "conditional", None if cascade else OFF)["logp"])
+    return crash_stats(f4_hourly(T_2Y, h_c, p0, seed, "conditional", ON if cascade else OFF)["logp"])
 
 
 def pooled(stats):

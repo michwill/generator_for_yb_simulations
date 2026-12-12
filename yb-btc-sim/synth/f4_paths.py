@@ -12,6 +12,7 @@ the equilibrium ($75,015 for 2024-28). A window later than that is a continuatio
 """
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,13 @@ from f4_oscillator_generator import F4OscillatorConfig, F4StepOscillatorGenerato
 
 HALVING2_TS = 1468022400  # 2016-07-09 00:00 UTC, the model's t = 0
 P_BASE = 650.0
+
+# The fifth version (deleveraging cascades, 2026-12-10, commit 3ee9ac6) from the sixth's settings: no squeezes, the
+# cascade clock unmodulated at 0.5/yr, a 0.16 core drift and flat 48-96 h waterfalls. Bit for bit the fifth version's
+# paths (checked on 400 seeds of the 2026 window, 147 with a cascade).
+F4_V5 = replace(F4OscillatorConfig(), enable_squeeze_cascade=False, cascade_hazard_per_yr=0.50,
+                cascade_phase_modulation=False, cascade_drift_med=0.16, cascade_hours_min=48, cascade_hours_max=96,
+                cascade_front_loaded=False)
 
 
 def hours_into_cycle(ts: float) -> float:
