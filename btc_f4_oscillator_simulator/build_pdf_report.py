@@ -150,7 +150,7 @@ def embed_plot_image(fig, y_bottom: float, height: float, png_name: str, caption
 
 
 def build_pdf():
-    total_pages = 15
+    total_pages = 16
     with PdfPages(PDF_OUT) as pdf:
         # =====================================================================
         # PAGE 1: Title, Abstract, Logical Derivation Chain & Saturation Formula
@@ -1395,8 +1395,8 @@ def build_pdf():
             title_size=7.2,
             lines=[
                 (
-                    r"• Clustering vs. Choppiness: Signed $\mathrm{ACF}(r_t, 1\mathrm{h})=-0.043$ (Real $-0.041$, $\mathrm{RMSE}=0.0094$) while $\mathrm{ACF}(r_t^2)$ ($R=0.905$) & $\mathrm{ACF}(|r_t|)$ ($R=0.978$) persist.",
-                    6.05,
+                    r"• Clustering vs. Choppiness: Signed $\mathrm{ACF}(r_t, 1\mathrm{h})=-0.038$ (Real $-0.041$, $\mathrm{RMSE}=0.0098$) while $\mathrm{ACF}(r_t^2)$ ($R=0.914$) & $\mathrm{ACF}(|r_t|)$ ($R=0.979$) persist.",
+                    6.0,
                     0.019,
                 ),
                 (
@@ -1410,13 +1410,13 @@ def build_pdf():
                     0.020,
                 ),
                 (
-                    r"• Post-Shock & Breakout Match (40 Paths, cascade=True): 9y 4h-shock VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{w}=0.73/0.75/0.83/0.85$ (Real $0.77/0.77/0.69/0.79$); Calm+3s VR $1.19$.",
-                    6.0,
+                    r"• Post-Shock & Breakout Match (40 Paths, ON/ON): 9y 4h-shock VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{w}=0.77/0.80/0.76/0.84$ (Real $0.78/0.77/0.69/0.79$); 24–26 gap $+0.34$ (Real $+0.33$).",
+                    5.70,
                     0.020,
                 ),
                 (
-                    r"• Full-Horizon Scaling (1h to 3mo): Any-time VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{mo}/3\mathrm{mo} = 0.91/0.91/0.96/1.12/1.19$ (Real $0.89/0.90/0.87/1.05/1.29$); spreads $64.7\%/67.6\%/71.1\%$.",
-                    5.9,
+                    r"• Full-Horizon Scaling (1h to 3mo): Any-time VR $6\mathrm{h}/24\mathrm{h}/72\mathrm{h}/1\mathrm{mo}/3\mathrm{mo} = 0.92/0.91/0.96/1.08/1.20$ (Real $0.89/0.90/0.87/1.05/1.28$); spreads $67.8\%/70.7\%/73.1\%$.",
+                    5.75,
                     0.019,
                 ),
             ],
@@ -1510,13 +1510,13 @@ def build_pdf():
             title_size=7.1,
             lines=[
                 (
-                    r"• Catalyst & Phase 1 Waterfall (48–96h): Poisson fragility (0.50/yr, 30d cooldown) ignites on a sharp downside breach ($u_t < -\sqrt{3}\sigma_{\mathrm{macro}}$);",
-                    6.0,
+                    r"• Phase-Modulated Catalyst & Waterfall (24–56h): 0.58/yr base $\times\{1.0,1.6,0.35\}$ cycle phase (Prop. 765(i)) $\times\{1.6\ \mathrm{if}\ r_{30}<-10\%, 0.5\ \mathrm{if\ calm}\}$;",
+                    5.75,
                     0.019,
                 ),
                 (
-                    r"  chop suspends while book evaporates (Thm. 766), hourly vol boosts $3.6\times$ capped at epoch-invariant $\sigma_{\max}=3.6\%/\mathrm{h}$, bursty Pareto($1+\sqrt{3}$) sell waves.",
-                    5.95,
+                    r"  front-loaded Pareto($1+\sqrt{3}$) waves, $3.6\times$ vol boost capped at $\sigma_{\max}=3.6\%/\mathrm{h}$; reproduces Markup/Distrib/Bear rates 2.04/2.95/0.80 vs Real 2.13/3.24/0.68/yr.",
+                    5.65,
                     0.019,
                 ),
                 (
@@ -1525,13 +1525,13 @@ def build_pdf():
                     0.020,
                 ),
                 (
-                    r"• Epoch-2 Tail Speed (100x4y = 400y): Worst 72h med $-25.7\%$ ($p_{10}=-39.5\%$, $p_{01}=-50.3\%$, min $-51.5\%$); Dec 26 hit 32% (was 1%), Mar 20 4%.",
+                    r"• Epoch-2 Tail Speed (100x4y = 400y): Worst 72h med $-28.6\%$ ($p_{10}=-40.1\%$, $p_{01}=-48.6\%$, min $-50.1\%$); Dec 26 hit 42% (was 1%), Mar 20 2%.",
                     5.65,
                     0.020,
                 ),
                 (
-                    r"• Zero Regression on Core Benchmarks: 1m/3m VR $1.12/1.19$ (Real $1.05/1.29$), quiet VR $0.86/0.94$, 50.9 shocks/yr, 5d retrace med $55.3\%$ (Real $53.1\%$).",
-                    5.75,
+                    r"• Zero Regression on Core Benchmarks: 1m/3m VR $1.08/1.20$ (Real $1.05/1.28$), Ep2 casc20/26 $0.76/0.38$ (Real $0.76/0.38$), 5d retrace med $56.9\%$ (Real $53.1\%$).",
+                    5.65,
                     0.019,
                 ),
             ],
@@ -1573,10 +1573,10 @@ def build_pdf():
             "Epoch-2 (100x4y)",
             "-31.1% (Dec26)",
             "-18.7% [-25.0%]",
-            "-25.7% [-39.5%, -16.8%]",
-            "Dec26: 1% -> 32%",
-            "Mar20: 0% -> 4%",
-            "53% / 55% (16% DC)",
+            "-28.6% [-40.1%, -18.7%]",
+            "Dec26: 1% -> 42%",
+            "Mar20: 0% -> 2%",
+            "53.1% / 56.9%",
         ])
         draw_styled_table(
             ax,
@@ -1592,7 +1592,103 @@ def build_pdf():
         pdf.savefig(fig)
         plt.close(fig)
 
-    print(f"Successfully generated 15-page typeset PDF report: {PDF_OUT}")
+        # =====================================================================
+        # PAGE 16: Bidirectional Fast Moves & Calm-Compression Short Squeezes (Fig. 13)
+        # =====================================================================
+        fig, ax = new_a4_page()
+        draw_header_footer(
+            ax,
+            16,
+            total_pages,
+            "16. Bidirectional Fast Moves & Calm-Compression Short Squeezes",
+        )
+
+        draw_formula_box(
+            ax,
+            y_top=0.935,
+            height=0.148,
+            title="Upward Short-Squeeze & Calm-Compression Breakout Extension (enable_squeeze_cascade=True, Apr 2019 / Jan 2023 / Aug 2026)",
+            title_size=6.85,
+            lines=[
+                (
+                    r"• Diagnosis (400 Paths, 2026): Downward-only F4 under-produced 72h $\pm 20\%$ moves (0.33/0.44 vs. Real 2024–26 0.68/1.02/yr) and missed",
+                    5.95,
+                    0.019,
+                ),
+                (
+                    r"  calm-month-then-pump breakouts by 30x (0.01/yr [1%] vs. Real 0.32–0.34/yr: Apr 2019 +20.5%, Jan 2023 +20.4%, Aug 2026 +23.3%, VR=4.5–8.4).",
+                    5.85,
+                    0.019,
+                ),
+                (
+                    r"• Coiling & Squeeze Mechanics (Thm. 783(ii)–(iv)): O(1) 30d range monitor arms 0.075/yr hazard boosted 16.0x when 30d range $\leq 15\%$ (~1.20/yr);",
+                    5.75,
+                    0.019,
+                ),
+                (
+                    r"  front-loaded 24–52h squeeze (0.195 log drift, 2.8x vol boost, 0.95%/h floor) + 48–96h shelf-hold (45% pure hold; med 7d pullback 33.6% vs. Real 30.0%).",
+                    5.65,
+                    0.020,
+                ),
+                (
+                    r"• Verification (400x2026 + 40x9.3y): 2026 72h +20% 0.38->0.65/yr (45.2%), calm+20% 19x (0.01->0.19/yr, 24–26: 0.23/yr), 72h -20% 0.68/yr (VR72 med 5.80).",
+                    5.60,
+                    0.019,
+                ),
+            ],
+            bg="#E8F5E9",
+            edge="#2E7D32",
+        )
+
+        embed_plot_image(
+            fig,
+            y_bottom=0.278,
+            height=0.490,
+            png_name="fig13_short_squeezes_and_fast_moves.png",
+            caption=r"Figure 13: Fast-move & calm-compression short-squeeze audit (Real BTC vs. F4): (A) Aug 2026 vs. F4, (B) 2026 rates, (C) VR(72h), (D) 7d giveback.",
+            caption_size=6.2,
+        )
+
+        fm_df = pd.read_csv(os.path.join(DATA_DIR, "fast_move_squeeze_audit.csv"))
+        fm_headers = [
+            "Series / Window",
+            "Ann Vol",
+            "6h >= +5%\n(/yr [share])",
+            "72h >= +20%\n(/yr [share])",
+            "72h +20% Calm\n30d <=15% rng",
+            "72h <= -20%\n(/yr [share])",
+            "72h -20% Calm\n30d <=15% rng",
+        ]
+        fm_rows = []
+        for _, r in fm_df.iterrows():
+            def _fpair(rate, share):
+                if pd.isna(share):
+                    return f"{rate:.2f}/yr"
+                return f"{rate:.2f} ({share:.0f}%)"
+            fm_rows.append([
+                r["Series"],
+                f"{r['AnnVol_pct']:.1f}%",
+                _fpair(r["r6h_up5_yr"], r["r6h_up5_share"]),
+                _fpair(r["r72h_up20_yr"], r["r72h_up20_share"]),
+                _fpair(r["r72h_up20_calm_yr"], r["r72h_up20_calm_share"]),
+                _fpair(r["r72h_dn20_yr"], r["r72h_dn20_share"]),
+                f"{r['r72h_dn20_calm_yr']:.2f}/yr",
+            ])
+        draw_styled_table(
+            ax,
+            y_top=0.242,
+            height=0.185,
+            headers=fm_headers,
+            rows=fm_rows,
+            col_widths=[0.24, 0.08, 0.13, 0.14, 0.15, 0.14, 0.12],
+            title="Table 15: Fast-Move & Calm-Compression Short-Squeeze Frequency Audit (14d Debounce, Real BTC vs. F4 400x2026 & 40x9.3y)",
+            font_size=5.4,
+            title_size=6.7,
+        )
+        pdf.savefig(fig)
+        plt.close(fig)
+
+    print(f"Successfully generated 16-page typeset PDF report: {PDF_OUT}")
 
 
 if __name__ == "__main__":

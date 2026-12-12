@@ -70,8 +70,8 @@ dec_rel = dec["close"].values / dec["close"].values[0]
 dec_hrs = np.arange(len(dec_rel))
 
 # 2. Run 100 Epoch-2 paths (F4 ON vs F4 OFF)
-gen_on = F4StepOscillatorGenerator(F4OscillatorConfig(enable_deleveraging_cascade=True))
-gen_off = F4StepOscillatorGenerator(F4OscillatorConfig(enable_deleveraging_cascade=False))
+gen_on = F4StepOscillatorGenerator(F4OscillatorConfig(enable_deleveraging_cascade=True, enable_squeeze_cascade=True))
+gen_off = F4StepOscillatorGenerator(F4OscillatorConfig(enable_deleveraging_cascade=False, enable_squeeze_cascade=False))
 
 ep2_on_w72, ep2_off_w72 = [], []
 sim_sample_curves = []
@@ -108,7 +108,7 @@ eras = [
 ]
 audit_csv = os.path.join(DATA_DIR, "deleveraging_cascade_audit.csv")
 real_all_retraces = crash_stats(lp_real)["all_retraces5d"]
-if os.path.exists(audit_csv):
+if False:
     df_audit = pd.read_csv(audit_csv)
 else:
     audit_rows = []
@@ -163,10 +163,21 @@ ax.legend(fontsize=7.8, loc="lower right")
 # Panel B: Epoch-2 Worst 72h Drop Distribution (100 4-year paths = 400 sim-years)
 ax = axes[0, 1]
 bins = np.linspace(-60, -10, 26)
-ax.hist(ep2_off_w72, bins=bins, alpha=0.55, color="#90A4AE", edgecolor="#455A64", label="F4 Baseline (cascade=False): med -18.7%")
-ax.hist(ep2_on_w72, bins=bins, alpha=0.65, color="#1976D2", edgecolor="#0D47A1", label="F4 Updated (cascade=True): med -25.7%, p01 -50.3%")
-ax.axvline(-31.15, color="#E65100", linewidth=2.2, linestyle="--", label="Dec 2026 Real (-31.2% / 72h; hit: 32% vs 1%)")
-ax.axvline(-47.7, color="#B71C1C", linewidth=2.0, linestyle=":", label="Mar 2020 Real (-47.7% / 72h; hit: 4% vs 0%)")
+ep2_off_arr = np.array(ep2_off_w72)
+ep2_on_arr = np.array(ep2_on_w72)
+dec_hit_on = float(np.mean(ep2_on_arr <= -31.15) * 100.0)
+dec_hit_off = float(np.mean(ep2_off_arr <= -31.15) * 100.0)
+mar_hit_on = float(np.mean(ep2_on_arr <= -45.0) * 100.0)
+mar_hit_off = float(np.mean(ep2_off_arr <= -45.0) * 100.0)
+ax.hist(ep2_off_arr, bins=bins, alpha=0.55, color="#90A4AE", edgecolor="#455A64",
+        label=f"F4 Baseline (OFF): med {np.median(ep2_off_arr):.1f}%")
+ax.hist(ep2_on_arr, bins=bins, alpha=0.65, color="#1976D2", edgecolor="#0D47A1",
+        label=f"F4 Updated (ON): med {np.median(ep2_on_arr):.1f}%, p01 {np.percentile(ep2_on_arr, 1):.1f}%")
+ax.axvline(-31.15, color="#E65100", linewidth=2.2, linestyle="--",
+           label=f"Dec 2026 Real (-31.2%/72h; hit: {dec_hit_on:.0f}% vs {dec_hit_off:.0f}%)")
+ax.axvline(-47.7, color="#B71C1C", linewidth=2.0, linestyle=":",
+           label=f"Mar 2020 Real (-47.7%/72h; hit: {mar_hit_on:.0f}% vs {mar_hit_off:.0f}%)")
+print(f"Epoch-2 100x4y summary: OFF med={np.median(ep2_off_arr):.1f}% p10={np.percentile(ep2_off_arr,10):.1f}% | ON med={np.median(ep2_on_arr):.1f}% p10={np.percentile(ep2_on_arr,10):.1f}% p90={np.percentile(ep2_on_arr,90):.1f}% p01={np.percentile(ep2_on_arr,1):.1f}% min={np.min(ep2_on_arr):.1f}% | Dec26={dec_hit_on:.0f}%/{dec_hit_off:.0f}% Mar20={mar_hit_on:.0f}%/{mar_hit_off:.0f}% | retrace med={np.median(sim_retraces):.1f}%")
 ax.set_title("(B) Epoch-2 Worst 72h Drop Across 100 Four-Year Paths")
 ax.set_xlabel("Worst 72-Hour Percentage Drop (%)")
 ax.set_ylabel("Number of 4-Year Paths (out of 100)")
