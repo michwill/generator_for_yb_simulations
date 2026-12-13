@@ -1380,6 +1380,50 @@ score 3.83%; worst 25% 30.0% / 24.9% (live 35.3% / 40.8%).
   Binance 14.0%, 5.1%, 5.6%. So the two v6 picks' real years (one clean, one stalled) say little about which is safer.
 - **Both v6 runs moved the short window to about 2 h**, the one consistent change the sixth version made to the picks.
 
+### `minbody-y2026-b85-v8-f20w` and `-f25w`: the best 85% on F4's eighth version
+
+**Method:** as the `-sq-` runs with F4's eighth version (`SCAN_F4=v8`) and Generator A as before
+(`results/night5-2026-12-12.sh`, 2026-12-12 22:08 to 12-13 02:49 UTC). On v8 paths live's best-85% mean is 9.21%
+(9.03% on v6).
+
+**The picks:**
+- **2% (g88c13):** calm RPF 0.291, storm 0.464 at 1.64×, windows 1.5 h / 21.5 d, 31.3 bp, LevAMM fee 1.41%, fast /
+  slow EMA 1.1 h / 2.6 h.
+- **2.5% (g89c15):** calm RPF 0.302, storm 0.557 at 1.50×, **windows 24 h / 6.2 d**, **41.3 bp**, LevAMM fee 0.71%, fast /
+  slow EMA 1.75 h / 12.9 h, and price_scale steps capped at about 0.09% (step cap and pool limit), a slow mover.
+
+| held-out paths, each at its own fee | F4 v8 best 85% | score | APY | loss | Gen A best 85% | score | APY | loss |
+|---|---|---|---|---|---|---|---|---|
+| **v8 2%** (31.3 bp, exact) | 6.87% | 2.05% | 4.72% | 0.5% | **2.12%** | 3.17% | 4.87% | 2.0% |
+| **v8 2.5%** (41.3 bp, exact) | 6.59% | 2.65% | 5.21% | 0.4% | 5.52% | 3.51% | 5.85% | 2.4% |
+| v6 2.5% (g82c11) | 6.54% | 1.91% | 4.58% | 0.2% | 4.73% | 2.97% | 4.92% | 1.4% |
+| body f25w (g74c1) | 7.66% | 2.73% | 5.84% | 0.9% | 6.15% | 3.98% | 6.84% | 3.6% |
+| live (30 bp) | 8.97% | 2.04% | 6.48% | 0.8% | 9.09% | 4.42% | 8.09% | 3.8% |
+
+"loss": paths whose redemption value is gone at some point. Rows other than the two picks are read between sweep fees
+(`driver-compare{,-gena}.txt` of `-v8-f25w`).
+
+| real tape, at the exact fee | APY Pyth / Binance | max TRD Pyth / Binance | worst week Pyth / Binance | days above 2% | end TRD Pyth | peg expense Pyth |
+|---|---|---|---|---|---|---|
+| v8 2% | 4.21% / 4.41% | 4.4% / 5.4% | 3.4% / 4.3% | 32 / 53 | 2.2% | 0.06 pp |
+| v8 2.5% | **6.31%** / 5.58% | 9.6% / 6.7% | 4.6% / 5.4% | 61 / 69 | 6.5% | 0.17 pp |
+| g74c1 | 5.27% / 5.65% | 4.7% / 2.9% | 1.3% / 2.0% | 1 / 5 | 2.5% | 0.08 pp |
+| live | 5.99% / 6.04% | 47.0% / 18.2% | 14.8% / 12.4% | 22 / 135 | 41.0% | 0.96 pp |
+
+**Findings:**
+- **On F4 the picks tie again** (best 85% 6.5-7.7% on v8 for every pick since the best-80% runs): the generator version
+  moves all of them alike.
+- **The 2% pick pushes Generator A's statistic to 2.1%, far below any other pick, at a lower yield** (Generator A
+  APY 4.9%). Generator A is built from 2026's own weeks, so part of this is hindsight; the F4-only runs
+  (`-v8-f4only-`) take it out.
+- **The 2.5% pick earns the most of all the picks on the live feed** (6.3% on Pyth, above live's 6.0%), and its
+  real-tape worst week hardly depends on the fee (Pyth 4.1-5.9% and Binance 4.6-6.7% from 15 to 47.6 bp), unlike the
+  earlier picks'. But it stalls after the August pump (61-69 days above 2%) and ends the Pyth tape 6.5% under in the
+  December fall. Its settings are a different region: a day-long short window, slow EMAs and small price_scale steps
+  at a 41 bp fee.
+- **Peg expenses stay at 0.1-0.2 pp a year for all the picks:** their remaining discount is mostly the August stall,
+  an upward depeg with no debt left uncovered.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
