@@ -1,5 +1,5 @@
 """Figures for a minimum-tail run (optimize.py --minimize-tail): the search's progress by generation, and each path's
-worst-week TRD by percentile for the chosen point, live (at 30 bp and at the point's fee) and the other min-tail runs'
+worst-week TRD by percentile for the chosen point, live (as it runs, at 30 bp) and the other min-tail runs'
 picks (f4-drv's best when there are none) at their own fees.
 
     python scans/opt_cma/mintail_plots.py --run mintail-y2026-g1
@@ -25,7 +25,7 @@ import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 INK, MUTED, GRID = "#191919", "#6b6b6b", "#e4e3df"
-POINT, LIVE, LIVE_FEE, DRV = "#6a4ce2", "#9aa0a6", "#e17055", "#00b894"
+POINT, LIVE, DRV = "#6a4ce2", "#9aa0a6", "#00b894"
 OTHERS = (DRV, "#e1a100")  # the other runs' picks, in this order
 
 
@@ -108,12 +108,12 @@ def percentile(run: Path) -> Path:
         live, k = T.shape[1] - 1, near(own_fee[0])
         others = ([i for i, s in enumerate(names) if "(mintail-" in s or "(minbody-" in s]
                   or [i for i, s in enumerate(names) if "(f4-drv)" in s])
-        rows = [(0, k, POINT, 2, "-", f"{run.name} pick, {fees[k]:.1f} bp")]
-        rows += [(i, near(own_fee[i]), col, 1.5, "-", f"{names[i].rsplit('(', 1)[1][:-1]} pick, {fees[near(own_fee[i])]:.1f} bp")
+        short = lambda r: r.replace("minbody-y2026-", "").replace("mintail-y2026-", "")  # noqa: E731  (legend room)
+        rows = [(0, k, POINT, 2, "-", f"{short(run.name)} pick, {fees[k]:.1f} bp")]
+        rows += [(i, near(own_fee[i]), col, 1.5, "-", f"{short(names[i].rsplit('(', 1)[1][:-1])} pick, {fees[near(own_fee[i])]:.1f} bp")
                  for i, col in zip(others, OTHERS)]
+        # live only as it runs: at another fee it is a different design (at 60 bp: about a third of the yield)
         rows += [(live, near(30), LIVE, 2, "-", "live, 30 bp")]
-        if k != near(30):  # live at the pick's fee, when that is another sweep fee
-            rows += [(live, k, LIVE_FEE, 1.5, "--", f"live at {fees[k]:.1f} bp")]
         n = T.shape[0]
         x = (np.arange(n) + 0.5) / n * 100
         ax.axvspan(*span, color=GRID, alpha=0.6, lw=0)
