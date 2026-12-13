@@ -1497,16 +1497,18 @@ the blades). On F4 v8 alone live's score is 1.92%, under the 2% floor.
 
 | each at its own fee | v14 best 90% / score / APY / loss | Gen A best 90% / score / APY / loss | v14 December-like paths: max TRD / loss | real Pyth: APY / max TRD / end | real Binance: APY / max TRD / end |
 |---|---|---|---|---|---|
-| b85 v14 2% | 9.95 / 2.26 / 5.09 / 0.9% | 9.70 / 3.62 / 7.56 / 4.2% | 37.4 / 2.1% | 4.7 / **46.4 / 40.5%** | 6.6 / 12.8 / 9.3% |
-| **b90 v14 2%** | **9.75** / 2.11 / 5.30 / **0.6%** | 10.85 / 3.49 / 7.45 / 3.2% | **33.3** / 2.5% | **5.7 / 5.3 / 0.5%** | **6.9** / 9.6 / 3.3% |
-| **b90 v14 2.5%** | 10.98 / 2.47 / 5.11 / 1.2% | 9.93 / 3.52 / 7.11 / 4.2% | 38.6 / 3.5% | 5.5 / 6.2 / 0.0% | 5.8 / 7.1 / 1.8% |
+| b85 v14 2% | 10.27 / 2.26 / 5.09 / 0.9% | 10.84 / 3.62 / 7.56 / 4.2% | 37.9 / 3.2% | 4.7 / **46.4 / 40.5%** | 6.6 / 12.8 / 9.3% |
+| **b90 v14 2%** | 10.39 / 2.11 / 5.30 / **0.6%** | 11.25 / 3.49 / 7.45 / 3.2% | **34.7** / 2.1% | **5.7 / 5.3 / 0.5%** | **6.9** / 9.6 / 3.3% |
+| **b90 v14 2.5%** | 10.98 / 2.47 / 5.11 / 1.2% | 9.93 / 3.52 / 7.11 / 4.2% | 39.9 / 4.2% | 5.5 / 6.2 / 0.0% | 5.8 / 7.1 / 1.8% |
 | combined v8 2% | 11.01 / 1.46 / 3.59 / 0.9% | **3.33** / 2.59 / 4.86 / 2.2% | 38.1 / **1.4%** | 4.2 / 4.4 / 2.2% | 4.4 / 5.4 / 0% |
 | combined v8 2.5% | 13.03 / 3.05 / 5.36 / 1.5% | 8.98 / 4.26 / 7.94 / 3.2% | 42.4 / 3.5% | 6.3 / 9.6 / 6.5% | 5.6 / 6.7 / 2.8% |
 | live | 14.50 / 2.58 / 6.10 / 1.4% | 10.28 / 4.42 / 8.09 / 3.8% | 46.5 / 4.2% | 6.0 / 47.0 / 41.0% | 6.0 / 18.2 / 6.9% |
 
 Held-out v14 4001-5000 and Generator A 2001-2500. "December-like" means a 72 h fall of 8+ sigmas (284 of the 1000 v14
-paths). The v14 runs' own picks are at their exact fee; the rest are read between sweep fees (the `-b90-v14-f4only-f25w`
-run's comparison tables). Real feeds come from the pps traces at the exact fee.
+paths). The three v14 picks and live are at their exact fee (each run's `driver-static{,-gena}-paths.npz`); the combined
+picks are read between sweep fees (the `-b90-v14-f4only-f25w` run's comparison tables). Real feeds come from the pps
+traces at the exact fee. `trd-percentile-picks.png` in `-b90-v14-f4only-f25w` plots the two best-90% picks and live, path
+by path, with the real tapes placed at their percentile.
 
 **Findings:**
 - **On the real feeds the best-90% picks pass the December test that broke the best-85% one.**
@@ -1516,16 +1518,19 @@ run's comparison tables). Real feeds come from the pps traces at the exact fee.
   feeds for every sweep fee from 120 bp up. Below 120 bp it flips between 17% and 51%, the knife edge seen with every
   pick at 30-65 bp. The 2.5% pick at 59.5 bp is on a calm stretch (48-60 bp: 6-7%) but next to a 45% spike at 76 bp on
   Pyth.
-- **On v14's own December-like paths the 2% pick is the most protective** (maximum TRD 33% against 37-46%).
-- **Generator A disagrees:** both best-90% picks are no better than live on its best-90% mean (9.9-10.9% against 10.3%).
+- **On v14's own December-like paths the 2% pick is the most protective** (maximum TRD 35% against 38-46%).
+- **On the paths the best-85% and best-90% picks are almost the same.** v14 best-90% means are 10.3-11.0%; Generator A
+  9.9-11.3%.
+- **Generator A disagrees:** all three v14 picks are no better than live on its best-90% mean (9.9-11.3% against 10.3%).
   Their full-loss shares are 3.2-4.2%, against 2.2-3.2% for the combined picks. Generator A, built from 2026's own
   weeks, still favours the low-RPF combined region.
 - **The cost:**
   - the 2% pick stalls longer on Binance (98 days above 2%, peg expense 1.05 pp a year), on its tiny price_scale steps;
   - its v14 score sits at the floor (2.11%);
   - the 161 bp fee is far outside every earlier pick.
-- **The percentile matters more than the generator here.** With v14, the best 90% moved the pick from a December
-  failure to a December pass on both feeds.
+- **The December difference is mostly where each fee falls on the real tape's knife edge,** not the percentile. The
+  best-85% pick's 65.4 bp is inside a bad stretch on Pyth (60-76 bp: 12-15% worst week, 46% peak). The best-90% 2.5%
+  pick's 59.5 bp is just below it. The 2% pick's 161.5 bp is in the stable region above 120 bp.
 
 
 ## Running it
