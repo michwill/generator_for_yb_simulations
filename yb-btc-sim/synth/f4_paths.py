@@ -44,7 +44,35 @@ def _frozen(name: str):
 #             cascades (a 5-day cooldown instead of 30 days when already 10% down over 30 days, a 2.2x hazard boost
 #             there instead of 1.6x) and the waterfall / squeeze settings back as config fields. With the cooldown at 720
 #             h and the boost at 1.6 it is v7 bit for bit (400 seeds).
-_V6, _V7, _V8 = _frozen("f4_v6"), _frozen("f4_v7"), _frozen("f4_v8")
+#   f4_v9.py  the ninth, 2026-12-13 (the container repo's a9c4c7f; sha256 e96a6bab...): a capitulation regime (a slow
+#             1-year fragility state scaling volatility, cascade hazard and severity; cascades armed mostly once 12-20%
+#             off the 30-day high; 1-3 leg sequences ending in a two-punch climax within 24-44 h; a 30-day floor and a
+#             210-day pause after a climax), sigma0 1.095%/h, cascade sigma cap 6.8%/h. With the regime off, sigma0
+#             at 1.24% and the cap at 3.6% it is v8 bit for bit (400 seeds).
+#   f4_v10.py the tenth, 2026-12-13 (the container repo's ff2f6c8; sha256 c050cc4b...): v9's regime with every size and
+#             trigger in units of the current volatility (cascade and squeeze drifts, sigma caps, drawdown triggers, the
+#             calm range), multi-day legs and a 28-48 h five-wave climax instead of flash punches, a 6-month fragility
+#             state, sigma0 1.19%/h and 4 h bursts weighted up. v9 is not reachable from it (frozen above); with the
+#             regime off and sigma0 at 1.24% it is v8.
+#   f4_v11.py the eleventh, 2026-12-13 (the container repo's edd9951; sha256 93b7615a...): v10 with stronger cycle-phase
+#             contrast in cascades and squeezes, 24-40 h climaxes, a cooler post-climax rebound, five-wave bursty squeezes
+#             scaled sub-linearly with volatility, and scripted 4-6 h "E1" impulses of about 5-6.4% (6.5 a year).
+#   f4_v12.py the twelfth, 2026-12-13 (the container repo's e66c036; sha256 97c70c28...): v11 with fragility driving
+#             crash depth convexly, the equilibrium tether off during waterfalls and refills, 44-64 h climaxes, capped
+#             calm-phase washouts and 3-5 h impulses of a smooth 3-7.8%.
+#   f4_v13.py the thirteenth, 2026-12-13 (the container repo's 3e3e44e; sha256 8ae8d86f...): v12 with 30-46 h climaxes,
+#             about a week between legs, a stronger post-climax bounce and crash thresholds set per cycle phase and era.
+#   f4_v14.py the fourteenth, 2026-12-13 (the container repo's 30eb57e; sha256 ca9f2c1f...): v13 without the per-era,
+#             event-named thresholds (uniform cycle-phase tilts instead), calibrated on 2018-2024 by its author.
+_V6, _V7, _V8, _V9, _V10, _V11, _V12, _V13, _V14 = (
+    _frozen("f4_v6"), _frozen("f4_v7"), _frozen("f4_v8"), _frozen("f4_v9"), _frozen("f4_v10"), _frozen("f4_v11"),
+    _frozen("f4_v12"), _frozen("f4_v13"), _frozen("f4_v14"))
+F4_V14 = _V14.F4OscillatorConfig()
+F4_V13 = _V13.F4OscillatorConfig()
+F4_V12 = _V12.F4OscillatorConfig()
+F4_V11 = _V11.F4OscillatorConfig()
+F4_V10 = _V10.F4OscillatorConfig()
+F4_V9 = _V9.F4OscillatorConfig()
 F4_V8 = _V8.F4OscillatorConfig()
 F4_V7 = _V7.F4OscillatorConfig()
 F4_V6 = _V6.F4OscillatorConfig()
@@ -56,7 +84,7 @@ F4_V5 = replace(F4_V6, enable_squeeze_cascade=False, cascade_hazard_per_yr=0.50,
 F4_CHOP = replace(F4_V5, enable_deleveraging_cascade=False)  # the fourth version (commit 4af1923)
 F4_NOCHOP = replace(F4_CHOP, enable_post_shock_chop=False)   # the third
 # gridscan's SCAN_F4 variants: the config (None: the generator as it is now)
-VARIANTS = {"latest": None, "v8": F4_V8, "v7": F4_V7, "squeeze": F4_V6, "cascade": F4_V5, "chop": F4_CHOP, "nochop": F4_NOCHOP}
+VARIANTS = {"latest": None, "v14": F4_V14, "v13": F4_V13, "v12": F4_V12, "v11": F4_V11, "v10": F4_V10, "v9": F4_V9, "v8": F4_V8, "v7": F4_V7, "squeeze": F4_V6, "cascade": F4_V5, "chop": F4_CHOP, "nochop": F4_NOCHOP}
 
 
 def generator(config=None):

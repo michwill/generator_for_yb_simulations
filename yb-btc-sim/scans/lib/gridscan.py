@@ -26,6 +26,18 @@ Oracle (SCAN_ORACLE)
            arbitrageurs trade at (scans/oracle_2026); results/raw<...>-shift+6
 F4 variant (SCAN_F4)
   latest   the generator as it is now (btc_f4_oscillator_simulator); results/raw<...>-latest
+  v14      the fourteenth version (2026-12-13, frozen in synth/f4_frozen/f4_v14.py): v13 with uniform cycle-phase tilts
+           instead of per-era thresholds; results/raw<...>-v14
+  v13      the thirteenth version (2026-12-13, frozen in synth/f4_frozen/f4_v13.py): v12 with faster climaxes, spaced
+           legs and per-phase crash thresholds; results/raw<...>-v13
+  v12      the twelfth version (2026-12-13, frozen in synth/f4_frozen/f4_v12.py): v11 with fragility driving crash depth
+           and the tether off during cascades; results/raw<...>-v12
+  v11      the eleventh version (2026-12-13, frozen in synth/f4_frozen/f4_v11.py): v10 with stronger cycle-phase contrast,
+           five-wave squeezes and scripted 4-6 h impulses; results/raw<...>-v11
+  v10      the tenth version (2026-12-13, frozen in synth/f4_frozen/f4_v10.py): v9's regime with every size and trigger
+           scaled by the current volatility, multi-day legs and a 28-48 h climax; results/raw<...>-v10
+  v9       the ninth version (2026-12-13, frozen in synth/f4_frozen/f4_v9.py): a capitulation regime (slow fragility
+           state, drawdown-armed multi-leg cascades ending in a climax, a post-climax floor); results/raw<...>-v9
   v8       the eighth version (2026-12-12 night, frozen in synth/f4_frozen/f4_v8.py): v7 with cascades that can cluster
            when the price is already 10% down over 30 days (5-day cooldown, 2.2x hazard); results/raw<...>-v8
   v7       the seventh version (2026-12-12 evening, frozen in synth/f4_frozen/f4_v7.py): slower, smoother squeezes, 4 h

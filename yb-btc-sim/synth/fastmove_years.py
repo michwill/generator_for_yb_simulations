@@ -115,7 +115,7 @@ def add(variant: str, n: int = 400) -> None:
         print(f"{f.stem}: F4 {variant} {n} paths", flush=True)
 
 
-LABELS = {"f4_latest": "F4 latest", "f4_v8": "F4 v8", "f4_v7": "F4 v7", "f4_squeeze": "F4 v6", "f4_cascade": "F4 v5", "gena": "Gen A"}
+LABELS = {"f4_latest": "F4 latest", "f4_v14": "F4 v14", "f4_v13": "F4 v13", "f4_v12": "F4 v12", "f4_v11": "F4 v11", "f4_v10": "F4 v10", "f4_v9": "F4 v9", "f4_v8": "F4 v8", "f4_v7": "F4 v7", "f4_squeeze": "F4 v6", "f4_cascade": "F4 v5", "gena": "Gen A"}
 
 
 def table() -> str:
