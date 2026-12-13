@@ -1424,6 +1424,54 @@ score 3.83%; worst 25% 30.0% / 24.9% (live 35.3% / 40.8%).
 - **Peg expenses stay at 0.1-0.2 pp a year for all the picks:** their remaining discount is mostly the August stall,
   an upward depeg with no debt left uncovered.
 
+### `minbody-y2026-b85-v8-f4only-f20w` and `-f25w`: F4 v8 alone in the search
+
+**Why (user):** the coming year cannot be bootstrapped (and bootstrapping the year before would mislead), so a
+forward-looking setup has F4 only. These are the v8 searches without Generator A: what such a setup would pick, with
+Generator A and the real tapes as checks it never trained on.
+
+**Method:** as `-v8-f20w` / `-f25w` with one source (`--ids 1-2000`, no `--source2`, `--tail-both` or
+`--floor-each`): the best-85% mean of F4 v8's worst-week TRD, its worst 25% within live's, the score at least 2% /
+2.5% (`results/night6-2026-12-12.sh`, 2026-12-13 02:49-07:21 UTC; slower from about 04:00, with another user's jobs on
+the blades). On F4 v8 alone live's score is 1.92%, under the 2% floor.
+
+**The picks:**
+- **2% (g98c12):** calm RPF 0.238, storm 0.451 at 1.25×, windows 7.2 h / 6.0 d, 46.7 bp, LevAMM fee 0.93%, fast / slow
+  EMA 0.63 h / 1.36 h, a large pool step limit (1.2%).
+- **2.5% (g86c2):** calm RPF 0.360, storm 0.628 at 2.65×, windows 20.3 h / 21.8 d, 55.1 bp, LevAMM fee 0.64%.
+
+| each at its exact fee | F4 v8 best 85% | score | APY | loss | Gen A best 85% | score | APY | loss |
+|---|---|---|---|---|---|---|---|---|
+| **F4-only 2%** (46.7 bp) | **5.84%** | 2.06% | 5.02% | 0.5% | 6.64% | 3.28% | 7.28% | 3.4% |
+| **F4-only 2.5%** (55.1 bp) | 6.93% | 2.59% | 5.81% | 0.8% | 8.69% | 3.78% | 8.02% | 3.6% |
+| combined 2% (v8, 31.3 bp) | 6.87% | 2.05% | 4.72% | 0.5% | **2.12%** | 3.17% | 4.87% | 2.0% |
+| combined 2.5% (v8, 41.3 bp) | 6.59% | 2.65% | 5.21% | 0.4% | 5.52% | 3.51% | 5.85% | 2.4% |
+| live (30 bp) | 8.97% | 2.04% | 6.48% | 0.8% | 9.09% | 4.42% | 8.09% | 3.8% |
+
+| real tape, exact fee | APY Pyth / Binance | max TRD Pyth / Binance | worst week Pyth / Binance | days above 2% | end TRD Pyth / Binance | peg expense Pyth / Binance |
+|---|---|---|---|---|---|---|
+| F4-only 2% | 5.34% / 5.22% | 7.6% / 12.3% | 4.3% / 5.6% | 55 / 74 | 4.8% / 8.7% | 0.12 / 0.56 pp |
+| F4-only 2.5% | 6.44% / 6.82% | **25.7%** / 13.5% | 5.6% / 6.0% | 73 / 84 | **21.2%** / 9.9% | 0.52 / 0.79 pp |
+| combined 2% | 4.21% / 4.41% | 4.4% / 5.4% | 3.4% / 4.3% | 32 / 53 | 2.2% / 0% | 0.06 / 0.07 pp |
+| combined 2.5% | 6.31% / 5.58% | 9.6% / 6.7% | 4.6% / 5.4% | 61 / 69 | 6.5% / 2.8% | 0.17 / 0.10 pp |
+| live | 5.99% / 6.04% | 47.0% / 18.2% | 14.8% / 12.4% | 22 / 135 | 41.0% / 6.9% | 0.96 / 2.84 pp |
+
+**Findings:**
+- **On F4, the forward-looking measure, the F4-only picks are as good or better** (2%: 5.8% against 6.9%) and pay more,
+  as they should.
+- **What Generator A adds is protection against deep crash sequences.** It replays 2026's February and December
+  crashes in most of its paths; F4 v8's crash years are shallower than real ones (REPORT.md section 4). Trained on F4
+  alone, the picks barely improve on live's Generator A full-loss risk (3.4-3.6% against 3.8%; combined 2.0-2.4%), and
+  on the real tape they end the December fall deeper: the 2% pick 8.7% under on Binance (combined 0%), the 2.5% pick
+  21% under on Pyth with a 25.7% peak on 2026-12-05 (combined 6.5% / 9.6%).
+- **The higher floor makes it worse:** to earn a 2.5% score on F4 the F4-only search moves toward live (RPF 0.36 /
+  storm 0.63, 55 bp), which pays well (6.4-6.8% on the real tape) but is nearly as exposed as live on Generator A
+  (8.7% best-85%, against 9.1%).
+- **At 2% the gap is moderate** (the F4-only pick earns about a point more on the real tape, with a deeper December
+  end); at 2.5% the combined scan is clearly safer at about the same yield.
+- Part of Generator A's advantage is hindsight on 2026, but real crash years are deeper than F4's in general, so the
+  F4 fix (crash-year depth, the check kit's priority 2) is what would let F4-only training stand alone.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -1493,6 +1541,7 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # minbody-y2026-b85-sq-f20w, -f25w (the same on F4's sixth version, SCAN_F4=squeeze): results/night4-2026-12-12.sh
 # minbody-y2026-b85-v8-f20w, -f25w (on F4's eighth version, SCAN_F4=v8): results/night5-2026-12-12.sh, which waits for
 # night4 and then installs code staged in ~/generator_for_yb_simulations/staged-night5
+# minbody-y2026-b85-v8-f4only-f20w, -f25w (F4 v8 alone, no --source2): results/night6-2026-12-12.sh after night5
 # the picks on F4's sixth version against the fifth, on the same held-out seeds (about 2 min on 14 blades):
 bash scans/opt_cma/results/f4-squeeze/check-chain.sh
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs
