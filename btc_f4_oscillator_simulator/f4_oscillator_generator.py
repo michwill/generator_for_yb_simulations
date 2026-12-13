@@ -154,16 +154,87 @@ class F4OscillatorConfig:
     cascade_drift_cap: float = 0.45                         # Upper cap on drift component (bounds tail near Mar 2020 ~-50%)
     cascade_vol_boost: float = 3.6                          # Conductance-collapse volatility multiplier during waterfall
     cascade_vol_boost_cap: float = 4.2                      # Upper cap on conductance-collapse vol multiplier
-    cascade_sigma_cap: float = 0.036                        # Epoch-invariant hourly sigma cap during cascade (~3.6%/h, Mar 2020)
+    cascade_sigma_cap: float = 0.036                        # Legacy v8 fixed hourly sigma cap (~3.6%/h; v10 uses cascade_sigma_cap_mult * base_sig)
     cascade_deadcat_prob: float = 0.11                      # ~11% dead-cat / no-bounce stall share (2/19 real BTC crashes)
     cascade_retrace_mean: float = 0.40                      # Target mean refill share (used when quantized attractors disabled)
     cascade_cooldown_hours: int = 720                       # 30-day cooldown between distinct downward cascades in normal/calm regimes
     cascade_drawdown_cooldown_hours: int = 120              # 5-day cooldown when already in >10% 30d drawdown (allows clustered 2nd legs)
     cascade_drawdown_loc_mult: float = 2.20                 # Local fragility boost when trailing 30d return < -10%
-    cascade_hours_min: int = 28                             # Minimum downward waterfall duration (hours)
-    cascade_hours_max: int = 64                             # Maximum downward waterfall duration (hours, inclusive)
+    cascade_hours_min: int = 28                             # Minimum downward waterfall duration (hours, legacy v8 mode)
+    cascade_hours_max: int = 64                             # Maximum downward waterfall duration (hours, inclusive, legacy v8 mode)
     cascade_gamma_shape: float = 0.50                       # Bursty Gamma shape for Phase 1 waterfall weights
     cascade_front_loaded: bool = False                      # Legacy exp(-t/1.1T) front-load toggle (False = pure Gamma multi-wave)
+
+    # Treatise Rydberg Radiative Cascade & Volatility-Scaled Capitulation Regime (v10):
+    # - Dimensionless scaling in units of current epoch-decayed volatility base_sig(t) / ann_vol(t)
+    #   (Theorem 770, Theorem 782(i), Eq. 187.7): crash amplitudes, hourly sigma caps, drawdown triggers,
+    #   and calm-squeeze thresholds scale automatically as BTC volatility halves across epochs.
+    # - Rydberg radiative cascade (Theorem 782(i)-(iii), Theorem 781(vi) l=4 5D=0D wall):
+    #   Delta_l = -1 selection rule steps n in {4, 3, 2} -> 1 (1..3 legs) with transition amplitude
+    #   sqrt((1-x*)(n_l^-2 - n_u^-2)) * ann_vol(t), delivering real 1-2d preliminary declines and a
+    #   5-wave (3+2, Proposition 765(ii)) Lyman-alpha (2p->1s) climax over 24-44h (NO flash punches).
+    # - Slow 6-month (m=102) zero-mean fragility OU F_t partitioned with g_long + exact algebraic
+    #   g_short split x* (1h) + (1-b) (4h) + (b-x*) (36h) = 1.0, plus n=1 ground-state Q->0 recovery.
+    enable_capitulation_regime: bool = True                 # Toggle v10 Treatise Rydberg volatility-scaled capitulation regime
+    fragility_tau_hours: float = 4383.0                     # Slow 6-month (m=102) zero-mean leverage-fragility OU timescale
+    fragility_vol_scale: float = 0.19                       # Year-to-year base vol dispersion (partitioned with g_long)
+    fragility_hazard_scale: float = 2.10                    # Cascade hazard dispersion by fragility state (separates calm vs crash years)
+    fragility_sev_scale: float = 0.94                       # Convex Onsager/VPIN fragility-to-depth slope for F_t > 0 (Thm. 766(ii))
+    cascade_unstressed_mult: float = 0.02                   # Minimal cascade hazard when dd30_in_vol < trigger_1_vol
+    cascade_dd_trigger_1: float = 0.125                     # Legacy v9 absolute 1st drawdown trigger (kept for config compatibility)
+    cascade_dd_trigger_2: float = 0.205                     # Legacy v9 absolute 2nd drawdown trigger (kept for config compatibility)
+    cascade_dd_trigger_1_vol: float = 0.38                  # v10+ 1st drawdown stress threshold in units of local regime ann_vol
+    cascade_dd_trigger_2_vol: float = 0.50                  # v10+ 2nd drawdown stress threshold in units of local regime ann_vol
+    cascade_dd_boost_1: float = 16.0                        # Hazard boost when dd30_in_vol >= trigger_1_vol
+    cascade_dd_boost_2: float = 260.0                       # Hazard boost when dd30_in_vol >= trigger_2_vol
+    cascade_climax_base_frac: float = 0.45                  # Legacy v9 climax base frac (kept for config compatibility)
+    cascade_dd_sev_slope: float = 0.85                      # Legacy v9 dd severity slope (kept for config compatibility)
+    cascade_sigma_cap_mult: float = 2.22                    # Volatility-scaled hourly sigma cap (x phase-modulated base_sig)
+    cascade_rydberg_scale: float = 0.195                    # Dimensionless Rydberg amplitude prefactor on sqrt((1-x*)(n_l^-2 - n_u^-2))*ann_vol
+    cascade_rydberg_pareto: float = 0.100                   # Pareto(1+sqrt(3)) severity overhang on Lyman-alpha (2p->1s) climax
+    cascade_drift_cap_vol: float = 0.90                     # Upper cap on single-leg drift in units of local regime ann_vol
+    cascade_single_leg_log_cap: float = 0.68                # Absolute single-leg log-drop ceiling (prevents >50% 2d legs distorting VR)
+    cascade_exog_frag_threshold: float = 1.10               # Uniform epoch-blind fragility z-threshold for multi-leg crashes outside Markdown
+    cascade_exog_frag_halving_pre: float = 0.48             # Legacy v13 per-era field (unused in general epoch-blind v14; kept for config compat)
+    cascade_exog_frag_markup_pre: float = 1.02              # Legacy v13 per-era field (unused in general epoch-blind v14; kept for config compat)
+    cascade_exog_frag_markup_post: float = 1.90             # Legacy v13 per-era field (unused in general epoch-blind v14; kept for config compat)
+    cascade_exog_frag_accum: float = 2.25                   # Legacy v13 per-era field (unused in general epoch-blind v14; kept for config compat)
+    cascade_calm_wash_cap_vol: float = 0.42                 # Single-shell non-Markdown washout leg cap in units of local regime ann_vol
+    cascade_calm_dd_budget_accum: float = 0.46              # Legacy v13 calm budget (unused in general epoch-blind v14; kept for config compat)
+    cascade_calm_dd_budget_markup: float = 0.58             # Legacy v13 calm budget (unused in general epoch-blind v14; kept for config compat)
+    cascade_dd_sev_slope_vol: float = 0.55                  # Climax severity growth with prior drawdown / ann_vol
+    cascade_climax_hours_min: int = 30                      # Lyman-alpha (2p->1s) 5-wave climax min duration (h, crisp 30-46h < 72h)
+    cascade_climax_hours_max: int = 46                      # Lyman-alpha (2p->1s) 5-wave climax max duration (h, <72h)
+    cascade_mid_bounce_min: int = 68                        # Inter-leg Rydberg relief bounce min duration (h; bounce+cooldown ~7d m=97)
+    cascade_mid_bounce_max: int = 100                       # Inter-leg Rydberg relief bounce max duration (h)
+    cascade_mid_cooldown_min: int = 80                      # Inter-leg Rydberg consolidation cooldown min duration (h)
+    cascade_mid_cooldown_max: int = 116                     # Inter-leg Rydberg consolidation cooldown max duration (h)
+    cascade_multileg_p2: float = 0.32                       # Fragile-regime prob of n_start=3 (2-leg: 3->2->1 Balmer + Lyman)
+    cascade_multileg_p3: float = 0.55                       # Fragile-regime prob of n_start=4 (3-leg: 4->3->2->1 Paschen + Balmer + Lyman)
+    cascade_climax_cooldown_hours: int = 4320               # 180-day leverage-rebuild cooldown after n=1 ground-state purge
+    cascade_purge_hours: int = 720                          # 30-day post-climax n=1 (Q->0) quiet-base window
+    cascade_purge_bid_strength: float = 0.115               # Level-3 Archive spot-accumulation bid near n=1 bottom during purge & bounce
+    cascade_rebound_vol_decay: float = 0.24                 # Cooled Phase 2 rebound vol boost after Q->0 climax
+    cascade_rebound_cap_mult: float = 0.92                  # Sub-linear Phase 2 rebound reference cap at 45% vol baseline
+    cascade_rebound_vol_exp: float = 0.26                   # Sub-linear Phase 2 rebound vol exponent (keeps low-vol bounce full, high-vol maxup clean)
+    squeeze_drift_vol_med: float = 0.34                     # Upward squeeze drift in units of local ann_vol
+    squeeze_drift_vol_scale: float = 0.06                   # Upward squeeze Pareto overhang in units of local ann_vol
+    squeeze_drift_cap_vol: float = 0.48                     # Upward squeeze drift cap in units of local ann_vol
+    squeeze_calm_range_vol: float = 0.32                    # Calm-compression 30d range threshold in units of local ann_vol (~15% in 2025-26)
+    squeeze_sigma_cap_mult: float = 3.0                     # Volatility-scaled hourly sigma cap during squeezes (x base_sig)
+    squeeze_vol_exponent: float = 0.55                      # Sub-linear high-vol squeeze scaling (caps 2018 overshoot, exact at 50% vol)
+    squeeze_5wave_gamma_shape: float = 0.22                 # Bursty Prop 765(ii) 5-wave (3+2) calm-squeeze Gamma shape (g1 ~4.2%, vr72 ~8.2)
+
+    # Para-Market Singlet (S=0, Delta_S=0) Clean E1 Dipole 4-6h Impulses (v11, Theorem 783(ii)):
+    # Everyday ~4-sigma 4-6h repricing impulses (zero mean, sub-linearly scaled, ~2 sig/h -> zero effect on max1h_sig)
+    # that close the low-volatility (2023-2026) 6-hour fast-move gap without clumping or inflating VR.
+    enable_e1_dipole_impulses: bool = True                  # Toggle v11+ Para-Market Singlet E1 3-5h dipole impulses (active with capitulation regime)
+    e1_dipole_hazard_per_yr: float = 8.2                    # Mean arrival rate of clean 3-5h E1 dipole impulses per year
+    e1_dipole_amp_min: float = 0.030                        # Smooth lower bound on E1 dipole log amplitude at 47% baseline vol
+    e1_dipole_amp_max: float = 0.078                        # Smooth upper bound on E1 dipole log amplitude at 47% baseline vol
+    e1_dipole_gamma_shape: float = 5.0                      # Smooth Gamma shape for wide 3-7.8% E1 impulse spectrum (no 5% cliff)
+    e1_dipole_vol_exponent: float = 0.40                    # Sub-linear vol exponent on (ann_vol / 0.47)
+    e1_dipole_cooldown_hours: int = 144                     # 6-day minimum spacing between distinct E1 dipole impulses
 
     # Upward Short-Squeeze / Calm-Compression Breakout Cascade (Apr 2019, Jan 2023, Aug 2026)
     enable_squeeze_cascade: bool = True
@@ -192,7 +263,7 @@ class F4OscillatorConfig:
     # Decays continuously along block issuance halving 2^(-t/T_H) (Eq. 187.7 two-beam
     # crossover resonance 1/2) toward the continuous self-closure floor x* = 0.267785:
     #     sigma_base(t) = sigma0_hourly * [x* + (1 - x*) * 2^(-t / T_H)]
-    sigma0_hourly: float = 0.01240
+    sigma0_hourly: float = 0.01175
 
 
 class F4StepOscillatorGenerator:
@@ -377,17 +448,28 @@ class F4StepOscillatorGenerator:
         w_long = np.array([amps[2] ** 2, amps[3] ** 2], dtype=np.float64)
         w_long /= np.sum(w_long)
         g_long = math.sqrt(w_long[0]) * rungs[2] + math.sqrt(w_long[1]) * rungs[3]
-        sig_long = c.b_offset  # 1st vacuum half-offset b = (1 - x*)/2 ≈ 0.366107
+        sig_long = (
+            math.sqrt(max(0.015, (0.245 ** 2) - c.fragility_vol_scale ** 2))
+            if c.enable_capitulation_regime
+            else c.b_offset
+        )  # Partition macro log-vol variance across 16d/91d & 6-mo fragility shell F_t
         regime_var_mult = np.exp(2.0 * sig_long * g_long - 2.0 * (sig_long ** 2))
 
         # (B) 24 Short Roots ONLY (1h white, 4h rung 0, 36h rung 1): Bounded Inverse-Gamma Cavity Bursts
-        # Exact algebraic unit partition: b (1h) + 1/2 (4h intraday burst) + x*/2 (36h) = 1.0
+        # v10 exact algebraic unit partition: x* (1h) + (1 - b) (4h burst) + (b - x*) (36h) = 1.0
         eta_1h = rng.standard_normal(n_steps)
-        g_short = (
-            math.sqrt(c.b_offset) * eta_1h
-            + math.sqrt(0.5) * rungs[0]
-            + math.sqrt(0.5 * c.x_star) * rungs[1]
-        )
+        if c.enable_capitulation_regime:
+            g_short = (
+                math.sqrt(c.x_star) * eta_1h
+                + math.sqrt(c.triage_1_minus_b) * rungs[0]
+                + math.sqrt(max(0.0, c.b_offset - c.x_star)) * rungs[1]
+            )
+        else:
+            g_short = (
+                math.sqrt(c.b_offset) * eta_1h
+                + math.sqrt(0.5) * rungs[0]
+                + math.sqrt(0.5 * c.x_star) * rungs[1]
+            )
 
         grid_g = np.linspace(-7.5, 7.5, 5001)
         chi_grid = gamma_dist.ppf(norm.cdf(-grid_g), a=0.5 * c.df_f4, scale=2.0)
@@ -434,11 +516,31 @@ class F4StepOscillatorGenerator:
         # Dedicated deterministic sub-streams for Deleveraging Cascade & Upward Squeeze so core RNG stays invariant
         casc_rng = np.random.default_rng((seed if seed is not None else 0) + 774186)
         sqz_rng = np.random.default_rng((seed if seed is not None else 0) + 774187)
+        frag_rng = np.random.default_rng((seed if seed is not None else 0) + 774188)
+        e1_rng = np.random.default_rng((seed if seed is not None else 0) + 774189)
+        e1_rem_h = 0
+        e1_cooldown = 0
+        e1_weights = None
+        e1_step_i = 0
+        e1_target = 0.0
+        p_e1_hr = c.e1_dipole_hazard_per_yr / 8766.0
         casc_phase = 0           # 0=idle, 1=down waterfall, 2=down refill, 3=up squeeze, 4=up shelf consolidation
         casc_armed = False
         casc_cooldown = 0
         sqz_armed = False
         sqz_cooldown = 0
+        frag_phi = math.exp(-1.0 / max(24.0, c.fragility_tau_hours))
+        frag_innov_sd = math.sqrt(max(1e-12, 1.0 - frag_phi * frag_phi))
+        frag_state = float(frag_rng.standard_normal()) if c.enable_capitulation_regime else 0.0
+        casc_n_cur = 1           # Current Rydberg nesting depth n in {1, 2, 3, 4} (Thm. 782; n=1 = ground state)
+        casc_is_climax = True
+        casc_is_calm_wash = False
+        seq_high_lp = log_prices[0]
+        purge_rem_h = 0
+        purge_floor_lp = log_prices[0]
+        purge_scale = 0.0
+        sqrt_yr = math.sqrt(8766.0)
+        e0_ryd = 1.0 - c.x_star  # Fundamental n=1 single-stream wipeout energy E_0 = 1 - x* = 0.732215 (Thm. 782)
         casc_rem_h = 0
         casc_weights = None
         casc_step_i = 0
@@ -509,16 +611,41 @@ class F4StepOscillatorGenerator:
                 quiet_dip = 0.0
             phase_mult = ((1.0 - c.cartan_skew_a23) + mania_boost + halving_pulse - quiet_dip) ** 2
 
-            # Check trailing 30-day (720h) calm-compression regime in O(1) via monotonic deques
+            # Slow 6-month (m=102) zero-mean leverage-fragility OU state F_t
+            if c.enable_capitulation_regime:
+                frag_state = frag_phi * frag_state + frag_innov_sd * float(frag_rng.standard_normal())
+                frag_clamped = max(-2.2, min(2.2, frag_state))
+                frag_var_mult = math.exp(2.0 * c.fragility_vol_scale * frag_clamped - 2.0 * (c.fragility_vol_scale ** 2))
+                frag_haz_mult = math.exp(c.fragility_hazard_scale * frag_clamped - 0.5 * (c.fragility_hazard_scale ** 2))
+                # Convex Onsager/VPIN fragility-to-depth coupling (Theorem 766(ii))
+                frag_sev_mult = max(0.24, min(3.60, math.exp((c.fragility_sev_scale if frag_clamped > 0.0 else 0.72) * frag_clamped)))
+            else:
+                frag_var_mult = 1.0
+                frag_haz_mult = 1.0
+                frag_sev_mult = 1.0
+
+            # Check trailing 30-day (720h) calm-compression regime in O(1) via monotonic deques.
+            # True local regime annualized volatility includes BOTH 4-phase eversion envelope AND slow fragility weather!
+            sig_base_t = base_sig_arr[t]
+            sig_ph_t = sig_base_t * math.sqrt(phase_mult)
+            sig_loc_t = sig_ph_t * math.sqrt(frag_var_mult)
+            ann_vol_t = (sig_loc_t if c.enable_capitulation_regime else sig_base_t) * sqrt_yr
+            ann_vol_calm = sig_ph_t * sqrt_yr
             if c.enable_squeeze_cascade or c.enable_deleveraging_cascade:
                 win_lo = t - 720
                 while dq_min and dq_min[0][0] < win_lo:
                     dq_min.popleft()
                 while dq_max and dq_max[0][0] < win_lo:
                     dq_max.popleft()
-                is_calm_30d = (t >= 168) and ((dq_max[0][1] - dq_min[0][1]) <= calm_log_rng_max)
+                calm_thr_t = math.log(1.0 + c.squeeze_calm_range_vol * ann_vol_calm) if c.enable_capitulation_regime else calm_log_rng_max
+                is_calm_30d = (t >= 168) and ((dq_max[0][1] - dq_min[0][1]) <= calm_thr_t)
             else:
                 is_calm_30d = False
+
+            dd30_now = (dq_max[0][1] - log_prices[t]) if (dq_max and t >= 24) else 0.0
+            dd30_in_vol = dd30_now / max(0.15, ann_vol_t)
+            if purge_rem_h > 0:
+                purge_rem_h -= 1
 
             # Arm leverage-fragility catalysts via rare Poisson clocks when idle & off cooldown
             if casc_phase == 0:
@@ -526,10 +653,50 @@ class F4StepOscillatorGenerator:
                     if casc_cooldown > 0:
                         casc_cooldown -= 1
                     elif not casc_armed:
-                        if c.cascade_phase_modulation:
-                            # Empirical 2017-2026 BTC & Prop. 765(i) Wyckoff cycle-phase dependence:
-                            # Distribution/Markdown [b, 1-b) = 1.6x, Markup [0, b) = 1.0x, Late Bear [1-b, 1) = 0.35x;
-                            # plus local 30d fragility boost (1.6x when r30 < -10%, 0.5x when dead calm <=15% rng).
+                        if c.enable_capitulation_regime:
+                            if casc_n_cur > 1:
+                                # Next Delta_l=-1 Rydberg step (3->2 or 2->1) arms once intermediate consolidation completes
+                                if (seq_high_lp - log_prices[t]) >= 0.10 * ann_vol_t:
+                                    casc_armed = True
+                                else:
+                                    casc_n_cur = 1
+                            else:
+                                if c.cascade_phase_modulation:
+                                    # General, epoch-blind Proposition 765(i) Wyckoff 3-phase tilt + uniform fragility hazard:
+                                    # Markdown [b, 1-b) has higher crash propensity; Markup [0, b) & Accumulation [1-b, 1) stay
+                                    # milder at median fragility while remaining fully open to fragile-state multi-leg crashes.
+                                    frag_t_mod = max(0.72, min(1.28, math.exp(-0.20 * frag_clamped)))
+                                    if c.b_offset <= ph < c.triage_1_minus_b:
+                                        ph_mult_c = 2.30
+                                        t1_eff = c.cascade_dd_trigger_1_vol * 0.86 * frag_t_mod
+                                        t2_eff = c.cascade_dd_trigger_2_vol * 0.88 * frag_t_mod
+                                    elif ph < c.b_offset:
+                                        ph_mult_c = 0.44
+                                        t1_eff = c.cascade_dd_trigger_1_vol * 0.94 * frag_t_mod
+                                        t2_eff = c.cascade_dd_trigger_2_vol * 1.08 * frag_t_mod
+                                    else:
+                                        ph_mult_c = 0.38
+                                        t1_eff = c.cascade_dd_trigger_1_vol * 0.96 * frag_t_mod
+                                        t2_eff = c.cascade_dd_trigger_2_vol * 1.10 * frag_t_mod
+                                else:
+                                    ph_mult_c = 1.0
+                                    t1_eff = c.cascade_dd_trigger_1_vol
+                                    t2_eff = c.cascade_dd_trigger_2_vol
+                                if dd30_in_vol >= t2_eff:
+                                    dd_mult_c = c.cascade_dd_boost_2
+                                elif dd30_in_vol >= t1_eff:
+                                    dd_mult_c = c.cascade_dd_boost_1
+                                elif is_calm_30d:
+                                    dd_mult_c = c.cascade_unstressed_mult * 0.25
+                                else:
+                                    dd_mult_c = c.cascade_unstressed_mult
+                                p_arm_now = p_arm_hr * ph_mult_c * dd_mult_c * frag_haz_mult
+                                if purge_rem_h > 0:
+                                    p_arm_now = 0.0
+                                if casc_rng.random() < p_arm_now:
+                                    casc_armed = True
+                        elif c.cascade_phase_modulation:
+                            # Legacy v8 Wyckoff cycle-phase dependence
                             if ph < c.b_offset:
                                 ph_mult_c = 1.00
                             elif ph < c.triage_1_minus_b:
@@ -543,34 +710,70 @@ class F4StepOscillatorGenerator:
                             else:
                                 loc_mult_c = 1.00
                             p_arm_now = p_arm_hr * ph_mult_c * loc_mult_c
+                            if casc_rng.random() < p_arm_now:
+                                casc_armed = True
                         else:
                             p_arm_now = p_arm_hr
-                        if casc_rng.random() < p_arm_now:
-                            casc_armed = True
+                            if casc_rng.random() < p_arm_now:
+                                casc_armed = True
                 if c.enable_squeeze_cascade:
                     if sqz_cooldown > 0:
                         sqz_cooldown -= 1
                     elif not sqz_armed:
-                        p_sqz_now = p_sqz_hr * (c.squeeze_calm_boost if is_calm_30d else 1.0)
+                        if c.enable_capitulation_regime and c.cascade_phase_modulation:
+                            # Conjugate Wyckoff phase (Theorem 783(iv)): 21-cm hyperfine quiet-base E1 breakouts
+                            # peak in Late Bear / Accumulation [1-b, 1), suppressed in active Markdown unless calm-coiled
+                            if ph < c.b_offset:
+                                ph_mult_sqz = 1.05
+                            elif ph < c.triage_1_minus_b:
+                                ph_mult_sqz = 1.35 if is_calm_30d else 0.05
+                            else:
+                                ph_mult_sqz = 1.75
+                        else:
+                            ph_mult_sqz = 1.0
+                        calm_boost_eff = (c.squeeze_calm_boost * 1.50) if c.enable_capitulation_regime else c.squeeze_calm_boost
+                        p_sqz_now = p_sqz_hr * ph_mult_sqz * (calm_boost_eff if is_calm_30d else 1.0)
                         if sqz_rng.random() < p_sqz_now:
                             sqz_armed = True
+                # Para-Market Singlet (S=0, Delta_S=0) clean E1 dipole 3-5h repricing impulses (Theorem 783(ii)):
+                if c.enable_capitulation_regime and c.enable_e1_dipole_impulses:
+                    if e1_cooldown > 0:
+                        e1_cooldown -= 1
+                    elif e1_rem_h == 0 and (not is_calm_30d) and (purge_rem_h == 0):
+                        if e1_rng.random() < p_e1_hr:
+                            T_e1 = int(e1_rng.integers(3, 6))
+                            p_up_e1 = 0.56 if (ph >= c.triage_1_minus_b) else (0.45 if (ph >= c.b_offset) else 0.52)
+                            sgn_e1 = 1.0 if (e1_rng.random() < p_up_e1) else -1.0
+                            e1_raw = float(e1_rng.gamma(shape=c.e1_dipole_gamma_shape, scale=0.049 / max(1.0, c.e1_dipole_gamma_shape)))
+                            e1_amp = min(c.e1_dipole_amp_max, max(c.e1_dipole_amp_min, e1_raw)) * (
+                                (ann_vol_calm / 0.47) ** c.e1_dipole_vol_exponent
+                            )
+                            e1_target = sgn_e1 * e1_amp
+                            w_e1 = e1_rng.gamma(shape=1.6, scale=1.0, size=T_e1)
+                            e1_weights = w_e1 / np.sum(w_e1)
+                            e1_step_i = 0
+                            e1_rem_h = T_e1
+                            e1_cooldown = c.e1_dipole_cooldown_hours
 
-            # Active cascade / squeeze volatility modulation
-            s2_unboosted = base_v * phase_mult * superstat_var_mult[t] * garch_mult
+            # Active cascade / squeeze volatility modulation — caps scale with current base_sig_t in v10
+            s2_unboosted = base_v * phase_mult * frag_var_mult * superstat_var_mult[t] * garch_mult
             sig_unboosted = math.sqrt(max(s2_unboosted, 1e-10))
+            casc_cap_t = (c.cascade_sigma_cap_mult * sig_ph_t) if c.enable_capitulation_regime else c.cascade_sigma_cap
+            sqz_cap_t = (c.squeeze_sigma_cap_mult * sig_ph_t) if c.enable_capitulation_regime else c.squeeze_sigma_cap
+            sqz_floor_t = (0.85 * sig_ph_t) if c.enable_capitulation_regime else c.squeeze_sigma_floor
             if casc_phase == 1:
-                sig = min(sig_unboosted * casc_vol_mult_cur, max(sig_unboosted, c.cascade_sigma_cap))
+                sig = min(sig_unboosted * casc_vol_mult_cur, max(sig_unboosted, casc_cap_t))
             elif casc_phase == 2:
                 frac_b = casc_rem_h / max(1, len(casc_weights))
-                cur_b = 1.0 + (0.65 * (casc_vol_mult_cur - 1.0)) * frac_b
-                sig = min(sig_unboosted * cur_b, max(sig_unboosted, c.cascade_sigma_cap))
+                cur_b = 1.0 + ((c.cascade_rebound_vol_decay if c.enable_capitulation_regime else 0.65) * (casc_vol_mult_cur - 1.0)) * frac_b
+                sig = min(sig_unboosted * cur_b, max(sig_unboosted, casc_cap_t))
             elif casc_phase == 3:
-                sig_sqz = max(sig_unboosted * sqz_vol_mult_cur, c.squeeze_sigma_floor)
-                sig = min(sig_sqz, max(sig_unboosted, c.squeeze_sigma_cap))
+                sig_sqz = max(sig_unboosted * sqz_vol_mult_cur, sqz_floor_t)
+                sig = min(sig_sqz, max(sig_unboosted, sqz_cap_t))
             elif casc_phase == 4:
                 frac_b = casc_rem_h / max(1, len(casc_weights))
                 cur_b = 1.0 + (0.45 * (sqz_vol_mult_cur - 1.0)) * frac_b
-                sig = min(sig_unboosted * cur_b, max(sig_unboosted, c.squeeze_sigma_cap))
+                sig = min(sig_unboosted * cur_b, max(sig_unboosted, sqz_cap_t))
             else:
                 sig = sig_unboosted
             sigmas[t] = sig
@@ -596,12 +799,21 @@ class F4StepOscillatorGenerator:
                 casc_drift = casc_bounce_target * casc_weights[casc_step_i]
                 casc_step_i += 1
                 casc_rem_h -= 1
+            elif c.enable_capitulation_regime and c.enable_e1_dipole_impulses and e1_rem_h > 0:
+                casc_drift = e1_target * e1_weights[e1_step_i]
+                e1_step_i += 1
+                e1_rem_h -= 1
+                if e1_rem_h == 0 and c.enable_post_shock_chop:
+                    x_shelf = log_prices[t] + casc_drift
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    q_run = 0.0
 
             # -----------------------------------------------------------------
             # Microstructure Execution & Post-Shock Local Cartan Chamber
             # -----------------------------------------------------------------
             xc_t = c.xc_sigma_ratio * sig  # F4 elastic-yield threshold x_c = sqrt(3)*sigma
-            sig_macro = math.sqrt(max(base_v * phase_mult * regime_var_mult[t], 1e-10))
+            sig_macro = math.sqrt(max(base_v * phase_mult * frag_var_mult * regime_var_mult[t], 1e-10))
             if c.enable_fast_cascade:
                 hook_now = c.hook_decay_rate * q_hook
                 q_hook -= hook_now
@@ -614,8 +826,16 @@ class F4StepOscillatorGenerator:
                     run_now = 0.0
 
                 # Post-shock local Cartan chamber ringing around moving shelf x_shelf
-                # Suspended during active Phase 1 waterfall / Phase 3 squeeze run
-                if c.enable_post_shock_chop and a_chop > 0.0 and casc_phase not in (1, 3):
+                # Suspended during active down-waves & Phase 3 squeeze, but re-armed during
+                # Proposition 765(ii) Wave 2 / Wave 4 D1 throwback breathers (casc_drift > 0).
+                in_mid_whipsaw = (casc_phase == 1) and (casc_drift > 0.0)
+                if in_mid_whipsaw:
+                    if a_chop < 0.5:
+                        x_shelf = log_prices[t]
+                        a_chop = 1.0
+                        prev_u_chop = 0.0
+                    x_shelf += casc_drift
+                if c.enable_post_shock_chop and a_chop > 0.0 and ((casc_phase not in (1, 3)) or in_mid_whipsaw):
                     chop_gate = a_chop * a_chop
                     chop_pull = -c.rayleigh_hook_ratio * chop_gate * (log_prices[t] - x_shelf)
                     chop_dipole = -(c.cartan_skew_a23 * chop_gate) * prev_u_chop
@@ -647,6 +867,8 @@ class F4StepOscillatorGenerator:
                     and (a_chop < c.rayleigh_hook_ratio)
                     and (trig_1h or trig_4h)
                     and (casc_phase == 0)
+                    and (e1_rem_h == 0)
+                    and ((not c.enable_capitulation_regime) or (e1_cooldown < max(0, c.e1_dipole_cooldown_hours - 8)))
                 )
 
                 # When shock breaches elastic wall |u_raw| > sqrt(3)*sigma (outside calm breakout/waterfall/squeeze),
@@ -667,7 +889,12 @@ class F4StepOscillatorGenerator:
             # -----------------------------------------------------------------
             # Update Reactive Asymmetric Volatility Multiplier (Cartan 1/13 Skew)
             # -----------------------------------------------------------------
-            skew_weight = 1.0 + 2.0 * c.cartan_skew_a23 if u_raw < 0.0 else 1.0 - 2.0 * c.cartan_skew_a23
+            # Neutralize downside Cartan skew during n=1 post-climax quiet floor (Q -> 0, Prop. 765(i))
+            skew_weight = (
+                1.0
+                if (c.enable_capitulation_regime and purge_rem_h > 0)
+                else (1.0 + 2.0 * c.cartan_skew_a23 if u_raw < 0.0 else 1.0 - 2.0 * c.cartan_skew_a23)
+            )
             norm_sq = min((u_raw / sig) ** 2, c.x2_leverage ** 2)
             garch_mult = (1.0 - g_alpha - g_beta) + g_alpha * norm_sq * skew_weight + g_beta * garch_mult
 
@@ -710,8 +937,32 @@ class F4StepOscillatorGenerator:
 
             # Corridor tether drift scaled by (1 + A_23) = 14/13 ≈ 1.0769
             tether_drift = -(1.0 + c.cartan_skew_a23) * lam_tether * corridor_stiffness * gap_from_osc
+            v_price_eff = v_price
+            if c.enable_capitulation_regime:
+                if casc_phase == 1:
+                    # Theorem 766(ii): Onsager conductance collapses during active liquidation waterfall
+                    tether_drift = 0.0
+                    if v_price_eff > 0.0:
+                        v_price_eff = 0.0
+                elif casc_phase == 2 and tether_drift > 0.0:
+                    # Avoid double-counting explicit 3-wave A-B-C Phase 2 spatial repacking
+                    tether_drift = 0.0
+                elif casc_n_cur > 1 and tether_drift > 0.0:
+                    tether_drift *= 0.25
 
-            step_return = v_price + etf_inflow_drift + tether_drift + stoch_step
+            # Post-climax n=1 (Q->0) Level-3 Archive spot-accumulation floor (Prop. 765(i)):
+            # Active both during Phase 2 bounce (defends capitulation low against Wave-B undercut) and 30d purge
+            purge_bid = 0.0
+            if c.enable_capitulation_regime and purge_rem_h > 0 and casc_phase in (0, 2):
+                if c.cascade_purge_bid_strength > 0.0:
+                    support_lvl = purge_floor_lp + (0.30 if casc_phase == 0 else 0.10) * purge_scale
+                    if log_prices[t] < support_lvl:
+                        fade = purge_rem_h / max(1.0, float(c.cascade_purge_hours))
+                        purge_bid = c.cascade_purge_bid_strength * (0.45 + 0.55 * fade) * (support_lvl - log_prices[t])
+                if casc_phase == 0 and v_price_eff < 0.0:
+                    v_price_eff = 0.08 * v_price_eff
+
+            step_return = v_price_eff + etf_inflow_drift + tether_drift + stoch_step + purge_bid
             returns[t] = step_return
             lp_next = log_prices[t] + step_return
             log_prices[t + 1] = lp_next
@@ -727,25 +978,116 @@ class F4StepOscillatorGenerator:
             # Advance Bidirectional Deleveraging Cascade (1/2) & Short-Squeeze Breakout (3/4) state machine
             if c.enable_deleveraging_cascade or c.enable_squeeze_cascade:
                 if casc_phase == 0:
-                    if c.enable_deleveraging_cascade and casc_armed and (u_raw < -c.xc_sigma_ratio * sig_macro) and (step_return < 0.0):
+                    trig_mult = 0.95 if (c.enable_capitulation_regime and (dd30_in_vol >= c.cascade_dd_trigger_1_vol or casc_n_cur > 1)) else c.xc_sigma_ratio
+                    if c.enable_deleveraging_cascade and casc_armed and (u_raw < -trig_mult * sig_macro) and (step_return < 0.0):
                         casc_armed = False
                         casc_phase = 1
                         casc_start_lp = log_prices[t]
-                        T_drop = int(casc_rng.integers(c.cascade_hours_min, c.cascade_hours_max + 1))
-                        u_p = casc_rng.random()
-                        pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
-                        d_tot = c.cascade_drift_med * 0.65 + c.cascade_drift_scale * (pareto_draw / pareto_med)
-                        casc_target_drop = min(d_tot, c.cascade_drift_cap)
-                        w_raw = casc_rng.gamma(shape=c.cascade_gamma_shape, scale=1.0, size=T_drop)
-                        if c.cascade_front_loaded:
-                            w_raw = w_raw * np.exp(-np.arange(T_drop, dtype=np.float64) / (1.1 * T_drop))
-                        casc_weights = w_raw / np.sum(w_raw)
+                        if c.enable_capitulation_regime:
+                            if casc_n_cur <= 1:
+                                seq_high_lp = dq_max[0][1] if dq_max else log_prices[t]
+                                # Sample entry Rydberg level n_start in {2, 3, 4} (Thm. 781(vi) l=4 5D=0D wall -> max 3 legs)
+                                # Calm/Markup/Accumulation favors n_start=2 (crisp 1-leg flush); Markdown/high-frag stacks n=3,4
+                                in_mkdn = c.cascade_phase_modulation and (c.b_offset <= ph < c.triage_1_minus_b)
+                                if (dd30_in_vol >= 0.68) or (frag_state < (-0.25 if in_mkdn else c.cascade_exog_frag_threshold)):
+                                    casc_n_cur = 2
+                                else:
+                                    f_pos = max(0.0, frag_state + (0.40 if in_mkdn else 0.0))
+                                    ph_ml = 1.25 if in_mkdn else 0.80
+                                    p4 = min(0.55, c.cascade_multileg_p3 * ph_ml * (0.75 + 0.35 * f_pos))
+                                    p3 = min(0.42, c.cascade_multileg_p2 * ph_ml * (0.90 + 0.15 * f_pos))
+                                    p2 = max(0.15, 1.0 - p3 - p4)
+                                    u_n = casc_rng.random() * (p2 + p3 + p4)
+                                    casc_n_cur = 2 if u_n < p2 else (3 if u_n < p2 + p3 else 4)
+                            n_u = casc_n_cur
+                            n_l = n_u - 1
+                            casc_is_climax = (n_l == 1)
+                            # Exact Theorem 782(i) Rydberg transition amplitude in variance units: sqrt(E_0 * (1/n_l^2 - 1/n_u^2)) * ann_vol
+                            ryd_amp = math.sqrt(e0_ryd * ((1.0 / (n_l * n_l)) - (1.0 / (n_u * n_u))))
+                            u_p = casc_rng.random()
+                            pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
+                            if casc_is_climax:
+                                # Lyman-alpha (2p -> 1s) 5-wave (3+2, Prop. 765(ii)) waterfall over 24-44h (<72h), scaled with ann_vol
+                                T_drop = int(casc_rng.integers(c.cascade_climax_hours_min, c.cascade_climax_hours_max + 1))
+                                in_mkdn_s = c.cascade_phase_modulation and (c.b_offset <= ph < c.triage_1_minus_b)
+                                is_exog_tail = (frag_state >= c.cascade_exog_frag_threshold)
+                                casc_is_calm_wash = (not in_mkdn_s) and (not is_exog_tail)
+                                if casc_is_calm_wash:
+                                    # General single-shell (2p->1s) washout outside Markdown at normal fragility:
+                                    # mild Wyckoff tilt & smooth fragility scaling, NO per-era hard drawdown ceilings
+                                    ph_sev_c = 0.60
+                                    cap_leg = min(c.cascade_calm_wash_cap_vol * ann_vol_t, c.cascade_single_leg_log_cap)
+                                    T_drop = int(casc_rng.integers(24, 38))
+                                else:
+                                    ph_sev_c = 1.00
+                                    cap_leg = min(c.cascade_drift_cap_vol * ann_vol_t, c.cascade_single_leg_log_cap)
+                                dd_sev = 1.0 + c.cascade_dd_sev_slope_vol * min(dd30_in_vol, 0.95)
+                                d_tot = (
+                                    c.cascade_rydberg_scale * ryd_amp
+                                    + c.cascade_rydberg_pareto * ryd_amp * (pareto_draw / pareto_med)
+                                ) * ann_vol_t * frag_sev_mult * dd_sev * ph_sev_c
+                                floor_leg = (0.10 if casc_is_calm_wash else 0.14) * ann_vol_t
+                                casc_target_drop = min(max(floor_leg, d_tot), cap_leg)
+                                n1 = max(5, int(round(0.24 * T_drop)))
+                                n2 = max(3, int(round(0.13 * T_drop)))
+                                n3 = max(6, int(round(0.25 * T_drop)))
+                                n4 = max(3, int(round(0.13 * T_drop)))
+                                n5 = max(5, T_drop - n1 - n2 - n3 - n4)
+                                T_drop = n1 + n2 + n3 + n4 + n5
+                                r_tb = 0.5 * (c.rayleigh_hook_ratio + c.x_star)  # Mean D1 throwback (R_Rayleigh + x*)/2 = 0.2183
+                                g_imp = 1.0 + 2.0 * r_tb
+                                w1 = casc_rng.gamma(shape=2.7, scale=1.0, size=n1); w1 = (0.33 * g_imp) * w1 / np.sum(w1)
+                                w2 = casc_rng.gamma(shape=1.9, scale=1.0, size=n2); w2 = -r_tb * w2 / np.sum(w2)
+                                w3 = casc_rng.gamma(shape=2.7, scale=1.0, size=n3); w3 = (0.34 * g_imp) * w3 / np.sum(w3)
+                                w4 = casc_rng.gamma(shape=1.9, scale=1.0, size=n4); w4 = -r_tb * w4 / np.sum(w4)
+                                w5 = casc_rng.gamma(shape=2.7, scale=1.0, size=n5); w5 = (0.33 * g_imp) * w5 / np.sum(w5)
+                                casc_weights = np.concatenate((w1, w2, w3, w4, w5))
+                            else:
+                                # True Theorem 782(i) Balmer (3->2) / Paschen (4->3) prelim leg scaled by fragility
+                                casc_is_calm_wash = False
+                                T_drop = int(casc_rng.integers(24, 37))
+                                d_tot = (
+                                    c.cascade_rydberg_scale * max(ryd_amp, 0.30) * 1.38
+                                    + 0.032 * min(pareto_draw / pareto_med, 1.5)
+                                ) * ann_vol_t * (0.55 + 0.45 * frag_sev_mult)
+                                casc_target_drop = min(max(0.15 * ann_vol_t, d_tot), min(0.34 * ann_vol_t, 0.30))
+                                n1 = max(5, int(round(0.24 * T_drop)))
+                                n2 = max(3, int(round(0.13 * T_drop)))
+                                n3 = max(6, int(round(0.25 * T_drop)))
+                                n4 = max(3, int(round(0.13 * T_drop)))
+                                n5 = max(5, T_drop - n1 - n2 - n3 - n4)
+                                T_drop = n1 + n2 + n3 + n4 + n5
+                                r_tb = 0.5 * (c.rayleigh_hook_ratio + c.x_star)
+                                g_imp = 1.0 + 2.0 * r_tb
+                                w1 = casc_rng.gamma(shape=2.7, scale=1.0, size=n1); w1 = (0.33 * g_imp) * w1 / np.sum(w1)
+                                w2 = casc_rng.gamma(shape=1.9, scale=1.0, size=n2); w2 = -r_tb * w2 / np.sum(w2)
+                                w3 = casc_rng.gamma(shape=2.7, scale=1.0, size=n3); w3 = (0.34 * g_imp) * w3 / np.sum(w3)
+                                w4 = casc_rng.gamma(shape=1.9, scale=1.0, size=n4); w4 = -r_tb * w4 / np.sum(w4)
+                                w5 = casc_rng.gamma(shape=2.7, scale=1.0, size=n5); w5 = (0.33 * g_imp) * w5 / np.sum(w5)
+                                casc_weights = np.concatenate((w1, w2, w3, w4, w5))
+                            vb_ref = max(0.08, 0.24 * ann_vol_t)
+                            vb_scale = (0.78 * c.cascade_vol_boost) if casc_is_climax else (0.64 * c.cascade_vol_boost)
+                            casc_vol_mult_cur = min(
+                                vb_scale * math.sqrt(casc_target_drop / vb_ref),
+                                c.cascade_vol_boost_cap,
+                            )
+                        else:
+                            casc_is_climax = True
+                            T_drop = int(casc_rng.integers(c.cascade_hours_min, c.cascade_hours_max + 1))
+                            u_p = casc_rng.random()
+                            pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
+                            d_tot = c.cascade_drift_med * 0.65 + c.cascade_drift_scale * (pareto_draw / pareto_med)
+                            casc_target_drop = min(d_tot, c.cascade_drift_cap)
+                            w_raw = casc_rng.gamma(shape=c.cascade_gamma_shape, scale=1.0, size=T_drop)
+                            if c.cascade_front_loaded:
+                                w_raw = w_raw * np.exp(-np.arange(T_drop, dtype=np.float64) / (1.1 * T_drop))
+                            casc_weights = w_raw / np.sum(w_raw)
+                            casc_vol_mult_cur = min(
+                                c.cascade_vol_boost * math.sqrt(casc_target_drop / c.cascade_drift_med),
+                                c.cascade_vol_boost_cap,
+                            )
                         casc_step_i = 0
                         casc_rem_h = T_drop
-                        casc_vol_mult_cur = min(
-                            c.cascade_vol_boost * math.sqrt(casc_target_drop / c.cascade_drift_med),
-                            c.cascade_vol_boost_cap,
-                        )
                         q_hook = 0.0
                         q_run = 0.0
                         a_chop = 0.0
@@ -757,60 +1099,120 @@ class F4StepOscillatorGenerator:
                         T_sqz = int(sqz_rng.integers(c.squeeze_hours_min, c.squeeze_hours_max + 1))
                         u_p = sqz_rng.random()
                         pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
-                        g_tot = c.squeeze_drift_med * 0.90 + c.squeeze_drift_scale * (pareto_draw / pareto_med)
-                        sqz_target_gain = min(g_tot, c.squeeze_drift_cap)
-                        # Multi-wave breakout climb (no unphysical front-loaded exponential; Prop. 765(ii)):
-                        # Bursty positive Gamma legs with 2 brief consolidation pauses (3+2=5 impulse)
-                        # reproduces crisp +4..7% 1h / +6..13% 6h breakout candles with low -1.0..-1.8% pullbacks
-                        w_raw = sqz_rng.gamma(shape=c.squeeze_gamma_shape, scale=1.0, size=T_sqz)
-                        if c.squeeze_front_loaded:
-                            w_raw = w_raw * np.exp(-np.arange(T_sqz, dtype=np.float64) / (1.1 * T_sqz))
-                        if c.squeeze_pause_hours > 0 and c.squeeze_pause_mult < 1.0:
-                            n_leg = max(8, T_sqz // 3)
-                            p1 = max(2, n_leg - 2)
-                            p2 = max(p1 + 4, 2 * n_leg - 2)
-                            w_raw[p1:min(T_sqz, p1 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
-                            w_raw[p2:min(T_sqz, p2 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
-                        casc_weights = w_raw / np.sum(w_raw)
+                        if c.enable_capitulation_regime:
+                            ann_sqz_eff = (ann_vol_calm ** c.squeeze_vol_exponent) * (0.50 ** (1.0 - c.squeeze_vol_exponent))
+                            g_tot = (c.squeeze_drift_vol_med + c.squeeze_drift_vol_scale * (pareto_draw / pareto_med)) * ann_sqz_eff
+                            sqz_target_gain = min(g_tot, c.squeeze_drift_cap_vol * ann_sqz_eff)
+                            # Prop 765(ii) 5-wave (3+2) bursty upward squeeze: crisp g1 (~4.2%), vr72 (~8.2), pullback (~2.0%)
+                            n1 = max(6, int(round(0.26 * T_sqz)))
+                            n2 = max(3, int(round(0.10 * T_sqz)))
+                            n3 = max(7, int(round(0.28 * T_sqz)))
+                            n4 = max(3, int(round(0.10 * T_sqz)))
+                            n5 = max(6, T_sqz - n1 - n2 - n3 - n4)
+                            T_sqz = n1 + n2 + n3 + n4 + n5
+                            w1 = sqz_rng.gamma(shape=c.squeeze_5wave_gamma_shape, scale=1.0, size=n1); w1 = 0.34 * w1 / np.sum(w1)
+                            w2 = np.zeros(n2, dtype=np.float64)
+                            w3 = sqz_rng.gamma(shape=c.squeeze_5wave_gamma_shape, scale=1.0, size=n3); w3 = 0.36 * w3 / np.sum(w3)
+                            w4 = np.zeros(n4, dtype=np.float64)
+                            w5 = sqz_rng.gamma(shape=c.squeeze_5wave_gamma_shape, scale=1.0, size=n5); w5 = 0.30 * w5 / np.sum(w5)
+                            casc_weights = np.concatenate((w1, w2, w3, w4, w5))
+                            sqz_vol_mult_cur = (c.squeeze_vol_boost * 0.96) * math.sqrt(
+                                sqz_target_gain / max(0.08, 0.34 * ann_sqz_eff)
+                            )
+                        else:
+                            g_tot = c.squeeze_drift_med * 0.90 + c.squeeze_drift_scale * (pareto_draw / pareto_med)
+                            sqz_target_gain = min(g_tot, c.squeeze_drift_cap)
+                            w_raw = sqz_rng.gamma(shape=c.squeeze_gamma_shape, scale=1.0, size=T_sqz)
+                            if c.squeeze_front_loaded:
+                                w_raw = w_raw * np.exp(-np.arange(T_sqz, dtype=np.float64) / (1.1 * T_sqz))
+                            if c.squeeze_pause_hours > 0 and c.squeeze_pause_mult < 1.0:
+                                n_leg = max(8, T_sqz // 3)
+                                p1 = max(2, n_leg - 2)
+                                p2 = max(p1 + 4, 2 * n_leg - 2)
+                                w_raw[p1:min(T_sqz, p1 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
+                                w_raw[p2:min(T_sqz, p2 + c.squeeze_pause_hours)] *= c.squeeze_pause_mult
+                            casc_weights = w_raw / np.sum(w_raw)
+                            sqz_vol_mult_cur = c.squeeze_vol_boost * math.sqrt(sqz_target_gain / c.squeeze_drift_med)
                         casc_step_i = 0
                         casc_rem_h = T_sqz
-                        sqz_vol_mult_cur = c.squeeze_vol_boost * math.sqrt(sqz_target_gain / c.squeeze_drift_med)
                         q_hook = 0.0
                         q_run = 0.0
                         a_chop = 0.0
                         x_shelf = lp_next
                 elif casc_phase == 1 and casc_rem_h == 0:
-                    actual_drop = max(0.05, casc_start_lp - lp_next)
-                    # ~11% dead-cat / no-bounce stall (2/19 real BTC crashes, e.g. Nov 2018);
-                    # otherwise sample around F4 zero-balance retracement attractors {x*, b, 1/2, 1-b}
-                    if casc_rng.random() < c.cascade_deadcat_prob:
-                        f_ret = float(casc_rng.uniform(0.0, 0.12))
-                        is_deadcat = True
-                    else:
-                        attractors = (c.x_star, c.b_offset, 0.5, c.triage_1_minus_b)
-                        attr_idx = int(casc_rng.choice(4, p=(0.15, 0.30, 0.35, 0.20)))
-                        f_ret = float(np.clip(attractors[attr_idx] + casc_rng.normal(0.0, 0.05), 0.15, 0.80))
-                        is_deadcat = False
-                    casc_bounce_target = f_ret * actual_drop
-                    T_bounce = int(casc_rng.integers(48, 109))
-                    if is_deadcat:
-                        t_grid = np.arange(T_bounce, dtype=np.float64)
-                        w_b = casc_rng.gamma(shape=0.7, scale=1.0, size=T_bounce) / (1.0 + (t_grid / (0.5 * T_bounce)) ** 2)
-                        casc_weights = w_b / np.sum(w_b)
-                    else:
-                        # 3-wave A-B-C spatial repacking relaxation (Prop. 765(ii)):
-                        # A-leg (+0.60, initial relief pop), B-leg (-0.20, mid-bounce retest), C-leg (+0.60, refill push)
-                        n_a = max(12, int(round(0.35 * T_bounce)))
-                        n_b = max(10, int(round(0.25 * T_bounce)))
-                        n_c = max(12, T_bounce - n_a - n_b)
+                    actual_drop = max(0.03 if c.enable_capitulation_regime else 0.05, casc_start_lp - lp_next)
+                    if c.enable_capitulation_regime and (not casc_is_climax):
+                        # Compact 2-3.5 day choppy intermediate relief consolidation (Prop. 765(ii) 3-wave A-B-C)
+                        f_ret = float(casc_rng.uniform(0.26, 0.42))
+                        casc_bounce_target = min(f_ret * actual_drop, 0.12 * ann_vol_t)
+                        T_bounce = int(casc_rng.integers(c.cascade_mid_bounce_min, c.cascade_mid_bounce_max + 1))
+                        n_a = max(18, int(round(0.35 * T_bounce)))
+                        n_b = max(16, int(round(0.30 * T_bounce)))
+                        n_c = max(18, T_bounce - n_a - n_b)
                         T_bounce = n_a + n_b + n_c
-                        w_a = casc_rng.gamma(shape=0.7, scale=1.0, size=n_a)
-                        w_a = 0.60 * (w_a / np.sum(w_a))
-                        w_b_leg = casc_rng.gamma(shape=0.8, scale=1.0, size=n_b)
-                        w_b_leg = -0.20 * (w_b_leg / np.sum(w_b_leg))
-                        w_c = casc_rng.gamma(shape=0.7, scale=1.0, size=n_c)
-                        w_c = 0.60 * (w_c / np.sum(w_c))
+                        w_a = casc_rng.gamma(shape=1.2, scale=1.0, size=n_a); w_a = 0.58 * w_a / np.sum(w_a)
+                        w_b_leg = casc_rng.gamma(shape=1.2, scale=1.0, size=n_b); w_b_leg = -0.26 * w_b_leg / np.sum(w_b_leg)
+                        w_c = casc_rng.gamma(shape=1.2, scale=1.0, size=n_c); w_c = 0.68 * w_c / np.sum(w_c)
                         casc_weights = np.concatenate((w_a, w_b_leg, w_c))
+                    else:
+                        reb_vol_cap = c.cascade_rebound_cap_mult * (ann_vol_calm ** c.cascade_rebound_vol_exp) * (0.45 ** (1.0 - c.cascade_rebound_vol_exp))
+                        ref_drop = max(
+                            actual_drop,
+                            min(0.98 * (seq_high_lp - lp_next), reb_vol_cap) if c.enable_capitulation_regime else actual_drop,
+                        )
+                        dc_p = (0.02 if c.enable_capitulation_regime else c.cascade_deadcat_prob)
+                        if casc_rng.random() < dc_p:
+                            f_ret = float(casc_rng.uniform(0.08, 0.18)) if c.enable_capitulation_regime else float(casc_rng.uniform(0.0, 0.12))
+                            is_deadcat = True
+                        else:
+                            if c.enable_capitulation_regime:
+                                attractors = (c.x_star, c.b_offset, 0.5, c.triage_1_minus_b, 1.0 / math.sqrt(2.0))
+                                probs_ret = (0.01, 0.01, 0.08, 0.36, 0.54)
+                                attr_idx = int(casc_rng.choice(5, p=probs_ret))
+                                f_ret = float(np.clip(attractors[attr_idx] + casc_rng.normal(0.0, 0.05), 0.30, 0.90))
+                                if casc_is_calm_wash:
+                                    f_ret = min(0.92, f_ret + 0.08)
+                            else:
+                                attractors = (c.x_star, c.b_offset, 0.5, c.triage_1_minus_b)
+                                probs_ret = (0.15, 0.30, 0.35, 0.20)
+                                attr_idx = int(casc_rng.choice(4, p=probs_ret))
+                                f_ret = float(np.clip(attractors[attr_idx] + casc_rng.normal(0.0, 0.05), 0.15, 0.80))
+                            is_deadcat = False
+                        casc_bounce_target = f_ret * ref_drop
+                        if c.enable_capitulation_regime:
+                            T_bounce = int(casc_rng.integers(88, 137)) if casc_is_calm_wash else int(casc_rng.integers(168, 229))
+                        else:
+                            T_bounce = int(casc_rng.integers(48, 109))
+                        if is_deadcat:
+                            t_grid = np.arange(T_bounce, dtype=np.float64)
+                            w_b = casc_rng.gamma(shape=0.7, scale=1.0, size=T_bounce) / (1.0 + (t_grid / (0.5 * T_bounce)) ** 2)
+                            casc_weights = w_b / np.sum(w_b)
+                        elif c.enable_capitulation_regime:
+                            # Choppy 3-wave A-B-C spatial repacking (Prop. 765(ii) & Thm. 780 rho_0 = 1/sqrt(2)):
+                            # Strong 14d rebound with Wave C >= 84h so 72h maxup stays realistic and VR_1w stays disciplined
+                            n_a = max(36, int(round(0.28 * T_bounce)))
+                            n_b = max(28, int(round(0.24 * T_bounce)))
+                            n_c = max(84 if not casc_is_calm_wash else 44, T_bounce - n_a - n_b)
+                            T_bounce = n_a + n_b + n_c
+                            w_a = casc_rng.gamma(shape=1.3, scale=1.0, size=n_a); w_a = 0.44 * w_a / np.sum(w_a)
+                            w_b_leg = casc_rng.gamma(shape=1.3, scale=1.0, size=n_b); w_b_leg = -0.20 * w_b_leg / np.sum(w_b_leg)
+                            w_c = casc_rng.gamma(shape=1.3, scale=1.0, size=n_c); w_c = 0.76 * w_c / np.sum(w_c)
+                            casc_weights = np.concatenate((w_a, w_b_leg, w_c))
+                        else:
+                            n_a = max(12, int(round(0.35 * T_bounce)))
+                            n_b = max(10, int(round(0.25 * T_bounce)))
+                            n_c = max(12, T_bounce - n_a - n_b)
+                            T_bounce = n_a + n_b + n_c
+                            w_a = casc_rng.gamma(shape=0.7, scale=1.0, size=n_a); w_a = 0.60 * (w_a / np.sum(w_a))
+                            w_b_leg = casc_rng.gamma(shape=0.8, scale=1.0, size=n_b); w_b_leg = -0.20 * (w_b_leg / np.sum(w_b_leg))
+                            w_c = casc_rng.gamma(shape=0.7, scale=1.0, size=n_c); w_c = 0.60 * (w_c / np.sum(w_c))
+                            casc_weights = np.concatenate((w_a, w_b_leg, w_c))
+                        if c.enable_capitulation_regime and ref_drop >= 0.10 * ann_vol_t:
+                            purge_rem_h = c.cascade_purge_hours
+                            purge_floor_lp = lp_next
+                            purge_scale = ref_drop
+                            if v_price < 0.0:
+                                v_price *= 0.15
                     casc_step_i = 0
                     casc_rem_h = T_bounce
                     casc_phase = 2
@@ -822,8 +1224,17 @@ class F4StepOscillatorGenerator:
                     x_shelf += casc_drift
                     if casc_rem_h == 0:
                         casc_phase = 0
-                        in_dd_30d = (t >= 720) and ((lp_next - log_prices[t - 720]) < -0.105)
-                        casc_cooldown = c.cascade_drawdown_cooldown_hours if in_dd_30d else c.cascade_cooldown_hours
+                        if c.enable_capitulation_regime and casc_n_cur > 2:
+                            casc_n_cur -= 1
+                            # True ~7-day (m=97) inter-leg Rydberg spacing (bounce + cooldown ~168h > 120h)
+                            casc_cooldown = int(casc_rng.integers(c.cascade_mid_cooldown_min, c.cascade_mid_cooldown_max + 1))
+                        else:
+                            casc_n_cur = 1
+                            if c.enable_capitulation_regime:
+                                casc_cooldown = c.cascade_climax_cooldown_hours
+                            else:
+                                in_dd_30d = (t >= 720) and ((lp_next - log_prices[t - 720]) < -0.105)
+                                casc_cooldown = c.cascade_drawdown_cooldown_hours if in_dd_30d else c.cascade_cooldown_hours
                         x_shelf = lp_next
                 elif casc_phase == 3 and casc_rem_h == 0:
                     actual_gain = max(0.05, lp_next - casc_start_lp)
