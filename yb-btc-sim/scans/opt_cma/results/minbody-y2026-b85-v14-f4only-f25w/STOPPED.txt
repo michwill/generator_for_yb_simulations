@@ -1,0 +1,1 @@
+stopped by the user at generation 22 (2026-12-13 17:42 UTC) for the best-90% runs (minbody-y2026-b90-v14-f4only-*); no pick

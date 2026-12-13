@@ -1,0 +1,32 @@
+driver-static: F4 paths, 1000 paths; objective gm60_adj with the fee solved on the mask (cap 13.1%); live 2.58% gm60_adj, 4.11% gm60 at 30 bp, 2.2% of paths end above 20% TRD
+vs static: the objective minus static RPF's at the same profit-weighted RPF (interpolated along a curve with a cliff above RPF 0.42 on F4: read the objective itself); end>10/20%: the share of paths whose TRD at the end of the window is above 10/20%, at the solved fee
+
+candidate                                          objective vs static  fee bp  RPF $  RPF t   hot   det  res %   gm60 lose60 mkt med mkt p10  wkTRD end>10% end>20%  rebal
+drv 0.414/0.545 at 2.60x (point)                        3.88      0.12    37.4  0.438  0.422  0.06   nan  0.008   5.65   0.03    4.89   -5.14  13.57    9.90    2.42   9568
+static 0.300                                            1.85      0.00    18.9  0.300  0.300   nan   nan  0.007   2.94   2.57    2.59   -5.92  12.45    8.40    2.20  16811
+static 0.330                                            2.29      0.00    23.8  0.330  0.330   nan   nan  0.007   3.48   1.59    3.10   -5.25  12.23    8.00    2.00  14538
+static 0.360                                            2.87      0.00    23.9  0.360  0.360   nan   nan  0.007   4.29   0.94    3.72   -5.96  13.68    9.26    2.50  12592
+static 0.390                                            3.23      0.00    28.9  0.390  0.390   nan   nan  0.007   4.83   0.31    4.17   -4.98  13.73    9.03    2.40  10977
+static 0.420                                            3.56      0.00    34.5  0.420  0.420   nan   nan  0.007   5.29   0.08    4.61   -4.18  13.51    8.73    2.23   9948
+static 0.450                                            3.90      0.00    40.7  0.450  0.450   nan   nan  0.008   5.75   0.07    5.02   -3.26  13.73    8.48    2.06   9099
+
+the twelve highest objectives:
+  static 0.450                                       3.90%
+  drv 0.414/0.545 at 2.60x (point)                   3.88%
+  static 0.420                                       3.56%
+  static 0.390                                       3.23%
+  static 0.360                                       2.87%
+  static 0.330                                       2.29%
+  static 0.300                                       1.85%
+
+at each candidate's own base fee (fixed, not solved; live at 30 bp): the objective (gm60_adj), the mask statistic (cap 13.1%), end>10/20%: paths ending above 10/20% TRD; loss%: paths whose redemption value is gone at some point (highest TRD >= 100%, at the sweep fee nearest the own fee)
+
+candidate                                          fee bp objective   mask   gm60    APY lose60 mkt med mkt p10  wkTRD end>10% end>20%  RPF $  loss%
+drv 0.414/0.545 at 2.60x (point)                     65.4      2.26   9.13   3.40   5.09   3.25    3.60   -3.64   9.21    6.80    1.50  0.446   0.90
+static 0.300                                         65.4     -0.13   4.05   0.00   0.69  38.42    0.37   -2.40   3.75    4.10    1.40  0.300   0.50
+static 0.330                                         65.4     -0.14   5.06   0.00   1.44  27.28    0.84   -3.28   5.14    5.00    1.40  0.330   0.50
+static 0.360                                         65.4     -0.09   6.18   0.01   2.29  17.03    1.48   -3.05   6.43    5.30    1.10  0.360   0.70
+static 0.390                                         65.4     -0.05   7.20   0.45   3.20   9.59    2.22   -3.52   7.48    5.30    1.00  0.390   0.90
+static 0.420                                         65.4      1.17   8.38   2.45   4.20   5.18    2.93   -3.80   8.57    6.00    1.00  0.420   0.80
+static 0.450                                         65.4      2.52   9.69   3.81   5.22   2.63    3.68   -3.58   9.92    6.60    2.00  0.450   1.00
+live                                                 30.0      2.58  13.13   4.11   6.10   4.21    4.10   -4.68  13.34    8.50    2.20          1.40

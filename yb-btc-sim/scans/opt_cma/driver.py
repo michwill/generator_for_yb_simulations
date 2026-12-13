@@ -179,7 +179,7 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
 # ridge favourite of f4-drv's heatmaps at f4-drv's fee, each read at its own fee (fixed, not solved: own_table)
 # each run's pick (chosen.json, finalists.py) where it has one, else its best; the run being compared is skipped (its
 # point is the first)
-COMPARE_RUNS = ("minbody-y2026-b85-v8-f4only-f25w", "minbody-y2026-b85-v8-f4only-f20w", "minbody-y2026-b85-v8-f25w", "minbody-y2026-b85-v8-f20w", "minbody-y2026-b85-sq-f25w", "minbody-y2026-b85-sq-f20w", "minbody-y2026-b85-f25w", "minbody-y2026-b85-f20w", "minbody-y2026-f25w", "minbody-y2026-f20w",
+COMPARE_RUNS = ("minbody-y2026-b90-v14-f4only-f25w", "minbody-y2026-b90-v14-f4only-f20w", "minbody-y2026-b85-v14-f4only-f20w", "minbody-y2026-b85-v8-f4only-f25w", "minbody-y2026-b85-v8-f4only-f20w", "minbody-y2026-b85-v8-f25w", "minbody-y2026-b85-v8-f20w", "minbody-y2026-b85-sq-f25w", "minbody-y2026-b85-sq-f20w", "minbody-y2026-b85-f25w", "minbody-y2026-b85-f20w", "minbody-y2026-f25w", "minbody-y2026-f20w",
                 "mintail-y2026-fg75-f25w", "mintail-y2026-fg75-f20w", "mintail-y2026-fg75-f20",
                 "mintail-y2026-fg75-f15", "mintail-y2026-fg75", "mintail-y2026-g1", "f4c-drv", "f4-drv", "f4-gm60-8d")
 CURRENT_RUN = ""

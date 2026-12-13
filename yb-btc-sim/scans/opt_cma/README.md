@@ -1472,6 +1472,62 @@ the blades). On F4 v8 alone live's score is 1.92%, under the 2% floor.
 - Part of Generator A's advantage is hindsight on 2026, but real crash years are deeper than F4's in general, so the
   F4 fix (crash-year depth, the check kit's priority 2) is what would let F4-only training stand alone.
 
+### `minbody-y2026-b85-v14-f4only-f20w` and `minbody-y2026-b90-v14-f4only-f20w` / `-f25w`: F4 v14 alone, best 85% and 90%
+
+**Why (user):** F4's fourteenth version (`SCAN_F4=v14`, REPORT.md section 4) is calibrated out of sample and forecasts
+2027 sensibly. Does an optimum found on it alone hold up on Generator A and the real feeds?
+
+**Method:** as the v8 F4-only runs (`results/night7-2026-12-13.sh`, then `night8`).
+- The best-85% 2.5% run was stopped at generation 22 (`STOPPED.txt`; no pick). The user switched to the best 90%: a
+  fast, deep crash like March 2020 or December 2026 comes about one year in six, so the objective should see it.
+- On v14 paths live's best-85% mean is 12.6% (v8 9.3%) and its best-90% mean 14.0%.
+
+**How rare the December crash is.**
+- In units of each year's own volatility, the real 72 h falls are 9.6 sigmas in 2020 and 8.9 in 2026; every other year
+  2018-2026 is 3.4-5.8.
+- v14 has a 72 h fall of 8+ sigmas in 15% of years, and in 28% of its held-out 2026 paths (a fragile year in its terms).
+- So v14 has December-like crashes at about the real rate, but a best-85% objective leaves a third of those paths out.
+
+**The picks:**
+- **b85 2% (g82c9):** 0.414 / 0.545 at 2.60x, windows 2.2 h / 42 d, 65.4 bp, LevAMM fee 1.13%.
+- **b90 2% (g75c14):** 0.425 / 0.473 at 1.92x, windows 2.8 h / 10.8 d, **161.5 bp**, LevAMM fee 0.25%, price_scale steps
+  capped at about 0.05-0.11%.
+- **b90 2.5% (g95c11):** 0.410, storm 0.970 but at a 5.93x trigger (rarely on), windows 2.6 h / 4.0 d, 59.5 bp, LevAMM
+  fee 1.42%.
+
+| each at its own fee | v14 best 90% / score / APY / loss | Gen A best 90% / score / APY / loss | v14 December-like paths: max TRD / loss | real Pyth: APY / max TRD / end | real Binance: APY / max TRD / end |
+|---|---|---|---|---|---|
+| b85 v14 2% | 9.95 / 2.26 / 5.09 / 0.9% | 9.70 / 3.62 / 7.56 / 4.2% | 37.4 / 2.1% | 4.7 / **46.4 / 40.5%** | 6.6 / 12.8 / 9.3% |
+| **b90 v14 2%** | **9.75** / 2.11 / 5.30 / **0.6%** | 10.85 / 3.49 / 7.45 / 3.2% | **33.3** / 2.5% | **5.7 / 5.3 / 0.5%** | **6.9** / 9.6 / 3.3% |
+| **b90 v14 2.5%** | 10.98 / 2.47 / 5.11 / 1.2% | 9.93 / 3.52 / 7.11 / 4.2% | 38.6 / 3.5% | 5.5 / 6.2 / 0.0% | 5.8 / 7.1 / 1.8% |
+| combined v8 2% | 11.01 / 1.46 / 3.59 / 0.9% | **3.33** / 2.59 / 4.86 / 2.2% | 38.1 / **1.4%** | 4.2 / 4.4 / 2.2% | 4.4 / 5.4 / 0% |
+| combined v8 2.5% | 13.03 / 3.05 / 5.36 / 1.5% | 8.98 / 4.26 / 7.94 / 3.2% | 42.4 / 3.5% | 6.3 / 9.6 / 6.5% | 5.6 / 6.7 / 2.8% |
+| live | 14.50 / 2.58 / 6.10 / 1.4% | 10.28 / 4.42 / 8.09 / 3.8% | 46.5 / 4.2% | 6.0 / 47.0 / 41.0% | 6.0 / 18.2 / 6.9% |
+
+Held-out v14 4001-5000 and Generator A 2001-2500. "December-like" means a 72 h fall of 8+ sigmas (284 of the 1000 v14
+paths). The v14 runs' own picks are at their exact fee; the rest are read between sweep fees (the `-b90-v14-f4only-f25w`
+run's comparison tables). Real feeds come from the pps traces at the exact fee.
+
+**Findings:**
+- **On the real feeds the best-90% picks pass the December test that broke the best-85% one.**
+  - Pyth peaks are 5.3% and 6.2% (best 85%: 46%; live: 47%), ending at 0-0.5%.
+  - The 2% pick also has the best real-tape yield of all the picks (5.7% on Pyth, 6.9% on Binance).
+- **At 161 bp the December result is robust to the fee.** The 2% pick's real-tape maximum TRD stays at 5-11% on both
+  feeds for every sweep fee from 120 bp up. Below 120 bp it flips between 17% and 51%, the knife edge seen with every
+  pick at 30-65 bp. The 2.5% pick at 59.5 bp is on a calm stretch (48-60 bp: 6-7%) but next to a 45% spike at 76 bp on
+  Pyth.
+- **On v14's own December-like paths the 2% pick is the most protective** (maximum TRD 33% against 37-46%).
+- **Generator A disagrees:** both best-90% picks are no better than live on its best-90% mean (9.9-10.9% against 10.3%).
+  Their full-loss shares are 3.2-4.2%, against 2.2-3.2% for the combined picks. Generator A, built from 2026's own
+  weeks, still favours the low-RPF combined region.
+- **The cost:**
+  - the 2% pick stalls longer on Binance (98 days above 2%, peg expense 1.05 pp a year), on its tiny price_scale steps;
+  - its v14 score sits at the floor (2.11%);
+  - the 161 bp fee is far outside every earlier pick.
+- **The percentile matters more than the generator here.** With v14, the best 90% moved the pick from a December
+  failure to a December pass on both feeds.
+
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -1542,6 +1598,8 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # minbody-y2026-b85-v8-f20w, -f25w (on F4's eighth version, SCAN_F4=v8): results/night5-2026-12-12.sh, which waits for
 # night4 and then installs code staged in ~/generator_for_yb_simulations/staged-night5
 # minbody-y2026-b85-v8-f4only-f20w, -f25w (F4 v8 alone, no --source2): results/night6-2026-12-12.sh after night5
+# minbody-y2026-b85-v14-f4only-f20w (F4 v14 alone): results/night7-2026-12-13.sh (its -f25w stopped);
+# minbody-y2026-b90-v14-f4only-f20w, -f25w (the best 90%): results/night8-2026-12-13.sh
 # the picks on F4's sixth version against the fifth, on the same held-out seeds (about 2 min on 14 blades):
 bash scans/opt_cma/results/f4-squeeze/check-chain.sh
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs
