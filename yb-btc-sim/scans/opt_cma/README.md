@@ -1636,6 +1636,26 @@ fees at least 10% below and above the pick's fee, and the fee itself.
 - **The best-90% 2% pick stays the most crash-protective on F4** (the lowest tail, loss 0.6%, and the lowest December-like
   peaks), at a 161.5 bp fee.
 
+### Global scan for the best 90%: `minbody-map-y2026-v14-b90` and `minbody-ms-y2026-b90-v14-*`
+
+**Why (user):** the best-90% objective did at least as well as `sqrt(trd_50 x trd_90)` on F4, and it aims at the
+crashes that matter. The geometric-mean scan showed F4 has a broad ridge of equally good designs that differ a lot on
+Generator A. So run the same two-stage global scan with the best-90% objective.
+
+**Stage 1, no new simulation:** `map_basins.py --derive-from mingeo-map-y2026-v14 --mask-stat body --mask-q 90`
+rescored the 2048 map points from their saved per-path worst weeks (the gitignored `gen-*.npz` on the cluster). The
+score and the worst-25% cap don't depend on the objective. Rescoring with the map's own objective reproduces its logged
+values to 6e-10.
+- Live scores 14.29% on the map's 500 paths; the best feasible points 11.6% (2%) and 12.0% (2.5%).
+- The basins are mostly the same as the geometric-mean map's, in another order. At 2% the three start points are the
+  same three as before. At 2.5% the first two are the same and the third is new (RPF 0.429 static, 2.28x, 39.5 bp).
+  The runs still differ, because the objective steers them.
+
+**Stage 2** (`results/make_stage2.py --map minbody-map-y2026-v14-b90 --prefix minbody-ms-y2026-b90-v14 ...`,
+`results/night11-2026-12-14.sh`, launched 08:11 UTC): as in the geometric-mean scan, 3 runs per floor, sigma0 0.1,
+50 generations, 2000 paths, each validated. The bar: the single-start best-90% runs reached 9.96% (2%) and 10.29% (2.5%)
+on the same paths (live 14.03%).
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
@@ -1765,6 +1785,9 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # mingeo-map-y2026-v14 (the global map: --design sobol --design-n 2048, no search), then
 # uv run python scans/opt_cma/map_basins.py --run mingeo-map-y2026-v14 --floors 0.02,0.025 --plot (basins, start
 # points), results/make_stage2.py (the mingeo-ms-* runs, --start-u) and results/night10-2026-12-14.sh
+# the best-90% map rescored from it (no simulation): map_basins.py --run minbody-map-y2026-v14-b90 --derive-from
+# mingeo-map-y2026-v14 --mask-stat body --mask-q 90 --plot; its runs: results/make_stage2.py (see its docstring)
+# and results/night11-2026-12-14.sh
 # picks side by side at their exact fees, from the runs' validate-chain outputs (no simulation; caches the
 # December-like split of the held-out F4 paths in results/december-like/):
 SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/compare_picks.py \

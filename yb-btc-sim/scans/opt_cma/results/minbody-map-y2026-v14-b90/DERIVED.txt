@@ -1,0 +1,1 @@
+mingeo-map-y2026-v14 rescored with mask statistic body 90 (map_basins.py --derive-from mingeo-map-y2026-v14 --mask-stat body --mask-q 90): the same points, paths and scores; q recomputed from mingeo-map-y2026-v14's gen-*.npz.

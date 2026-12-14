@@ -10,6 +10,10 @@ basins: the best remaining point opens a basin, and every point within --radius 
 coordinates of the 13 settings) joins it. Each basin is reported by its best point, its size and spread, and the
 --starts best basins become the stage-2 start points (written to <run>/starts-<floor>.json as --start-u strings).
 
+--derive-from SRC --mask-stat KIND --mask-q Q: write --run as a copy of map SRC rescored with another mask statistic
+first, from SRC's per-path worst weeks (its gen-*.npz, gitignored: fetch them from the cluster). The score and the
+worst-25% tail do not depend on the statistic, so no simulation is needed.
+
 Sensitivity: for each setting, the correlation ratio eta^2 (the share of the variance explained by 8 equal bins of the
 coordinate) of the score over all points, and of q over the feasible points; and where the feasible points sit (their
 mean coordinate against 0.5, the mean of a uniform sample).
@@ -43,8 +47,13 @@ def main() -> None:
     ap.add_argument("--radius", type=float, default=0.6)
     ap.add_argument("--starts", type=int, default=3)
     ap.add_argument("--plot", action="store_true", help="draw <run>/map.png")
+    ap.add_argument("--derive-from", default="", help="rescore this map with --mask-stat / --mask-q into --run first")
+    ap.add_argument("--mask-stat", default="body")
+    ap.add_argument("--mask-q", type=float, default=90.0)
     a = ap.parse_args()
     run = HERE / "results" / a.run
+    if a.derive_from:
+        derive(HERE / "results" / a.derive_from, run, a.mask_stat, a.mask_q)
     cfg = json.loads((run / "config.json").read_text())
     dims = cfg["dims"].split(",")
     live = json.loads((run / "best.json").read_text())["live"]
@@ -95,6 +104,38 @@ def main() -> None:
         plot(run, dims, U, q, score, tail, cap, live, [float(f) for f in a.floors.split(",")])
 
 
+def derive(src: Path, dst: Path, kind: str, q: float) -> None:
+    """dst: map src rescored with the mask statistic (kind, q) from its per-path worst weeks."""
+    import sys
+    sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
+    from space import mask_stat
+    cfg = json.loads((src / "config.json").read_text())
+    Q = {}
+    for f in sorted(src.glob("gen-[0-9][0-9][0-9][0-9].npz")):
+        z = np.load(f)
+        t7 = z["trd7"].astype(float)
+        Q[int(f.stem[4:])] = mask_stat(np.where(t7 >= 0, t7, np.nan), q, kind)[:, 0]
+    R = [json.loads(line) for line in (src / "history.jsonl").read_text().splitlines()]
+    if set(Q) != {r["gen"] for r in R}:
+        raise SystemExit(f"{src.name}: per-path files for generations {sorted(Q)[:3]}.. do not match the history")
+    dst.mkdir(exist_ok=True)
+    with (dst / "history.jsonl").open("w") as fh:
+        for r in R:
+            r = {k: v for k, v in r.items() if k != "value"}  # the source objective's value: not this one's
+            r["q"] = float(Q[r["gen"]][r["c"]])
+            fh.write(json.dumps(r) + "\n")
+    b = json.loads((src / "best.json").read_text())
+    b["live"]["q"] = float(Q[0][-1])  # the first generation's last candidate is live
+    b.pop("best", None)
+    (dst / "best.json").write_text(json.dumps(b, indent=1))
+    (dst / "config.json").write_text(json.dumps({**cfg, "run": dst.name, "mask_stat": kind, "mask_q": q,
+                                                 "derived_from": src.name}, indent=1))
+    (dst / "DERIVED.txt").write_text(f"{src.name} rescored with mask statistic {kind} {q:g} (map_basins.py "
+                                     f"--derive-from {src.name} --mask-stat {kind} --mask-q {q:g}): the same points, "
+                                     f"paths and scores; q recomputed from {src.name}'s gen-*.npz.\n")
+    print(f"{dst.name}: {len(R)} points of {src.name} rescored ({kind} {q:g}); live q {b['live']['q']:.2%}")
+
+
 def plot(run: Path, dims: list, U, q, score, tail, cap, live: dict, floors: list) -> None:
     """The map: q against the score for every point (left), and q against each setting for the points that pass the
     lowest floor and the cap (right; the setting in its own units), with the stage-2 start points ringed."""
@@ -104,7 +145,7 @@ def plot(run: Path, dims: list, U, q, score, tail, cap, live: dict, floors: list
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
-    from space import PARAMS, use_bounds
+    from space import PARAMS, mask_label, use_bounds
     use_bounds(json.loads((run / "config.json").read_text()).get("bounds", ""))
     ok = np.isfinite(q) & np.isfinite(score)
     capped = tail <= cap
@@ -132,9 +173,10 @@ def plot(run: Path, dims: list, U, q, score, tail, cap, live: dict, floors: list
     for fl in floors:
         ax.axvline(100 * fl, c="k", lw=0.6, ls=":")
     ax.set_xlim(-1, 6)
-    ax.set_ylim(0, max(30, 100 * live["q"] * 2))
+    ax.set_ylim(0, max(30, 100 * live["q"] * 2.2))
     ax.set_xlabel("score: median TRD-adjusted gm60, %")
-    ax.set_ylabel("sqrt(best-50% mean x best-90% mean) of the worst-week TRD, %  (lower is better)")
+    cfg = json.loads((run / "config.json").read_text())
+    ax.set_ylabel(f"{mask_label(cfg['mask_q'], cfg['mask_stat'])}, %  (lower is better)")
     ax.set_title(f"{run.name}: {len(q)} Sobol points, {int(m1.sum() + m2.sum())} feasible at {lo:.1%}", fontsize=10)
     ax.grid(alpha=0.25)
     ax.legend(fontsize=8, loc="upper left")
