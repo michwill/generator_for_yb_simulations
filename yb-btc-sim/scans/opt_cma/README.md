@@ -1652,9 +1652,57 @@ values to 6e-10.
   The runs still differ, because the objective steers them.
 
 **Stage 2** (`results/make_stage2.py --map minbody-map-y2026-v14-b90 --prefix minbody-ms-y2026-b90-v14 ...`,
-`results/night11-2026-12-14.sh`, launched 08:11 UTC): as in the geometric-mean scan, 3 runs per floor, sigma0 0.1,
-50 generations, 2000 paths, each validated. The bar: the single-start best-90% runs reached 9.96% (2%) and 10.29% (2.5%)
-on the same paths (live 14.03%).
+`results/night11-2026-12-14.sh`, 08:11-15:29 UTC, about 80 min a run): as in the geometric-mean scan, 3 runs per floor,
+sigma0 0.1, 50 generations, 2000 paths, each validated. The bar: the single-start best-90% runs reached 9.96% (2%) and
+10.29% (2.5%) on the same paths (live 14.03%).
+
+**No run beat the single-start on the search objective:** at 2%, 10.02 / 10.14 / 10.24%; at 2.5%, 10.95 / 10.57 /
+11.34%.
+
+**The picks at their exact fees** (`compare_picks.py`, `results/minbody-ms-y2026-b90-v14-compare.txt`; held-out F4 v14
+4001-5000 and Generator A 2001-2500; "net" the mean APY less the peg expense; "w30" the worst-30% mean, which the user is
+weighing as an objective):
+
+| pick | settings | F4: best 90% / worst 25% / w30 / loss | F4: score / net | Gen A: best 90% (geo) / worst 25% / w30 / loss | Gen A net |
+|---|---|---|---|---|---|
+| 2% s1 g44c9 | 0.368 / 0.613 at 4.84x, 50.6 bp | 10.35 / 34.4 / 31.6 / 1.0% | 2.07 / 2.73 | 4.70 / 31.8 / 28.7 / 2.4% | 4.33 |
+| 2% s2 g3c3 | 0.431 / 0.533 at 4.19x, 56.0 bp | 10.66 / 35.0 / 32.2 / 0.9% | 2.14 / 3.21 | 6.74 / 40.3 / 36.4 / 4.0% | 5.43 |
+| 2% s3 g47c2 | 0.434 / 0.472 at 2.09x, 49.6 bp | 10.57 / 35.6 / 32.6 / 0.8% | 2.13 / 3.22 | 5.49 / 34.1 / 30.9 / 3.0% | 5.84 |
+| 2% single g75c14 | 0.425 / 0.473 at 1.92x, 161.5 bp | **10.39 / 32.6 / 30.0 / 0.6%** | 2.11 / 3.77 | 7.50 / 42.5 / 38.6 / 3.2% | 5.96 |
+| 2.5% s1 g48c13 | 0.415 / 0.482 at 4.60x, 50.6 bp | 11.37 / 36.5 / 33.5 / 1.1% | 2.55 / 3.19 | 6.28 / 44.0 / 39.5 / 4.0% | 7.18 |
+| **2.5% s2 g31c14** | 0.355 / 0.950 at 4.18x, 51.7 bp | **11.00 / 35.2 / 32.4 / 0.6%** | **2.66** / 3.44 | **5.59 / 36.4 / 32.9 / 3.0%** | 5.69 |
+| 2.5% s3 g29c13 | 0.444 / 0.537 at 1.21x, 54.3 bp | 11.86 / 38.3 / 35.3 / 1.2% | 2.56 / 4.02 | 9.45 / 57.1 / 51.9 / **7.4%** | 8.03 |
+| 2.5% single g95c11 | 0.410 / 0.970 at 5.93x, 59.5 bp | 10.98 / 36.8 / 33.8 / 1.2% | 2.47 / 3.45 | 6.30 / 41.4 / 37.2 / 4.2% | 5.86 |
+| live | 0.45, 30 bp | 14.50 / 44.8 / 41.4 / 1.4% | 2.58 / 3.60 | 6.39 / 42.3 / 38.3 / 3.8% | 6.59 |
+
+| pick | Pyth: APY / max / end / peg | Pyth max at fee -10%+ / own / +10%+ | Binance: APY / max / end / peg | Binance max at the three fees |
+|---|---|---|---|---|
+| 2% s1 | 5.03 / 4.7 / 1.9 / 0.12 | 33 / 5 / 39 | 4.44 / 33.5 / 28.2 / 0.60 | 7 / 33 / 45 |
+| 2% s2 | 5.01 / 46.5 / 40.6 / 3.03 | 9 / 47 / 18 | 6.64 / 10.7 / 6.1 / 1.38 | 7 / 11 / 5 |
+| 2% s3 | 5.75 / 15.4 / 5.6 / 2.43 | 41 / 15 / 15 | 5.46 / 11.4 / 8.0 / 0.15 | 19 / 11 / 11 |
+| 2% single | 5.71 / 5.3 / 0.5 / 0.11 | 6 / 5 / 5 | 6.88 / 9.6 / 3.3 / 1.08 | 11 / 10 / 9 |
+| 2.5% s1 | 5.75 / 6.8 / 2.3 / 0.11 | 5 / 7 / 41 | 6.26 / 8.6 / 1.3 / 0.99 | 7 / 9 / 6 |
+| **2.5% s2** | 7.38 / 12.8 / 9.5 / 0.24 | 33 / 13 / 24 | 6.03 / 6.9 / 1.5 / 0.09 | 7 / 7 / 12 |
+| 2.5% s3 | 7.13 / 46.4 / 40.5 / 0.90 | 18 / 46 / 5 | 8.88 / 12.5 / 6.9 / 2.19 | 47 / 12 / 12 |
+| 2.5% single | 5.45 / 6.2 / 0.0 / 0.07 | 7 / 6 / 45 | 5.74 / 7.1 / 1.8 / 0.15 | 7 / 7 / 5 |
+| live | 5.99 / 47.0 / 41.0 / 0.98 | | 6.03 / 18.2 / 6.9 / 2.90 | |
+
+**Findings:**
+- **2.5% s2 (g31c14) improves on the 2.5% single-start pick at a realistic fee.**
+  - Settings: RPF 0.355, storm 0.950 at 4.18x, windows 2.9 h / 12.2 d, 51.7 bp, LevAMM fee 1.27%, fast / slow EMA
+    1.64 h / 32.5 h, step cap 1.28%.
+  - F4: it ties on the best-90% mean (11.00 against 10.98) and is better on the tail (worst 25% 35.2 against 36.8),
+    total loss (0.6% against 1.2%) and score (2.66 against 2.47), at the same net yield.
+  - Generator A: clearly better (worst 25% 36.4 against 41.4, loss 3.0% against 4.2%; live 42.3, 3.8%).
+  - Real tapes: robust on Binance (6.9% peak, 7-12% across the fees). On Pyth it peaks at 12.8% but ends December
+    9.5% under, with 24-33% at the neighbouring fees.
+- **The 2% scan found nothing better than the single-start on F4.** The single-start (161.5 bp, LevAMM fee 0.25%)
+  keeps the best F4 tail and the steadiest real tapes. Of the realistic-fee picks, s3 (g47c2, 49.6 bp) is the most
+  balanced, and s1 (g44c9) the safest on Generator A at the lowest yield.
+- **2.5% s3 (g29c13)** is the worst pick on Generator A (worst 25% 57%, loss 7.4%), with the storm mode on at 1.21x.
+- **Over both global scans, F4 v14 alone has a broad ridge of equal designs.** The search's best value is reached about
+  equally from live and from the map's basins. The picks differ mainly on Generator A and on the real tapes, which the
+  F4 objective doesn't see.
 
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
