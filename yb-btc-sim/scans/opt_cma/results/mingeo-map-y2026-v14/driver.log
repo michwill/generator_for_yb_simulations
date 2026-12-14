@@ -1,0 +1,618 @@
+mingeo-map-y2026-v14: median yb_apy_gm60 less the peg expense; f4, 500 paths, window y2026, dims ['rpf', 'hot_gap', 'hot_k', 'hot_hl', 'hot_long_hl', 'donation', 'fee', 'fast_hl', 'slow_ratio', 'trend_gate', 'step_cap', 'adj_step_max', 'relev_fee'], popsize 64, the fee searched, the cap a penalty (lam 1), mask: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD <= 1 x live's -- replaced: minimise sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD with the objective at least 2.00%
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+   live: the mean of the worst 25% of the weekly TRD 46.08% -> capped at 1 x that on each source
+   live: mean yb_apy_trd_adj -0.311%, sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.94% -> cap 9.94%; losing 60-day windows 3.8%, gm60 median 3.82% (less the peg expense 2.40%); objective 2.396%
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   0:   35 s (35 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.14% (live 9.94%), objective +2.577% (live +2.396%), sigma 0.150 | RPF 0.320, storm RPF 0.688, hot at 1.31x, short window 13.9 h, long window 2.0 d, donation 0.46%, fee 45.4 bp, fast 2.32 h, slow 12.55 h (x5.41), trend_gate 0.001557, step_cap 0.0006937, adj_step_max 0.02123, LevAMM fee 2.29% @ 45.4 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   1:   27 s (27 on the paths), 500 paths, 3/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   2:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:216: RuntimeWarning: divide by zero encountered in log1p
+  v = np.expm1(np.log1p(m["yb_apy_par"]) + m["yb_trd_log_avg"] * 365 / days - rate * m["yb_pressure_frac_avg"])
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   3:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   4:   27 s (27 on the paths), 500 paths, 0/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   5:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   6:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   7:   27 s (27 on the paths), 500 paths, 3/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   8:   27 s (27 on the paths), 500 paths, 0/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:216: RuntimeWarning: divide by zero encountered in log1p
+  v = np.expm1(np.log1p(m["yb_apy_par"]) + m["yb_trd_log_avg"] * 365 / days - rate * m["yb_pressure_frac_avg"])
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen   9:   27 s (27 on the paths), 500 paths, 3/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  10:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  11:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  12:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  13:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  14:   27 s (27 on the paths), 500 paths, 0/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  15:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  16:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  17:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  18:   27 s (27 on the paths), 500 paths, 4/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  19:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 9.02% (live 9.94%), objective +2.766% (live +2.396%), sigma 0.150 | RPF 0.327, storm RPF 0.779, hot at 5.03x, short window 1.1 h, long window 8.1 d, donation 0.00%, fee 33.5 bp, fast 2.76 h, slow 27.48 h (x9.94), trend_gate 0.005378, step_cap 0.01841, adj_step_max 0.0008055, LevAMM fee 0.41% @ 33.5 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:216: RuntimeWarning: divide by zero encountered in log1p
+  v = np.expm1(np.log1p(m["yb_apy_par"]) + m["yb_trd_log_avg"] * 365 / days - rate * m["yb_pressure_frac_avg"])
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  20:   27 s (27 on the paths), 500 paths, 3/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 8.26% (live 9.94%), objective +2.317% (live +2.396%), sigma 0.150 | RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21% @ 38.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  21:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 8.26% (live 9.94%), objective +2.317% (live +2.396%), sigma 0.150 | RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21% @ 38.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  22:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 8.26% (live 9.94%), objective +2.317% (live +2.396%), sigma 0.150 | RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21% @ 38.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  23:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 8.26% (live 9.94%), objective +2.317% (live +2.396%), sigma 0.150 | RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21% @ 38.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  24:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 8.26% (live 9.94%), objective +2.317% (live +2.396%), sigma 0.150 | RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21% @ 38.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  25:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 8.26% (live 9.94%), objective +2.317% (live +2.396%), sigma 0.150 | RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21% @ 38.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  26:   27 s (27 on the paths), 500 paths, 4/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 8.26% (live 9.94%), objective +2.317% (live +2.396%), sigma 0.150 | RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21% @ 38.0 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  27:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 7.66% (live 9.94%), objective +2.753% (live +2.396%), sigma 0.150 | RPF 0.552, storm RPF 0.678, hot at 5.44x, short window 14.4 h, long window 3.0 d, donation 0.08%, fee 60.3 bp, fast 1.16 h, slow 11.01 h (x9.45), trend_gate 0.0006467, step_cap 0.006939, adj_step_max 0.00216, LevAMM fee 0.89% @ 60.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  28:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 7.66% (live 9.94%), objective +2.753% (live +2.396%), sigma 0.150 | RPF 0.552, storm RPF 0.678, hot at 5.44x, short window 14.4 h, long window 3.0 d, donation 0.08%, fee 60.3 bp, fast 1.16 h, slow 11.01 h (x9.45), trend_gate 0.0006467, step_cap 0.006939, adj_step_max 0.00216, LevAMM fee 0.89% @ 60.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  29:   27 s (27 on the paths), 500 paths, 1/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 7.66% (live 9.94%), objective +2.753% (live +2.396%), sigma 0.150 | RPF 0.552, storm RPF 0.678, hot at 5.44x, short window 14.4 h, long window 3.0 d, donation 0.08%, fee 60.3 bp, fast 1.16 h, slow 11.01 h (x9.45), trend_gate 0.0006467, step_cap 0.006939, adj_step_max 0.00216, LevAMM fee 0.89% @ 60.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  30:   27 s (27 on the paths), 500 paths, 3/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 7.66% (live 9.94%), objective +2.753% (live +2.396%), sigma 0.150 | RPF 0.552, storm RPF 0.678, hot at 5.44x, short window 14.4 h, long window 3.0 d, donation 0.08%, fee 60.3 bp, fast 1.16 h, slow 11.01 h (x9.45), trend_gate 0.0006467, step_cap 0.006939, adj_step_max 0.00216, LevAMM fee 0.89% @ 60.3 bp
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:411: RuntimeWarning: Mean of empty slice
+  Am, Qm = np.nanmean(A, axis=0), mask_stat(T, args.mask_q, args.mask_stat)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/space.py:246: RuntimeWarning: All-NaN slice encountered
+  return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: Mean of empty slice
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:219: RuntimeWarning: All-NaN slice encountered
+  return {"apy": float(np.nanmean(col("yb_apy"))), "apy_med": float(np.nanmedian(col("yb_apy"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:220: RuntimeWarning: All-NaN slice encountered
+  "gm60_med": float(np.nanmedian(col("yb_apy_gm60"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:222: RuntimeWarning: All-NaN slice encountered
+  "worst60_med": float(np.nanmedian(col("yb_apy_gm60_worst"))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:225: RuntimeWarning: All-NaN slice encountered
+  "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:226: RuntimeWarning: Mean of empty slice
+  "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/optimize.py:507: RuntimeWarning: Mean of empty slice
+  "gm60_at_fee": float(np.nanmean(ext["yb_apy_gm60"][:, c, jf])), "paths": len(got),
+gen  31:   27 s (27 on the paths), 500 paths, 2/64 at the floor or above; best: sqrt(the mean of the best 50% x the mean of the best 90%) of the weekly TRD 7.66% (live 9.94%), objective +2.753% (live +2.396%), sigma 0.150 | RPF 0.552, storm RPF 0.678, hot at 5.44x, short window 14.4 h, long window 3.0 d, donation 0.08%, fee 60.3 bp, fast 1.16 h, slow 11.01 h (x9.45), trend_gate 0.0006467, step_cap 0.006939, adj_step_max 0.00216, LevAMM fee 0.89% @ 60.3 bp
+done: 32 generations; stop {}

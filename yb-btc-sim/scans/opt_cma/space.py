@@ -246,13 +246,18 @@ def objective_values(kind: str, M: np.ndarray) -> np.ndarray:
         return np.nanmean(M, axis=0) if kind == "trd_adj" else np.nanmedian(M, axis=0)
 
 
-MASK_STATS = {"pct": "the p{q:g}", "cvar": "the mean of the worst {tail:g}%", "body": "the mean of the best {q:g}%"}
+MASK_STATS = {"pct": "the p{q:g}", "cvar": "the mean of the worst {tail:g}%", "body": "the mean of the best {q:g}%",
+              "geobody": "sqrt(the mean of the best 50% x the mean of the best {q:g}%)"}
 
 
 def mask_stat(T: np.ndarray, q: float, kind: str = "pct") -> np.ndarray:
     """The mask statistic over paths (axis 0) of the weekly TRD T [paths, ...]: its q-th percentile ("pct"), or the mean
     of its worst 100 - q % ("cvar": the m = ceil(n (1 - q/100)) largest of the n finite values, so every one of them
-    counts, not only the few near the percentile). NaN values (invalid paths) are left out."""
+    counts, not only the few near the percentile). "geobody": the geometric mean of the best-50% and best-q % means
+    (user, 2026-12-13: smaller discounts in calm years as well as fewer hard ones). NaN values (invalid paths) are left
+    out."""
+    if kind == "geobody":
+        return np.sqrt(mask_stat(T, 50.0, "body") * mask_stat(T, q, "body"))
     if kind == "pct":
         return np.nanpercentile(T, q, axis=0)
     if kind == "body":  # the mean of the best (lowest) q %: the m = ceil(n q / 100) smallest finite values

@@ -50,7 +50,8 @@ def paths_label(cfg: dict) -> str:
 
 def progress(run: Path) -> Path:
     cfg = json.loads((run / "config.json").read_text())
-    tail = (f"the mean of the best {cfg['mask_q']:.0f}%" if cfg.get("mask_stat") == "body"
+    tail = (f"sqrt(best-50% mean x best-{cfg['mask_q']:.0f}% mean)" if cfg.get("mask_stat") == "geobody"
+            else f"the mean of the best {cfg['mask_q']:.0f}%" if cfg.get("mask_stat") == "body"
             else f"the mean of the worst {100 - cfg['mask_q']:.0f}%")
     floor = f"the score at least {cfg['floor'] * 100:.0f}%" + (" on each source" if cfg.get("floor_each") else "")
     hist = [json.loads(s) for s in (run / "history.jsonl").read_text().splitlines()]
@@ -89,6 +90,8 @@ def progress(run: Path) -> Path:
 def cvar(x: np.ndarray, q: float, kind: str = "cvar") -> float:
     """The run's statistic of one set of paths: the mean of the worst 100 - q % (cvar) or of the best q % (body)."""
     x = np.sort(x[np.isfinite(x)])
+    if kind == "geobody":
+        return float(np.sqrt(cvar(x, 50.0, "body") * cvar(x, q, "body")))
     if kind == "body":
         return float(x[:max(1, int(np.ceil(len(x) * q / 100)))].mean())
     return float(x[-max(1, round(len(x) * (100 - q) / 100)):].mean())
@@ -97,7 +100,9 @@ def cvar(x: np.ndarray, q: float, kind: str = "cvar") -> float:
 def percentile(run: Path) -> Path:
     cfg = json.loads((run / "config.json").read_text())
     q, kind = float(cfg["mask_q"]), cfg.get("mask_stat", "cvar")
-    span, what = ((0, q), f"best {q:.0f}%\n(the body)") if kind == "body" else ((q, 100), f"worst {100 - q:.0f}%\n(the tail)")
+    span, what = (((0, q), f"best {q:.0f}%\n(the body)") if kind == "body" else
+                  ((0, q), f"best 50% and {q:.0f}%\n(geometric mean)") if kind == "geobody" else
+                  ((q, 100), f"worst {100 - q:.0f}%\n(the tail)"))
     fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
     for ax, tag, title in zip(axes, ("", "-gena"), ("F4 2026, held-out paths 4001-5000", "Generator A 2026, paths 2001-2500")):
         z = np.load(run / f"driver-compare{tag}-paths.npz")
@@ -106,9 +111,9 @@ def percentile(run: Path) -> Path:
         T, fees = z["trd7"] * 100, z["fees"] * 1e4
         near = lambda f: int(np.argmin(np.abs(np.log(fees) - np.log(f))))  # noqa: E731
         live, k = T.shape[1] - 1, near(own_fee[0])
-        others = ([i for i, s in enumerate(names) if "(mintail-" in s or "(minbody-" in s]
+        others = ([i for i, s in enumerate(names) if "(mintail-" in s or "(minbody-" in s or "(mingeo-" in s]
                   or [i for i, s in enumerate(names) if "(f4-drv)" in s])
-        short = lambda r: r.replace("minbody-y2026-", "").replace("mintail-y2026-", "")  # noqa: E731  (legend room)
+        short = lambda r: r.replace("minbody-y2026-", "").replace("mintail-y2026-", "").replace("mingeo-y2026-", "geo-")  # noqa: E731  (legend room)
         rows = [(0, k, POINT, 2, "-", f"{short(run.name)} pick, {fees[k]:.1f} bp")]
         rows += [(i, near(own_fee[i]), col, 1.5, "-", f"{short(names[i].rsplit('(', 1)[1][:-1])} pick, {fees[near(own_fee[i])]:.1f} bp")
                  for i, col in zip(others, OTHERS)]
@@ -120,7 +125,7 @@ def percentile(run: Path) -> Path:
         for c, j, col, lw, ls, name in rows:
             v = T[:, c, j]
             ax.plot(x, np.sort(v), color=col, lw=lw, ls=ls,
-                    label=f"{name}: median {np.nanmedian(v):.1f}%, {'body' if kind == 'body' else 'tail'} "
+                    label=f"{name}: median {np.nanmedian(v):.1f}%, {'body' if kind == 'body' else 'geo' if kind == 'geobody' else 'tail'} "
                           f"{cvar(v, q, kind):.1f}%")
         ax.text(sum(span) / 2, 2, what, ha="center", va="bottom", color=MUTED, fontsize=9)
         ax.set_title(title, color=INK, loc="left")
@@ -163,7 +168,8 @@ def versus(run: Path, other: Path) -> Path:
     runs = [(run, f"{run.name} (floor {floor(run):g}%)", POINT, 2.2), (other, f"{other.name} (floor {floor(other):g}%)",
                                                                        DRV, 1.6)]
     data = {d: best_so_far(d) for d, *_ in runs}
-    what = (f"weekly TRD (the mean of the best {cfg['mask_q']:.0f}%), %" if cfg.get("mask_stat") == "body"
+    what = (f"weekly TRD (sqrt(best-50% x best-{cfg['mask_q']:.0f}% means)), %" if cfg.get("mask_stat") == "geobody"
+            else f"weekly TRD (the mean of the best {cfg['mask_q']:.0f}%), %" if cfg.get("mask_stat") == "body"
             else f"weekly tail (the mean of the worst {100 - cfg['mask_q']:.0f}%), %")
     cols = [("q", what), ("gm60", "gm60 (median), %"),
             ("apy", "APY (mean), %")]

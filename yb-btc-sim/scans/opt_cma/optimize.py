@@ -26,6 +26,9 @@ Runs on the cluster head node (blade names resolve there); generations are dispa
   --dims rpf,donation,fast_hl,slow_ratio,trend_gate    more dimensions (space.PARAMS)
   --bounds fast_hl=60:86400   other bounds for this run (kept in its config.json)
   --mask-stat pct             the percentile mask (run f4-ema)
+  --mask-stat geobody         sqrt(best-50% mean x best-mask_q% mean) of the weekly TRD (runs mingeo-*)
+  --design sobol --design-n N stage 1 of a global scan: N Sobol candidates over the whole box, scored as the
+                              search would score them (no search); --start-u: start a search at a map point
   --local                     evaluate on this machine (tests)
   --fee-mode searched --lam 1 the base fee as a dimension (put "fee" in --dims): each candidate runs at its own fee, on
                               one cell per path instead of the sweep, and the cap is a penalty: the objective less
@@ -261,14 +264,22 @@ def main() -> None:
     ap.add_argument("--popsize", type=int, default=12)
     ap.add_argument("--sigma0", type=float, default=0.15, help="initial step, in the [0, 1] coordinates")
     ap.add_argument("--start", default="", help='the first mean, "dim=value,..." (the others live; default: live)')
+    ap.add_argument("--start-u", default="", help="the first mean as coordinates in [0, 1], one per --dims, comma-separated "
+                                                  "(a point of a --design map; overrides --start)")
+    ap.add_argument("--design", default="", choices=["", "sobol"],
+                    help="sobol: no search; evaluate --design-n candidates of a scrambled Sobol sequence over the whole "
+                         "[0, 1] box of --dims, --popsize per generation, scored as a search would (the global map of "
+                         "stage 1; history.jsonl holds it)")
+    ap.add_argument("--design-n", type=int, default=1024)
     ap.add_argument("--fixed", default="", help='unsearched parameters held at other values than live\'s in every '
                     'candidate but the live pool, "name=value,..." (space.PARAMS names)')
     ap.add_argument("--generations", type=int, default=60)
     ap.add_argument("--objective", default="trd_adj", choices=list(OBJECTIVES),
                     help="trd_adj: mean yb_apy_trd_adj; gm60: median yb_apy_gm60; gm60_adj: that less the peg expense")
     ap.add_argument("--mask-q", type=float, default=90.0, help="the percentile of yb_trd_max_7d the mask caps")
-    ap.add_argument("--mask-stat", default="cvar", choices=["pct", "cvar", "body"],
-                    help="cap the percentile (pct) or the mean of the tail beyond it (cvar)")
+    ap.add_argument("--mask-stat", default="cvar", choices=["pct", "cvar", "body", "geobody"],
+                    help="cap the percentile (pct) or the mean of the tail beyond it (cvar); body: the mean of the best "
+                         "mask_q %%; geobody: sqrt(the best-50%% mean x the best-mask_q %% mean)")
     ap.add_argument("--mask-rel", type=float, default=1.0, help="cap = this x the live pool's percentile")
     ap.add_argument("--mask-abs", type=float, default=0.0, help="cap as an absolute weekly TRD (overrides --mask-rel)")
     ap.add_argument("--fee-mode", default="solved", choices=["solved", "searched"],
@@ -292,7 +303,8 @@ def main() -> None:
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam",
-                    "minimize_tail", "floor", "floor_lam", "tail_both", "floor_each", "tail_cap_q", "tail_cap_rel"):
+                    "minimize_tail", "floor", "floor_lam", "tail_both", "floor_each", "tail_cap_q", "tail_cap_rel",
+                    "start_u", "design", "design_n"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
         args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
         # the F4 variant the run's paths come from (gridscan SCAN_F4): runs before 2026-12-10 ran on chop
@@ -345,10 +357,21 @@ def main() -> None:
         for kv in filter(None, (args.start or "").split(",")):
             d, v = kv.split("=")
             x0[dims.index(d)] = PARAMS[d].coord(float(v))
+        if args.start_u:
+            x0 = [float(v) for v in args.start_u.split(",")]
+            if len(x0) != len(dims):
+                raise SystemExit(f"--start-u has {len(x0)} coordinates, --dims {len(dims)}")
         es = cma.CMAEvolutionStrategy(x0, args.sigma0,
                                       {"bounds": [0, 1], "popsize": args.popsize, "seed": args.seed, "verbose": -9})
         gen, cap, live_ref, best = 0, None, None, {"value": -np.inf}
         live2 = None
+    sobol = None
+    if args.design == "sobol":  # stage 1: the global map; resumable (the sequence is replayed to where it stopped)
+        from scipy.stats import qmc
+        sobol = qmc.Sobol(len(dims), scramble=True, seed=args.seed)
+        if gen > 0:  # (scipy's fast_forward rejects 0)
+            sobol.fast_forward(gen * args.popsize)
+        args.generations = -(-args.design_n // args.popsize)
     print(f"{args.run}: {OBJECTIVES[args.objective]}; {args.source}, {len(ids)} paths"
           + (f" + {args.source2}, {len(ids2)} paths (objective: their mean)" if two else "")
           + f", window {os.environ.get('SCAN_WINDOW', '2026')}, dims {dims}, popsize {args.popsize}, "
@@ -362,9 +385,9 @@ def main() -> None:
              if args.minimize_tail else "")
           + (f"; total loss (highest TRD >= {args.loss_trd:.0%}) on fewer than {args.loss_cap:.1%} of paths"
              + (" on each source" if two else "") if args.loss_cap > 0 else ""), flush=True)
-    while gen < args.generations and not es.stop():
+    while gen < args.generations and (sobol is not None or not es.stop()):
         t0 = time.time()
-        X = es.ask()
+        X = list(sobol.random(args.popsize)) if sobol is not None else es.ask()
         cands = [{**fixed, **candidate(dims, x)} for x in X]
         with_live = live_ref is None  # the first generation also evaluates the live pool (at its 30 bp on the sweep)
         if with_live:
@@ -470,7 +493,8 @@ def main() -> None:
                 if any(over):
                     r["value"] -= args.loss_lam * viol
                     r["feasible"] = False
-        es.tell(X, [-r["value"] for r in res])
+        if sobol is None:
+            es.tell(X, [-r["value"] for r in res])
         with hist_file.open("a") as fh:
             for c, (x, r) in enumerate(zip(X, res)):
                 if searched:

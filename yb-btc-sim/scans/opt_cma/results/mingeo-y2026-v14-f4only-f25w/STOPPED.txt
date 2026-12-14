@@ -1,0 +1,1 @@
+never started: the chain night9 was stopped (2026-12-13 23:35 UTC) while mingeo-y2026-v14-f4only-f20w ran, to restart the search as a two-stage global scan (mingeo-map-y2026-v14, mingeo-ms-y2026-v14-*)

@@ -1533,6 +1533,39 @@ by path, with the real tapes placed at their percentile.
   pick's 59.5 bp is just below it. The 2% pick's 161.5 bp is in the stable region above 120 bp.
 
 
+### Global scan for `sqrt(trd_50 x trd_90)`: `mingeo-map-y2026-v14` and `mingeo-ms-y2026-v14-*`
+
+**Why (user):** the objective `sqrt(best-50% mean x best-90% mean)` of the worst-week TRD (`--mask-stat geobody`) keeps
+the calm-year discounts small and still penalises the hard ones. A single CMA-ES run explores one basin. The user
+wants the whole space explored, so the search was restarted as a two-stage global scan.
+
+**The single-start runs** (`results/night9-2026-12-13.sh`) were stopped. The 2% run (`mingeo-y2026-v14-f4only-f20w`)
+had reached 6.33% at generation 71, against live's 9.62% (score 2.01%, RPF 0.377 / 0.452, 54 bp); the 2.5% run had not
+started. Neither has a pick.
+
+**Stage 1, the map** (`optimize.py --design sobol`, `results/mingeo-map-y2026-v14/launch.sh`, 17 min on 14 blades):
+- 2048 points of a scrambled Sobol sequence over the whole box of the 13 settings, each scored on F4 v14 paths 1-500
+  exactly as the search scores them. No search.
+- `map_basins.py --plot` reads it: `map.png`, the basins, the sensitivities and the start points
+  (`starts-0.02.json`, `starts-0.025.json`).
+
+**What the map shows:**
+- **The feasible region is small:** 59 points (2.9%) pass the 2% floor and live's worst-25% cap; 40 (2.0%) the 2.5%
+  floor.
+- **Donation decides feasibility:** it explains 22% of the score's variance, more than any other setting, and every
+  feasible point has a donation of about 1% or less (live 0.55%). RPF comes next (14%).
+- **Among the feasible points no setting dominates:** the fast EMA (27%), the fee and the long hot window (18%), the
+  step cap (16%) each explain only part of the objective.
+- **The best points are far apart:** the best 9 feasible points at 2% are 0.84-1.46 apart in the [0, 1] coordinates
+  (the box's diagonal is 3.6), each its own basin. They range over RPF 0.31-0.55 and fees 33-79 bp.
+- **The trade-off is visible:** along the feasible band, more score costs more TRD (`map.png`, left). Live (9.94% on
+  these 500 paths, score 2.40%) is not on that frontier: points at the same score reach 7.7%.
+
+**Stage 2, the searches** (`results/make_stage2.py`, `results/night10-2026-12-14.sh`): one CMA-ES run from each of
+the 3 best basins at each floor (`--start-u`), sigma0 0.1, 50 generations, 2000 paths, each followed by the usual
+`validate-chain.sh`. Basin 1 (q 7.66% on the map, RPF 0.552 / 0.678 at 5.44x, 60 bp) passes both floors and starts a
+run at each.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
@@ -1605,6 +1638,9 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # minbody-y2026-b85-v8-f4only-f20w, -f25w (F4 v8 alone, no --source2): results/night6-2026-12-12.sh after night5
 # minbody-y2026-b85-v14-f4only-f20w (F4 v14 alone): results/night7-2026-12-13.sh (its -f25w stopped);
 # minbody-y2026-b90-v14-f4only-f20w, -f25w (the best 90%): results/night8-2026-12-13.sh
+# mingeo-map-y2026-v14 (the global map: --design sobol --design-n 2048, no search), then
+# uv run python scans/opt_cma/map_basins.py --run mingeo-map-y2026-v14 --floors 0.02,0.025 --plot (basins, start
+# points), results/make_stage2.py (the mingeo-ms-* runs, --start-u) and results/night10-2026-12-14.sh
 # the picks on F4's sixth version against the fifth, on the same held-out seeds (about 2 min on 14 blades):
 bash scans/opt_cma/results/f4-squeeze/check-chain.sh
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs
@@ -1622,11 +1658,13 @@ Run `f4-ema` was the same with `--mask-stat pct`, 500 paths (`--ids 1-500`), 24 
 
 - **Options:**
   - `--source gena --ids all` optimises on Generator A instead.
-  - `--mask-stat` (`cvar`, the default since `f4-cvar`, or `pct`), `--mask-q`, `--mask-rel` and `--mask-abs` set
-    the mask.
+  - `--mask-stat` (`cvar`, the default since `f4-cvar`; `pct`; `body`; `geobody`), `--mask-q`, `--mask-rel` and
+    `--mask-abs` set the mask.
   - `--bounds rpf=0.2:0.9` overrides bounds for a run (kept in its config). The policy refuses a fast half-life
     below 600 s.
   - `--local` evaluates on this machine.
+  - `--design sobol --design-n N` maps the space instead of searching: N Sobol points over the whole box,
+    `--popsize` at a time. `--start-u` starts a search at given [0, 1] coordinates (a map point).
   - `--cache-inputs f4,genay` keeps each path's built inputs (about 0.7 GB per 2026 path) in RAM-backed /tmp on each
     blade for the whole run, instead of rebuilding them every generation; they are removed at the end, and anything
     left idle for 12 h is swept. Both sources of a generation go out in one dispatch, and results are read as they

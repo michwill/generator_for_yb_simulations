@@ -1,0 +1,1 @@
+stopped by the user at generation 73 (2026-12-13 23:35 UTC) to restart the search as a two-stage global scan; no pick
