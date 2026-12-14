@@ -1566,6 +1566,60 @@ the 3 best basins at each floor (`--start-u`), sigma0 0.1, 50 generations, 2000 
 `validate-chain.sh`. Basin 1 (q 7.66% on the map, RPF 0.552 / 0.678 at 5.44x, 60 bp) passes both floors and starts a
 run at each.
 
+### Note: defining a December-like crash (for a possible metric; not used yet)
+
+**Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
+2-4% of those paths stay below 10%. The real December tape cannot settle it either, because its peak flips between
+about 10% and 45% from one fee to the next. A metric for such crashes needs a definition first.
+
+**What set the two real events apart** (Binance 1 h closes, 2018-2026; each year's worst fall against the 90 days
+before it):
+
+| year | std, 72 h | MAD, 72 h | x typical 72 h move | x 99th-pct 72 h fall |
+|---|---|---|---|---|
+| 2018 | 5.0 | 11.8 | 12.5 | 1.7 |
+| 2019 | 3.0 | 6.0 | 6.9 | 2.2 |
+| **2020** (Mar 13) | **14.6** | **23.0** | **23.0** | **6.0** |
+| 2021 | 4.3 | 6.3 | 6.7 | 2.4 |
+| 2022 (FTX) | 6.4 | 11.1 | 13.9 | 2.4 |
+| 2023 | 4.2 | 7.5 | 9.8 | 2.5 |
+| 2024 (Aug 5) | 6.7 | 10.3 | 11.5 | 2.9 |
+| 2025 | 4.0 | 5.7 | 6.6 | 2.4 |
+| **2026** (Dec 5) | **9.5** | **16.9** | **21.4** | **3.2** |
+
+The yardsticks: std, the hourly standard deviation scaled by sqrt(72); MAD, 1.4826 x the median absolute deviation of
+hourly returns, scaled the same way; the typical 72 h move, the median absolute 72-hour log move; the 99th percentile of
+72-hour falls.
+- **Not depth:** December fell 31% in 72 h, no more than the worst three days of 2018, 2021 or 2022. It came in a quiet
+  year (hourly volatility about half of 2018's), and the settings are tuned per year to that year's regime.
+- **Persistence:** December was as fast over 72 h as over 24 h (9.5 and 9.3 standard deviations). August 2024 was as
+  fast over one day (8.8) but stopped (6.7 over 72 h): a flash crash that reverses gives the pool time.
+- **Not sigma as a probability:** hourly returns are fat-tailed (excess kurtosis 8-125 by year, Gaussian 0), so a
+  standard deviation only serves as a unit, and a poor one: earlier spikes inflate it. sqrt(time) scaling also assumes
+  independent hours, and crashes trend.
+
+**The definition:** a path has a December-like crash if somewhere **its 72-hour fall is at least about 18 times the
+median absolute 72-hour move of the preceding 90 days**.
+- It assumes no distribution and no sqrt(time) scaling: how many ordinary 3-day moves the price fell in 3 days.
+- It is measured against the bulk of the moves, which is what the pool's settings (EMA windows, step caps, fee) are
+  tuned to.
+- On 2018-2026 it flags exactly March 2020 (23x) and December 2026 (21x); nothing else exceeds 14x (FTX). That is 2
+  years in 9, close to the user's estimate of one in six.
+- It depends on the price path alone, so every candidate is scored on the same paths.
+
+**A metric on those paths** would measure damage: the median peak TRD, the share of paths peaking above 30%, and perhaps
+the days above 10% afterwards. It would serve as a cap or a third factor in the objective. Averaged over hundreds of
+synthetic crashes, it does not depend on the fee knife edge the one real tape has.
+
+**Before using it:**
+- The threshold rests on two events: keep it round and check that results do not hinge on it (16x against 20x).
+- Count how often F4 v14 produces such crashes. The earlier rule (72 h fall of 8+ standard deviations of the whole
+  year) flags 28% of its 2026 paths, probably too many.
+- Synthetic paths need 90 days before a crash for the scale; crashes earlier in a path need a fallback (the path's own
+  typical move, excluding the event).
+- How rare such a fall is (extreme value theory) cannot be fitted on nine years with two events; that belongs on the
+  generator side.
+
 ## Running it
 
 On the cluster head node (blade names resolve there):
