@@ -9,6 +9,11 @@ the run names for driver.py COMPARE_RUNS.
     python scans/opt_cma/results/make_stage2.py --map minbody-map-y2026-v14-b90 --prefix minbody-ms-y2026-b90-v14 \
         --template-f20 minbody-y2026-b90-v14-f4only-f20w --template-f25 minbody-y2026-b90-v14-f4only-f25w \
         --chain night11-2026-12-14.sh
+    # the worst-35% scan (user request, 2026-12-14): the best-90% templates with the objective replaced, plus a start
+    # from live (s0, sigma0 0.2):
+    python scans/opt_cma/results/make_stage2.py --map mintail35-map-y2026-v14 --prefix mintail35-ms-y2026-v14 \
+        --template-f20 minbody-y2026-b90-v14-f4only-f20w --template-f25 minbody-y2026-b90-v14-f4only-f25w \
+        --mask-stat cvar --mask-q 65 --with-live --chain night12-2026-12-14.sh
 """
 import argparse
 import json
@@ -29,33 +34,53 @@ def main() -> None:
     ap.add_argument("--chain", default="night10-2026-12-14.sh")
     ap.add_argument("--generations", type=int, default=50)
     ap.add_argument("--sigma0", type=float, default=0.1)
+    ap.add_argument("--mask-stat", default="", help="replace the template's objective (with --mask-q)")
+    ap.add_argument("--mask-q", type=float, default=0.0)
+    ap.add_argument("--with-live", action="store_true", help="also a run from live (s0), at --live-sigma0")
+    ap.add_argument("--live-sigma0", type=float, default=0.2)
     a = ap.parse_args()
     mp = HERE / a.map
     cfg = json.loads((mp / "config.json").read_text())
     what = mask_label(cfg["mask_q"], cfg["mask_stat"])
+    if a.mask_stat and (a.mask_stat, a.mask_q) != (cfg["mask_stat"], cfg["mask_q"]):
+        raise SystemExit(f"--mask-stat/--mask-q {a.mask_stat} {a.mask_q:g} differ from the map's {cfg['mask_stat']} "
+                         f"{cfg['mask_q']:g}")
+    cfg0 = json.loads((HERE / a.template_f20 / "config.json").read_text())  # the templates' own objective
     runs = []
     for fl, tmpl in ((0.02, a.template_f20), (0.025, a.template_f25)):
         st = json.loads((mp / f"starts-{fl:g}.json").read_text())
         tag = "f20w" if fl == 0.02 else "f25w"
-        for k, (u, desc) in enumerate(zip(st["starts"], st["describe"]), 1):
+        starts = list(enumerate(zip(st["starts"], st["describe"]), 1))
+        if a.with_live:
+            starts = [(0, (None, "live"))] + starts
+        for k, (u, desc) in starts:
             name = f"{a.prefix}-{tag}-s{k}"
             d = HERE / name
             d.mkdir(exist_ok=True)
             s = (HERE / tmpl / "launch.sh").read_text()
             head = s[s.index("# " + tmpl):s.index("cd ~/generator_for_yb_simulations")]
-            s = s.replace(head, f"# {name} (user request, 2026-12-14): stage 2 of the global scan, start {k} of "
-                                f"{len(st['starts'])} at the {fl:.1%} floor: CMA-ES from\n# basin {k} of the "
-                                f"stage-1 map ({a.map}, map_basins.py), its best point:\n#   {desc}\n"
+            sig = a.live_sigma0 if u is None else a.sigma0
+            where = ("live (the single-start for comparison)" if u is None else
+                     f"basin {k} of the\n# stage-1 map ({a.map}, map_basins.py), its best point:\n#   {desc}")
+            s = s.replace(head, f"# {name} (user request, 2026-12-14): stage 2 of the global scan, start {k} "
+                                f"at the {fl:.1%} floor: CMA-ES from {where}\n"
                                 f"# Otherwise as {tmpl}: minimise {what} on F4 v14 alone,\n# worst 25% within "
-                                f"live's; sigma0 {a.sigma0:g}, {a.generations} generations.\n")
+                                f"live's; sigma0 {sig:g}, {a.generations} generations.\n")
             s = s.replace(f"--run {tmpl} ", f"--run {name} ")
-            for old, new in (("--sigma0 0.2 ", f"--sigma0 {a.sigma0:g} "),
-                             ("--generations 100 ", f"--generations {a.generations} ")):
+            reps = [("--sigma0 0.2 ", f"--sigma0 {sig:g} "), ("--generations 100 ", f"--generations {a.generations} ")]
+            if a.mask_stat:
+                reps.append((f"--mask-q {cfg0['mask_q']:g} --mask-stat {cfg0['mask_stat']} ",
+                             f"--mask-q {a.mask_q:g} --mask-stat {a.mask_stat} "))
+            for old, new in reps:
                 assert s.count(old) == 1, old
                 s = s.replace(old, new)
-            s = s.rstrip("\n") + f" \\\n  --start-u {u}\n"
+            if u is not None:
+                s = s.rstrip("\n") + f" \\\n  --start-u {u}\n"
             (d / "launch.sh").write_text(s)
-            (d / "validate-chain.sh").write_text((HERE / tmpl / "validate-chain.sh").read_text().replace(tmpl, name))
+            v = (HERE / tmpl / "validate-chain.sh").read_text().replace(tmpl, name)
+            if a.mask_stat:
+                v = v.replace(f"the lowest {cfg0['mask_stat']} ", f"the lowest {what.removeprefix('the ')} ")
+            (d / "validate-chain.sh").write_text(v)
             runs.append(name)
     tag = a.chain.split("-")[0]
     (HERE / a.chain).write_text(f"""#!/usr/bin/env bash

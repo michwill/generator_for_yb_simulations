@@ -1704,6 +1704,24 @@ weighing as an objective):
   equally from live and from the map's basins. The picks differ mainly on Generator A and on the real tapes, which the
   F4 objective doesn't see.
 
+### Global scan for the worst 35%: `mintail35-map-y2026-v14` and `mintail35-ms-y2026-v14-*`
+
+**Why (user):** a tail-only objective. On the picks so far, the worst-30-40% mean separates them most cleanly (median
+paired z about 2.3), and about half of the paths in it are December-like. Here the objective is the mean of the worst
+35% of the weekly TRD (`--mask-stat cvar --mask-q 65`), with the same score floors (2%, 2.5%) and the worst-25% cap.
+
+**Stage 1:** the map rescored again, with no new simulation (`map_basins.py --derive-from mingeo-map-y2026-v14
+--mask-stat cvar --mask-q 65`). Live scores 39.2% on the map's 500 paths; the best feasible points 32.5% (2%) and 33.6%
+(2.5%).
+- At 2% the start points are the same three basins as in the earlier scans.
+- At 2.5% two repeat. The new one is RPF 0.413 / 0.452 at 2.72x, 90.9 bp, LevAMM fee 0.22% (the high-fee, low-LevAMM
+  regime).
+
+**Stage 2** (`results/make_stage2.py ... --mask-stat cvar --mask-q 65 --with-live`, `results/night12-2026-12-14.sh`,
+launched 15:45 UTC): the best-90% runs as templates with the objective replaced. 3 basin runs per floor (sigma0 0.1) and
+a run from live (s0, sigma0 0.2), because in both earlier scans the run from live tied or beat the basin runs. 50
+generations each, 2000 paths, each validated. Live's worst-35% mean on the search paths is 37.91%.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
@@ -1836,6 +1854,8 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # the best-90% map rescored from it (no simulation): map_basins.py --run minbody-map-y2026-v14-b90 --derive-from
 # mingeo-map-y2026-v14 --mask-stat body --mask-q 90 --plot; its runs: results/make_stage2.py (see its docstring)
 # and results/night11-2026-12-14.sh
+# the worst-35% scan: map_basins.py --run mintail35-map-y2026-v14 --derive-from mingeo-map-y2026-v14 --mask-stat
+# cvar --mask-q 65 --plot; results/make_stage2.py (its docstring) and results/night12-2026-12-14.sh
 # picks side by side at their exact fees, from the runs' validate-chain outputs (no simulation; caches the
 # December-like split of the held-out F4 paths in results/december-like/):
 SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/compare_picks.py \
