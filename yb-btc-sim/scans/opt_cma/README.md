@@ -1722,6 +1722,20 @@ launched 15:45 UTC): the best-90% runs as templates with the objective replaced.
 a run from live (s0, sigma0 0.2), because in both earlier scans the run from live tied or beat the basin runs. 50
 generations each, 2000 paths, each validated. Live's worst-35% mean on the search paths is 37.91%.
 
+### Global scan for the best 85%: `minbody-map-y2026-v14-b85` and `minbody-ms-y2026-b85-v14-*`
+
+**Why (user):** best-85% only ever ran as single-start searches (on v14: the 2% run g82c9; the 2.5% run stopped at
+generation 22). This is the same multi-basin scan with the best-85% objective.
+
+**Setup:** the map rescored without simulation (`--derive-from ... --mask-stat body --mask-q 85`).
+- Live scores 12.92% on the map's 500 paths; the best feasible points 10.36% (2%) and 10.62% (2.5%).
+- The start points are the same basins as in the best-90% scan.
+- 3 basin runs plus a run from live per floor, as in the worst-35% scan.
+
+`results/night13-2026-12-15.sh` (queued 19:12 UTC on 2026-12-14) waits for night12 to finish. It then installs the
+staged `driver.py` (`~/generator_for_yb_simulations/staged-night13`, the comparison list with these runs), so the
+running chain's code is not changed under it.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and

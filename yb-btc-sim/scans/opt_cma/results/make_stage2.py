@@ -14,6 +14,11 @@ the run names for driver.py COMPARE_RUNS.
     python scans/opt_cma/results/make_stage2.py --map mintail35-map-y2026-v14 --prefix mintail35-ms-y2026-v14 \
         --template-f20 minbody-y2026-b90-v14-f4only-f20w --template-f25 minbody-y2026-b90-v14-f4only-f25w \
         --mask-stat cvar --mask-q 65 --with-live --chain night12-2026-12-14.sh
+    # the best-85% scan (user request, 2026-12-14), queued after night12, installing the staged driver.py first:
+    python scans/opt_cma/results/make_stage2.py --map minbody-map-y2026-v14-b85 --prefix minbody-ms-y2026-b85-v14 \
+        --template-f20 minbody-y2026-b90-v14-f4only-f20w --template-f25 minbody-y2026-b90-v14-f4only-f25w \
+        --mask-stat body --mask-q 85 --with-live --chain night13-2026-12-15.sh \
+        --after "night12-2026-12-14.log:night12 done" --install-staged staged-night13
 """
 import argparse
 import json
@@ -38,6 +43,9 @@ def main() -> None:
     ap.add_argument("--mask-q", type=float, default=0.0)
     ap.add_argument("--with-live", action="store_true", help="also a run from live (s0), at --live-sigma0")
     ap.add_argument("--live-sigma0", type=float, default=0.2)
+    ap.add_argument("--after", default="", help="LOG:TEXT -- the chain first waits until results/LOG contains TEXT")
+    ap.add_argument("--install-staged", default="",
+                    help="then copies this directory (under ~/generator_for_yb_simulations) over scans/opt_cma/")
     a = ap.parse_args()
     mp = HERE / a.map
     cfg = json.loads((mp / "config.json").read_text())
@@ -83,11 +91,19 @@ def main() -> None:
             (d / "validate-chain.sh").write_text(v)
             runs.append(name)
     tag = a.chain.split("-")[0]
+    wait = ""
+    if a.after:
+        log, text = a.after.split(":", 1)
+        wait = (f'until grep -q "{text}" {log} 2>/dev/null; do sleep 300; done\n'
+                f'echo "$(date -u +%H:%M) {log}: {text}"\n')
+    if a.install_staged:
+        wait += (f"cp -v ~/generator_for_yb_simulations/{a.install_staged}/* ../ && "
+                 f'echo "$(date -u +%H:%M) installed {a.install_staged}"\n')
     (HERE / a.chain).write_text(f"""#!/usr/bin/env bash
 # User request, 2026-12-14: stage 2 of the global scan for {what} on F4 v14 alone:
 # one short CMA-ES search per basin of the stage-1 map ({a.map}) at each floor, each followed by its validate-chain.sh.
 cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
-for RUN in {' '.join(runs)}; do
+{wait}for RUN in {' '.join(runs)}; do
   echo "$(date -u +%H:%M) $RUN start"
   bash $RUN/launch.sh > $RUN/driver.log 2>&1
   grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; continue; }}
