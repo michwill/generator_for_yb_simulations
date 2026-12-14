@@ -1541,7 +1541,7 @@ wants the whole space explored, so the search was restarted as a two-stage globa
 
 **The single-start runs** (`results/night9-2026-12-13.sh`) were stopped. The 2% run (`mingeo-y2026-v14-f4only-f20w`)
 had reached 6.33% at generation 71, against live's 9.62% (score 2.01%, RPF 0.377 / 0.452, 54 bp); the 2.5% run had not
-started. Neither has a pick.
+started. The 2% run's `validate-chain.sh` was run afterwards, so its pick (g72c8) is in the comparison below.
 
 **Stage 1, the map** (`optimize.py --design sobol`, `results/mingeo-map-y2026-v14/launch.sh`, 17 min on 14 blades):
 - 2048 points of a scrambled Sobol sequence over the whole box of the 13 settings, each scored on F4 v14 paths 1-500
@@ -1561,10 +1561,80 @@ started. Neither has a pick.
 - **The trade-off is visible:** along the feasible band, more score costs more TRD (`map.png`, left). Live (9.94% on
   these 500 paths, score 2.40%) is not on that frontier: points at the same score reach 7.7%.
 
-**Stage 2, the searches** (`results/make_stage2.py`, `results/night10-2026-12-14.sh`): one CMA-ES run from each of
-the 3 best basins at each floor (`--start-u`), sigma0 0.1, 50 generations, 2000 paths, each followed by the usual
-`validate-chain.sh`. Basin 1 (q 7.66% on the map, RPF 0.552 / 0.678 at 5.44x, 60 bp) passes both floors and starts a
-run at each.
+**Stage 2, the searches** (`results/make_stage2.py`, `results/night10-2026-12-14.sh`, 00:00-05:17 UTC): one CMA-ES
+run from each of the 3 best basins at each floor (`--start-u`), sigma0 0.1, 50 generations, 2000 paths, each followed by
+the usual `validate-chain.sh`. Basin 1 (q 7.66% on the map, RPF 0.552 / 0.678 at 5.44x, 60 bp) passes both floors and
+starts a run at each.
+
+**The picks** (each run's fresh-path choice, `finalists.txt`):
+
+| pick | RPF / storm, trigger | windows | fast / slow EMA | fee | LevAMM fee | other |
+|---|---|---|---|---|---|---|
+| 2% s1 g24c0 | 0.484 / 0.850, 5.99x (storm off) | 11.2 h / 3.6 d | 4.71 h / 26.1 h | 66.8 bp | 1.22% | |
+| 2% s2 g49c3 | 0.349 / 0.640, 2.76x | 1.4 h / 3.5 d | 0.27 h / 2.50 h | 63.8 bp | 1.24% | trend gate 0.026 |
+| 2% s3 g26c7 | 0.393 / 0.499, 2.66x | 3.9 h / 8.3 d | 1.07 h / 4.32 h | 62.5 bp | 1.45% | |
+| 2% single g72c8 | 0.388 / 0.487, 1.37x | 13.0 h / 7.8 d | 0.87 h / 1.73 h | 64.1 bp | 1.19% | |
+| 2.5% s1 g36c13 | 0.481 / 0.513, 5.50x (storm off) | 12.9 h / 2.1 d | 0.64 h / 11.8 h | 60.8 bp | 1.09% | |
+| 2.5% s2 g48c3 | 0.360 / 0.944, 3.41x | 4.5 h / 7.7 d | 0.20 h / 0.75 h | 59.3 bp | 1.34% | trend gate 0.024 |
+| 2.5% s3 g39c6 | 0.388 / 0.795, 1.45x | 22.9 h / 4.9 d | 2.53 h / 19.7 h | 46.9 bp | 1.45% | |
+
+**At their exact fees** (`compare_picks.py`, `results/mingeo-ms-y2026-v14-compare.txt`; held-out F4 v14 4001-5000 and
+Generator A 2001-2500; "net" is the mean APY less the peg expense; "Dec" the 284 December-like F4 paths, a 72 h fall of
+8+ standard deviations):
+
+| pick | F4: geo / worst 25% / loss | F4: score / APY / net | Dec: median peak / >30% | Gen A: geo / worst 25% / loss | Gen A: APY / net |
+|---|---|---|---|---|---|
+| 2% s1 | 6.85 / 35.4 / 1.1% | 1.97 / 5.29 / 3.67 | 31.0 / 52% | 7.73 / 43.7 / 4.8% | 6.92 / 5.39 |
+| **2% s2** | **6.60** / 35.3 / 0.9% | 2.15 / 4.86 / 3.32 | 31.0 / 52% | 5.46 / 36.1 / 3.6% | 7.87 / 6.88 |
+| 2% s3 | 7.16 / 36.6 / 1.1% | 2.09 / 4.81 / 3.15 | 32.0 / 54% | 6.76 / 44.7 / 5.0% | 7.71 / 6.15 |
+| **2% single** | **6.59** / 34.6 / 1.0% | 2.20 / 4.79 / 3.28 | 31.3 / 51% | 5.83 / 37.5 / 4.2% | 6.58 / 5.42 |
+| 2.5% s1 | 7.30 / 37.3 / 1.2% | 2.52 / 5.56 / 3.80 | 32.4 / 56% | 7.82 / 47.8 / 4.6% | 8.41 / 6.80 |
+| **2.5% s2** | 7.25 / 37.3 / 1.2% | **2.70** / 5.52 / 3.80 | 31.4 / 53% | 5.73 / **35.5 / 2.8%** | 7.21 / 6.22 |
+| **2.5% s3** | 7.76 / 38.6 / 1.0% | 2.55 / 5.98 / **4.17** | 34.0 / 57% | **5.20** / 40.1 / 4.8% | 8.75 / **7.70** |
+| b90 2% | 7.20 / **32.6 / 0.6%** | 2.11 / 5.30 / 3.77 | **29.1 / 47%** | 7.50 / 42.5 / 3.2% | 7.45 / 5.96 |
+| b90 2.5% | 7.16 / 36.8 / 1.2% | 2.47 / 5.11 / 3.45 | 32.9 / 54% | 6.30 / 41.4 / 4.2% | 7.11 / 5.86 |
+| live | 9.94 / 44.8 / 1.4% | 2.58 / 6.10 / 3.60 | 37.8 / 69% | 6.39 / 42.3 / 3.8% | 8.09 / 6.59 |
+
+| pick | Pyth: APY / max / end / peg | Pyth max at fee -10%+ / own / +10%+ | Binance: APY / max / days >2% / peg | Binance max at the three fees |
+|---|---|---|---|---|
+| 2% s1 | 6.38 / 44.6 / 38.7 / 3.81 | 15 / 45 / 41 | 6.99 / 17.4 / 136 / 2.87 | 19 / 17 / 12 |
+| 2% s2 | 4.49 / 45.2 / 39.3 / 0.86 | 12 / 45 / 45 | 5.74 / 11.3 / 68 / 0.14 | 11 / 11 / 47 |
+| 2% s3 | 4.96 / 44.9 / 39.0 / 0.86 | 7 / 45 / 42 | 5.46 / 34.5 / 75 / 0.65 | 10 / 35 / 48 |
+| 2% single | 4.53 / 46.2 / 40.3 / 0.86 | 7 / 46 / 46 | 5.59 / 10.2 / 68 / 0.13 | 10 / 10 / 5 |
+| 2.5% s1 | 7.32 / 17.5 / 2.6 / 2.91 | 17 / 17 / 19 | 6.15 / 13.6 / 76 / 0.19 | 18 / 14 / 10 |
+| 2.5% s2 | 6.09 / 47.8 / 41.7 / 0.87 | 12 / 48 / 46 | 7.27 / **6.1** / 65 / 0.29 | 45 / 6 / 5 |
+| **2.5% s3** | **8.12 / 9.6 / 6.5 / 0.10** | **7 / 10 / 10** | **9.23** / 12.7 / 127 / 1.92 | 31 / 13 / 28 |
+| b90 2% | 5.71 / 5.3 / 0.5 / 0.11 | 6 / 5 / 5 | 6.88 / 9.6 / 98 / 1.08 | 11 / 10 / 9 |
+| b90 2.5% | 5.45 / 6.2 / 0.0 / 0.07 | 7 / 6 / 45 | 5.74 / 7.1 / 74 / 0.15 | 7 / 7 / 5 |
+| live | 5.99 / 47.0 / 41.0 / 0.98 | | 6.03 / 18.2 / 135 / 2.90 | |
+
+The real tapes run 2026-01-01 to 2026-12-05; APY there is from pricePerShare. The "three fees" are the nearest sweep
+fees at least 10% below and above the pick's fee, and the fee itself.
+
+**Findings:**
+- **The global scan found no better optimum on F4 itself, but several equally good, very different designs.**
+  - At 2%, the single-start run from live (6.59) and basin 2 (6.60) tie on held-out paths; basin 1 (6.85) is close.
+  - At 2.5%, none of the three beats the best-90% pick on the geometric mean (7.25-7.76 against 7.16). That pick sits
+    slightly under the 2.5% floor on these paths (score 2.47), though.
+  - The F4 objective is a broad ridge across designs. Other sources have to choose among them.
+- **Generator A separates them:**
+  - The storm-off designs (2% s1, 2.5% s1: RPF about 0.48, trigger 5.5-6x) are the worst there (7.7-7.8 against live's
+    6.4).
+  - The designs with the storm mode in use are better than live there: 2% s2, 2.5% s2 (loss 2.8%, the lowest of all),
+    2.5% s3 and 2% single.
+- **2.5% s3 (g39c6, 46.9 bp) is the best on yield and the real feeds:**
+  - the highest net yield on every source (F4 4.17% against live's 3.60%, Generator A 7.70% against 6.59%);
+  - it passes December on Pyth at its fee and both neighbours (7-10%), with 0.10% peg expense;
+  - the best Generator A geometric mean (5.20).
+  - Its costs: the weakest F4 objective of the new picks (7.76, still far below live's 9.94), Generator A loss 4.8%
+    (live 3.8%), and 127 days above 2% on Binance.
+- **2.5% s2 (g48c3, 59.3 bp) is the most balanced on risk:** the highest score (2.70), the lowest Generator A tail and
+  loss (35.5%, 2.8%), and the best Binance tape (6.1% peak). It fails December on Pyth at its own fee (48%), but peaks
+  at 12% 10% lower: a knife edge, not its design.
+- **The 2% geometric-mean picks all fail December on Pyth** (45-46%). For 2% s3 and single the fee 10% lower passes (7%);
+  for s2 it peaks at 12%.
+- **The best-90% 2% pick stays the most crash-protective on F4** (the lowest tail, loss 0.6%, and the lowest December-like
+  peaks), at a 161.5 bp fee.
 
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
@@ -1695,6 +1765,10 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # mingeo-map-y2026-v14 (the global map: --design sobol --design-n 2048, no search), then
 # uv run python scans/opt_cma/map_basins.py --run mingeo-map-y2026-v14 --floors 0.02,0.025 --plot (basins, start
 # points), results/make_stage2.py (the mingeo-ms-* runs, --start-u) and results/night10-2026-12-14.sh
+# picks side by side at their exact fees, from the runs' validate-chain outputs (no simulation; caches the
+# December-like split of the held-out F4 paths in results/december-like/):
+SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/compare_picks.py \
+    --runs mingeo-ms-y2026-v14-f20w-s1,minbody-y2026-b90-v14-f4only-f25w --labels "s1,b90 2.5%"
 # the picks on F4's sixth version against the fifth, on the same held-out seeds (about 2 min on 14 blades):
 bash scans/opt_cma/results/f4-squeeze/check-chain.sh
 # the search's progress and the worst-week percentiles (needs the gitignored driver-compare{,-gena}-paths.npz); --vs

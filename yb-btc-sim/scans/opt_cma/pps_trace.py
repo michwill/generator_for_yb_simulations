@@ -40,7 +40,7 @@ from space import FEE_KEY, LIVE_FEE, run_candidate, run_live, use_bounds  # noqa
 
 OUT = HERE / "results" / "pps-trace"
 KEYS = ("t", "token0", "token1", "total_supply", "price_scale", "p_cex", "yb_debt", "yb_collateral_lp",
-        "yb_lt_stable_balance", "yb_growth_par", "yb_initialized", "yb_par_valid")
+        "yb_lt_stable_balance", "yb_growth_par", "yb_initialized", "yb_par_valid", "yb_lp_fair")
 
 
 def candidates(run: str, at: str = "best") -> tuple[list[str], list[dict]]:
@@ -119,6 +119,11 @@ def simulate(run: str, source: str = "real", i: int = 0, at: str = "best") -> Pa
         out[f"c{k}_scale"] = a["price_scale"][hour]
         out[f"c{k}_pps"] = (pps / pps[0])[hour]
         out[f"c{k}_redeem"] = (redeem / redeem[0])[hour]
+        # price pressure as the evaluator measures it (harness/yb_pressure.hpp): max(debt - crvUSD in the pool, 0)
+        # over the position's fundamental value, here the LP at its fair value less the debt plus the LT's cash
+        out[f"c{k}_debt"] = a["yb_debt"][hour]
+        out[f"c{k}_pool_crvusd"] = a["token0"][hour]
+        out[f"c{k}_value"] = (a["yb_collateral_lp"] * a["yb_lp_fair"] - a["yb_debt"] + a["yb_lt_stable_balance"])[hour]
         print(f"{names[k]}: {len(hour)} hours; end pps {pps[-1] / pps[0]:.4f}, redemption {redeem[-1] / redeem[0]:.4f}",
               flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
