@@ -1,0 +1,33 @@
+{
+ "floor": 0.02,
+ "dims": [
+  "rpf",
+  "hot_gap",
+  "hot_k",
+  "hot_hl",
+  "hot_long_hl",
+  "donation",
+  "fee",
+  "fast_hl",
+  "slow_ratio",
+  "trend_gate",
+  "step_cap",
+  "adj_step_max",
+  "relev_fee"
+ ],
+ "starts": [
+  "0.424973,0.392223,0.692840,0.180948,0.192498,0.132746,0.428378,0.367498,0.988015,0.878067,0.122007,0.765733,0.469689",
+  "0.904387,0.156995,0.938971,0.840235,0.114459,0.112090,0.548111,0.391157,0.749879,0.062846,0.642419,0.357337,0.462786",
+  "0.520698,0.159102,0.704495,0.404666,0.416327,0.152481,0.366099,0.604703,0.672783,0.837989,0.226497,0.167195,0.558715"
+ ],
+ "describe": [
+  "RPF 0.312, storm RPF 0.626, hot at 3.66x, short window 1.8 h, long window 3.8 d, donation 0.11%, fee 44.5 bp, fast 1.04 h, slow 19.98 h (x19.29), trend_gate 0.01821, step_cap 0.000824, adj_step_max 0.0115, LevAMM fee 0.91%",
+  "RPF 0.552, storm RPF 0.678, hot at 5.44x, short window 14.4 h, long window 3.0 d, donation 0.08%, fee 60.3 bp, fast 1.16 h, slow 11.01 h (x9.45), trend_gate 0.0006467, step_cap 0.006939, adj_step_max 0.00216, LevAMM fee 0.89%",
+  "RPF 0.360, storm RPF 0.488, hot at 3.73x, short window 3.6 h, long window 8.2 d, donation 0.14%, fee 38.0 bp, fast 3.37 h, slow 25.25 h (x7.50), trend_gate 0.01545, step_cap 0.001264, adj_step_max 0.0009914, LevAMM fee 1.21%"
+ ],
+ "q": [
+  0.19421925060640702,
+  0.20032088872342405,
+  0.20175855431647519
+ ]
+}

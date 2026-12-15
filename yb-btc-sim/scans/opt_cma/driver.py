@@ -179,7 +179,8 @@ def ridge_candidates(base: dict) -> tuple[list[str], list[dict]]:
 # ridge favourite of f4-drv's heatmaps at f4-drv's fee, each read at its own fee (fixed, not solved: own_table)
 # each run's pick (chosen.json, finalists.py) where it has one, else its best; the run being compared is skipped (its
 # point is the first)
-COMPARE_RUNS = ("minbody-ms-y2026-b85-v14-f20w-s0", "minbody-ms-y2026-b85-v14-f20w-s1", "minbody-ms-y2026-b85-v14-f20w-s2", "minbody-ms-y2026-b85-v14-f20w-s3", "minbody-ms-y2026-b85-v14-f25w-s0", "minbody-ms-y2026-b85-v14-f25w-s1", "minbody-ms-y2026-b85-v14-f25w-s2", "minbody-ms-y2026-b85-v14-f25w-s3",
+COMPARE_RUNS = ("minmix-ms-y2026-v14-f20w-s0", "minmix-ms-y2026-v14-f20w-s1", "minmix-ms-y2026-v14-f20w-s2", "minmix-ms-y2026-v14-f20w-s3", "minmix-ms-y2026-v14-f25w-s0", "minmix-ms-y2026-v14-f25w-s1", "minmix-ms-y2026-v14-f25w-s2", "minmix-ms-y2026-v14-f25w-s3",
+                "minbody-ms-y2026-b85-v14-f20w-s0", "minbody-ms-y2026-b85-v14-f20w-s1", "minbody-ms-y2026-b85-v14-f20w-s2", "minbody-ms-y2026-b85-v14-f20w-s3", "minbody-ms-y2026-b85-v14-f25w-s0", "minbody-ms-y2026-b85-v14-f25w-s1", "minbody-ms-y2026-b85-v14-f25w-s2", "minbody-ms-y2026-b85-v14-f25w-s3",
                 "mintail35-ms-y2026-v14-f20w-s0", "mintail35-ms-y2026-v14-f20w-s1", "mintail35-ms-y2026-v14-f20w-s2", "mintail35-ms-y2026-v14-f20w-s3", "mintail35-ms-y2026-v14-f25w-s0", "mintail35-ms-y2026-v14-f25w-s1", "mintail35-ms-y2026-v14-f25w-s2", "mintail35-ms-y2026-v14-f25w-s3",
                 "minbody-ms-y2026-b90-v14-f20w-s1", "minbody-ms-y2026-b90-v14-f20w-s2", "minbody-ms-y2026-b90-v14-f20w-s3", "minbody-ms-y2026-b90-v14-f25w-s1", "minbody-ms-y2026-b90-v14-f25w-s2", "minbody-ms-y2026-b90-v14-f25w-s3",
                 "mingeo-ms-y2026-v14-f20w-s1", "mingeo-ms-y2026-v14-f20w-s2", "mingeo-ms-y2026-v14-f20w-s3", "mingeo-ms-y2026-v14-f25w-s1", "mingeo-ms-y2026-v14-f25w-s2", "mingeo-ms-y2026-v14-f25w-s3",

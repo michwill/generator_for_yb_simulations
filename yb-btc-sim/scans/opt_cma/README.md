@@ -1823,6 +1823,29 @@ worst week; "net" the mean APY less the peg expense):
 - **Across objectives, F4 v14 alone has a broad ridge of equally good designs.** Starting from live finds it about as
   well as the map's basins. Generator A and the real tapes are what separate the picks.
 
+### Global scan for sqrt(worst 35% x best 90%): `minmix-map-y2026-v14` and `minmix-ms-y2026-v14-*`
+
+**Why (user, 2026-12-15):** the worst-35% and best-90% scans gave the most robust picks. Combine them:
+`--mask-stat geocvar --mask-q 65`, the geometric mean of the worst-35% mean and the best-90% mean of the weekly TRD, with
+the 2% and 2.5% floors and the worst-25% cap.
+
+**How it weighs the paths** (live on held-out F4; each path's share of the objective's sensitivity):
+- the calm half: 40%;
+- the 50-65% band: 12%;
+- the 65-90% band, in both factors: 40%;
+- the worst 10%: 8%;
+- December-like paths: 32%.
+
+That is more even than any objective before: best 90% gave December-like paths 25%, worst 35% about 53%, and
+sqrt(best 50% x best 90%) 15%.
+
+**Setup:**
+- The map rescored with no new simulation. Live scores 23.68% on the map's 500 paths; the best feasible points 19.42%
+  (2%) and 20.03% (2.5%).
+- The start points are the worst-35% scan's, including the 90.9 bp start that led there to g36c15.
+- 3 basins and a run from live per floor; `results/night14-2026-12-15.sh`, launched 12:24 UTC. Live's value on the
+  search paths is 23.07%.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
@@ -1959,6 +1982,7 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # cvar --mask-q 65 --plot; results/make_stage2.py (its docstring) and results/night12-2026-12-14.sh
 # the best-85% scan: results/night13-2026-12-15.sh (see make_stage2.py); every pick of the four scans side by
 # side, with the chart: bash scans/opt_cma/results/all-picks-y2026-v14.sh
+# the sqrt(worst 35% x best 90%) scan (--mask-stat geocvar --mask-q 65): results/night14-2026-12-15.sh
 # picks side by side at their exact fees, from the runs' validate-chain outputs (no simulation; caches the
 # December-like split of the held-out F4 paths in results/december-like/):
 SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/compare_picks.py \

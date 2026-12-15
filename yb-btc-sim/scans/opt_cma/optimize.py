@@ -27,6 +27,7 @@ Runs on the cluster head node (blade names resolve there); generations are dispa
   --bounds fast_hl=60:86400   other bounds for this run (kept in its config.json)
   --mask-stat pct             the percentile mask (run f4-ema)
   --mask-stat geobody         sqrt(best-50% mean x best-mask_q% mean) of the weekly TRD (runs mingeo-*)
+  --mask-stat geocvar         sqrt(worst-(100-mask_q)% mean x best-90% mean) of the weekly TRD (runs minmix-*)
   --design sobol --design-n N stage 1 of a global scan: N Sobol candidates over the whole box, scored as the
                               search would score them (no search); --start-u: start a search at a map point
   --local                     evaluate on this machine (tests)
@@ -277,7 +278,7 @@ def main() -> None:
     ap.add_argument("--objective", default="trd_adj", choices=list(OBJECTIVES),
                     help="trd_adj: mean yb_apy_trd_adj; gm60: median yb_apy_gm60; gm60_adj: that less the peg expense")
     ap.add_argument("--mask-q", type=float, default=90.0, help="the percentile of yb_trd_max_7d the mask caps")
-    ap.add_argument("--mask-stat", default="cvar", choices=["pct", "cvar", "body", "geobody"],
+    ap.add_argument("--mask-stat", default="cvar", choices=["pct", "cvar", "body", "geobody", "geocvar"],
                     help="cap the percentile (pct) or the mean of the tail beyond it (cvar); body: the mean of the best "
                          "mask_q %%; geobody: sqrt(the best-50%% mean x the best-mask_q %% mean)")
     ap.add_argument("--mask-rel", type=float, default=1.0, help="cap = this x the live pool's percentile")
