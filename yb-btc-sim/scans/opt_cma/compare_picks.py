@@ -112,6 +112,7 @@ def main() -> None:
     ap.add_argument("--labels", default="", help="short labels, comma-separated (default: the run names)")
     ap.add_argument("--out", default="")
     ap.add_argument("--worst", type=float, default=0.0, help="also the worst-x%% mean of the worst week (F4 and Gen A)")
+    ap.add_argument("--json", default="", help="also write every row's numbers here (for plots)")
     a = ap.parse_args()
     runs = a.runs.split(",")
     WORST = a.worst
@@ -129,9 +130,11 @@ def main() -> None:
           f"{'net':>5s} {'Dec med':>7s} {'>30%':>5s} | {'GenA geo':>8s} {'w25':>5s} " + (f"{wl:>5s} " if wl else "")
           + f"{'loss':>5s} {'APY':>5s} {'net':>5s}")
     lines += [h1, "-" * len(h1)]
+    data = []
     for lab, run, live in rows:
         F = paths_stats(run, "", live, dec)
         A = paths_stats(run, "-gena", live, None)
+        data.append({"label": lab, "run": run, "live": live, "f4": F, "gena": A})
         wf = f"{F['worst'] * 100:5.1f} " if wl else ""
         wa = f"{A['worst'] * 100:5.1f} " if wl else ""
         lines.append(f"{lab:22s} {F['fee'] * 1e4:6.1f} | {F['geo'] * 100:7.2f} {F['b90'] * 100:5.2f} {F['w25'] * 100:5.1f} {wf}"
@@ -143,10 +146,11 @@ def main() -> None:
     h2 = (f"{'pick':22s} | {'Pyth APY':>8s} {'max':>5s} {'end':>5s} {'d>2%':>4s} {'peg':>5s} {'edge':>14s} | "
           f"{'Binance APY':>11s} {'max':>5s} {'end':>5s} {'d>2%':>4s} {'peg':>5s} {'edge':>14s}")
     lines += [h2, "-" * len(h2)]
-    for lab, run, live in rows:
+    for k, (lab, run, live) in enumerate(rows):
         parts = []
         for sfx in ("real-pyth", "real"):
             R = real_stats(run, sfx, live)
+            data[k][sfx] = R
             e = " / ".join(f"{v * 100:.0f}" for v in R["edge"]) if "edge" in R else ""
             parts.append(f"{R['apy'] * 100:{8 if sfx == 'real-pyth' else 11}.2f} {R['max'] * 100:5.1f} {R['end'] * 100:5.1f} "
                          f"{R['d2']:4.0f} {R['peg'] * 100:5.2f} {e:>14s}")
@@ -155,6 +159,11 @@ def main() -> None:
     print(text)
     if a.out:
         Path(a.out).write_text(text + "\n")
+    if a.json:
+        import json
+        conv = lambda v: [float(x) for x in v] if isinstance(v, tuple) else (float(v) if isinstance(v, (float, np.floating)) else v)  # noqa: E731
+        Path(a.json).write_text(json.dumps([{k: ({kk: conv(vv) for kk, vv in v.items()} if isinstance(v, dict) else v)
+                                             for k, v in d.items()} for d in data], indent=1))
 
 
 if __name__ == "__main__":

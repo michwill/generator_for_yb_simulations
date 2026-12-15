@@ -1773,6 +1773,56 @@ generation 22). This is the same multi-basin scan with the best-85% objective.
 staged `driver.py` (`~/generator_for_yb_simulations/staged-night13`, the comparison list with these runs), so the
 running chain's code is not changed under it.
 
+**Results** (02:22-11:52 UTC on 2026-12-15, 55-100 min a run; best-85% mean on the search paths, live 12.64%):
+- 2%: from live 8.90, basins 8.84 / 9.01 / **8.73** (the old single-start reached 8.64 in 100 generations).
+- 2.5%: from live 9.44, basins **9.32** / 9.44 / 9.51.
+- Every pick is at a realistic fee (54-65 bp, LevAMM fee 0.9-1.6%); best 85% never reached the 161 bp region.
+- The 2% basin-2 run never left its start, the same point as best-90% basin 2 (g3c3).
+- Two stand out (full numbers in the cross-scan comparison below):
+  - **2.5% basin 3, g41c12** (58.1 bp): the highest F4 net yield of any pick, with Pyth and Binance passed at its fee.
+  - **2% basin 3, g44c2** (53.8 bp): one day above 2% on Pyth all year.
+
+### All global-scan picks compared (`results/all-picks-y2026-v14.sh`)
+
+**What:** every pick of the four F4-v14-only scans (`sqrt(best50 x best90)`, best 90%, worst 35%, best 85%; 2% and
+2.5% floors), the single-start picks and live, 32 in all, each at its exact fee. The script reads the runs' outputs, so
+no simulation is needed. It writes `all-picks-y2026-v14-compare.txt` (the full table, both generators and both real
+feeds), `.json` and `.png`.
+
+**The chart** (`all-picks-y2026-v14.png`): the worst-35% mean against the net yield (mean APY less the peg expense), on
+F4 and Generator A. Colour is the scan, a square marks a fee of 120 bp and up.
+
+**The shortlist** (held-out F4 4001-5000 and Generator A 2001-2500; real 2026 tapes; "w35" the worst-35% mean of the
+worst week; "net" the mean APY less the peg expense):
+
+| pick | settings | F4: w35 / loss / net | Gen A: w35 / loss / net | Pyth: peak / end (fees -10% / own / +10%) | Binance: peak / end |
+|---|---|---|---|---|---|
+| g36c15 (worst 35%) | 0.464 / 0.660 at 5.14x, **161 bp, LevAMM 0.23%** | 28.4 / 0.6% / **4.33** | 36.9 / 3.0% / 6.43 | **9.5 / 0 (7 / 9 / 5)** | 11.1 / 4.1 |
+| g75c14 (best 90%) | 0.425 / 0.473 at 1.92x, **161.5 bp, LevAMM 0.25%** | **27.9 / 0.6%** / 3.77 | 35.4 / 3.2% / 5.96 | **5.3 / 0.5 (6 / 5 / 5)** | 9.6 / 3.3 |
+| **g41c12 (best 85%)** | 0.456 / 0.608 at 1.63x, 58.1 bp, LevAMM 1.23% | 32.0 / 0.7% / **4.35** | 37.0 / 4.0% / **7.76** | 10.1 / 6.8 (11 / 10 / 18) | 14.2 / 10.7 |
+| g31c14 (best 90%) | 0.355 / 0.950 at 4.18x, 51.7 bp, LevAMM 1.27% | 30.1 / 0.6% / 3.44 | 30.0 / 3.0% / 5.69 | 12.8 / 9.5 (33 / 13 / 24) | 6.9 / 1.5 |
+| g44c2 (best 85%) | 0.452 / 0.517 at 3.65x, 53.8 bp, LevAMM 1.14% | 30.1 / 0.7% / 3.30 | 31.0 / 2.8% / 5.63 | 9.1 / 6.2 (10 / 9 / 45), 1 day >2% | 10.5 / 7.3 |
+| g23c5 (worst 35%) | 0.351 / 0.713 at 4.48x, 61.4 bp, LevAMM 1.25% | 30.3 / 1.2% / 2.88 | 30.5 / 3.4% / 5.85 | 9.3 / 6.2 (10 / 9 / 44) | **5.4 / 0** |
+| g47c2 (worst 35%) | 0.308 / 0.965 at 4.76x, 47.5 bp, LevAMM 1.18% | 30.9 / 1.1% / 2.76 | **28.3 / 2.6%** / 4.78 | 10.1 / 6.9 (11 / 10 / 30) | 6.5 / 0 |
+| live | 0.45, 30 bp | 38.5 / 1.4% / 3.60 | 35.0 / 3.8% / 6.59 | 47 / 41 | 18.2 / 6.9 |
+
+**Findings:**
+- **Every pick beats live on the F4 tail** (worst 35%: 27.9-33.0 against 38.5). The scans disagree on what they give
+  up for it: yield, the Generator A tail, or robustness on the real tapes.
+- **The high-fee region** (g36c15, g75c14) has the lowest F4 tails and the steadiest real tapes, at all three fees on
+  Pyth. Generator A rates it about like live. It needs a LevAMM fee of about 0.23-0.25%.
+- **g41c12 (best 85%, 2.5%) is the realistic-fee pick closest to beating live on every count.**
+  - F4: net 4.35% against 3.60%, worst 35% 32.0 against 38.5.
+  - Generator A: net 7.76% against 6.59%, with total losses about the same (4.0% against 3.8%), but a slightly
+    worse tail (37.0 against 35.0).
+  - Real feeds: it passes both (peaks 10% and 14%, against live's 47% and 18%).
+- **The balanced realistic picks** (g31c14, g44c2, g23c5) have tails around 30 on both generators and pass the real
+  feeds at their fee, at 0.2-0.7 points of F4 net yield below live. g47c2 is the safest on Generator A, at a lower
+  yield.
+- **The slow-to-fast EMA ratio is at its bound (20)** in g41c12, g23c5 and g47c2. A wider bound may be worth a try.
+- **Across objectives, F4 v14 alone has a broad ridge of equally good designs.** Starting from live finds it about as
+  well as the map's basins. Generator A and the real tapes are what separate the picks.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
@@ -1907,6 +1957,8 @@ SCAN_WINDOW=2026 uv run python scans/opt_cma/cascade_tags.py --ids 4001-5000
 # and results/night11-2026-12-14.sh
 # the worst-35% scan: map_basins.py --run mintail35-map-y2026-v14 --derive-from mingeo-map-y2026-v14 --mask-stat
 # cvar --mask-q 65 --plot; results/make_stage2.py (its docstring) and results/night12-2026-12-14.sh
+# the best-85% scan: results/night13-2026-12-15.sh (see make_stage2.py); every pick of the four scans side by
+# side, with the chart: bash scans/opt_cma/results/all-picks-y2026-v14.sh
 # picks side by side at their exact fees, from the runs' validate-chain outputs (no simulation; caches the
 # December-like split of the held-out F4 paths in results/december-like/):
 SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/compare_picks.py \
