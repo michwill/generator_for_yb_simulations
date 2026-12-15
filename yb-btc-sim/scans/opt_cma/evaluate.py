@@ -128,12 +128,26 @@ def build_path(i: int):
         S = np.log(np.array(p.close[a:a + n, 0]))
         del p
         return win, S - S[0] + L0
+    if GEN["source"] == "scen":  # stylised scenario paths (scenarios.py): hourly ln price from 0, and hourly sigma
+        Z = scen_paths(GEN["scen_file"])
+        return WIN, downscale(LIB, Z["logp"][i] + LIB.L[0], Z["sigma"][i], np.random.default_rng([i, 104729]))
     if i == 0:
         return WIN, LIB.L
     if GEN["source"] == "genay":
         return WIN, genay_log(i - 1) + LIB.L[0]
     logp, sig = f4_window_path(i, float(np.exp(LIB.L[0])))
     return WIN, downscale(LIB, logp, sig, np.random.default_rng([i, 104729]))
+
+
+_SCEN: dict = {}
+
+
+def scen_paths(f: str) -> dict:
+    """The scenario file's arrays (loaded once per process)."""
+    if f not in _SCEN:
+        z = np.load(f)
+        _SCEN[f] = {"logp": z["logp"], "sigma": z["sigma"]}
+    return _SCEN[f]
 
 
 def genay_window() -> tuple[int, int]:
@@ -322,7 +336,7 @@ def main() -> None:
         JOBS.append({"gen": gen, "out": out_dir, "policy": policy, "file": Path(gen_file),
                      "wrapper": evaluator_wrapper(Path(policy["evaluator"]) if policy else EVALUATOR),
                      "ids": [i for i in parse_ids(ids) if not (out_dir / f"{i:04d}.npz").exists()]})
-    if any(job["gen"]["source"] in ("f4", "genay") for job in JOBS):
+    if any(job["gen"]["source"] in ("f4", "genay", "scen") for job in JOBS):
         LIB = Library.load(WIN)  # before forking: the workers share it
     each = max(1, args.workers // args.procs)
     for job in JOBS:
