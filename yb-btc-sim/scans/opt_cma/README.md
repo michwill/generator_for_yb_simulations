@@ -1846,6 +1846,61 @@ sqrt(best 50% x best 90%) 15%.
 - 3 basins and a run from live per floor; `results/night14-2026-12-15.sh`, launched 12:24 UTC. Live's value on the
   search paths is 23.07%.
 
+### Can simulated paths predict which picks hold up on the real Pyth feed? (2026-12-15: no)
+
+**Why (user):** some picks come through the real 2026 on Pyth (the oracle the pool uses) and others don't, with
+little visible difference on F4. Is there a metric to minimise, or a kind of path, that would separate them?
+
+**What was tried** (34 picks, each at its exact fee; all scripts in `results/`):
+- `predict_real.py`: 51 statistics of held-out F4 and Generator A (tails, percentiles, peaks, end-of-year discounts,
+  December-like paths, tails across the fee band) against each pick's real-tape robustness, the mean peak TRD over the
+  sweep fees within /1.6..x1.6 of its own fee. Best |rho| 0.21; chance gives 0.49.
+- **Consistency of the target itself:** Pyth against Binance rho +0.13 (band) and -0.17 (own fee); within Pyth, the
+  fees below against the fees above +0.12. So it is mostly knife edge.
+- `predict_pyth_new.py`: per-path fee stability on the simulated paths (how often a path's peak swings across the band)
+  and a recovery ratio. Fee stability fails with the sign reversed. Lingering end-of-year discounts on F4 come closest
+  (rho about 0.4-0.46, under chance): the slow re-peg trade-off.
+- `band_search.py`: every percentile-band mean [a%, b%] of the worst-week, peak and end-of-year TRD on both generators,
+  330 metrics. Nothing above chance (0.52).
+  - **Every F4 worst-week band points the wrong way** (rho -0.13 to -0.35): minimising F4 TRD further, among picks
+    already far better than live, slightly favours designs that do worse on Pyth.
+  - Generator A's calmer bands point the right way, weakly (+0.2), and partly by leakage: it is built from real weeks.
+- `pyth_robust_curves.py` (`pyth-robust-curves.png`): worst-week TRD against path percentile for two robust and two
+  non-robust picks.
+  - The curves are nearly the same. On F4 the robust ones run 0.5-4 points higher.
+  - The real year lands at about the 21st percentile of the robust picks' distributions and about the 65th of the
+    others'.
+- `abrupt_paths.py`: the largest 1/6/24/72 h falls and rises of each F4 path, in units of its typical move, and each
+  pick's damage on the 10% and 25% most abrupt paths. Nothing above chance; the robust picks are slightly worse on F4's
+  most abrupt paths.
+  - The real 2026 is ordinary in hourly abruptness; only its 72 h fall (18x typical) is at the 91st percentile.
+- `discriminating_paths.py`: path by path, the picks robust on both real feeds against those failing Pyth.
+  - There is a weak but consistent path-level signal (split-half r +0.25).
+  - The paths where the robust picks do better look like the other extreme paths.
+- **A stress set** (`f4_year_stats.py`, `stress_eval.py`, `results/stress-drop-y2026/`): 30,000 fresh v14 paths
+  described, and 500 drawn from the 13% whose max drawdown and 72 h fall are both at least 2026's (57.7%, 31.1%). Every
+  pick and live evaluated on them.
+  - The robust group is no better: mean peak 54.8% against 53.2%, total loss 7.8% against 6.9%. Live: 66.0%, 12.2%.
+  - Across all picks, rho with Pyth robustness is -0.23 to +0.06.
+  - The two 161 bp picks are best there (48.6%, 49.3%). g41c12 is the worst pick on the stress set, though robust on
+    both real feeds.
+
+**What F4 v14 does and doesn't produce** (30,000 paths, 2026): the real year's drops are inside its range.
+- max drawdown 57.7%: 81st percentile;
+- worst 90-day drawdown: 62nd;
+- worst 72 h fall: 74th.
+
+Only persistence is rare: ending the window 51% below the start happens in 0.23% of paths. The user: the size of the
+drop matters, not where the year ends. Feedback for the F4 agent is in `yb_checks/CRASHES.md`: drop depth fine,
+persistence a side note.
+
+**Conclusion:** among picks that beat live on simulated paths, the real 2026 tape cannot rank them, and no statistic of
+the simulated paths predicts which ones it favours.
+- Choose on both generators, yield and realism rules, such as the user's idea of a base fee below 2x the LevAMM fee.
+- Use the real tape as a sanity check that a pick is not broken.
+- The one untested idea is a realistic oracle on F4: a feed residual drawn from the real Pyth against Binance. It targets
+  what differs between the feeds; it needs a small code change.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
