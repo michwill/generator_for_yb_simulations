@@ -1722,6 +1722,43 @@ launched 15:45 UTC): the best-90% runs as templates with the objective replaced.
 a run from live (s0, sigma0 0.2), because in both earlier scans the run from live tied or beat the basin runs. 50
 generations each, 2000 paths, each validated. Live's worst-35% mean on the search paths is 37.91%.
 
+**Search results** (15:45-02:21 UTC, 60-100 min a run; worst-35% mean on the search paths, live 37.91%):
+- 2%: from live 29.20, basins 28.44 / **28.08** / 28.82.
+- 2.5%: from live 31.73, basins 29.41 / **28.09** / 29.51.
+- This time the basin starts beat the run from live, which was still improving at generation 50.
+
+**The picks at their exact fees** (`compare_picks.py --worst 35`, `results/mintail35-ms-y2026-v14-compare.txt`;
+held-out F4 v14 4001-5000 and Generator A 2001-2500):
+
+| pick | settings | F4: worst 35% / worst 25% / loss | F4: score / APY / net | Gen A: worst 35% / loss / net | Pyth: peak / end (fees -10% / own / +10%) | Binance: peak / end |
+|---|---|---|---|---|---|---|
+| 2% from live g49c1 | 0.319 / 0.667 at 2.51x, 75.7 bp | 29.3 / 34.0 / 0.8% | 2.28 / 4.78 / 3.09 | 36.9 / 4.8% / 7.30 | 31 / 26 (11 / 31 / 44) | 14.2 / 10.6 |
+| 2% s1 g49c1 | 0.339 / 0.753 at 4.08x, 49.8 bp | 28.5 / 33.3 / 0.8% | 2.16 / 4.21 / 2.67 | 31.0 / 3.6% / 5.07 | 45 / 40 (8 / 45 / 47) | 6.4 / 0.0 |
+| 2% s2 g33c12 | 0.432 / 0.552 at 4.40x, 66.0 bp | 29.5 / 34.8 / 1.0% | 2.00 / 4.66 / 3.14 | 33.8 / 3.6% / 6.61 | 46 / 40 (40 / 46 / 14) | 12.1 / 0.6 |
+| **2% s3 g23c5** | 0.351 / 0.713 at 4.48x, 61.4 bp | 30.3 / 35.5 / 1.2% | 2.12 / 4.55 / 2.88 | 30.5 / 3.4% / 5.85 | **9 / 6** (10 / 9 / 44) | **5.4 / 0.0** |
+| 2.5% from live g37c1 | 0.371 / 0.624 at 4.33x, 74.2 bp | 31.5 / 36.7 / 0.9% | 2.71 / 5.25 / 3.40 | 42.9 / 6.2% / 6.49 | 34 / 29 (26 / 34 / 14) | 14.4 / 10.7 |
+| **2.5% s1 g47c2** | 0.308 / 0.965 at 4.76x, 47.5 bp | 30.9 / 36.1 / 1.1% | 2.57 / 4.53 / 2.76 | **28.3 / 2.6%** / 4.78 | **10 / 7** (11 / 10 / 30) | **6.5 / 0.0** |
+| **2.5% s2 g36c15** | 0.464 / 0.660 at 5.14x, **161.2 bp, LevAMM 0.23%** | **28.4 / 33.1 / 0.6%** | 2.42 / 5.96 / **4.33** | 36.9 / 3.0% / 6.43 | **9.5 / 0.0 (7 / 9 / 5)** | 11.1 / 4.1 |
+| 2.5% s3 g44c5 | 0.320 / 0.970 at 5.66x, 52.5 bp | 29.7 / 34.9 / 0.9% | 2.64 / 4.58 / 2.89 | 31.3 / 3.2% / 4.94 | 33 / 28 (11 / 33 / 50) | 26.1 / 21.5 |
+| b90 2% single g75c14 | 0.425 / 0.473 at 1.92x, 161.5 bp, LevAMM 0.25% | 27.9 / 32.6 / 0.6% | 2.11 / 5.30 / 3.77 | 35.4 / 3.2% / 5.96 | 5 / 0.5 (6 / 5 / 5) | 9.6 / 3.3 |
+| b90 2.5% s2 g31c14 | 0.355 / 0.950 at 4.18x, 51.7 bp | 30.1 / 35.2 / 0.6% | 2.66 / 5.11 / 3.44 | 30.0 / 3.0% / 5.69 | 13 / 9.5 (33 / 13 / 24) | 6.9 / 1.5 |
+| live | 0.45, 30 bp | 38.5 / 44.8 / 1.4% | 2.58 / 6.10 / 3.60 | 35.0 / 3.8% / 6.59 | 47 / 41 | 18.2 / 6.9 |
+
+**Findings:**
+- **Two objectives now find the same high-fee region independently.** The worst-35% 2.5% basin-2 run (g36c15) ended
+  at 161.2 bp with a 0.23% LevAMM fee, as the best-90% 2% single-start did (161.5 bp, 0.25%).
+  - g36c15 has the highest F4 net yield of any pick (4.33% against live's 3.60%) with the lowest tail of the scan.
+  - It passes December on Pyth at its own fee and both neighbours (5-9%), with a real-tape APY of about 7.5%.
+  - Generator A rates it worse than live (worst 35% 36.9 against 35.0), as it does the best-90% single-start.
+  - The user: "very very nice"; robustness to the optimisation method is good news. The open question is whether the
+    0.23% LevAMM fee is realistic.
+- **The realistic-fee picks that pass both real feeds** are 2% s3 g23c5 and 2.5% s1 g47c2. Both are among the best on
+  Generator A (g47c2: worst 35% 28.3, loss 2.6%, the second-lowest of any pick). Both give up about 0.7-0.8 points of
+  F4 net yield against live, and both push the slow-EMA ratio to its bound (20).
+- **The run from live was the weakest start at both floors:** with sigma0 0.2 it hadn't converged in 50 generations.
+- **On held-out paths the best worst-35% mean is still the best-90% 2% single-start's** (27.9, against g36c15's 28.4;
+  within noise).
+
 ### Global scan for the best 85%: `minbody-map-y2026-v14-b85` and `minbody-ms-y2026-b85-v14-*`
 
 **Why (user):** best-85% only ever ran as single-start searches (on v14: the 2% run g82c9; the 2.5% run stopped at

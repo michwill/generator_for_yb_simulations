@@ -1,0 +1,4 @@
+driver-static-gena: 8 candidates x 13 fees on 500 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py:395: RuntimeWarning: All-NaN slice encountered
+  return {key: np.nanmedian(np.array(v), axis=0) for key, v in acc.items()}, np.array(end)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/mintail35-ms-y2026-v14-f20w-s1/driver-static-gena.txt /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/mintail35-ms-y2026-v14-f20w-s1/driver-static-gena.png

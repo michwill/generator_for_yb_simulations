@@ -74,6 +74,7 @@ def paths_stats(run: str, sfx: str, live: bool, dec: np.ndarray | None) -> dict:
         apy, pr, sc = float(z["cell_apy"][0, j]), float(z["cell_pressure"][0, j]), float(z["cell_gm60_adj_med"][0, j])
     out = {"fee": float(P["fees"][j]), "geo": np.sqrt(w[:n // 2].mean() * w[:int(.9 * n)].mean()),
            "b90": w[:int(.9 * n)].mean(), "w25": w[int(.75 * n):].mean(), "loss": float(np.mean(mx >= 1)),
+           "worst": w[n - int(round(WORST / 100 * n)):].mean() if WORST else np.nan,
            "score": sc, "apy": apy, "net": float(np.expm1(np.log1p(apy) - RATE * pr))}
     if dec is not None:
         m = dec[np.searchsorted(dec_ids, P["ids"])]
@@ -82,6 +83,7 @@ def paths_stats(run: str, sfx: str, live: bool, dec: np.ndarray | None) -> dict:
 
 
 dec_ids = np.array([])
+WORST = 0.0
 
 
 def real_stats(run: str, sfx: str, live: bool) -> dict:
@@ -104,13 +106,15 @@ def real_stats(run: str, sfx: str, live: bool) -> dict:
 
 
 def main() -> None:
-    global dec_ids
+    global dec_ids, WORST
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", required=True)
     ap.add_argument("--labels", default="", help="short labels, comma-separated (default: the run names)")
     ap.add_argument("--out", default="")
+    ap.add_argument("--worst", type=float, default=0.0, help="also the worst-x%% mean of the worst week (F4 and Gen A)")
     a = ap.parse_args()
     runs = a.runs.split(",")
+    WORST = a.worst
     labels = a.labels.split(",") if a.labels else runs
     ids = np.load(RES / runs[0] / "driver-static-paths.npz")["ids"]
     sp = speeds(ids)
@@ -119,15 +123,20 @@ def main() -> None:
     rows = [(lab, run, False) for lab, run in zip(labels, runs)] + [("live (30 bp)", runs[0], True)]
     lines = [f"Picks at their exact fees. F4: held-out paths {ids[0]}-{ids[-1]} ({dec.sum()} December-like: a 72 h fall "
              f"of 8+ standard deviations); Generator A: its held-out paths; real tapes 2026-01-01 to 2026-12-05.", ""]
-    h1 = (f"{'pick':22s} {'fee':>6s} | {'F4: geo':>7s} {'b90':>5s} {'w25':>5s} {'loss':>5s} {'score':>5s} {'APY':>5s} "
-          f"{'net':>5s} {'Dec med':>7s} {'>30%':>5s} | {'GenA geo':>8s} {'w25':>5s} {'loss':>5s} {'APY':>5s} {'net':>5s}")
+    wl = f"w{a.worst:g}" if a.worst else ""
+    h1 = (f"{'pick':22s} {'fee':>6s} | {'F4: geo':>7s} {'b90':>5s} {'w25':>5s} " + (f"{wl:>5s} " if wl else "")
+          + f"{'loss':>5s} {'score':>5s} {'APY':>5s} "
+          f"{'net':>5s} {'Dec med':>7s} {'>30%':>5s} | {'GenA geo':>8s} {'w25':>5s} " + (f"{wl:>5s} " if wl else "")
+          + f"{'loss':>5s} {'APY':>5s} {'net':>5s}")
     lines += [h1, "-" * len(h1)]
     for lab, run, live in rows:
         F = paths_stats(run, "", live, dec)
         A = paths_stats(run, "-gena", live, None)
-        lines.append(f"{lab:22s} {F['fee'] * 1e4:6.1f} | {F['geo'] * 100:7.2f} {F['b90'] * 100:5.2f} {F['w25'] * 100:5.1f} "
+        wf = f"{F['worst'] * 100:5.1f} " if wl else ""
+        wa = f"{A['worst'] * 100:5.1f} " if wl else ""
+        lines.append(f"{lab:22s} {F['fee'] * 1e4:6.1f} | {F['geo'] * 100:7.2f} {F['b90'] * 100:5.2f} {F['w25'] * 100:5.1f} {wf}"
                      f"{F['loss'] * 100:4.1f}% {F['score'] * 100:5.2f} {F['apy'] * 100:5.2f} {F['net'] * 100:5.2f} "
-                     f"{F['dec_med'] * 100:6.1f}% {F['dec_30'] * 100:4.0f}% | {A['geo'] * 100:8.2f} {A['w25'] * 100:5.1f} "
+                     f"{F['dec_med'] * 100:6.1f}% {F['dec_30'] * 100:4.0f}% | {A['geo'] * 100:8.2f} {A['w25'] * 100:5.1f} {wa}"
                      f"{A['loss'] * 100:4.1f}% {A['apy'] * 100:5.2f} {A['net'] * 100:5.2f}")
     lines += ["", "real tapes: APY (pricePerShare), max / end TRD, days above 2% TRD, peg expense a year; edge: the max TRD "
                   "at the sweep fee below, at the own fee, at the sweep fee above"]
