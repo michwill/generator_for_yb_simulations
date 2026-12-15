@@ -6,7 +6,11 @@ request, 2026-12-15: a stress set of F4 paths as bearish as the real 2026). The 
         --picks scans/opt_cma/results/all-picks-y2026-v14.json --ids-file scans/opt_cma/results/stress-bear-y2026/ids.txt \
         --hosts blade-a3,blade-a4 --procs 16 --workers 112
 
-Writes results/<name>/{gen.json,paths.npz}: per path and pick, trd_adj, the worst-week TRD (trd7), the peak (trd_max).
+Writes results/<name>/{gen.json,paths.npz}: per path and pick, trd_adj, the worst-week TRD (trd7), the peak (trd_max),
+the end TRD, the time-average log(1 - TRD), the worst week's price-scale gap (max_7d_rel_price_diff) and the APY.
+
+Stylised scenarios (scenarios.py): --source scen --scen-file <its paths.npz>. --evaluator runs another copy of
+evaluate.py (e.g. a staged evaluate_scen.py while a chain still uses evaluate.py).
 """
 import argparse
 import json
@@ -30,10 +34,23 @@ def main() -> None:
     ap.add_argument("--hosts", required=True)
     ap.add_argument("--procs", type=int, default=16)
     ap.add_argument("--workers", type=int, default=112)
+    ap.add_argument("--source", default="f4", choices=["f4", "scen"])
+    ap.add_argument("--scen-file", default="", help="with --source scen: the scenario paths.npz (absolute)")
+    ap.add_argument("--evaluator", default="evaluate.py", help="the evaluator script in scans/opt_cma/")
     a = ap.parse_args()
+    if a.evaluator != "evaluate.py":  # the same dispatch, another script (optimize.py itself unchanged)
+        import inspect
+        src = inspect.getsource(O.dispatch).replace("HERE / 'evaluate.py'", f"HERE / {a.evaluator!r}")
+        ns = dict(vars(O))
+        exec(src, ns)
+        O.dispatch = ns["dispatch"]
     out_dir = HERE / "results" / a.name
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows = [r for f in a.picks for r in json.load(open(f)) if not r["live"]]
+    rows, seen = [], set()
+    for f in a.picks:  # live rows skipped, each label once
+        for r in json.load(open(f)):
+            if not r["live"] and r["label"] not in seen:
+                rows.append(r); seen.add(r["label"])
     labels, cands = [], []
     for r in rows:
         run = HERE / "results" / r["run"]
@@ -46,15 +63,18 @@ def main() -> None:
     labels.append("live (30 bp)")
     ids = [int(x) for x in Path(a.ids_file).read_text().split()]
     gen = out_dir / "gen.json"
-    gen.write_text(json.dumps({"source": "f4", "candidates": cands, "fees": []}))
+    gen.write_text(json.dumps({"source": a.source, "candidates": cands, "fees": [],
+                               **({"scen_file": a.scen_file} if a.source == "scen" else {})}))
     ev = out_dir / "eval"
     args = Namespace(hosts=a.hosts, procs=a.procs, workers=a.workers, stall=900, local=False, run=a.name,
-                     cache_inputs="", source="f4")
-    got = O.evaluate_jobs([(gen, ev, ids, "f4")], args, out_dir / "logs")[0]
-    A, T, ext = O.summarise(ev, got, len(cands), 1, O.days_of("f4"))
+                     cache_inputs="", source=a.source)
+    got = O.evaluate_jobs([(gen, ev, ids, a.source)], args, out_dir / "logs")[0]
+    extra = ("max_7d_rel_price_diff", "yb_trd_final", "yb_trd_log_avg")
+    A, T, ext = O.summarise(ev, got, len(cands), 1, O.days_of("f4"), extra)
     np.savez_compressed(out_dir / "paths.npz", ids=np.array(got), labels=np.array(labels), trd_adj=A[:, :, 0],
                         trd7=T[:, :, 0], trd_max=ext["yb_trd_max"][:, :, 0].astype(float),
-                        apy=ext["yb_apy"][:, :, 0].astype(float))
+                        apy=ext["yb_apy"][:, :, 0].astype(float),
+                        **{k: ext[k][:, :, 0].astype(float) for k in extra})
     print(f"{a.name}: {len(got)} of {len(ids)} paths, {len(cands)} candidates -> {out_dir / 'paths.npz'}")
 
 
