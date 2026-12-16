@@ -1,0 +1,26 @@
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/finalists.py:95: RuntimeWarning: Mean of empty slice
+  np.nanmedian(ext["yb_apy_gm60"][:, :, 0], axis=0), np.nanmean(ext["yb_apy"][:, :, 0], axis=0),
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/.venv/lib/python3.12/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+minhold-mix-y2026-v14-f30w-live: finalists on fresh paths (f4 6001-7000: 1000 paths), each at its own fee; tail: sqrt(the mean of the worst 35% x the mean of the best 90%) of the weekly TRD; the pick: the lowest tail with the objective at least 3.00% and the mean of the worst 25% of the weekly TRD at most 1 x live's
+
+   candidate                                                        tail  score   gm60    APY  loss%
+-> best evaluated (g45c11)                                         14.3%  3.89%  4.46%  8.32%  0.10% | worst 24.5%
+      RPF 0.569, storm RPF 0.579, hot at 5.98x, short window 8.5 h, long window 5.5 d, donation 0.05%, fee 170.1 bp, fast 0.62 h, slow 8.93 h (x14.43), trend_gate 0.001135, step_cap 0.01195, adj_step_max 0.00211, LevAMM fee 0.79%, hold_gap 1.625e-08, hold_up 0.07558
+   final CMA-ES mean                                                nan%   nan%   nan%   nan%   nan% | worst nan%
+      RPF 0.600, storm RPF 0.681, hot at 5.19x, short window 19.0 h, long window 60.0 d, donation 0.00%, fee 190.0 bp, fast 24.00 h, slow 480.00 h (x20.00), trend_gate 0.0005, step_cap 0.03, adj_step_max 0.0005, LevAMM fee 0.31%, hold_gap 0, hold_up 0.06314
+   g42c6 (search: tail 14.6%, objective 3.27%)                     15.0%  3.54%  3.87%  7.51%  0.10% | worst 24.6%
+      RPF 0.505, storm RPF 0.681, hot at 5.25x, short window 21.8 h, long window 15.9 d, donation 0.00%, fee 138.8 bp, fast 0.20 h, slow 2.27 h (x11.30), trend_gate 0.001111, step_cap 0.02893, adj_step_max 0.001957, LevAMM fee 0.47%, hold_gap 3.172e-06, hold_up 0.07086
+   g48c13 (search: tail 14.6%, objective 4.29%)                    15.1%  4.47%  5.30%  7.65%  0.30% | worst 26.3%
+      RPF 0.541, storm RPF 0.567, hot at 3.93x, short window 15.7 h, long window 3.8 d, donation 0.15%, fee 152.1 bp, fast 0.40 h, slow 7.08 h (x17.89), trend_gate 0.0007327, step_cap 0.01171, adj_step_max 0.002066, LevAMM fee 0.45%, hold_gap 3.214e-05, hold_up 0.04956
+   g28c8 (search: tail 14.7%, objective 4.12%)                     14.6%  4.43%  4.94%  7.06%  0.20% | worst 24.9%
+      RPF 0.497, storm RPF 0.559, hot at 3.86x, short window 21.3 h, long window 6.5 d, donation 0.02%, fee 146.8 bp, fast 3.13 h, slow 9.86 h (x3.15), trend_gate 0.001453, step_cap 0.005621, adj_step_max 0.001929, LevAMM fee 0.44%, hold_gap 9.015e-09, hold_up 0.04037
+   g49c10 (search: tail 14.7%, objective 3.71%)                    14.7%  4.38%  4.88%  7.77%  0.30% | worst 25.6%
+      RPF 0.573, storm RPF 0.840, hot at 4.64x, short window 23.9 h, long window 8.8 d, donation 0.06%, fee 186.7 bp, fast 0.22 h, slow 2.59 h (x11.82), trend_gate 0.0005989, step_cap 0.01207, adj_step_max 0.001918, LevAMM fee 0.27%, hold_gap 0.0004998, hold_up 0.05122
+   g35c6 (search: tail 14.9%, objective 4.56%)                     15.2%  4.69%  5.29%  7.47%  0.20% | worst 25.8%
+      RPF 0.475, storm RPF 0.745, hot at 5.80x, short window 23.2 h, long window 12.2 d, donation 0.07%, fee 90.0 bp, fast 0.17 h, slow 2.33 h (x13.96), trend_gate 0.003396, step_cap 0.01233, adj_step_max 0.002372, LevAMM fee 2.60%, hold_gap 1.711e-08, hold_up 0.04356
+   live (30 bp)                                                    22.2%  2.68%  4.26%  5.94%  1.10% | worst 41.8%
