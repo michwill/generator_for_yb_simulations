@@ -2030,6 +2030,34 @@ where price_scale sat when the slide began.
 - In the user's terms, the reserve was built by restraint on the way up, not by volatility.
 - **One path:** whether this generalises needs F4 traces (gap and re-peg budget at the onset of a slide). Not run.
 
+**Does it generalise? Traced on F4 (2026-12-16, `results/slide_onset.py`): no.**
+- Paths: the 131 December-like held-out F4 paths with the fall 90+ days in. Settings: g38c11 (held on the real tape),
+  g18c14 (froze there) and live, all fully traced with the re-peg budget (pps_trace.py now records it).
+- The slide's onset: the high of the 60 days before the worst 72 h, a median 36 days before it; the median depth from
+  there is 51%, the same as the real one (84k to 41k).
+- The outcome: the peak TRD while the scale is above the price, from the onset to 30 days after the fall; frozen means
+  30% or more.
+
+| | g38c11 | g18c14 | live |
+|---|---|---|---|
+| frozen, all slides | 50% | 50% | 69% |
+| scale >= 10% below the price at the onset | 41% (29 slides) | 52% (23) | 68% (41) |
+| within -2..+1% | 53% (73) | 48% (79) | 68% (47) |
+| AUC of the onset gap for freezing | 0.52 | 0.50 | 0.56 |
+| AUC of the slide's depth | 0.84 | 0.83 | 0.84 |
+| frozen: shallow / middle / deep slides (46 / 51 / 59%) | 11 / 60 / 80% | 14 / 56 / 80% | 36 / 79 / 91% |
+
+- **The scale's position at the onset does not predict freezing on F4,** not even at matched depth, and not when the
+  scale lags 10% or more. The rally into the high predicts nothing either.
+- **The slide's depth is what predicts.** The real slide (51%) is in the middle tercile, where the picks freeze 56-60%
+  of the time: a coin flip, as 22 of the 44 picks found.
+- **The re-peg budget is never stored:** about 0.01-0.02% of the virtual price at the onset for every setting, on F4 and
+  on the real tape alike (local re-traces in results/slide-onset/real). The pool re-pegs whenever vp_boosted exceeds
+  lp_xcp_profit, so it spends the budget as soon as it earns it. The only reserve there can be is an unspent re-peg
+  (a lagging scale), and on F4 that does not reliably help.
+- **So the real December's split** (held picks had not followed the autumn rally) looks like a property of that one
+  path, consistent with the earlier finding that which picks froze there is close to luck.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and

@@ -40,7 +40,8 @@ from space import FEE_KEY, LIVE_FEE, run_candidate, run_live, use_bounds  # noqa
 
 OUT = HERE / "results" / "pps-trace"
 KEYS = ("t", "token0", "token1", "total_supply", "price_scale", "p_cex", "yb_debt", "yb_collateral_lp",
-        "yb_lt_stable_balance", "yb_growth_par", "yb_initialized", "yb_par_valid", "yb_lp_fair")
+        "yb_lt_stable_balance", "yb_growth_par", "yb_initialized", "yb_par_valid", "yb_lp_fair", "vp", "vp_boosted",
+        "lp_xcp_profit")
 
 
 def candidates(run: str, at: str = "best") -> tuple[list[str], list[dict]]:
@@ -124,6 +125,10 @@ def simulate(run: str, source: str = "real", i: int = 0, at: str = "best") -> Pa
         out[f"c{k}_debt"] = a["yb_debt"][hour]
         out[f"c{k}_pool_crvusd"] = a["token0"][hour]
         out[f"c{k}_value"] = (a["yb_collateral_lp"] * a["yb_lp_fair"] - a["yb_debt"] + a["yb_lt_stable_balance"])[hour]
+        # the re-peg budget: the pool re-pegs only while the boosted virtual price (unlocked donations not counted in
+        # the supply) exceeds lp_xcp_profit, the LP-protected profit level, and the new virtual price stays above it
+        out[f"c{k}_vp"] = a["vp"][hour]
+        out[f"c{k}_budget"] = (a["vp_boosted"] / a["lp_xcp_profit"] - 1)[hour]
         print(f"{names[k]}: {len(hour)} hours; end pps {pps[-1] / pps[0]:.4f}, redemption {redeem[-1] / redeem[0]:.4f}",
               flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
