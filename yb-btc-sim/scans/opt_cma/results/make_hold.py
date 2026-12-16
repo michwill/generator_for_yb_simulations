@@ -3,8 +3,11 @@ of the global scans plus hold_gap (0-2%) and hold_up (1-20%), minimising sqrt(th
 best 90%) of the weekly TRD at the 2% and 2.5% floors, F4 v14 alone. Each floor from live and from round 2's best pick
 there (g44c9 at 2%, g47c2 at 2.5%), all starting with the hold at 0.1% / 5% (round 2's best region); live sigma0 0.2, the
 picks 0.1. Writes minhold-mix-y2026-v14-f<20|25>w-<start>/{launch,validate-chain}.sh and results/night17-2026-12-16.sh.
+With "floors" (user request, 2026-12-16, for consistency): the same at the 1.5% and 3% floors, each from live (hold at
+0.1% / 5%) and from the nearest hold pick (the 2% run's pick for 1.5%, g40c11 for 3%; their own hold), into
+minhold-mix-y2026-v14-f<15|30>w-<start> and results/night18-2026-12-16.sh.
 
-    python scans/opt_cma/results/make_hold.py
+    python scans/opt_cma/results/make_hold.py [floors]
 """
 import json
 import sys
@@ -20,7 +23,13 @@ STARTS = {"f20w": ("minbody-ms-y2026-b90-v14-f20w-s1", "g44c9"), "f25w": ("minta
 HOLD = (0.001, 0.05)
 
 
+FLOORS = {"f15w": (0.015, "minhold-mix-y2026-v14-f20w-live", "h20pick"),
+          "f30w": (0.03, "minhold-mix-y2026-v14-f25w-live", "g40c11")}
+
+
 def main() -> None:
+    if sys.argv[1:] == ["floors"]:
+        return floors()
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -66,6 +75,55 @@ for RUN in {' '.join(runs)}; do
   echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
 done
 echo "$(date -u +%H:%M) night17 done"
+""")
+    print("\n".join(runs))
+
+
+
+def floors() -> None:
+    import space
+    space.use_bounds("rpf=0.1:0.6")
+    hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
+    live_u = [space.PARAMS[d].coord(space.PARAMS[d].live) for d in DIMS13.split(",")] + hold_u
+    TEMPLATE = TEMPLATES["f20w"]
+    t = (HERE / TEMPLATE / "launch.sh").read_text()
+    v = (HERE / TEMPLATE / "validate-chain.sh").read_text()
+    runs = []
+    for tag, (floor, pick_run, pick) in FLOORS.items():
+        assert json.loads((HERE / pick_run / "config.json").read_text())["dims"] == DIMS15
+        u = json.loads((HERE / pick_run / "chosen.json").read_text())
+        for start, sigma, su in (("live", 0.2, live_u), (pick, 0.1, list(u))):
+            name = f"minhold-mix-y2026-v14-{tag}-{start}"
+            d = HERE / name
+            d.mkdir(exist_ok=True)
+            s = t
+            head = s[s.index("# " + TEMPLATE):s.index("cd ~/generator_for_yb_simulations")]
+            s = s.replace(head, f"# {name} (user request, 2026-12-16): hold-and-release free (hold_gap, hold_up;\n"
+                                f"# harness-yb-hold.patch). Minimise {WHAT} of the weekly TRD on F4 v14\n"
+                                f"# alone, score >= {floor:.1%}, worst 25% within live's; from "
+                                + ("live with the hold at 0.1% / 5%" if start == "live" else f"{pick} ({pick_run}), its own hold")
+                                + f"; sigma0 {sigma:g}, 50 generations.\n")
+            for old, new in ((f"--run {TEMPLATE} ", f"--run {name} "), (DIMS13 + " \\", DIMS15 + " \\"),
+                             ("--sigma0 0.2 ", f"--sigma0 {sigma:g} "), ("--generations 100 ", "--generations 50 "),
+                             ("--mask-q 90 --mask-stat body ", MASK + " "), ("--floor 0.02 ", f"--floor {floor:g} ")):
+                assert s.count(old) == 1, old
+                s = s.replace(old, new)
+            s = s.rstrip("\n") + " \\\n  --start-u " + ",".join(f"{x:.6f}" for x in su) + "\n"
+            (d / "launch.sh").write_text(s)
+            (d / "validate-chain.sh").write_text(v.replace(TEMPLATE, name).replace("the lowest body ", f"the lowest {WHAT} "))
+            runs.append(name)
+    (HERE / "night18-2026-12-16.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-16: the hold-and-release searches at the 1.5% and 3% floors (for consistency with night17's 2%
+# and 2.5%), minimising {WHAT}. Needs the evaluator built with harness-yb-hold.patch.
+cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
+for RUN in {' '.join(runs)}; do
+  echo "$(date -u +%H:%M) $RUN start"
+  bash $RUN/launch.sh > $RUN/driver.log 2>&1
+  grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; continue; }}
+  bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
+  echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
+done
+echo "$(date -u +%H:%M) night18 done"
 """)
     print("\n".join(runs))
 
