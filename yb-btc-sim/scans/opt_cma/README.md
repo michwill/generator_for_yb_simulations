@@ -2079,6 +2079,32 @@ traces)
 - So a response keyed to TRD (or the scale's gap), rather than to the volatility regime, would have time to act in
   about half the bad cases. Not tested.
 
+**What was RPF inside the slides?** (the user, 2026-12-16; `results/slide_rpf.py`)
+- Measured exactly: patches/harness-trace-rpf.patch (trace only) records the RPF in force and the driver's regime;
+  pps_trace.py keeps them as c<k>_rpf / c<k>_hot. Live sits at 0.45 throughout.
+
+| | before the high (30 d) | the slide | the opening (frozen early) | the crash (72 h) |
+|---|---|---|---|---|
+| g38c11 (0.284 / 0.476): frozen early (24) | 20% storm, mean 0.322 | 24%, 0.328 | 30%, 0.341 | 51%, 0.381 |
+| frozen late (42) | 20%, 0.321 | 26%, 0.333 | - | 61%, 0.400 |
+| held (65) | 20%, 0.322 | 25%, 0.331 | - | 61%, 0.400 |
+| g18c14 (0.329 / 0.687): frozen early (21) | 4%, 0.342 | 5%, 0.346 | 5%, 0.348 | 25%, 0.419 |
+| frozen late (44) | 4%, 0.342 | 4%, 0.345 | - | 33%, 0.452 |
+| held (66) | 4%, 0.342 | 4%, 0.344 | - | 31%, 0.441 |
+
+- **Through the slides RPF sat at the calm level.** A gradual slide is a trend, not a variance spike, so the
+  volatility detector barely fires; it comes on in the crash itself.
+- **RPF was the same in the slides that froze and the ones that held.** If anything, the early-frozen ones spent
+  slightly more time at the storm RPF during the opening, which is the wrong way (more profit kept from re-pegs).
+- The real tape agrees: g18c14 sat at about 0.35 (5% storm) through its 19-day opening.
+- **The pool already has a response keyed to the gap:** detach_gap / detach_rpf (patches/twocrypto-reserve.patch).
+  - It was tested on 2026-12-08 (f4-drv driver-check): |oracle / scale - 1| >= 3, 5 or 10% sets RPF 0.10.
+  - It halved the weekly TRD (8.0 to 4.1) but collapsed the yield (gm60 5.9% to 0.35%, 15% of paths losing over 60
+    days).
+  - The reason: the gap trigger counts lags both ways and fires 16-23% of the time.
+- A downside-only trigger keyed to TRD (2-5%) would fire far less: no held slide reached 5% before its crash. Not
+  tested.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and

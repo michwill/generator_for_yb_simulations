@@ -42,6 +42,7 @@ OUT = HERE / "results" / "pps-trace"
 KEYS = ("t", "token0", "token1", "total_supply", "price_scale", "p_cex", "yb_debt", "yb_collateral_lp",
         "yb_lt_stable_balance", "yb_growth_par", "yb_initialized", "yb_par_valid", "yb_lp_fair", "vp", "vp_boosted",
         "lp_xcp_profit")
+TRACE_RPF = ("rpf", "regime_hot")  # with patches/harness-trace-rpf.patch: the RPF in force and the driver's regime
 
 
 def candidates(run: str, at: str = "best") -> tuple[list[str], list[dict]]:
@@ -106,7 +107,7 @@ def simulate(run: str, source: str = "real", i: int = 0, at: str = "best") -> Pa
         subprocess.run(FXOPT_CMD + ["shiftclick", str(run_dir), "--ordinal", str(k), "--output", str(tdir),
                                     "--trace-interval", "100"], check=True, capture_output=True, env=env)
         rows = json.loads(next(tdir.rglob("*.trace.json")).read_text())
-        a = {key: np.array([r[key] for r in rows], dtype=float) for key in KEYS}
+        a = {key: np.array([r[key] for r in rows], dtype=float) for key in KEYS + tuple(k for k in TRACE_RPF if k in rows[0])}
         ok = (a["yb_initialized"] > 0) & (a["yb_par_valid"] > 0)
         a = {key: v[ok] for key, v in a.items()}
         hour = np.unique(((a["t"] - a["t"][0]) // 3600).astype(int), return_index=True)[1]
@@ -129,6 +130,9 @@ def simulate(run: str, source: str = "real", i: int = 0, at: str = "best") -> Pa
         # the supply) exceeds lp_xcp_profit, the LP-protected profit level, and the new virtual price stays above it
         out[f"c{k}_vp"] = a["vp"][hour]
         out[f"c{k}_budget"] = (a["vp_boosted"] / a["lp_xcp_profit"] - 1)[hour]
+        if "rpf" in a:
+            out[f"c{k}_rpf"] = a["rpf"][hour]
+            out[f"c{k}_hot"] = a["regime_hot"][hour]
         print(f"{names[k]}: {len(hour)} hours; end pps {pps[-1] / pps[0]:.4f}, redemption {redeem[-1] / redeem[0]:.4f}",
               flush=True)
     OUT.mkdir(parents=True, exist_ok=True)

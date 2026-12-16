@@ -6,6 +6,7 @@
 #   patches/harness-yb-trd7d.patch     yb_trd_max_7d: the worst 7-day mean TRD
 #   patches/harness-yb-hot-donation.patch  pool.hot_donation_apy: the donation rate (in YieldBasis mode the LT's
 #                                      debt interest) while the RPF driver's regime is hot (unset: one rate, as before)
+#   patches/harness-trace-rpf.patch    trace only: the RPF in force and the driver's regime in the detailed trace
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed) and lag_lean (policies/lag_lean.hpp, report_lean with a base
 # fee that rises while price_scale lags the report) and vol_lean (policies/vol_lean.hpp, report_lean with a base fee that
@@ -37,6 +38,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-reserve.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd7d.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-hot-donation.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-trace-rpf.patch"
 build=""
 for pol in report_lean rate_lean lag_lean vol_lean; do
   dir=$src/build/${pol/_/-}

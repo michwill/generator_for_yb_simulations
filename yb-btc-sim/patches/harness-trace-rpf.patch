@@ -1,0 +1,62 @@
+diff -ruN a/cpp/include/harness/detailed_output.hpp b/cpp/include/harness/detailed_output.hpp
+--- a/cpp/include/harness/detailed_output.hpp	2026-12-16 12:27:32.774444277 +0100
++++ b/cpp/include/harness/detailed_output.hpp	2026-12-16 12:27:32.786198558 +0100
+@@ -24,6 +24,8 @@
+     T vp_boosted{};       // virtual price with donation boost
+     T xcp{};              // raw xcp_profit value
+     T lp_xcp_profit{};    // LP profit path used by apy_net_gm
++    double rpf{-1};       // the RPF in force for new profit (the research driver's setting); -1 unavailable
++    double regime_hot{-1};// the research RPF driver's regime: 1 hot, 0 calm; -1 unavailable
+     T total_supply{};     // total LP supply
+     T donation_apy{};     // annual donation rate used by the harness
+     T donation_shares{};  // donation shares balance
+diff -ruN a/cpp/include/harness/logging.hpp b/cpp/include/harness/logging.hpp
+--- a/cpp/include/harness/logging.hpp	2026-12-16 12:27:32.774407576 +0100
++++ b/cpp/include/harness/logging.hpp	2026-12-16 12:27:38.225035213 +0100
+@@ -2,6 +2,8 @@
+ #pragma once
+ 
+ #include <array>
++#include <type_traits>
++#include <utility>
+ #include <vector>
+ 
+ #include "harness/actions.hpp"
+@@ -196,6 +198,14 @@
+ 
+ // DetailedLogger: writes directly into an external trace buffer when enabled.
+ // When out_entries is nullptr, enabled() is false and logging is a zero-cost no-op.
++// Trace-only (patches/harness-trace-rpf.patch): the research pool's RPF in force and its driver's regime.
++template <typename P, typename = void>
++struct detail_has_effective_rpf : std::false_type {};
++template <typename P>
++struct detail_has_effective_rpf<P, std::void_t<decltype(std::declval<const P&>().effective_rpf(
++    std::declval<const P&>().reserve_level_at(std::declval<const P&>().get_virtual_price()))),
++    decltype(std::declval<const P&>().regime_hot_now())>> : std::true_type {};
++
+ template <typename T>
+ class DetailedLogger {
+ public:
+@@ -231,6 +241,10 @@
+         entry.xcp = pool.xcp_profit;
+         entry.lp_xcp_profit = pool.lp_xcp_profit;
+         entry.total_supply = pool.totalSupply;
++        if constexpr (detail_has_effective_rpf<Pool>::value) {
++            entry.rpf = static_cast<double>(pool.effective_rpf(pool.reserve_level_at(pool.get_virtual_price())));
++            entry.regime_hot = pool.regime_hot_now() ? 1.0 : 0.0;
++        }
+         entry.donation_apy = donation_apy;
+         entry.donation_shares = pool.donation_shares;
+         entry.donation_unlocked = pool.donation_unlocked();
+diff -ruN a/cpp/src/trace.cpp b/cpp/src/trace.cpp
+--- a/cpp/src/trace.cpp	2026-12-16 12:27:32.775086374 +0100
++++ b/cpp/src/trace.cpp	2026-12-16 12:27:32.786400168 +0100
+@@ -28,6 +28,8 @@
+     o["vp_boosted"] = static_cast<double>(e.vp_boosted);
+     o["xcp"] = static_cast<double>(e.xcp);
+     o["lp_xcp_profit"] = static_cast<double>(e.lp_xcp_profit);
++    o["rpf"] = e.rpf;
++    o["regime_hot"] = e.regime_hot;
+     o["total_supply"] = static_cast<double>(e.total_supply);
+     o["donation_apy"] = static_cast<double>(e.donation_apy);
+     o["donation_shares"] = static_cast<double>(e.donation_shares);
