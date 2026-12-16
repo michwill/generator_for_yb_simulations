@@ -2189,6 +2189,32 @@ Live runs with its RPF driver on (storm RPF = calm RPF), which is the same as li
 - The pool is released about half the time. Re-pegs fall to about a third.
 - **Not checked yet:** gaps below 0.5%, the 10% rally limit, Generator A, and the real tapes.
 
+**Hold-and-release, round 2** (`results/hold_round2.py`; `results/hold-round2/summary.txt`)
+- Six settings: live with its driver on, g38c11, g18c14, g41c12, g44c9 and g47c2. Each runs without the hold, and with
+  release gaps of 0.1, 0.25 and 0.5% x rally limits (hold_up) of 5, 10 and 20%.
+- Data: held-out F4, Generator A 2001-2500, and both real 2026 tapes at the fee x0.9 / x1 / x1.1.
+- **It helps nearly everywhere at small gaps with a 5% rally limit.**
+
+| setting | F4 APY | gm60 | worst 35% | frozen | Dec-like frozen | Gen A worst 35% | Pyth peak (fee x0.9/1/1.1) | Binance peak |
+|---|---|---|---|---|---|---|---|---|
+| live | 6.10% | 4.11% | 38.5% | 34% | 69% | 35.0% | 47 / 47 / 47% | 35 / 18 / 36% |
+| live, 0.1% / 5% | 6.91% | 4.90% | 29.1% | 21% | 46% | 33.3% | 15 / 12 / 14% | 16 / 16 / 49% |
+| g44c9 | 4.22% | 3.03% | 29.3% | 22% | 51% | 26.2% | 6 / 5 / 46% | 7 / 33 / 6% |
+| g44c9, 0.1% / 5% | 6.60% | 4.41% | 23.8% | 13% | 31% | 25.1% | 8 / 7 / 7% | 8 / 8 / 8% |
+| g47c2 | 4.53% | 3.62% | 30.9% | 26% | 57% | 28.3% | 10 / 10 / 10% | 7 / 7 / 9% |
+| g47c2, 0.1% / 5% | 6.35% | 3.66% | 23.9% | 13% | 32% | 24.2% | 8 / 8 / 8% | 7 / 7 / 7% |
+| g41c12 | 6.08% | 3.66% | 32.0% | 26% | 56% | 37.0% | 9 / 10 / 18% | 14 / 14 / 12% |
+| g41c12, 0.25% / 5% | 9.42% | 7.54% | 29.0% | 21% | 46% | 38.2% | 8 / 8 / 8% | 9 / 12 / 8% |
+
+- **F4:** for every setting the worst 35% falls by 3-10 points, the frozen share roughly halves, and the APY rises
+  1.5-3.7 points.
+- **Real tapes:** both feeds hold at all three fees far more often. Live goes from 47% on Pyth to 12-15%.
+- **Generator A** improves for most picks. For live and g41c12 it gets worse at the 0.5% gap; smaller gaps are safer.
+- **The caveat is the rally limit.** At 10-20%, gm60 (the median 60-day return of the LT valued by the LP oracle, which
+  the score is built on) collapses for several picks: g47c2 3.62 -> 0.20-1.05%, g18c14 2.97 -> 0.54-1.79%. The mean
+  APY still rises. Holding through a large rally makes the 60-day returns swing. At 5% gm60 rises for every setting.
+- **The pool is released 53-69% of the time** at a 5% rally limit.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and

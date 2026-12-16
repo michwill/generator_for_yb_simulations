@@ -2,3 +2,5 @@ slide-onset/traces/
 trd-trigger/eval/
 hold-check/eval/
 hold-check/logs/
+hold-round2/*/eval/
+hold-round2/logs*/
