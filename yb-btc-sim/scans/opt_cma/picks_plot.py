@@ -15,7 +15,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 SCANS = [("geo", "sqrt(best 50% x best 90%)", "#257de0"), ("b90", "best 90%", "#f47230"),
-         ("w35", "worst 35%", "#00b894"), ("b85", "best 85%", "#f2a600"), ("mix", "sqrt(worst 35% x best 90%)", "#6a4ce2")]
+         ("w35", "worst 35%", "#00b894"), ("b85", "best 85%", "#f2a600"), ("mix", "sqrt(worst 35% x best 90%)", "#6a4ce2"),
+         ("don", "the same + storm donation", "#008a17")]
 INK, INK2, GRID = "#191919", "#666666", "#e4e3df"
 # the picks named on the chart (their compare_picks label -> the text, and its offset in points per panel)
 NAMED = {"w35 2.5% s2 g36c15": ("g36c15 (worst 35%, 161 bp)", {"f4": (-125, 28), "gena": (8, 5)}),

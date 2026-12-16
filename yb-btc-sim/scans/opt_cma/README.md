@@ -1877,6 +1877,37 @@ diagonal is 3.6.
 - **No objective converges on one design** (spread 1.0-1.2 in every scan): F4 v14 has a broad ridge of equally good
   settings.
 
+### A storm donation rate: `mindon-mix-y2026-v14-*` (2026-12-16)
+
+**The idea (the user's):** calm and storm regimes each get their own RPF and their own donation rate.
+- The storm rate is `pool.hot_donation_apy` (patches/harness-yb-hot-donation.patch). It switches the YB actor's debt
+  rate while the pool's regime detector reads hot; unset, or equal to the calm rate, the result is bit-identical.
+- Searched together with everything else (14 settings), minimising sqrt(worst 35% x best 90%), the metric whose picks
+  held the real Pyth December best. Floors 2% and 2.5%; from live and from g28c0 / g41c7 (`results/make_hotdon.py mix`,
+  `results/night16-2026-12-16.sh`; a worst-35% version, night15, was stopped after 6 generations for this).
+
+**What the search chose:** no calm donation (0.00%) and a small storm one, 0.12-0.64% a year while hot.
+
+| pick | fee | storm donation | held-out objective (start's) | F4 worst 35% / net | Gen A worst 35% / net | Pyth max TRD | Binance |
+|---|---|---|---|---|---|---|---|
+| 2% from live, g45c2 | 65.9 bp | 0.12% | 16.5% (g38c11 17.5%) | 28.8 / 3.60 | 36.0 / 6.29 | **47.4%** | 13.5% |
+| 2% from g28c0, g46c12 | 63.7 bp | 0.21% | 16.6% (16.5%) | 28.9 / 3.21 | 32.9 / 5.20 | 17.8% | 12.0% |
+| 2.5% from live, g44c11 | 55.9 bp | 0.64% | 17.6% (g37c5 18.1%) | 31.1 / 3.42 | 31.6 / 7.78 | 23.2% | 14.6% |
+| 2.5% from g41c7, g49c8 | 53.4 bp | 0.13% | 17.7% (17.5%) | 31.2 / 3.21 | 39.2 / 7.50 | 35.3% | 11.4% |
+| live | 30 bp | - | - | 38.5 / 3.60 | 35.0 / 6.59 | 47.0% | 18.2% |
+
+- **No better objective:** the best held-out values at each floor (16.5% at 2%, 17.5% at 2.5%) are the mixed scan's.
+  The live starts caught up with its basin starts; the basin starts did not improve.
+- **More yield on F4:** net 3.21-3.60% against 2.72-3.27% for the mixed scan's realistic picks, at similar tails.
+- **Generator A is mixed:** g44c11 is among the best realistic picks there (worst 35% 31.6, net 7.78); g49c8 and g45c2
+  are worse than live on the tail.
+- **The real Pyth December: 1 of 4 under 20%** (g46c12, and only just: 47% at the next sweep fee up). g45c2 froze as
+  live did. All four hold on Binance.
+- **The metric's 83% on Pyth did not repeat** in these four searches with it. With 4-6 picks a group and knife-edge
+  outcomes, both figures are within luck of each other.
+- Whether the storm donation itself, rather than the search's other moves, causes the yield gain or the Pyth failures
+  needs an ablation: the same picks with the storm rate set to the calm one. Not run.
+
 ### Can simulated paths predict which picks hold up on the real Pyth feed? (2026-12-15: no)
 
 **Why (user):** some picks come through the real 2026 on Pyth (the oracle the pool uses) and others don't, with

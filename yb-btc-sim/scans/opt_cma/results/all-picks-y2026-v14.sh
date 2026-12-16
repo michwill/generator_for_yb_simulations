@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every pick of the five global scans on F4 v14 alone (sqrt(best50 x best90), best 90%, worst 35%, best 85%,
 # sqrt(worst35 x best90); 2% and
-# 2.5% floors), plus the single-start picks, side by side at their exact fees (user request, 2026-12-15). No
+# 2.5% floors), plus the single-start picks and the storm-donation searches ("don", 2026-12-16), side by side at their exact fees (user request, 2026-12-15). No
 # simulation: reads the runs' validate-chain outputs. Writes all-picks-y2026-v14-compare.txt, .json and .png.
 # Run from yb-btc-sim/:  bash scans/opt_cma/results/all-picks-y2026-v14.sh
 set -e
@@ -17,6 +17,8 @@ picks() {
   if [ "$1" = 1 ]; then R="$R minbody-ms-y2026-b85-v14-f25w-s3"; L="$L,b85 2.5% s3 g41c12"; fi
   R="$R minmix-ms-y2026-v14-f20w-s0 minmix-ms-y2026-v14-f20w-s1 minmix-ms-y2026-v14-f20w-s2 minmix-ms-y2026-v14-f20w-s3 minmix-ms-y2026-v14-f25w-s0 minmix-ms-y2026-v14-f25w-s1 minmix-ms-y2026-v14-f25w-s2 minmix-ms-y2026-v14-f25w-s3"
   L="$L,mix 2% live g38c11,mix 2% s1 g18c14,mix 2% s2 g28c0,mix 2% s3 g41c11,mix 2.5% live g37c5,mix 2.5% s1 g41c7,mix 2.5% s2 g41c7,mix 2.5% s3 g37c5"
+  R="$R mindon-mix-y2026-v14-f20w-live mindon-mix-y2026-v14-f20w-g28c0 mindon-mix-y2026-v14-f25w-live mindon-mix-y2026-v14-f25w-g41c7"
+  L="$L,don 2% live g45c2,don 2% g28c0 g46c12,don 2.5% live g44c11,don 2.5% g41c7 g49c8"
   echo "$(echo $R | tr ' ' ',')|$L"
 }
 X=$(picks 1)

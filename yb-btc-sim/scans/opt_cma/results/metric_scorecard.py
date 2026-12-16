@@ -3,7 +3,7 @@ From all-picks-y2026-v14.json (all-picks-y2026-v14.sh) and each pick's real-tape
 floors, single-starts included): held-out F4 (worst-35% mean, net yield, total loss, December-like paths' median peak),
 Generator A (worst-35% mean, the share of picks better than live on it, loss, net), the real feeds (the share of picks
 under 20% peak TRD at their own fee on Pyth and on both feeds, the median share of the fees within /1.6..x1.6 where both
-feeds stay under 20%), and the spread of the picks' designs (the median distance between them in the [0, 1]
+feeds stay under 20%; own fee: the exact-fee runs of compare_picks), and the spread of the picks' designs (the median distance between them in the [0, 1]
 coordinates of the 13 settings, and the range of RPF and fee). Run from scans/opt_cma/results/.
 """
 import itertools
@@ -15,7 +15,7 @@ rows = json.load(open("all-picks-y2026-v14.json"))
 live = [r for r in rows if r["live"]][0]
 import sys as _s
 picks = [r for r in rows if not r["live"] and (len(_s.argv) < 2 or r["f4"]["fee"] < 0.012)]
-NAMES = {"geo": "sqrt(best50 x best90)", "b90": "best 90%", "w35": "worst 35%", "b85": "best 85%", "mix": "sqrt(worst35 x best90)"}
+NAMES = {"geo": "sqrt(best50 x best90)", "b90": "best 90%", "w35": "worst 35%", "b85": "best 85%", "mix": "sqrt(worst35 x best90)", "don": "mix + storm donation"}
 
 
 def real(r):
@@ -25,7 +25,8 @@ def real(r):
         f = P["fees"]; j = int(np.argmin(abs(f - z["own_fee"][0]))); out[sfx] = (f, P["trd_max"][0, 0, :], j)
     f, py, j = out["real-pyth"]; _, bi, _ = out["real"]
     band = (f >= f[j] / 1.6) & (f <= f[j] * 1.6)
-    return py[j] < .2, (py[j] < .2) and (bi[j] < .2), np.mean(((py < .2) & (bi < .2))[band])
+    p_own, b_own = r["real-pyth"]["max"], r["real"]["max"]  # at the exact own fee (compare_picks), not the nearest sweep fee
+    return p_own < .2, (p_own < .2) and (b_own < .2), np.mean(((py < .2) & (bi < .2))[band])
 
 
 def coords(r):

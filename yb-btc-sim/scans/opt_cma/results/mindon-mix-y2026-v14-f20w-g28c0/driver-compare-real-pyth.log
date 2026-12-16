@@ -1,0 +1,4 @@
+driver-compare-real-pyth: 61 candidates x 12 fees on 1 paths
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/driver.py:399: RuntimeWarning: All-NaN slice encountered
+  return {key: np.nanmedian(np.array(v), axis=0) for key, v in acc.items()}, np.array(end)
+/home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/mindon-mix-y2026-v14-f20w-g28c0/driver-compare-real-pyth.txt /home/michwill/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results/mindon-mix-y2026-v14-f20w-g28c0/driver-compare-real-pyth.png
