@@ -232,6 +232,8 @@ def live_value(key: str) -> float:
     from space import DEFAULT_PARAMS
     if key == "policy_params.5":
         return 18000.0
+    if key == "pool.hot_donation_apy":  # a run that never set a storm donation rate ran with none (the calm rate)
+        return -1.0
     for p in DEFAULT_PARAMS.values():
         if p.key == key and p.name != "slow_ratio":
             return p.live

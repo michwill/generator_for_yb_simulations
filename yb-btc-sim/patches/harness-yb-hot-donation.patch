@@ -150,15 +150,16 @@
  template <typename T>
  class Yb2LActor {
  public:
-@@ -157,6 +164,27 @@
+@@ -157,6 +164,28 @@
      bool enabled() const { return enabled_; }
      const State& state() const { return state_; }
      // The aggregator price the LP oracle reads (AGG.price()); returns whether it changed.
 +    // The storm donation rate (harness-yb-hot-donation.patch): the debt's interest, which the LT donates to the pool,
 +    // at hot_target_donation_apy while the pool's RPF-driver regime is hot and at its fresh rate otherwise. Below 0:
 +    // off (one rate, as before). Fresh 2L states only (debt = TVL / 2, as fresh_2l sets it).
-+    void enable_hot_donation(const T& hot_target_donation_apy) {
-+        if (!(hot_target_donation_apy >= T(0))) return;
++    void enable_hot_donation(const T& hot_target_donation_apy, const T& target_donation_apy) {
++        // off below 0, and at the calm rate itself (one rate: exactly as without it)
++        if (!(hot_target_donation_apy >= T(0)) || hot_target_donation_apy == target_donation_apy) return;
 +        rate_calm_ = state_.rate;
 +        rate_hot_ = hot_target_donation_apy * T(2) / T(365ULL * 86400ULL);
 +    }
@@ -178,7 +179,7 @@
      bool set_stable_aggregator(const T& price) {
          if (state_.stable_aggregator == price) return false;
          state_.stable_aggregator = price;
-@@ -473,6 +501,8 @@
+@@ -473,6 +502,8 @@
  
      State state_{};
      bool enabled_{false};
@@ -193,7 +194,7 @@
                          pool, dcfg.apy, yb_releverage_fee, result.t_start,
                          cfg.yb_cash_multiplier
                      );
-+                if (!cfg.yb_initial_state) yb->actor.enable_hot_donation(dcfg.hot_apy);
++                if (!cfg.yb_initial_state) yb->actor.enable_hot_donation(dcfg.hot_apy, dcfg.apy);
              }
          } else {
              throw std::invalid_argument(
