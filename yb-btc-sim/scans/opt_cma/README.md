@@ -2157,6 +2157,38 @@ The ranges run over g38c11, g18c14 and live.
   redirecting the flow can't fund a 40% catch-up. That would take a stock built before the slide, or money brought in
   during it.
 
+**Hold-and-release: earn a re-peg reserve on peg, spend it only on a trigger** (the user's idea, 2026-12-16;
+`results/hold_check.py`, the cluster, the 1000 held-out F4 v14 paths; `results/hold-check/summary.txt`)
+- **Driver-only in the real contract:** apply_new_parameters sets adjustment_step_min / adjustment_step_max at once,
+  with no ramp. With step_min = step_max the pool cannot move price_scale, so the re-peg budget (vp_boosted -
+  lp_xcp_profit) accumulates. The live pool's step_min is 1e-10: it chases every wiggle, which is why its budget stays
+  near 0.01%.
+- **(a) a static band**, adjustment_step_min = b/5: no re-peg while |oracle / scale - 1| < b, in both directions.
+- **(b) hold-and-release**, pool.hold_gap = b (patches/twocrypto-hold.patch + harness-yb-hold.patch): the driver holds
+  unless the regime is hot, the scale is >= b above the oracle, or the oracle is >= 10% above the scale (hold_up).
+
+| setting | APY | worst 35% (week) | frozen (peak >= 30%) | December-like frozen | Dec-like median peak | re-pegs a year |
+|---|---|---|---|---|---|---|
+| g38c11 | 4.42% | 30.5% | 26% | 58% | 33.0% | 11450 |
+| g38c11 (a) 0.5-3% | 6.3-6.5% | 37.4-38.1% | 36-38% | 71-73% | 41-42% | 35-188 |
+| **g38c11 (b) 0.5%** | **5.94%** | **26.7%** | **19%** | **44%** | **27.4%** | 4287 |
+| g38c11 (b) 1% | 6.03% | 28.2% | 21% | 45% | 28.1% | 3893 |
+| g38c11 (b) 2% | 6.05% | 32.2% | 26% | 52% | 31.2% | 3536 |
+| g38c11 (b) 3% | 6.17% | 34.8% | 30% | 57% | 33.2% | 3378 |
+| live | 6.10% | 38.5% | 34% | 69% | 37.8% | 10747 |
+| live (a) 0.5-3% | 6.4-7.0% | 39.6-41.8% | 37-41% | 73-76% | 40-44% | 33-3914 |
+| **live (b) 0.5%** | **7.18%** | **30.3%** | **24%** | **52%** | **30.8%** | 3986 |
+| live (b) 1% | 7.25% | 33.1% | 28% | 58% | 34.0% | 3668 |
+| live (b) 2% | 7.16% | 38.5% | 35% | 66% | 37.0% | 3407 |
+
+Live runs with its RPF driver on (storm RPF = calm RPF), which is the same as live until the driver acts.
+- **(a) raises the APY** (much less re-pegging) **and worsens every tail:** frozen 26% -> 36-38% for g38c11.
+- **(b) at a small gap improves both.** g38c11 at 0.5%: APY +1.5 points, worst 35% 30.5 -> 26.7, December-like frozen
+  58% -> 44%. Live at 0.5%: APY +1.1 points, worst 35% 38.5 -> 30.3, December-like frozen 69% -> 52%.
+- **The smaller the release gap, the more robust;** the APY gain is about the same at every gap.
+- The pool is released about half the time. Re-pegs fall to about a third.
+- **Not checked yet:** gaps below 0.5%, the 10% rally limit, Generator A, and the real tapes.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
