@@ -1977,6 +1977,33 @@ the simulated paths predicts which ones it favours.
 - **Worth a pre-registered test:** Generator A's recovery, predicted for the next scan's picks before their real-tape
   runs are read.
 
+### Does volatility before a fall help the pool follow it? (2026-12-16: on F4, the opposite)
+
+**The user's idea:** what keeps price_scale attached is a re-peg reserve built before the move, so a volatile run-up
+might leave a bigger one than a calm one.
+
+**Test** (`results/premove_vol.py`): the outcome only, not the reserve itself.
+- Paths: the 131 December-like held-out F4 paths whose worst 72 h fall starts at least 90 days in.
+- Predictor: the volatility before the fall.
+- Outcome: the share of the 45 settings (44 picks and live) that froze, meaning a peak TRD of 30% or more.
+
+**Result: more volatility before the fall goes with more freezing,** not less. This holds given the fall's size and
+timing, and for every one of the 45 settings.
+
+| 30 days before the fall | paths | live frozen | picks frozen (median) | mean fall |
+|---|---|---|---|---|
+| calm (< 49% a year) | 44 | 57% | 34% | 41.4% |
+| middle | 43 | 70% | 58% | 44.2% |
+| volatile (>= 57%) | 44 | 86% | 68% | 45.8% |
+
+- Rank correlation with the frozen share: 30-day volatility +0.42, or +0.30 given the fall size and timing (chance
+  0.18). The last week against the quarter before (vol7 / vol90) shows nothing (+0.06).
+- The real 2026 December came after a fairly lively month: its 30-day volatility sits at the 69th percentile of these
+  paths, its 90-day one at the 28th.
+- **Caveat:** the outcome is the year's peak TRD. A volatile month can make its own peak before the fall, and there is
+  no per-path timing to separate the two. Settling that, and measuring the reserve at the fall's start, needs full
+  traces of a sample of these paths (pps_trace.py --source f4 --id). Not run.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
