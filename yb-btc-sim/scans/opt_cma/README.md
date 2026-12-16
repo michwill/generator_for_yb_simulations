@@ -2004,6 +2004,32 @@ timing, and for every one of the 45 settings.
   no per-path timing to separate the two. Settling that, and measuring the reserve at the fall's start, needs full
   traces of a sample of these paths (pps_trace.py --source f4 --id). Not run.
 
+**Correction: the real December's detachment started in early November** (the user, 2026-12-16).
+- The frozen picks' price_scale stopped following at about 77k around Nov 6-12. The price had dropped through 80k on
+  Oct 28. By the worst 72 h (Dec 2-5) their gap was already about 31%.
+- So keying on the worst 72 h tests the wrong moment, on the real tape and probably on F4 too. Above, "before the fall"
+  partly measured the slide itself.
+
+**What separated held from frozen on the real tape** (`results/pyth_onset_gap.py`, the 44 picks' full Pyth traces):
+where price_scale sat when the slide began.
+- In August-September the price rallied from 63k to 87k.
+- Most picks that held never followed that rally: their scale stayed at 69-72k, 10-15% below the price, through
+  September and October.
+- The frozen picks and live followed it up to 78-84k.
+
+| date | median gap, held | median gap, froze | rank correlation with the December peak |
+|---|---|---|---|
+| Sep 15 | -10.3% | -5.5% | +0.63 |
+| Oct 1 | -15.1% | -8.4% | +0.64 |
+| Oct 28 | -11.1% | -0.2% | +0.61 |
+| Nov 12 | +0.3% | +3.2% | +0.86 |
+
+- The October correlation is measured before the slide, so it is not circular.
+- **Reading:** when the slide came, the price fell to a lagging scale without any re-peg. Those picks then had to follow
+  only from about 74k, with the budget they never spent chasing the rally.
+- In the user's terms, the reserve was built by restraint on the way up, not by volatility.
+- **One path:** whether this generalises needs F4 traces (gap and re-peg budget at the onset of a slide). Not run.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
