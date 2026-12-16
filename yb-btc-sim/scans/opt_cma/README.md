@@ -2058,6 +2058,27 @@ where price_scale sat when the slide began.
 - **So the real December's split** (held picks had not followed the autumn rally) looks like a property of that one
   path, consistent with the earlier finding that which picks froze there is close to luck.
 
+**When does TRD start opening on the slides that froze?** (the user, 2026-12-16; `results/slide_opening.py`, the same
+traces)
+- The final detachment begins with the price about 25% down from the slide's high. That is when TRD last sits under
+  1%: a median 3-7 days before the worst 72 h.
+- About half the frozen slides open a week or more before: 43-51% with TRD past 1%, 32-39% past 2%. The rest open with
+  the crash itself.
+- The real December was an early one: live's and g18c14's TRD left 1% 19 days before (price down 19% from 84k) and
+  passed 5% 8.6 days before.
+
+| by 3 days before the fall | g38c11 | g18c14 | live |
+|---|---|---|---|
+| TRD >= 2%: frozen slides / held slides | 73% / 17% | 69% / 11% | 73% / 22% |
+| frozen once TRD >= 2% | 81% | 87% | 88% |
+| TRD >= 5%: frozen slides / held slides | 53% / 0% | 49% / 0% | 50% / 0% |
+| frozen once TRD >= 5% | 100% | 100% | 100% |
+
+- **An opening TRD warns:** no held slide ever reached 5% before the crash. About half the bad detachments show it days
+  to weeks ahead, while the price is down only 20-30%.
+- So a response keyed to TRD (or the scale's gap), rather than to the volatility regime, would have time to act in
+  about half the bad cases. Not tested.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
