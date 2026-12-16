@@ -7,7 +7,12 @@ With "floors" (user request, 2026-12-16, for consistency): the same at the 1.5% 
 0.1% / 5%) and from the nearest hold pick (the 2% run's pick for 1.5%, g40c11 for 3%; their own hold), into
 minhold-mix-y2026-v14-f<15|30>w-<start> and results/night18-2026-12-16.sh.
 
-    python scans/opt_cma/results/make_hold.py [floors]
+With "tails" (user request, 2026-12-16, after metric_snr.py): the 2.5% floor with the objective the mean of the worst 25%
+and, for comparison, of the worst 10% (the statistics that told the hold picks apart best), each from live (hold at 0.1%
+/ 5%) and from g40c11, into minhold-w25|w10-y2026-v14-f25w-<start> and results/night19-2026-12-16.sh (it waits for
+night18 to end).
+
+    python scans/opt_cma/results/make_hold.py [floors | tails]
 """
 import json
 import sys
@@ -30,6 +35,8 @@ FLOORS = {"f15w": (0.015, "minhold-mix-y2026-v14-f20w-live", "h20pick"),
 def main() -> None:
     if sys.argv[1:] == ["floors"]:
         return floors()
+    if sys.argv[1:] == ["tails"]:
+        return tails()
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -124,6 +131,61 @@ for RUN in {' '.join(runs)}; do
   echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
 done
 echo "$(date -u +%H:%M) night18 done"
+""")
+    print("\n".join(runs))
+
+
+TAILS = {"w25": ("--mask-q 75 --mask-stat cvar", "the mean of the worst 25%"),
+         "w10": ("--mask-q 90 --mask-stat cvar", "the mean of the worst 10%")}
+
+
+def tails() -> None:
+    import space
+    space.use_bounds("rpf=0.1:0.6")
+    hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
+    live_u = [space.PARAMS[d].coord(space.PARAMS[d].live) for d in DIMS13.split(",")] + hold_u
+    pick_run, pick = "minhold-mix-y2026-v14-f25w-live", "g40c11"
+    assert json.loads((HERE / pick_run / "config.json").read_text())["dims"] == DIMS15
+    pick_u = json.loads((HERE / pick_run / "chosen.json").read_text())
+    TEMPLATE = TEMPLATES["f25w"]
+    t = (HERE / TEMPLATE / "launch.sh").read_text()
+    v = (HERE / TEMPLATE / "validate-chain.sh").read_text()
+    runs = []
+    for key, (mask, what) in TAILS.items():
+        for start, sigma, su in (("live", 0.2, live_u), (pick, 0.1, list(pick_u))):
+            name = f"minhold-{key}-y2026-v14-f25w-{start}"
+            d = HERE / name
+            d.mkdir(exist_ok=True)
+            s = t
+            head = s[s.index("# " + TEMPLATE):s.index("cd ~/generator_for_yb_simulations")]
+            s = s.replace(head, f"# {name} (user request, 2026-12-16): hold-and-release free (hold_gap, hold_up;\n"
+                                f"# harness-yb-hold.patch). Minimise {what} of the weekly TRD on F4 v14 alone,\n"
+                                f"# score >= 2.5%, worst 25% within live's; from "
+                                + ("live with the hold at 0.1% / 5%" if start == "live" else f"{pick} ({pick_run}), its own hold")
+                                + f"; sigma0 {sigma:g}, 50 generations.\n")
+            for old, new in ((f"--run {TEMPLATE} ", f"--run {name} "), (DIMS13 + " \\", DIMS15 + " \\"),
+                             ("--sigma0 0.2 ", f"--sigma0 {sigma:g} "), ("--generations 100 ", "--generations 50 "),
+                             ("--mask-q 90 --mask-stat body ", mask + " ")):
+                assert s.count(old) == 1, old
+                s = s.replace(old, new)
+            s = s.rstrip("\n") + " \\\n  --start-u " + ",".join(f"{x:.6f}" for x in su) + "\n"
+            (d / "launch.sh").write_text(s)
+            (d / "validate-chain.sh").write_text(v.replace(TEMPLATE, name)
+                                                 .replace("the lowest body ", f"the lowest {what.removeprefix('the ')} "))
+            runs.append(name)
+    (HERE / "night19-2026-12-16.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-16: the hold-and-release searches at the 2.5% floor minimising the mean of the worst 25% and,
+# for comparison, of the worst 10%, each from live and from g40c11. Starts when night18 has ended.
+cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
+until grep -q "night18 done" night18-2026-12-16.log; do sleep 60; done
+for RUN in {' '.join(runs)}; do
+  echo "$(date -u +%H:%M) $RUN start"
+  bash $RUN/launch.sh > $RUN/driver.log 2>&1
+  grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; continue; }}
+  bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
+  echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
+done
+echo "$(date -u +%H:%M) night19 done"
 """)
     print("\n".join(runs))
 
