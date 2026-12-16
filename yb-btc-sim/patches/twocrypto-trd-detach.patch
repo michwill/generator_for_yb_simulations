@@ -1,0 +1,45 @@
+diff -ruN pa/include/pools/twocrypto_fx/twocrypto.hpp pb/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-16 13:14:08.513291182 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-16 13:14:08.529859429 +0100
+@@ -158,6 +158,11 @@
+     // or below it to put the profit into catching up.
+     T detach_gap = Traits::ZERO();
+     T detach_rpf = Traits::ZERO();
++    // trd_detach > 0 (research; the harness sets it from pool.trd_detach and raises trd_detached_ext while the YB
++    // position's TRD is >= trd_detach with price_scale above the oracle): at a decision that is neither hot nor
++    // gap-detached, the driver then sets RPF 0, so all new profit goes to re-pegging. 0 is off.
++    T trd_detach = Traits::ZERO();
++    bool trd_detached_ext = false;
+     // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
+     double profit_sum_{0.0};
+     double profit_rpf_sum_{0.0};
+@@ -253,6 +258,7 @@
+         double rpf{-1.0};                            // the RPF driver's setting (< 0: none yet)
+         uint64_t rpf_ts{0};                          // when it last decided
+         bool detached{false};                        // detached at that decision
++        bool trd_detached{false};                    // TRD-detached at that decision (RPF 0)
+     };
+     RegimeState regime_{};
+     bool regime_vol_on() const {
+@@ -265,7 +271,9 @@
+         return false;
+     }
+     bool regime_hot_now() const { return rpf_driver_on() && regime_.init && regime_.hot; }
+-    bool regime_detached_now() const { return rpf_driver_on() && regime_.init && regime_.detached; }
++    bool regime_detached_now() const {
++        return rpf_driver_on() && regime_.init && (regime_.detached || regime_.trd_detached);
++    }
+     bool shock_on() const {
+         if constexpr (std::is_floating_point_v<T>) return shock_k > T(0) && reserve_target > T(0);
+         return false;
+@@ -343,7 +351,9 @@
+                 const double ps = static_cast<double>(cached_price_scale);
+                 g.detached = detach_gap > T(0) && ps > 0.0 &&
+                              std::abs(static_cast<double>(price_oracle) / ps - 1.0) >= static_cast<double>(detach_gap);
+-                g.rpf = static_cast<double>(g.detached ? detach_rpf : (g.hot ? hot_rpf : refill_rpf(reserve_level())));
++                g.trd_detached = !g.detached && !g.hot && trd_detach > T(0) && trd_detached_ext;
++                g.rpf = static_cast<double>(g.detached ? detach_rpf
++                                                       : (g.hot ? hot_rpf : (g.trd_detached ? T(0) : refill_rpf(reserve_level()))));
+                 g.rpf_ts = ts;
+             }
+         }

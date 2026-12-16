@@ -2127,6 +2127,36 @@ The ranges run over g38c11, g18c14 and live.
     of all hours in these December-like years), unless it is capped.
 - **False alarms can't be measured well:** only 4-6 slides per setting stayed under 10% TRD.
 
+**The TRD trigger: RPF 0 while TRD is open and the storm regime is off** (the user's idea, 2026-12-16; it fails).
+- **Implementation:** `pool.trd_detach` = x (patches/twocrypto-trd-detach.patch, harness-yb-trd-detach.patch; 0 is
+  off, bit-identical). At each hourly TRD sample the harness flags the pool when TRD >= x and the scale is above the
+  oracle. At its next decision the driver then sets RPF 0, unless the regime is hot (storm RPF) or gap-detached. The
+  time on is reported as pool_detached_share.
+- **Local check** (`results/trd_trigger_check.py`): the 131 December-like held-out F4 slides plus 200 other held-out
+  paths. Live runs with its driver on, storm RPF = calm RPF, so it behaves as live until the trigger fires.
+
+| setting | slides frozen | median peak TRD | slides APY | other paths APY | hours on (other) |
+|---|---|---|---|---|---|
+| g38c11, off | 55% | 32.4% | 5.13% | 4.25% | 0% |
+| g38c11, TRD 0.25% | 53% | 31.7% | 4.06% | 3.55% | 10% |
+| g38c11, TRD 1% | 54% | 31.8% | 4.24% | 3.72% | 9% |
+| g38c11, TRD 2% | 56% | 32.2% | 4.34% | 3.82% | 8% |
+| live, off | 72% | 38.0% | 7.65% | 5.62% | 0% |
+| live, TRD 0.25% | 69% | 36.1% | 5.70% | 4.16% | 16% |
+| live, TRD 1% | 69% | 36.1% | 6.07% | 4.43% | 14% |
+| live, TRD 2% | 72% | 38.0% | 6.27% | 4.66% | 12% |
+
+- **Freezing barely changes** (at most 3 points), and the APY falls 0.4-2 points.
+- **Why, from a traced slide (F4 path 4037, g38c11):**
+  - RPF 0 redirects only new profit. During a slide that profit is tiny next to what catching up costs: the price fell
+    69k to 40k while the scale moved 68.8k to 63.3k with the trigger, against 63.7k without.
+  - TRD also lags the gap. At a 6% gap TRD was still 0.6%.
+  - An earlier gap trigger (detach_gap 1-5%, RPF 0) did no better on that path: peak TRD 46-47% against 49%, and
+    pricePerShare 1.6-2.6 points lower.
+- **The re-peg budget is a flow, not a stock:** the pool spends it as earned (about 0.01% of vp at any time). So
+  redirecting the flow can't fund a 40% catch-up. That would take a stock built before the slide, or money brought in
+  during it.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and

@@ -1,0 +1,91 @@
+diff -ruN ha/cpp/include/harness/event_loop.hpp hb/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-16 13:14:08.514938770 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-16 13:14:08.530614068 +0100
+@@ -1092,7 +1092,7 @@
+         yb->reserve.sample(t, level, static_cast<double>(pool.reserve_target),
+                            static_cast<double>(pool.effective_rpf(pool.reserve_level())),
+                            pool.regime_on() ? ((pool.regime_closed() || pool.regime_hot_now()) ? 1 : 0) : -1,
+-                           pool.detach_gap > 0 ? (pool.regime_detached_now() ? 1 : 0) : -1);
++                           (pool.detach_gap > 0 || pool.trd_detach > 0) ? (pool.regime_detached_now() ? 1 : 0) : -1);
+     };
+     const auto yb_fundamental_coin1 = [&](const auto& market) -> double {
+         return (static_cast<double>(yb->apy_par_tracker.value()) +
+@@ -1123,6 +1123,9 @@
+                                 static_cast<double>(pool.balances[0]),
+                                 static_cast<double>(yb->apy_par_tracker.value()));
+             yb->trd.sample(ts, yb->external_equity.equity, yb_fundamental_coin1(market));
++            if (pool.trd_detach > 0)  // research: the RPF driver's TRD trigger (harness-yb-trd-detach.patch)
++                pool.trd_detached_ext = yb->trd.last() >= static_cast<double>(pool.trd_detach) &&
++                                        pool.cached_price_scale > pool.cached_price_oracle;
+             yb_sample_reserve(ts);
+         }
+         const F growth_now = initialized
+diff -ruN ha/cpp/include/harness/runner.hpp hb/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-16 13:14:08.514874637 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-16 13:14:08.530367399 +0100
+@@ -334,6 +334,7 @@
+                 pool.rpf_update_s = pool_init.rpf_update_s;
+                 pool.detach_gap = pool_init.detach_gap;
+                 pool.detach_rpf = pool_init.detach_rpf;
++                pool.trd_detach = pool_init.trd_detach;
+                 if (pool_init.reserve > T(0) && pool_init.reserve_seed != T(0)) pool.seed_reserve(pool_init.reserve);
+                 else if (pool_init.reserve > T(0)) pool.reserve_target = pool_init.reserve;  // empty: the RPF fills it
+             } else {
+diff -ruN ha/cpp/include/pools/pool_config_parse.hpp hb/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-16 13:14:08.514103851 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-16 13:14:08.530239662 +0100
+@@ -302,7 +302,7 @@
+             "regime_short_hl", "regime_long_hl", "regime_hot", "regime_trend",
+             "shock_k", "shock_follow", "shock_hold", "shock_quiet", "gate_static_rpf",
+             "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
+-            "hot_donation_apy"
++            "hot_donation_apy", "trd_detach"
+         },
+         "pool override"
+     );
+@@ -417,6 +417,8 @@
+     if (auto* v = pool.if_contains("reserve_seed")) out_pool.reserve_seed = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("detach_gap")) out_pool.detach_gap = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("detach_rpf")) out_pool.detach_rpf = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("trd_detach")) out_pool.trd_detach = parse_plain_real<T>(*v);
++    if (!(out_pool.trd_detach >= T(0) && out_pool.trd_detach < T(1))) throw std::runtime_error("trd_detach must be in [0, 1)");
+     if (!(out_pool.detach_gap >= T(0) && out_pool.detach_rpf >= T(0) && out_pool.detach_rpf < T(1)))
+         throw std::runtime_error("detach_gap must be >= 0 and detach_rpf in [0, 1)");
+     if (!(out_pool.hot_rpf >= T(0) && out_pool.hot_rpf < T(1) && out_pool.hot_exit >= T(0) &&
+@@ -502,6 +504,7 @@
+         DetachGap = 1ull << 40,
+         DetachRpf = 1ull << 41,
+         HotDonationApy = 1ull << 42,
++        TrdDetach = 1ull << 43,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -567,6 +570,7 @@
+         if (pool_fields & ReserveRefill) target_pool.reserve_refill = pool.reserve_refill;
+         if (pool_fields & HotRpf) target_pool.hot_rpf = pool.hot_rpf;
+         if (pool_fields & HotDonationApy) target_pool.hot_donation_apy = pool.hot_donation_apy;
++        if (pool_fields & TrdDetach) target_pool.trd_detach = pool.trd_detach;
+         if (pool_fields & HotExit) target_pool.hot_exit = pool.hot_exit;
+         if (pool_fields & RpfUpdateS) target_pool.rpf_update_s = pool.rpf_update_s;
+         if (pool_fields & ReserveSeed) target_pool.reserve_seed = pool.reserve_seed;
+@@ -652,6 +656,7 @@
+     if (has("reserve_refill")) out.pool_fields |= PoolOverride<T>::ReserveRefill;
+     if (has("hot_rpf")) out.pool_fields |= PoolOverride<T>::HotRpf;
+     if (has("hot_donation_apy")) out.pool_fields |= PoolOverride<T>::HotDonationApy;
++    if (has("trd_detach")) out.pool_fields |= PoolOverride<T>::TrdDetach;
+     if (has("hot_exit")) out.pool_fields |= PoolOverride<T>::HotExit;
+     if (has("rpf_update_s")) out.pool_fields |= PoolOverride<T>::RpfUpdateS;
+     if (has("reserve_seed")) out.pool_fields |= PoolOverride<T>::ReserveSeed;
+diff -ruN ha/cpp/include/pools/pool_init.hpp hb/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-16 13:14:08.514054757 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-16 13:14:08.530022479 +0100
+@@ -131,6 +131,9 @@
+     // sets detach_rpf, hot or calm.
+     T detach_gap{T(0)};
+     T detach_rpf{T(0)};
++    // RPF 0 while the YB position's TRD is >= trd_detach with price_scale above the oracle, unless the driver's regime
++    // is hot (research; needs the driver on; checked on the hourly valuation clock). 0 is off.
++    T trd_detach{T(0)};
+ };
+ 
+ } // namespace pools
