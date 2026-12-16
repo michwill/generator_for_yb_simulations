@@ -32,7 +32,6 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(11, 6.2))
     ax.axvspan(65, 100, color=BAND, lw=0, zorder=0)
     ax.text(65.8, 97, "worst 35% of paths", fontsize=9, color=INK2, va="top")
-    ax.axvline(90, color="#d0cfca", lw=1.2, zorder=1)
     ax.text(90.6, 88, "worst\n10%", fontsize=9, color=INK2, va="top")
     for y, col, lw in ((live, LIVE, 2.0), (pick, PICK, 2.4)):
         ax.plot(x, np.minimum(y, 100), color=col, lw=lw, zorder=3, solid_capstyle="round")
@@ -43,6 +42,14 @@ def main() -> None:
             va="top", fontsize=9.5, color=INK, zorder=5)
     for q in (50, 90, 99):
         i = int(q / 100 * n)
+        top = min(max(live[i], pick[i]), 100)
+        ax.plot([x[i], x[i]], [0, top], ls=(0, (4, 3)), color=INK2, lw=1.0, zorder=2)
+        if q == 99:  # up along its line, clear of the 90th's label
+            ax.text(x[i] - 0.5, 1.2, f"{q}th percentile", fontsize=9, color=INK2, rotation=90, ha="right",
+                    va="bottom", zorder=5)
+        else:
+            ax.text(x[i] + (0.6 if q == 50 else -0.6), 1.2, f"{q}th percentile", fontsize=9, color=INK2,
+                    ha="left" if q == 50 else "right", va="bottom", zorder=5)
         for y, col, dy in ((live, LIVE, 9), (pick, PICK, -15)):
             ax.plot([x[i]], [min(y[i], 100)], "o", ms=8, color=col, mec="white", mew=2, zorder=4)
             ax.annotate(f"{y[i]:.0f}%", (x[i], min(y[i], 100)), xytext=(-6, dy), textcoords="offset points", ha="right",
