@@ -2105,6 +2105,28 @@ traces)
 - A downside-only trigger keyed to TRD (2-5%) would fire far less: no held slide reached 5% before its crash. Not
   tested.
 
+**How early can a slide be detected?** (the user's idea, 2026-12-16: RPF 0 while TRD or the imbalance is slightly
+open and the storm regime has not kicked in; `results/slide_detect.py`, the same traces)
+- The rule: the signal held 6 h, with the storm regime off. Firing is counted from the slide's high to the crash's
+  start. "Normal times" means before the year's first TRD of 5%, so a frozen stretch is not counted.
+
+| signal (downside) | frozen slides fired | median lead | >= 7 d ahead | >= 3 d before TRD 5% | hours on, normal times |
+|---|---|---|---|---|---|
+| TRD 0.5% | 82-86% | 15-17 d | 65-74% | 58-66% | 3-6% |
+| TRD 1% | 77-82% | 12-16 d | 58-67% | 50-58% | 2-4% |
+| TRD 2% | 68-72% | 10-15 d | 45-54% | 32-37% | 0.7-1.8% |
+| gap 2% (scale above price) | 92-94% | 17-21 d | 77-86% | 74-86% | 6-11% |
+| gap 3% | 89-92% | 16-19 d | 76-83% | 71-81% | 5-9% |
+
+The ranges run over g38c11, g18c14 and live.
+- **The real tape:** TRD 1% would have fired on Nov 13, 19 days before the crash, for both g18c14 and live (on 0.5% of
+  the year's hours before that). It never fired for g38c11, which held.
+- **The cost is not measured here:** RPF 0 gives LPs no share of new profit while it is on.
+  - The detach test of 2026-12-08 was on 16-23% of all hours and collapsed the yield.
+  - A downside TRD rule is on 2-4% of normal hours. Once a pool freezes it stays on through the frozen stretch (12-24%
+    of all hours in these December-like years), unless it is capped.
+- **False alarms can't be measured well:** only 4-6 slides per setting stayed under 10% TRD.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
