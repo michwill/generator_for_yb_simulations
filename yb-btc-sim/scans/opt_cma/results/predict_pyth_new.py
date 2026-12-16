@@ -8,7 +8,8 @@ import json, numpy as np
 from scipy.stats import spearmanr
 rows = [r for r in json.load(open("all-picks-y2026-v14.json")) if not r["live"]]
 try:
-    rows += [r for r in json.load(open("minmix-partial.json")) if r["label"].startswith("mix")]
+    have = {r["run"] for r in rows}  # the all-picks json has the mixed-metric picks since 2026-12-16
+    rows += [r for r in json.load(open("minmix-partial.json")) if r["label"].startswith("mix") and r["run"] not in have]
 except FileNotFoundError:
     pass
 REL = 1.6

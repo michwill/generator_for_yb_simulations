@@ -1963,6 +1963,20 @@ the simulated paths predicts which ones it favours.
 - The one untested idea is a realistic oracle on F4: a feed residual drawn from the real Pyth against Binance. It targets
   what differs between the feeds; it needs a small code change.
 
+**Rechecked with 44 picks (2026-12-16, after the storm-donation searches; `results/separate_pyth.py`).**
+- 22 picks hold the Pyth December at their exact own fee and 22 don't. 67 candidates: the F4 and Generator A statistics
+  above, plus every setting (the storm donation included).
+- **Held or not:** nothing clears chance (best AUC 0.24, Generator A's recovery; chance 0.27).
+- **The softer target** (the share of band fees that hold): Generator A's recovery is right at the line (rho -0.49,
+  chance 0.47), and below it among the 40 realistic-fee picks (-0.39, chance 0.50). That statistic is the mean
+  end-of-year TRD over the peak, on paths peaking above 20%: picks whose Generator A drawdowns recover hold Pyth more
+  often.
+- **The storm donation setting separates nothing** (AUC 0.46).
+- **A hint against squeezing F4's tail,** also within chance: among realistic picks, the better half on F4's worst 35%
+  held 7 of 20, the worse half 11 of 20 (rho +0.47, chance 0.50).
+- **Worth a pre-registered test:** Generator A's recovery, predicted for the next scan's picks before their real-tape
+  runs are read.
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and

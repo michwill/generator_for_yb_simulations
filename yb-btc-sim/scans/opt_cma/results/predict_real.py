@@ -10,10 +10,11 @@ import json, glob, numpy as np
 from scipy.stats import spearmanr
 rows = [r for r in json.load(open("all-picks-y2026-v14.json")) if not r["live"]]
 try:  # the mixed-metric scan's picks, once compared (all-picks json or a partial one)
-    rows += [r for r in json.load(open("minmix-partial.json")) if r["label"].startswith("mix")]
+    have = {r["run"] for r in rows}  # the all-picks json has the mixed-metric picks since 2026-12-16
+    rows += [r for r in json.load(open("minmix-partial.json")) if r["label"].startswith("mix") and r["run"] not in have]
 except FileNotFoundError:
     pass
-dec = np.load(glob.glob("december-like/speed-*.npz")[0])["speed"] >= 8
+dec = np.load("december-like/speed-v14-y2026-4001-5000-1000.npz")["speed"] >= 8  # the held-out paths
 def load(run, sfx):
     P = np.load(f"{run}/driver-static{sfx}-paths.npz"); z = np.load(f"{run}/driver-static{sfx}.npz")
     return P, int(np.argmin(abs(P["fees"] - z["own_fee"][0])))
