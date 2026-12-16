@@ -9,6 +9,9 @@
 #   patches/harness-trace-rpf.patch    trace only: the RPF in force and the driver's regime in the detailed trace
 #   patches/twocrypto-trd-detach.patch, harness-yb-trd-detach.patch  pool.trd_detach: the RPF driver sets RPF 0
 #                                      while TRD >= trd_detach with the scale above the oracle, unless hot (0: off)
+#   patches/twocrypto-hold.patch, harness-yb-hold.patch  pool.hold_gap / hold_up: the driver holds re-pegs (as with
+#                                      adjustment_step_min = max) until the scale is hold_gap above the oracle, hot,
+#                                      or the oracle hold_up above the scale (0: off)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed) and lag_lean (policies/lag_lean.hpp, report_lean with a base
 # fee that rises while price_scale lags the report) and vol_lean (policies/vol_lean.hpp, report_lean with a base fee that
@@ -35,6 +38,7 @@ rsync -a "$tc/_install/" "$tci/"
 rsync -a "$tc/include/pools/twocrypto_fx/policies/" "$tci/include/pools/twocrypto_fx/policies/"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-reserve.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-trd-detach.patch"
+patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold.patch"
 cp "$here/policies/"*.hpp "$tci/include/pools/twocrypto_fx/policies/"
 rsync -a --exclude build --exclude .git "$cfs/curve-fx-arb-harness/" "$src/"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"
@@ -43,6 +47,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd7d.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-hot-donation.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-trace-rpf.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd-detach.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold.patch"
 build=""
 for pol in report_lean rate_lean lag_lean vol_lean; do
   dir=$src/build/${pol/_/-}

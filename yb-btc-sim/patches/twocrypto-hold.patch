@@ -1,0 +1,57 @@
+diff -ruN pa/include/pools/twocrypto_fx/twocrypto.hpp pb/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-16 13:54:43.491556241 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-16 13:54:43.511705758 +0100
+@@ -163,6 +163,12 @@
+     // gap-detached, the driver then sets RPF 0, so all new profit goes to re-pegging. 0 is off.
+     T trd_detach = Traits::ZERO();
+     bool trd_detached_ext = false;
++    // hold_gap > 0 (research: an admin driver's hold-and-release, the user's idea 2026-12-16): at each driver decision
++    // the pool holds, re-pegging as with adjustment_step_min = adjustment_step_max (no move, so the re-peg budget
++    // accumulates), unless released: the regime is hot, price_scale is >= hold_gap above the oracle (the price falling
++    // away), or the oracle is >= hold_up above price_scale (an outer limit on a rally lag; 0: none). 0 is off.
++    T hold_gap = Traits::ZERO();
++    T hold_up = Traits::ZERO();
+     // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
+     double profit_sum_{0.0};
+     double profit_rpf_sum_{0.0};
+@@ -259,6 +265,7 @@
+         uint64_t rpf_ts{0};                          // when it last decided
+         bool detached{false};                        // detached at that decision
+         bool trd_detached{false};                    // TRD-detached at that decision (RPF 0)
++        bool holding{false};                         // hold-and-release: holding at that decision
+     };
+     RegimeState regime_{};
+     bool regime_vol_on() const {
+@@ -272,7 +279,8 @@
+     }
+     bool regime_hot_now() const { return rpf_driver_on() && regime_.init && regime_.hot; }
+     bool regime_detached_now() const {
+-        return rpf_driver_on() && regime_.init && (regime_.detached || regime_.trd_detached);
++        return rpf_driver_on() && regime_.init &&
++               (regime_.detached || regime_.trd_detached || (hold_gap > T(0) && !regime_.holding));
+     }
+     bool shock_on() const {
+         if constexpr (std::is_floating_point_v<T>) return shock_k > T(0) && reserve_target > T(0);
+@@ -354,6 +362,12 @@
+                 g.trd_detached = !g.detached && !g.hot && trd_detach > T(0) && trd_detached_ext;
+                 g.rpf = static_cast<double>(g.detached ? detach_rpf
+                                                        : (g.hot ? hot_rpf : (g.trd_detached ? T(0) : refill_rpf(reserve_level()))));
++                if (hold_gap > T(0) && ps > 0.0) {
++                    const double r = static_cast<double>(price_oracle) / ps - 1.0;  // < 0: the scale above the oracle
++                    const bool release = g.hot || r <= -static_cast<double>(hold_gap) ||
++                                         (hold_up > T(0) && r >= static_cast<double>(hold_up));
++                    g.holding = !release;
++                }
+                 g.rpf_ts = ts;
+             }
+         }
+@@ -1637,7 +1651,8 @@
+                 price_oracle,
+                 price_scale,
+                 PoolTraits<T>::PRECISION(),
+-                adjustment_step_min,
++                (hold_gap > T(0) && rpf_driver_on() && regime_.init && regime_.holding) ? adjustment_step_max
++                                                                                         : adjustment_step_min,
+                 adjustment_step_max
+             );
+             // vy: p_new defaults to price_scale and the rebalance body runs
