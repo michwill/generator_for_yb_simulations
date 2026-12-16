@@ -12,7 +12,10 @@ and, for comparison, of the worst 10% (the statistics that told the hold picks a
 / 5%) and from g40c11, into minhold-w25|w10-y2026-v14-f25w-<start> and results/night19-2026-12-16.sh (it waits for
 night18 to end).
 
-    python scans/opt_cma/results/make_hold.py [floors | tails]
+With "tails2" (user request, 2026-12-16): the same with the worst 15% and the worst 20%, into results/night20-2026-12-16.sh
+(it waits for night19 to end).
+
+    python scans/opt_cma/results/make_hold.py [floors | tails | tails2]
 """
 import json
 import sys
@@ -37,6 +40,8 @@ def main() -> None:
         return floors()
     if sys.argv[1:] == ["tails"]:
         return tails()
+    if sys.argv[1:] == ["tails2"]:
+        return tails(("w15", "w20"), "night20", "night19")
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -136,10 +141,12 @@ echo "$(date -u +%H:%M) night18 done"
 
 
 TAILS = {"w25": ("--mask-q 75 --mask-stat cvar", "the mean of the worst 25%"),
-         "w10": ("--mask-q 90 --mask-stat cvar", "the mean of the worst 10%")}
+         "w10": ("--mask-q 90 --mask-stat cvar", "the mean of the worst 10%"),
+         "w15": ("--mask-q 85 --mask-stat cvar", "the mean of the worst 15%"),
+         "w20": ("--mask-q 80 --mask-stat cvar", "the mean of the worst 20%")}
 
 
-def tails() -> None:
+def tails(keys=("w25", "w10"), chain="night19", after="night18") -> None:
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -151,7 +158,8 @@ def tails() -> None:
     t = (HERE / TEMPLATE / "launch.sh").read_text()
     v = (HERE / TEMPLATE / "validate-chain.sh").read_text()
     runs = []
-    for key, (mask, what) in TAILS.items():
+    for key in keys:
+        mask, what = TAILS[key]
         for start, sigma, su in (("live", 0.2, live_u), (pick, 0.1, list(pick_u))):
             name = f"minhold-{key}-y2026-v14-f25w-{start}"
             d = HERE / name
@@ -173,11 +181,12 @@ def tails() -> None:
             (d / "validate-chain.sh").write_text(v.replace(TEMPLATE, name)
                                                  .replace("the lowest body ", f"the lowest {what.removeprefix('the ')} "))
             runs.append(name)
-    (HERE / "night19-2026-12-16.sh").write_text(f"""#!/usr/bin/env bash
-# User request, 2026-12-16: the hold-and-release searches at the 2.5% floor minimising the mean of the worst 25% and,
-# for comparison, of the worst 10%, each from live and from g40c11. Starts when night18 has ended.
+    whats = " and ".join(TAILS[k][1].replace("the mean of the ", "") for k in keys)
+    (HERE / f"{chain}-2026-12-16.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-16: the hold-and-release searches at the 2.5% floor minimising the mean of the {whats},
+# each from live and from g40c11. Starts when {after} has ended.
 cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
-until grep -q "night18 done" night18-2026-12-16.log; do sleep 60; done
+until grep -q "{after} done" {after}-2026-12-16.log; do sleep 60; done
 for RUN in {' '.join(runs)}; do
   echo "$(date -u +%H:%M) $RUN start"
   bash $RUN/launch.sh > $RUN/driver.log 2>&1
@@ -185,7 +194,7 @@ for RUN in {' '.join(runs)}; do
   bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
   echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
 done
-echo "$(date -u +%H:%M) night19 done"
+echo "$(date -u +%H:%M) {chain} done"
 """)
     print("\n".join(runs))
 
