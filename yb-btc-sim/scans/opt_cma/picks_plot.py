@@ -15,7 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 SCANS = [("geo", "sqrt(best 50% x best 90%)", "#257de0"), ("b90", "best 90%", "#f47230"),
-         ("w35", "worst 35%", "#00b894"), ("b85", "best 85%", "#f2a600")]
+         ("w35", "worst 35%", "#00b894"), ("b85", "best 85%", "#f2a600"), ("mix", "sqrt(worst 35% x best 90%)", "#6a4ce2")]
 INK, INK2, GRID = "#191919", "#666666", "#e4e3df"
 # the picks named on the chart (their compare_picks label -> the text, and its offset in points per panel)
 NAMED = {"w35 2.5% s2 g36c15": ("g36c15 (worst 35%, 161 bp)", {"f4": (-125, 28), "gena": (8, 5)}),
@@ -64,7 +64,7 @@ def main() -> None:
     handles += [plt.Line2D([], [], marker="s", ls="", ms=8, mfc=INK2, mec="white", label="fee 120 bp and up"),
                 plt.Line2D([], [], marker="o", ls="", ms=8, mfc=INK2, mec="white", label="fee below 120 bp"),
                 plt.Line2D([], [], marker="*", ls="", ms=13, mfc=INK, mec="white", label="live")]
-    fig.legend(handles=handles, loc="upper center", ncol=7, frameon=False, fontsize=9, bbox_to_anchor=(0.5, 1.0),
+    fig.legend(handles=handles, loc="upper center", ncol=8, frameon=False, fontsize=9, bbox_to_anchor=(0.5, 1.0),
                title="the scan's objective (colour) and the fee (shape)", title_fontsize=9)
     fig.suptitle("Every global-scan pick at its exact fee: tail risk against net yield (each scan at the 2% and 2.5% "
                  "score floors)", y=1.06, fontsize=12, color=INK)

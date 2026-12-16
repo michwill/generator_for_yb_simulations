@@ -1846,6 +1846,37 @@ sqrt(best 50% x best 90%) 15%.
 - 3 basins and a run from live per floor; `results/night14-2026-12-15.sh`, launched 12:24 UTC. Live's value on the
   search paths is 23.07%.
 
+**Results** (12:24 UTC on 2026-12-15 to 01:02 on 12-16, about 100 min a run under a heavily shared cluster):
+- On the search paths (live 23.07%): at 2%, 17.86 / 16.68 / 16.90 / 17.08 (live start, basins); at 2.5%, 18.78 / 17.71
+  / 17.58 / 17.17.
+- Two 2.5% picks went to the high-fee region (g41c7 at 166.9 bp and g37c5 at 148.3 bp, LevAMM fee about 0.2-0.3%). That
+  makes this the third objective to find it.
+- All picks are in `all-picks-y2026-v14-compare.txt` (now 40 picks, `all-picks-y2026-v14.sh`).
+
+**The metric scorecard** (`results/metric_scorecard.py`; each scan's picks at both floors, single-starts included,
+realistic fees below 120 bp only; held-out F4 and Generator A; real 2026 tapes):
+
+| objective | picks | F4 worst 35% median / net | Gen A: picks better than live / loss / net | Pyth under 20% at own fee | both feeds | band fees, both feeds | design spread |
+|---|---|---|---|---|---|---|---|
+| sqrt(best 50 x best 90) | 7 | 31.2 / 3.67 | 57% / 4.6% / 6.22 | 29% | 29% | 40% | 1.20 |
+| best 90% | 7 | 30.2 / 3.22 | 71% / 4.0% / 5.84 | 71% | 57% | 40% | 1.01 |
+| worst 35% | 7 | 29.7 / 2.89 | 71% / 3.6% / 5.85 | 29% | 29% | 33% | 1.06 |
+| best 85% | 9 | 30.5 / 3.58 | 67% / 3.8% / 6.12 | 33% | 33% | 40% | 1.18 |
+| **sqrt(worst 35 x best 90)** | 6 | 30.2 / 2.85 | **100% / 3.2%** / 4.99 | **83%** | 50% | **60%** | 1.22 |
+| live | | 38.5 / 3.60 | - / 3.8% / 6.59 | no (47%) | no | | |
+
+"Design spread" is the median distance between a scan's picks in the [0, 1] coordinates of the 13 settings; the box's
+diagonal is 3.6.
+- **The mixed metric's picks are the most robust off their training set:** every realistic one beats live's Generator A
+  tail, with the lowest total losses (3.2%). Five of six hold the Pyth December at their own fee.
+- **They also earn the least:** net yield 2.85% on F4 and 4.99% on Generator A, against live's 3.60% and 6.59%.
+- **The rankings mostly track a robustness-yield trade-off.** sqrt(best 50 x best 90) and best 85% earn the most and are
+  the least robust on Generator A and the real feeds; the mixed metric is the opposite.
+- **The real-feed columns rest on 6-9 picks per objective,** and earlier analysis showed a pick's real-tape result is
+  largely a knife edge. 5/6 against 2/7 is suggestive, not conclusive.
+- **No objective converges on one design** (spread 1.0-1.2 in every scan): F4 v14 has a broad ridge of equally good
+  settings.
+
 ### Can simulated paths predict which picks hold up on the real Pyth feed? (2026-12-15: no)
 
 **Why (user):** some picks come through the real 2026 on Pyth (the oracle the pool uses) and others don't, with
