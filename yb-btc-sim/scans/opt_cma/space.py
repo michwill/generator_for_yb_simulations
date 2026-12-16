@@ -54,6 +54,11 @@ PARAMS = {p.name: p for p in [
     # the donation rate while the RPF driver's regime is hot (harness-yb-hot-donation.patch; user idea 2026-12-16:
     # calm and storm regimes each with their own RPF and donation rate). Live: the calm rate (the driver is off anyway)
     Param("hot_donation", "pool.hot_donation_apy", 0.0, 0.06, "sq", 0.0055),
+    # Hold-and-release (patches/twocrypto-hold.patch + harness-yb-hold.patch; the user's idea, 2026-12-16): the driver
+    # holds re-pegs (as an admin setting adjustment_step_min = adjustment_step_max) unless the regime is hot, the scale is
+    # >= hold_gap above the oracle, or the oracle >= hold_up above the scale. hold_gap 0 is off (live).
+    Param("hold_gap", "pool.hold_gap", 0.0, 0.02, "sq", 0.0),
+    Param("hold_up", "pool.hold_up", 0.01, 0.20, "lin", 0.1),
     Param("fast_hl", "policy_params.4", 600.0, 86400.0, "log", 7200.0, integer=True),     # 10 min .. 1 day
     Param("slow_ratio", "policy_params.5", 1.0, 20.0, "log", 2.5),                         # slow = fast x ratio
     # optional dimensions (--dims): live values from sim/cbbtc-live-pyth.toml
