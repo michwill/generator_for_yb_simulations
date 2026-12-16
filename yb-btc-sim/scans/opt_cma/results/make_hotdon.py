@@ -1,10 +1,14 @@
 """Searches with the storm donation rate free (user request, 2026-12-16): the calm and storm regimes each with their own
-RPF and donation rate (donation and hot_donation both searched, 14 settings), minimising the worst-35% mean (the user's
-choice) at the 2% and 2.5% floors, F4 v14 alone, each from live (sigma0 0.2) and from the worst-35% scan's best
-realistic-fee pick at that floor on held-out paths (sigma0 0.1; its storm donation starting at its calm one).
-Writes mindon-w35-y2026-v14-f<20|25>w-<start>/{launch,validate-chain}.sh and results/night15-2026-12-16.sh.
+RPF and donation rate (donation and hot_donation both searched, 14 settings), at the 2% and 2.5% floors, F4 v14 alone,
+each from live (sigma0 0.2) and from that objective's scan's best realistic-fee pick at that floor on held-out paths
+(sigma0 0.1; its storm donation starting at its calm one).
+- w35 (night15): the worst-35% mean, the user's first choice; stopped early for:
+- mix (night16, user request 2026-12-16): sqrt(worst 35% x best 90%), whose realistic picks held the real Pyth December
+  best (5 of 6). Starts: g28c0 at 2% (ties g18c14 on held-out paths, 16.5% against 16.4%, and is better there on the
+  worst 35%, score and loss) and g41c7 (s2) at 2.5% (the only realistic pick other than the live start).
+Writes mindon-<metric>-y2026-v14-f<20|25>w-<start>/{launch,validate-chain}.sh and the chain script.
 
-    python scans/opt_cma/results/make_hotdon.py
+    python scans/opt_cma/results/make_hotdon.py [w35|mix]
 """
 import json
 import sys
@@ -15,17 +19,23 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parent.parent / "lib")]
 TEMPLATES = {"f20w": "minbody-y2026-b90-v14-f4only-f20w", "f25w": "minbody-y2026-b90-v14-f4only-f25w"}  # launch, checks
 DIMS13 = "rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,relev_fee"
 DIMS14 = DIMS13 + ",hot_donation"
-MASK, WHAT = "--mask-q 65 --mask-stat cvar", "the mean of the worst 35%"
-STARTS = {"f20w": ("mintail35-ms-y2026-v14-f20w-s1", "g49c1"), "f25w": ("mintail35-ms-y2026-v14-f25w-s3", "g44c5")}
+METRICS = {
+    "w35": ("--mask-q 65 --mask-stat cvar", "the mean of the worst 35%", "night15-2026-12-16",
+            {"f20w": ("mintail35-ms-y2026-v14-f20w-s1", "g49c1"), "f25w": ("mintail35-ms-y2026-v14-f25w-s3", "g44c5")}),
+    "mix": ("--mask-q 65 --mask-stat geocvar", "sqrt(the mean of the worst 35% x the mean of the best 90%)", "night16-2026-12-16",
+            {"f20w": ("minmix-ms-y2026-v14-f20w-s2", "g28c0"), "f25w": ("minmix-ms-y2026-v14-f25w-s2", "g41c7")}),
+}
 
 
 def main() -> None:
+    key = sys.argv[1] if len(sys.argv) > 1 else "w35"
+    MASK, WHAT, CHAIN, STARTS = METRICS[key]
     runs = []
     for tag, (pick_run, pick) in STARTS.items():
         TEMPLATE = TEMPLATES[tag]
         t = (HERE / TEMPLATE / "launch.sh").read_text()
         v = (HERE / TEMPLATE / "validate-chain.sh").read_text()
-        mask, what, key = MASK, WHAT, "w35"
+        mask, what = MASK, WHAT
         floor = "2%" if tag == "f20w" else "2.5%"
         u = json.loads((HERE / pick_run / "chosen.json").read_text())
         dims = json.loads((HERE / pick_run / "config.json").read_text())["dims"].split(",")
@@ -51,12 +61,12 @@ def main() -> None:
                 s = s.rstrip("\n") + " \\\n  --start-u " + ",".join(f"{x:.6f}" for x in su) + "\n"
             (d / "launch.sh").write_text(s)
             vv = v.replace(TEMPLATE, name)
-            vv = vv.replace("the lowest body ", "the lowest mean of the worst 35% ")
+            vv = vv.replace("the lowest body ", f"the lowest {what.removeprefix('the ')} ")
             (d / "validate-chain.sh").write_text(vv)
             runs.append(name)
-    (HERE / "night15-2026-12-16.sh").write_text(f"""#!/usr/bin/env bash
-# User request, 2026-12-16: the storm donation rate free (hot_donation), the worst-35% mean at the 2% and 2.5% floors,
-# each from live and from the worst-35% scan's best realistic pick. Needs the evaluator built with
+    (HERE / f"{CHAIN}.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-16: the storm donation rate free (hot_donation), minimising {what} at the 2% and
+# 2.5% floors, each from live and from that scan's best realistic pick. Needs the evaluator built with
 # harness-yb-hot-donation.patch.
 cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
 for RUN in {' '.join(runs)}; do
@@ -66,7 +76,7 @@ for RUN in {' '.join(runs)}; do
   bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
   echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
 done
-echo "$(date -u +%H:%M) night15 done"
+echo "$(date -u +%H:%M) {CHAIN.split('-')[0]} done"
 """)
     print("\n".join(runs))
 
