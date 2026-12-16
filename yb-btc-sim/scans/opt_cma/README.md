@@ -2215,6 +2215,38 @@ Live runs with its RPF driver on (storm RPF = calm RPF), which is the same as li
   APY still rises. Holding through a large rally makes the 60-day returns swing. At 5% gm60 rises for every setting.
 - **The pool is released 53-69% of the time** at a 5% rally limit.
 
+### Searches with hold-and-release free: `minhold-mix-y2026-v14-*` (2026-12-16)
+
+**Setup** (`results/make_hold.py`, `results/night17-2026-12-16.sh`, 13:14-17:03 UTC, about 57 min a run on an idle
+cluster):
+- The mixed metric, sqrt(worst 35% x best 90%), at the 2% and 2.5% floors.
+- 15 settings: the 13 of the global scans, plus hold_gap (0-2%) and hold_up (1-20%).
+- Each floor from live and from round 2's best pick there; all starting with the hold at 0.1% / 5%.
+
+**All four converged on the same policy:** hold_gap about 0 (0.00-0.05%) and hold_up 4.1-5.4%.
+- In effect the pool does not chase a rally until it is 4-5% above the scale, and follows any decline at once: an
+  asymmetric re-peg.
+- The fees came out higher: 84-127 bp.
+- Search-path objective: 13.4-13.9%, against the mixed scan's best of 16.7% and live's 23.1%.
+
+**At exact fees** (`results/minhold-compare.txt`, .json):
+
+| pick | fee | F4 worst 35% | F4 net | Dec-like frozen | loss | Gen A worst 35% / net | Pyth peak (edge) | Binance peak (edge) |
+|---|---|---|---|---|---|---|---|---|
+| hold 2%, from live (CMA mean) | 97 bp | 21.9% | 5.37% | 28% | 0.3% | 26.5% / 6.31% | 8.7% (9/9/7) | 8.5% (9/9/9) |
+| hold 2%, from g44c9: g37c1 | 84 bp | 21.8% | 4.70% | 25% | 0.3% | 26.6% / 5.79% | 8.7% (8/9/6) | 8.3% (8/8/4) |
+| **hold 2.5%, from live: g40c11** | 127 bp | **21.0%** | **6.16%** | **21%** | 0.2% | 28.6% / **8.86%** | 7.0% (9/7/9) | 9.4% (9/9/10) |
+| hold 2.5%, from g47c2: g38c10 | 107 bp | 22.3% | 5.17% | 27% | 0.4% | 28.2% / 7.59% | 13.9% (13/14/7) | 7.0% (4/7/11) |
+| earlier picks (g38c11, g44c9, g47c2, g41c12, g36c15) | 48-161 bp | 28.4-32.0% | 2.7-4.4% | 48-58% | 0.6-1.1% | 26.2-37.0% / 4.3-7.8% | 4.7-10.1%, edges to 39% | 6.5-33.5%, edges to 45% |
+| live | 30 bp | 38.5% | 3.60% | 69% | 1.4% | 35.0% / 6.59% | 47.0% | 18.2% |
+
+- **Every hold pick beats every earlier pick** on the F4 tail, net yield, December-like freezing and losses.
+- **On Generator A,** the tails are as good as the best earlier pick's, and losses are a quarter of theirs.
+- **On the real tapes,** all four stay under 14% on both feeds at all three fees. The knife-edge is gone.
+- **g40c11 is the strongest overall:** F4 net 6.16% against live's 3.60%; Generator A net 8.86%; the best tails.
+  - Its storm RPF equals its calm one (0.487 / 0.491), so the storm regime acts only as a release trigger.
+  - Its base fee (1.27%) is 1.08x its LevAMM fee (1.17%).
+
 ### Note: defining a December-like crash (for a possible metric; not used yet)
 
 **Why:** on F4 v14's fast-crash paths no pick handles the crash well: the median peak TRD is 29-33% (live 38%), and
