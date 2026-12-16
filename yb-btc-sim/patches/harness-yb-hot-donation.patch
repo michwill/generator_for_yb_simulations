@@ -1,0 +1,207 @@
+--- a/cpp/include/pools/pool_init.hpp
++++ b/cpp/include/pools/pool_init.hpp
+@@ -82,6 +82,9 @@
+     PoolHistoricalState<T> historical_state{};
+ 
+     T donation_apy{T(0)};
++    // The donation rate while the research RPF driver's regime is hot (needs the driver on: hot_rpf > 0 and
++    // regime_short_hl > 0); below 0, donation_apy in every regime.
++    T hot_donation_apy{T(-1)};
+     T donation_frequency{T(0)};
+     T donation_duration{T(7 * 86400)};
+     T initial_donation_days{T(0)};
+--- a/cpp/include/pools/pool_config_parse.hpp
++++ b/cpp/include/pools/pool_config_parse.hpp
+@@ -301,7 +301,8 @@
+             "fee_params", "fee_model_name", "reserve", "dynamic_rpf", "reserve_gap",
+             "regime_short_hl", "regime_long_hl", "regime_hot", "regime_trend",
+             "shock_k", "shock_follow", "shock_hold", "shock_quiet", "gate_static_rpf",
+-            "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf"
++            "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
++            "hot_donation_apy"
+         },
+         "pool override"
+     );
+@@ -410,6 +411,7 @@
+     if (!(out_pool.reserve_refill >= T(0) && out_pool.reserve_refill <= T(1)))
+         throw std::runtime_error("reserve_refill must be in [0, 1]");
+     if (auto* v = pool.if_contains("hot_rpf")) out_pool.hot_rpf = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("hot_donation_apy")) out_pool.hot_donation_apy = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hot_exit")) out_pool.hot_exit = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("rpf_update_s")) out_pool.rpf_update_s = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("reserve_seed")) out_pool.reserve_seed = parse_plain_real<T>(*v);
+@@ -499,6 +501,7 @@
+         ReserveSeed = 1ull << 39,
+         DetachGap = 1ull << 40,
+         DetachRpf = 1ull << 41,
++        HotDonationApy = 1ull << 42,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -563,6 +566,7 @@
+         if (pool_fields & GateStaticRpf) target_pool.gate_static_rpf = pool.gate_static_rpf;
+         if (pool_fields & ReserveRefill) target_pool.reserve_refill = pool.reserve_refill;
+         if (pool_fields & HotRpf) target_pool.hot_rpf = pool.hot_rpf;
++        if (pool_fields & HotDonationApy) target_pool.hot_donation_apy = pool.hot_donation_apy;
+         if (pool_fields & HotExit) target_pool.hot_exit = pool.hot_exit;
+         if (pool_fields & RpfUpdateS) target_pool.rpf_update_s = pool.rpf_update_s;
+         if (pool_fields & ReserveSeed) target_pool.reserve_seed = pool.reserve_seed;
+@@ -647,6 +651,7 @@
+     if (has("gate_static_rpf")) out.pool_fields |= PoolOverride<T>::GateStaticRpf;
+     if (has("reserve_refill")) out.pool_fields |= PoolOverride<T>::ReserveRefill;
+     if (has("hot_rpf")) out.pool_fields |= PoolOverride<T>::HotRpf;
++    if (has("hot_donation_apy")) out.pool_fields |= PoolOverride<T>::HotDonationApy;
+     if (has("hot_exit")) out.pool_fields |= PoolOverride<T>::HotExit;
+     if (has("rpf_update_s")) out.pool_fields |= PoolOverride<T>::RpfUpdateS;
+     if (has("reserve_seed")) out.pool_fields |= PoolOverride<T>::ReserveSeed;
+--- a/cpp/include/harness/runner.hpp
++++ b/cpp/include/harness/runner.hpp
+@@ -287,13 +287,15 @@
+         }
+ 
+         DonationCfg<T> dcfg{};
+-        if (pool_init.donation_apy > T(0) && pool_init.donation_frequency > T(0) && !events.empty()) {
++        if ((pool_init.donation_apy > T(0) || pool_init.hot_donation_apy > T(0)) &&
++            pool_init.donation_frequency > T(0) && !events.empty()) {
+             uint64_t donation_start_ts = init_ts;
+             dcfg.init(
+                 pool_init.donation_apy,
+                 pool_init.donation_frequency,
+                 pool_init.donation_coins_ratio,
+-                donation_start_ts
++                donation_start_ts,
++                pool_init.hot_donation_apy
+             );
+         }
+ 
+--- a/cpp/include/harness/donation.hpp
++++ b/cpp/include/harness/donation.hpp
+@@ -4,6 +4,8 @@
+ #include <algorithm>
+ #include <array>
+ #include <cstdint>
++#include <type_traits>
++#include <utility>
+ 
+ #include "core/common.hpp"
+ #include "harness/metrics.hpp"
+@@ -19,12 +21,15 @@
+     uint64_t next_ts{0};
+     T        apy{0};              // fraction per year, e.g., 0.05
+     T        ratio1{T(0.5)};      // fraction of donation in coin1
++    T        hot_apy{T(-1)};      // the rate while the pool's RPF-driver regime is hot (below 0: apy)
+ 
+     // Initialize from pool config parameters
+-    void init(T donation_apy, T donation_frequency, T donation_coins_ratio, uint64_t start_ts) {
+-        if (donation_apy > T(0) && donation_frequency > T(0)) {
++    void init(T donation_apy, T donation_frequency, T donation_coins_ratio, uint64_t start_ts,
++              T hot_donation_apy = T(-1)) {
++        if ((donation_apy > T(0) || hot_donation_apy > T(0)) && donation_frequency > T(0)) {
+             enabled = true;
+-            apy = donation_apy;
++            apy = std::max(donation_apy, T(0));
++            hot_apy = hot_donation_apy;
+             freq_s = static_cast<uint64_t>(donation_frequency);
+             ratio1 = std::clamp<T>(donation_coins_ratio, T(0), T(1));
+             next_ts = start_ts;
+@@ -32,6 +37,12 @@
+     }
+ };
+ 
++// Whether a pool type has the research RPF driver's regime (twocrypto-reserve.patch).
++template <typename P, typename = void>
++struct has_regime_hot : std::false_type {};
++template <typename P>
++struct has_regime_hot<P, std::void_t<decltype(std::declval<const P&>().regime_hot_now())>> : std::true_type {};
++
+ // Compute coin0-equivalent value of amounts at given price_scale
+ template <typename T>
+ inline T coin0_equiv(T amt0, T amt1, T ps) {
+@@ -63,7 +74,15 @@
+     // Compute one-period donation
+     constexpr T SEC_PER_YEAR = static_cast<T>(365.0 * 86400.0);
+     const T po   = pool.cached_price_oracle;
+-    const T frac = cfg.apy * static_cast<T>(static_cast<long double>(cfg.freq_s) / static_cast<long double>(SEC_PER_YEAR));
++    T rate = cfg.apy;  // the storm rate while the driver's regime is hot (hot_donation_apy)
++    if constexpr (has_regime_hot<Pool>::value) {
++        if (cfg.hot_apy >= T(0) && pool.regime_hot_now()) rate = cfg.hot_apy;
++    }
++    if (!(rate > T(0))) {  // nothing to give in this regime: the schedule still advances
++        cfg.next_ts += cfg.freq_s;
++        return result;
++    }
++    const T frac = rate * static_cast<T>(static_cast<long double>(cfg.freq_s) / static_cast<long double>(SEC_PER_YEAR));
+     const T tvl  = pool.balances[0] + pool.balances[1] * po;
+     const T coin0_equiv_amt = tvl * frac;
+     const T amt0 = (T(1) - cfg.ratio1) * coin0_equiv_amt;
+--- a/cpp/include/harness/yb_2l.hpp
++++ b/cpp/include/harness/yb_2l.hpp
+@@ -72,6 +72,13 @@
+     bool touched{false};  // the fill followed the actor's own pool touch
+ };
+ 
++// Whether a pool type has the research RPF driver's regime (twocrypto-reserve.patch).
++template <typename P, typename = void>
++struct yb_pool_has_regime_hot : std::false_type {};
++template <typename P>
++struct yb_pool_has_regime_hot<P, std::void_t<decltype(std::declval<const P&>().regime_hot_now())>>
++    : std::true_type {};
++
+ template <typename T>
+ class Yb2LActor {
+ public:
+@@ -157,6 +164,27 @@
+     bool enabled() const { return enabled_; }
+     const State& state() const { return state_; }
+     // The aggregator price the LP oracle reads (AGG.price()); returns whether it changed.
++    // The storm donation rate (harness-yb-hot-donation.patch): the debt's interest, which the LT donates to the pool,
++    // at hot_target_donation_apy while the pool's RPF-driver regime is hot and at its fresh rate otherwise. Below 0:
++    // off (one rate, as before). Fresh 2L states only (debt = TVL / 2, as fresh_2l sets it).
++    void enable_hot_donation(const T& hot_target_donation_apy) {
++        if (!(hot_target_donation_apy >= T(0))) return;
++        rate_calm_ = state_.rate;
++        rate_hot_ = hot_target_donation_apy * T(2) / T(365ULL * 86400ULL);
++    }
++
++    // Before each decision: on a regime change, accrue the debt to now at the old rate, then switch.
++    template <typename Pool>
++    void apply_regime_rate(const Pool& pool, uint64_t timestamp) {
++        if (!enabled_ || !(rate_hot_ >= T(0))) return;
++        bool hot = false;
++        if constexpr (yb_pool_has_regime_hot<Pool>::value) hot = pool.regime_hot_now();
++        const T want = hot ? rate_hot_ : rate_calm_;
++        if (want == state_.rate) return;
++        advance_debt(timestamp);
++        state_.rate = want;
++    }
++
+     bool set_stable_aggregator(const T& price) {
+         if (state_.stable_aggregator == price) return false;
+         state_.stable_aggregator = price;
+@@ -473,6 +501,8 @@
+ 
+     State state_{};
+     bool enabled_{false};
++    T rate_calm_{T(-1)};  // per second, the fresh rate (with the storm rate on)
++    T rate_hot_{T(-1)};   // per second while hot; below 0: off
+ 
+     template <typename Pool>
+     std::optional<AddLegResult> add_liquidity_to_mint(
+--- a/cpp/include/harness/event_loop.hpp
++++ b/cpp/include/harness/event_loop.hpp
+@@ -291,6 +291,7 @@
+                         pool, dcfg.apy, yb_releverage_fee, result.t_start,
+                         cfg.yb_cash_multiplier
+                     );
++                if (!cfg.yb_initial_state) yb->actor.enable_hot_donation(dcfg.hot_apy);
+             }
+         } else {
+             throw std::invalid_argument(
+@@ -1041,6 +1042,7 @@
+         const T price = static_cast<T>(arb_price_at(index));
+         if (!yb_2l_trades || !(price > T(0))) return;
+         if constexpr (std::is_floating_point_v<T>) {
++            yb_2l_actor.apply_regime_rate(pool, ev_ts);  // the storm donation rate (off: no change)
+             if (fast_skip && !yb_may_trade(price, ev_ts)) return;
+             auto actor_result = yb_2l_actor.try_fire(
+                 pool, price, ev_ts, yb_2l_costs

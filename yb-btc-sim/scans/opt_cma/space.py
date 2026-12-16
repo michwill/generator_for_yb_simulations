@@ -51,6 +51,9 @@ HOT_MAX_ = 0.97
 PARAMS = {p.name: p for p in [
     Param("rpf", "pool.reserved_profit_fraction", 0.20, 0.80, "lin", 0.45),
     Param("donation", "pool.donation_apy", 0.0, 0.06, "sq", 0.0055),
+    # the donation rate while the RPF driver's regime is hot (harness-yb-hot-donation.patch; user idea 2026-12-16:
+    # calm and storm regimes each with their own RPF and donation rate). Live: the calm rate (the driver is off anyway)
+    Param("hot_donation", "pool.hot_donation_apy", 0.0, 0.06, "sq", 0.0055),
     Param("fast_hl", "policy_params.4", 600.0, 86400.0, "log", 7200.0, integer=True),     # 10 min .. 1 day
     Param("slow_ratio", "policy_params.5", 1.0, 20.0, "log", 2.5),                         # slow = fast x ratio
     # optional dimensions (--dims): live values from sim/cbbtc-live-pyth.toml

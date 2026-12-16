@@ -4,6 +4,8 @@
 #   patches/twocrypto-reserve.patch    the pool's research reserve (seeded headroom, dynamic RPF, gap and regime gates)
 #   patches/harness-yb-reserve.patch   its pool fields (pool.reserve, dynamic_rpf, reserve_gap, regime_*) and metrics
 #   patches/harness-yb-trd7d.patch     yb_trd_max_7d: the worst 7-day mean TRD
+#   patches/harness-yb-hot-donation.patch  pool.hot_donation_apy: the donation rate (in YieldBasis mode the LT's
+#                                      debt interest) while the RPF driver's regime is hot (unset: one rate, as before)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed) and lag_lean (policies/lag_lean.hpp, report_lean with a base
 # fee that rises while price_scale lags the report) and vol_lean (policies/vol_lean.hpp, report_lean with a base fee that
@@ -34,6 +36,7 @@ rsync -a --exclude build --exclude .git "$cfs/curve-fx-arb-harness/" "$src/"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-reserve.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd7d.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-hot-donation.patch"
 build=""
 for pol in report_lean rate_lean lag_lean vol_lean; do
   dir=$src/build/${pol/_/-}
