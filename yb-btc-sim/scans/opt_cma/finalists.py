@@ -5,7 +5,10 @@ with live, on paths the search never saw (--ids, F4 seeds of the run's window; a
 --ids2, fresh paths of it). The pick is the candidate the run's own criterion prefers there: with --minimize-tail, the
 lowest tail statistic (the mean of the two sources' with --tail-both) among those with the objective at the floor or
 above (the mean of the two sources', or each with --floor-each); otherwise the highest objective with the tail within
-the cap. Writes results/<run>/finalists.txt and
+the cap. With --minimize-tail, candidates whose tail is within --tie-se paired bootstrap standard errors of the lowest
+(the same resamples of the fresh paths for every candidate) count as tied, and the highest net yield among them (the
+mean APY less the peg expense) is picked (user, 2026-12-17; --tie-se 0: the lowest tail as before). Writes
+results/<run>/finalists.txt and
 chosen.json (the pick's search coordinates: driver.py --at "$(cat chosen.json)").
 
   SCAN_WINDOW=y2026 SCAN_KLINES=... python scans/opt_cma/finalists.py --run mintail-y2026-g1 --ids 6001-7000 --hosts ...
@@ -65,6 +68,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=112)
     ap.add_argument("--stall", type=float, default=900.0)
     ap.add_argument("--local", action="store_true")
+    ap.add_argument("--tie-se", type=float, default=1.0, help="tails within this many paired bootstrap SE of the lowest "
+                    "tie, broken by the highest net yield (0: off)")
     args = ap.parse_args()
     run = HERE / "results" / args.run
     cfg = json.loads((run / "config.json").read_text())
@@ -83,22 +88,27 @@ def main() -> None:
         gen.write_text(json.dumps({"source": source, "candidates": cands, "fees": []}))
         jobs.append((gen, work / f"eval-{s}", parse_ids(spec), source))
     gots = evaluate_jobs(jobs, args, work / "logs")
-    per = []  # per source: (label, paths, tail, score, gm60, APY, total loss), each per candidate
+    per = []  # per source: (label, paths, tail, score, gm60, APY, total loss, net), each per candidate
     worst = []  # per source: the capped worst tail (--tail-cap-q), each per candidate
+    Ts = []  # per source: the per-path tail inputs, for the bootstrap of the tie-break
     for s, (source, spec) in enumerate(sources):
         got = gots[s]
         A, T, ext = summarise(work / f"eval-{s}", got, len(cands), 1, days_of(source))
         tm = ext["yb_trd_max"][:, :, 0].astype(float)
         worst.append(mask_stat(T, cfg["tail_cap_q"], "cvar")[:, 0] if cfg.get("tail_cap_q") else None)
+        Ts.append(T)
+        pr = np.where(ext["yb_pressure_frac_avg"][:, :, 0] >= 0, ext["yb_pressure_frac_avg"][:, :, 0], np.nan)
+        net = np.expm1(np.log1p(np.nanmean(ext["yb_apy"][:, :, 0], axis=0)) - 0.2 * np.nanmean(pr, axis=0))
         per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],
                     np.nanmedian(gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]), axis=0),
                     np.nanmedian(ext["yb_apy_gm60"][:, :, 0], axis=0), np.nanmean(ext["yb_apy"][:, :, 0], axis=0),
-                    np.array([np.mean(tm[:, c][tm[:, c] >= 0] >= 1.0) for c in range(len(cands))])))
+                    np.array([np.mean(tm[:, c][tm[:, c] >= 0] >= 1.0) for c in range(len(cands))]), net))
     Q = np.mean([p[2] for p in per], axis=0) if cfg.get("tail_both") else per[0][2]
     V = np.mean([p[3] for p in per], axis=0)
     Vmin = np.min([p[3] for p in per], axis=0) if cfg.get("floor_each") else V
     floor = cfg.get("floor", 0.0)
     n = len(us)
+    tied: list[int] = []  # the tie-break's tied candidates (--tie-se), marked ~
     if cfg.get("minimize_tail"):
         ok = [c for c in range(n) if Vmin[c] >= floor]
         if cfg.get("tail_cap_q"):  # and each source's worst tail within the cap of live's on the same paths
@@ -109,6 +119,23 @@ def main() -> None:
                 f"with the objective at least {floor:.2%}{' on each source' if cfg.get('floor_each') else ''}"
                 + (f" and {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
                    if cfg.get("tail_cap_q") else ""))
+        if ok and args.tie_se > 0 and len(ok) > 1:  # ties within the path noise, broken by the net yield
+            rng = np.random.default_rng(0)
+            srcs = range(len(per)) if cfg.get("tail_both") else [0]
+            boot = []
+            for _ in range(300):
+                qs = []
+                for s in srcs:
+                    k = rng.integers(0, Ts[s].shape[0], Ts[s].shape[0])
+                    qs.append(mask_stat(Ts[s][k], cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0])
+                boot.append(np.mean(qs, axis=0))
+            boot = np.array(boot)
+            NET = np.mean([p[7] for p in per], axis=0)
+            lowest = pick
+            tied = [c for c in ok if Q[c] - Q[lowest] <= args.tie_se * (boot[:, c] - boot[:, lowest]).std()]
+            pick = max(tied, key=lambda c: NET[c])
+            rule += (f"; the candidates within {args.tie_se:g} paired bootstrap SE of it ({len(tied)}, marked ~) tie, and "
+                     f"the highest net yield among them is picked")
     else:
         cap = cfg["mask_rel"] * Q[-1]
         ok = [c for c in range(n) if Q[c] <= cap]
@@ -116,14 +143,14 @@ def main() -> None:
         rule = f"the highest objective with the tail within {cap:.1%}"
     lines = [f"{args.run}: finalists on fresh paths ({', '.join(f'{p[0]}: {p[1]} paths' for p in per)}), each at its "
              f"own fee; tail: {mask_label(cfg['mask_q'], cfg.get('mask_stat', 'pct'))}; the pick: {rule}", "",
-             f"{'':3s}{'candidate':62s} " + " | ".join(f"{'tail':>6s} {'score':>6s} {'gm60':>6s} {'APY':>6s} {'loss%':>6s}"
-                                                       for _ in per)]
+             f"{'':3s}{'candidate':62s} " + " | ".join(f"{'tail':>6s} {'score':>6s} {'gm60':>6s} {'APY':>6s} {'loss%':>6s} "
+                                                       f"{'net':>6s}" for _ in per)]
     if len(per) > 1:
         lines.insert(2, f"{'':66s}" + " | ".join(f"{p[0]:^34s}" for p in per))
     for c, name in enumerate(names + ["live (30 bp)"]):
-        mark = "-> " if c == pick else "   "
+        mark = "-> " if c == pick else (" ~ " if c in tied else "   ")
         lines.append(f"{mark}{name:62s} " + " | ".join(f"{p[2][c]:6.1%} {p[3][c]:6.2%} {p[4][c]:6.2%} {p[5][c]:6.2%} "
-                                                       f"{p[6][c]:6.2%}" for p in per)
+                                                       f"{p[6][c]:6.2%} {p[7][c]:6.2%}" for p in per)
                      + (" | worst " + " / ".join(f"{w[c]:.1%}" for w in worst) if cfg.get("tail_cap_q") else ""))
         if c < n:
             lines.append(f"{'':6s}{describe(dims, us[c])}")
