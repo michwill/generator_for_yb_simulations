@@ -7,7 +7,9 @@ lowest tail statistic (the mean of the two sources' with --tail-both) among thos
 above (the mean of the two sources', or each with --floor-each); otherwise the highest objective with the tail within
 the cap. With --minimize-tail, candidates whose tail is within --tie-se paired bootstrap standard errors of the lowest
 (the same resamples of the fresh paths for every candidate) count as tied, and the highest net yield among them (the
-mean APY less the peg expense) is picked (user, 2026-12-17; --tie-se 0: the lowest tail as before). Writes
+mean APY less the peg expense) is picked (user, 2026-12-17). Off by default (--tie-se 0: the lowest tail): on F4 v15
+it moved the pick from g48c4 to g41c9 for +0.07 net, and g41c9 was no better on held-out paths (the user: the mixed
+metric's own minimum is still the best pick). Writes
 results/<run>/finalists.txt and
 chosen.json (the pick's search coordinates: driver.py --at "$(cat chosen.json)").
 
@@ -68,8 +70,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=112)
     ap.add_argument("--stall", type=float, default=900.0)
     ap.add_argument("--local", action="store_true")
-    ap.add_argument("--tie-se", type=float, default=1.0, help="tails within this many paired bootstrap SE of the lowest "
-                    "tie, broken by the highest net yield (0: off)")
+    ap.add_argument("--tie-se", type=float, default=0.0, help="tails within this many paired bootstrap SE of the lowest "
+                    "tie, broken by the highest net yield (0, the default: off, the lowest tail)")
     args = ap.parse_args()
     run = HERE / "results" / args.run
     cfg = json.loads((run / "config.json").read_text())
