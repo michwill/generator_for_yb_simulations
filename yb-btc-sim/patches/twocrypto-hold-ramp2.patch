@@ -1,0 +1,40 @@
+diff -ruN pa/include/pools/twocrypto_fx/twocrypto.hpp pb/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 03:58:57.585173047 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 03:58:57.603681870 +0100
+@@ -178,6 +178,11 @@
+     // instead of releasing at full speed: the step cap adjustment_step_max x f((oracle / scale - 1 - hold_up) / hold_ramp)
+     // with f by hold_shape (full speed from hold_up + hold_ramp on). 0: the release at full speed.
+     T hold_ramp = Traits::ZERO();
++    // hold_shape 5 (research, the user's idea 2026-12-17): linear ramps after both thresholds. Up: from hold_up the step
++    // cap is adjustment_step_max x min((r - hold_up) / hold_ramp, 1); down: from hold_gap below the scale, x
++    // min((-r - hold_gap) / hold_ramp_down, 1); r = oracle / scale - 1. A width of 0 releases at full speed at once
++    // (both 0: the binary hold). The storm regime releases at full speed.
++    T hold_ramp_down = Traits::ZERO();
+     // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
+     double profit_sum_{0.0};
+     double profit_rpf_sum_{0.0};
+@@ -378,7 +383,13 @@
+                                          (hold_up > T(0) && r >= static_cast<double>(hold_up));
+                     g.holding = !release;
+                     g.step_frac = 1.0;
+-                    if (hold_ramp > T(0) && hold_shape > T(0) && !g.hot && hold_up > T(0) &&
++                    if (hold_shape > T(4.5)) {  // mode 5: linear ramps after both thresholds
++                        if (!g.hot && hold_up > T(0) && hold_ramp > T(0) && r >= static_cast<double>(hold_up))
++                            g.step_frac = std::min((r - static_cast<double>(hold_up)) / static_cast<double>(hold_ramp), 1.0);
++                        else if (!g.hot && hold_ramp_down > T(0) && r <= -static_cast<double>(hold_gap))
++                            g.step_frac = std::min((-r - static_cast<double>(hold_gap)) / static_cast<double>(hold_ramp_down), 1.0);
++                    }
++                    else if (hold_ramp > T(0) && hold_shape > T(0) && !g.hot && hold_up > T(0) &&
+                         r >= static_cast<double>(hold_up)) {  // the ramp after the limit
+                         const double x = std::min((r - static_cast<double>(hold_up)) / static_cast<double>(hold_ramp), 1.0);
+                         const long s = std::lround(static_cast<double>(hold_shape));
+@@ -388,7 +399,8 @@
+                         else if (s == 4) f = std::tanh(3.0 * x) / std::tanh(3.0);
+                         g.step_frac = f;
+                     }
+-                    if (hold_ramp <= T(0) && hold_shape > T(0) && g.holding && r > 0.0 && hold_up > T(0)) {
++                    if (hold_ramp <= T(0) && hold_shape > T(0) && hold_shape < T(4.5) && g.holding && r > 0.0 &&
++                        hold_up > T(0)) {
+                         const double x = std::min(r / static_cast<double>(hold_up), 1.0);
+                         const long s = std::lround(static_cast<double>(hold_shape));
+                         double f = x;

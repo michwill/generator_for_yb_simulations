@@ -59,6 +59,11 @@ PARAMS = {p.name: p for p in [
     # >= hold_gap above the oracle, or the oracle >= hold_up above the scale. hold_gap 0 is off (live).
     Param("hold_gap", "pool.hold_gap", 0.0, 0.02, "sq", 0.0),
     Param("hold_up", "pool.hold_up", 0.01, 0.20, "lin", 0.1),
+    # Linear ramps after the thresholds (hold_shape 5; patches/*-hold-ramp2.patch; the user's idea 2026-12-17): the speed
+    # rises from 0 to full over hold_ramp above hold_up and over hold_ramp_down below hold_gap. Width 0: at once.
+    Param("hold_shape", "pool.hold_shape", 0.0, 5.0, "lin", 0.0, integer=True),
+    Param("hold_ramp", "pool.hold_ramp", 0.0, 0.10, "sq", 0.0),
+    Param("hold_ramp_down", "pool.hold_ramp_down", 0.0, 0.10, "sq", 0.0),
     Param("fast_hl", "policy_params.4", 600.0, 86400.0, "log", 7200.0, integer=True),     # 10 min .. 1 day
     Param("slow_ratio", "policy_params.5", 1.0, 20.0, "log", 2.5),                         # slow = fast x ratio
     # optional dimensions (--dims): live values from sim/cbbtc-live-pyth.toml
