@@ -1,5 +1,6 @@
 F4 v15 hold picks across score floors (score = median gm60 less the peg expense), each at its own fee
 
+  2%: g49c15: RPF 0.442, fee 121.0 bp, adj_step_max 0.0016, LevAMM fee 0.49%, hold_up 0.0355
   2.5%: g48c4: RPF 0.455, fee 92.6 bp, adj_step_max 0.002942, LevAMM fee 1.30%, hold_up 0.04768
   3%: g47c13: RPF 0.537, fee 120.1 bp, adj_step_max 0.002924, LevAMM fee 1.42%, hold_up 0.06203
   3.5%: g41c4: RPF 0.539, fee 132.7 bp, adj_step_max 0.002297, LevAMM fee 2.02%, hold_up 0.06644
@@ -8,6 +9,7 @@ F4 v15 hold picks across score floors (score = median gm60 less the peg expense)
 
 F4 v15 held-out 4001-5000: score, APY, peg expense, net; mixed metric of the weekly TRD; the year's max TRD by path percentile
  floor fee bp  score    APY    peg    net  mixed | max TRD: med    p90    p99  worst  >=30%  >=50%
+    2%    121  2.36%  6.86%  0.86%  5.99%  13.3% |        11.8%  32.9%  76.1% 139.0%  11.8%   3.4%
   2.5%     93  2.68%  7.65%  0.61%  7.04%  12.7% |        11.1%  28.8%  58.1% 120.2%   9.1%   2.1%
     3%    120  2.85%  8.87%  0.70%  8.17%  12.7% |        11.8%  29.9%  63.6% 119.8%   9.9%   2.7%
   3.5%    133  3.66%  9.79%  0.78%  9.00%  13.4% |        12.1%  31.5%  70.3% 134.5%  11.3%   2.7%
@@ -17,6 +19,7 @@ F4 v15 held-out 4001-5000: score, APY, peg expense, net; mixed metric of the wee
 
 Gen A 2026 2001-2500: score, APY, peg expense, net; mixed metric of the weekly TRD; the year's max TRD by path percentile
  floor fee bp  score    APY    peg    net  mixed | max TRD: med    p90    p99  worst  >=30%  >=50%
+    2%    121  4.86%  7.47%  0.52%  6.95%  18.4% |        13.3%  37.0% 149.5% 259.3%  17.0%   3.8%
   2.5%     93  5.11%  7.79%  0.16%  7.64%  17.4% |        12.7%  31.5%  51.1%  71.3%  11.2%   1.0%
     3%    120  5.81%  9.98%  0.67%  9.30%  20.2% |        14.9%  39.2% 116.9% 293.2%  19.8%   4.2%
   3.5%    133  6.25% 10.87%  0.54% 10.33%  20.3% |        15.5%  39.0% 189.5% 300.7%  20.4%   4.0%
@@ -25,6 +28,7 @@ Gen A 2026 2001-2500: score, APY, peg expense, net; mixed metric of the weekly T
   live     30  4.42%  8.09%  1.50%  6.59%  19.0% |        13.3%  53.7% 183.5% 330.4%  20.6%  10.8%
 
 real 2026 tape: APY (pricePerShare), peg expense and max / end TRD; Binance feed | Pyth feed
+    2%  APY  8.26% peg 0.22%  TRD max  7.0% end  0.0% | APY  7.73% peg 0.09%  TRD max  8.4% end  1.3%
   2.5%  APY  8.19% peg 0.07%  TRD max  8.7% end  0.9% | APY  9.31% peg 0.09%  TRD max  8.2% end -0.0%
     3%  APY 10.29% peg 0.09%  TRD max 10.1% end  0.0% | APY  8.65% peg 0.11%  TRD max  8.9% end  3.0%
   3.5%  APY 12.39% peg 0.30%  TRD max  9.4% end  2.5% | APY 12.05% peg 1.10%  TRD max 12.0% end  8.6%
