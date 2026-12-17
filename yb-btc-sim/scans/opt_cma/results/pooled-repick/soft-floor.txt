@@ -1,0 +1,24 @@
+validation F4 v15 (4000 paths), 30 finalists; the score's bootstrap SE on these paths: median 0.12% (x2 on 1000 paths); 200 resamples of the paths, the pick made again each time
+
+rule                         pick on all paths                        same pick distinct  most frequent picks
+hard 2.5%                    mix-f25w-g40c11: g48c11                        20%       13  best evaluated (g46c3) 22%, g48c11 20%, g38c10 14%, g39c14 12%
+smooth a=0.05 w=0.10%        mix-f25w-live: best evaluated (g46c3)          52%       10  best evaluated (g46c3) 52%, g38c10 18%, g48c11 12%, final CMA-ES mean 6%
+smooth a=0.05 w=0.25%        mix-f25w-live: best evaluated (g46c3)          48%        9  best evaluated (g46c3) 48%, g38c10 14%, final CMA-ES mean 12%, g48c11 10%
+smooth a=0.05 w=0.50%        mix-f25w-g40c11: g43c5                         39%        9  g43c5 39%, final CMA-ES mean 32%, best evaluated (g46c3) 16%, g35c10 4%
+smooth a=0.1 w=0.10%         mix-f25w-live: best evaluated (g46c3)          61%       10  best evaluated (g46c3) 61%, g38c10 24%, g48c11 8%, final CMA-ES mean 2%
+smooth a=0.1 w=0.25%         mix-f25w-live: best evaluated (g46c3)          76%        7  best evaluated (g46c3) 76%, g38c10 18%, g49c12 2%, g48c11 2%
+smooth a=0.1 w=0.50%         mix-f25w-live: best evaluated (g46c3)          64%        9  best evaluated (g46c3) 64%, g38c10 15%, final CMA-ES mean 8%, g43c5 6%
+
+the finalists on all paths: score, mixed metric, the smooth objective (a=0.05, w=0.25%)
+  mix-f25w-live: best evaluated (g46c3)             2.92% 12.35% 12.456%
+  mix-f25w-g40c11: g38c10                           2.79% 12.39% 12.559%
+  mix-f25w-live: final CMA-ES mean                  2.35% 12.02% 12.640%
+  mix-f25w-g40c11: g48c11                           2.56% 12.28% 12.640%
+  mix-f25w-g40c11: g43c5                            2.31% 11.97% 12.645%
+  mix-f25w-g40c11: g35c10                           2.43% 12.22% 12.734%
+  mix-f25w-g40c11: g39c14                           2.49% 12.30% 12.738%
+  mix-f25w-live: g41c9                              2.58% 12.43% 12.767%
+  mix-f25w-live: g49c12                             2.78% 12.63% 12.813%
+  mix-f25w-live: g38c2                              2.92% 12.71% 12.822%
+  mix-f25w-g40c11: g48c1                            2.30% 12.14% 12.849%
+  mix-f25w-g40c11: g42c0                            2.32% 12.21% 12.890%
