@@ -4,3 +4,7 @@ hold-check/eval/
 hold-check/logs/
 hold-round2/*/eval/
 hold-round2/logs*/
+hold-shape/*/eval/
+hold-shape/logs/
+hold-ramp/*/eval/
+hold-ramp/logs/

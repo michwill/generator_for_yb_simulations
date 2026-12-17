@@ -5,7 +5,7 @@ adjustment_step_max x f(x), x = (oracle / scale - 1) / hold_up (pool.hold_shape;
 their own settings otherwise, locally (4 workers): held-out F4 4001-4500, Generator A 2001-2250, both real tapes at
 the fee x0.9 / 1 / 1.1, and the price_scale's smoothness on the real Pyth tape (pps_trace). Writes results/hold-shape/.
 
-    cd yb-btc-sim && SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/results/hold_shape_check.py
+    cd yb-btc-sim && SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/results/hold_shape_check.py [--no-gena]
 """
 import json
 import os
@@ -36,6 +36,7 @@ def candidates():
 
 def main() -> None:
     import optimize as O
+    gena = "--no-gena" not in sys.argv  # Generator A's source is on the cluster only (~/data/gena-native-ext)
     names, C = candidates()
     edge = [{**c, FEE: c[FEE] * f} for c in C for f in (0.9, 1.0, 1.1)]
     jobs = {"f4": ("f4", C, list(range(4001, 4501))), "gena": ("genay", C, list(range(2001, 2251))),
@@ -44,7 +45,8 @@ def main() -> None:
         (OUT / d).mkdir(parents=True, exist_ok=True)
         json.dump({"source": src, "candidates": cands, "fees": []}, open(OUT / d / "gen.json", "w"))
     args = Namespace(hosts="", procs=4, workers=8, stall=900, local=True, run="hold-shape")
-    O.evaluate_jobs([(OUT / d / "gen.json", OUT / d / "eval", jobs[d][2], jobs[d][0]) for d in ("f4", "gena", "real")],
+    O.evaluate_jobs([(OUT / d / "gen.json", OUT / d / "eval", jobs[d][2], jobs[d][0])
+                     for d in (("f4", "gena", "real") if gena else ("f4", "real"))],
                     args, OUT / "logs")
     os.environ["SCAN_ORACLE"] = "pyth"
     O.evaluate_jobs([(OUT / "real-pyth" / "gen.json", OUT / "real-pyth" / "eval", [0], "f4")], args, OUT / "logs")
@@ -56,7 +58,8 @@ def main() -> None:
     b90 = lambda x: np.sort(x)[:int(.9 * len(x))].mean()  # noqa: E731
     F = {k: load("f4", range(4001, 4501), k) for k in ("yb_apy", "yb_apy_gm60", "yb_trd_max_7d", "yb_trd_max",
                                                        "yb_pressure_frac_avg", "n_rebalances")}
-    G = {k: load("gena", range(2001, 2251), k) for k in ("yb_apy", "yb_trd_max_7d", "yb_trd_max")}
+    G = ({k: load("gena", range(2001, 2251), k) for k in ("yb_apy", "yb_trd_max_7d", "yb_trd_max")} if gena else
+         {k: np.full((1, len(names)), np.nan) for k in ("yb_apy", "yb_trd_max_7d", "yb_trd_max")})
     R = {d: {k: load(d, [0], k)[0] for k in ("yb_trd_max", "yb_apy")} for d in ("real", "real-pyth")}
     lines = ["F4 held-out 4001-4500 / Generator A 2001-2250 / real 2026 (peak TRD at the fee x0.9 / 1 / 1.1)",
              f"{'setting':22s} | F4: {'APY':>5s} {'gm60':>5s} {'w25':>5s} {'w35':>5s} {'b90':>5s} {'Dec fr':>6s} {'re-pegs':>7s} | "

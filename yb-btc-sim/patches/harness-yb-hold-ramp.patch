@@ -1,0 +1,68 @@
+diff -ruN ha/cpp/include/harness/runner.hpp hb/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-17 02:29:06.249631802 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-17 02:29:06.300830760 +0100
+@@ -338,6 +338,7 @@
+                 pool.hold_gap = pool_init.hold_gap;
+                 pool.hold_up = pool_init.hold_up;
+                 pool.hold_shape = pool_init.hold_shape;
++                pool.hold_ramp = pool_init.hold_ramp;
+                 if (pool_init.reserve > T(0) && pool_init.reserve_seed != T(0)) pool.seed_reserve(pool_init.reserve);
+                 else if (pool_init.reserve > T(0)) pool.reserve_target = pool_init.reserve;  // empty: the RPF fills it
+             } else {
+diff -ruN ha/cpp/include/pools/pool_config_parse.hpp hb/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-17 02:29:06.245997383 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-17 02:29:06.300601407 +0100
+@@ -302,7 +302,7 @@
+             "regime_short_hl", "regime_long_hl", "regime_hot", "regime_trend",
+             "shock_k", "shock_follow", "shock_hold", "shock_quiet", "gate_static_rpf",
+             "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
+-            "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape"
++            "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape", "hold_ramp"
+         },
+         "pool override"
+     );
+@@ -422,6 +422,8 @@
+     if (auto* v = pool.if_contains("hold_gap")) out_pool.hold_gap = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_up")) out_pool.hold_up = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_shape")) out_pool.hold_shape = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("hold_ramp")) out_pool.hold_ramp = parse_plain_real<T>(*v);
++    if (!(out_pool.hold_ramp >= T(0))) throw std::runtime_error("hold_ramp must be >= 0");
+     if (!(out_pool.hold_shape >= T(0) && out_pool.hold_shape <= T(4))) throw std::runtime_error("hold_shape must be 0..4");
+     if (!(out_pool.hold_gap >= T(0) && out_pool.hold_gap < T(1) && out_pool.hold_up >= T(0)))
+         throw std::runtime_error("hold_gap must be in [0, 1) and hold_up >= 0");
+@@ -514,6 +516,7 @@
+         HoldGap = 1ull << 44,
+         HoldUp = 1ull << 45,
+         HoldShape = 1ull << 46,
++        HoldRamp = 1ull << 47,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -583,6 +586,7 @@
+         if (pool_fields & HoldGap) target_pool.hold_gap = pool.hold_gap;
+         if (pool_fields & HoldUp) target_pool.hold_up = pool.hold_up;
+         if (pool_fields & HoldShape) target_pool.hold_shape = pool.hold_shape;
++        if (pool_fields & HoldRamp) target_pool.hold_ramp = pool.hold_ramp;
+         if (pool_fields & HotExit) target_pool.hot_exit = pool.hot_exit;
+         if (pool_fields & RpfUpdateS) target_pool.rpf_update_s = pool.rpf_update_s;
+         if (pool_fields & ReserveSeed) target_pool.reserve_seed = pool.reserve_seed;
+@@ -672,6 +676,7 @@
+     if (has("hold_gap")) out.pool_fields |= PoolOverride<T>::HoldGap;
+     if (has("hold_up")) out.pool_fields |= PoolOverride<T>::HoldUp;
+     if (has("hold_shape")) out.pool_fields |= PoolOverride<T>::HoldShape;
++    if (has("hold_ramp")) out.pool_fields |= PoolOverride<T>::HoldRamp;
+     if (has("hot_exit")) out.pool_fields |= PoolOverride<T>::HotExit;
+     if (has("rpf_update_s")) out.pool_fields |= PoolOverride<T>::RpfUpdateS;
+     if (has("reserve_seed")) out.pool_fields |= PoolOverride<T>::ReserveSeed;
+diff -ruN ha/cpp/include/pools/pool_init.hpp hb/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-17 02:29:06.244647753 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-17 02:29:06.300235577 +0100
+@@ -141,6 +141,8 @@
+     T hold_up{T(0.1)};
+     // The speed curve instead of the hold (research): 0 binary hold, 1 linear, 2 quadratic, 3 hyperbolic, 4 tanh.
+     T hold_shape{T(0)};
++    // With hold_ramp > 0 the shape ramps the speed after hold_up (over hold_ramp) instead of before it (research).
++    T hold_ramp{T(0)};
+ };
+ 
+ } // namespace pools

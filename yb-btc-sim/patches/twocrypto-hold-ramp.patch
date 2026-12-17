@@ -1,0 +1,33 @@
+diff -ruN pa/include/pools/twocrypto_fx/twocrypto.hpp pb/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 02:29:06.241314389 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 02:29:06.299992463 +0100
+@@ -174,6 +174,10 @@
+     // (as an admin setting adjustment_step_max each decision): 1 linear x, 2 quadratic x^2, 3 hyperbolic x / (4 - 3x),
+     // 4 tanh(3x) / tanh(3). Full speed from hold_up on, and below the scale as before. 0: the binary hold.
+     T hold_shape = Traits::ZERO();
++    // hold_ramp > 0 (research, 2026-12-17): keep the binary hold below hold_up, and from hold_up on ramp the speed up
++    // instead of releasing at full speed: the step cap adjustment_step_max x f((oracle / scale - 1 - hold_up) / hold_ramp)
++    // with f by hold_shape (full speed from hold_up + hold_ramp on). 0: the release at full speed.
++    T hold_ramp = Traits::ZERO();
+     // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
+     double profit_sum_{0.0};
+     double profit_rpf_sum_{0.0};
+@@ -374,7 +378,17 @@
+                                          (hold_up > T(0) && r >= static_cast<double>(hold_up));
+                     g.holding = !release;
+                     g.step_frac = 1.0;
+-                    if (hold_shape > T(0) && g.holding && r > 0.0 && hold_up > T(0)) {
++                    if (hold_ramp > T(0) && hold_shape > T(0) && !g.hot && hold_up > T(0) &&
++                        r >= static_cast<double>(hold_up)) {  // the ramp after the limit
++                        const double x = std::min((r - static_cast<double>(hold_up)) / static_cast<double>(hold_ramp), 1.0);
++                        const long s = std::lround(static_cast<double>(hold_shape));
++                        double f = x;
++                        if (s == 2) f = x * x;
++                        else if (s == 3) f = x / (4.0 - 3.0 * x);
++                        else if (s == 4) f = std::tanh(3.0 * x) / std::tanh(3.0);
++                        g.step_frac = f;
++                    }
++                    if (hold_ramp <= T(0) && hold_shape > T(0) && g.holding && r > 0.0 && hold_up > T(0)) {
+                         const double x = std::min(r / static_cast<double>(hold_up), 1.0);
+                         const long s = std::lround(static_cast<double>(hold_shape));
+                         double f = x;
