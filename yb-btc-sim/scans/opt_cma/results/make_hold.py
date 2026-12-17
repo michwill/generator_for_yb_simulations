@@ -24,7 +24,11 @@ With "v15" (user request, 2026-12-17, after the generator update): the hold sear
 metric at the 2.5% floor, from live (hold at 0.1% / 5%) and from g40c11, no ramp, 48 paths per blade in the search:
 minhold-mix-y2026-v15-f25w-{live,g40c11} and results/night22-2026-12-17.sh.
 
-    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15]
+With "enable" (user request, 2026-12-17): the v15 search from live again with the hold switch on (--fixed hold_enable=1,
+patches/*-hold-enable.patch), so a release gap of 0 means release at once rather than the hold off (the cliff at the
+optimum): minhold-en-mix-y2026-v15-f25w-live and results/night23-2026-12-17.sh.
+
+    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15 | enable]
 """
 import json
 import sys
@@ -55,6 +59,8 @@ def main() -> None:
         return ramp()
     if sys.argv[1:] == ["v15"]:
         return v15()
+    if sys.argv[1:] == ["enable"]:
+        return enable()
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -305,6 +311,36 @@ done
 echo "$(date -u +%H:%M) night22 done"
 """)
     print("\n".join(runs))
+
+
+def enable() -> None:
+    src, name = "minhold-mix-y2026-v15-f25w-live", "minhold-en-mix-y2026-v15-f25w-live"
+    d = HERE / name
+    d.mkdir(exist_ok=True)
+    s = (HERE / src / "launch.sh").read_text()
+    for old, new in ((f"# {src} (user request, 2026-12-17): hold-and-release free (hold_gap, hold_up) on the new generator",
+                      f"# {name} (user request, 2026-12-17): {src} again with the hold switch on (hold_enable 1:\n"
+                      f"# a release gap of 0 = release at once, not the hold off); hold_gap, hold_up free on the new generator"),
+                     (f"--run {src} ", f"--run {name} "), ("--bounds rpf=0.1:0.6 ", "--bounds rpf=0.1:0.6 --fixed hold_enable=1 ")):
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    (d / "launch.sh").write_text(s)
+    v = (HERE / src / "validate-chain.sh").read_text()
+    assert v.count(src) >= 3
+    (d / "validate-chain.sh").write_text(v.replace(src, name))
+    (HERE / "night23-2026-12-17.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-17: the v15 hold search from live again with hold_enable fixed at 1 (needs the evaluator with
+# patches/*-hold-enable.patch on the cluster).
+cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
+RUN={name}
+echo "$(date -u +%H:%M) $RUN start"
+bash $RUN/launch.sh > $RUN/driver.log 2>&1
+grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; exit 1; }}
+bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
+echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
+echo "$(date -u +%H:%M) night23 done"
+""")
+    print(name)
 
 
 if __name__ == "__main__":
