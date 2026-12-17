@@ -3,7 +3,10 @@ minhold-mix-y2026-v14-f25w-live, at its own fee) and live (30 bp) (user request,
 driver-static-paths.npz (held-out F4 v14, 4001-5000). Writes results/trd7-percentile-g40c11-vs-live.png.
 
     cd yb-btc-sim && SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_F4=v14 uv run python scans/opt_cma/results/trd7_percentile_plot.py
+    ... SCAN_F4=v15 ... trd7_percentile_plot.py --run minhold-mix-y2026-v15-f25w-live --label "g48c4 (hold-and-release, 93 bp)" \
+        --f4 v15 --out trd7-percentile-g48c4-vs-live-v15.png
 """
+import argparse
 import sys
 from pathlib import Path
 
@@ -23,9 +26,16 @@ PICK, LIVE = "#257de0", "#f47230"
 
 
 def main() -> None:
-    P, _, j, c = C.col(RUN, "", False)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", default=RUN)
+    ap.add_argument("--label", default="g40c11 (hold-and-release, 127 bp)")
+    ap.add_argument("--f4", default="v14")
+    ap.add_argument("--out", default="trd7-percentile-g40c11-vs-live.png")
+    a = ap.parse_args()
+    run, label = a.run, a.label
+    P, _, j, c = C.col(run, "", False)
     pick = np.sort(P["trd7"][:, c, j].astype(float)) * 100
-    P, _, j, c = C.col(RUN, "", True)
+    P, _, j, c = C.col(run, "", True)
     live = np.sort(P["trd7"][:, c, j].astype(float)) * 100
     n = len(pick)
     x = (np.arange(n) + 0.5) / n * 100
@@ -38,7 +48,7 @@ def main() -> None:
     # direct labels at the right end, and a few values
     ax.text(76, 30, f"live (30 bp)\nworst-35% mean {np.mean(live[650:]):.1f}%; worst path {live[-1]:.0f}% (off the chart)",
             ha="right", va="bottom", fontsize=9.5, color=INK, zorder=5)
-    ax.text(77, 7.5, f"g40c11 (hold-and-release, 127 bp)\nworst-35% mean {np.mean(pick[650:]):.1f}%", ha="right",
+    ax.text(77, 7.5, f"{label}\nworst-35% mean {np.mean(pick[650:]):.1f}%", ha="right",
             va="top", fontsize=9.5, color=INK, zorder=5)
     for q in (50, 90, 99):
         i = int(q / 100 * n)
@@ -59,7 +69,7 @@ def main() -> None:
     ax.set_xlabel("percentile of paths, sorted from the mildest to the worst", fontsize=10, color=INK2)
     ax.set_ylabel("worst-week TRD over the year, %", fontsize=10, color=INK2)
     ax.set_title("Worst-week redemption discount by path percentile: hold-and-release cuts it by a third at the median "
-                 "and about half in the tail\nheld-out F4 v14 paths 4001-5000 (2026), each setting at its own fee",
+                 f"and about half in the tail\nheld-out F4 {a.f4} paths 4001-5000 (2026), each setting at its own fee",
                  fontsize=11.5, color=INK, loc="left")
     ax.grid(color=GRID, lw=0.8, zorder=0)
     ax.tick_params(colors=INK2, labelsize=9)
@@ -68,7 +78,7 @@ def main() -> None:
     for s in ("left", "bottom"):
         ax.spines[s].set_color(GRID)
     fig.tight_layout()
-    out = HERE / "trd7-percentile-g40c11-vs-live.png"
+    out = HERE / a.out
     fig.savefig(out, dpi=140)
     print(out)
 
