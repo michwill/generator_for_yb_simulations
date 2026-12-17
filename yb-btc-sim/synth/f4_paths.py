@@ -64,9 +64,12 @@ def _frozen(name: str):
 #             about a week between legs, a stronger post-climax bounce and crash thresholds set per cycle phase and era.
 #   f4_v14.py the fourteenth, 2026-12-13 (the container repo's 30eb57e; sha256 ca9f2c1f...): v13 without the per-era,
 #             event-named thresholds (uniform cycle-phase tilts instead), calibrated on 2018-2024 by its author.
-_V6, _V7, _V8, _V9, _V10, _V11, _V12, _V13, _V14 = (
+#   f4_v15.py the fifteenth, 2026-12-17 (the container repo's 1b945dd; sha256 4557cfcf...): v14 with multi-scale volatility
+#             persistence (16 / 30 / 91-day weather) and the 72 h - 1 week variance ratio fixed, calibrated on 2018-2024.
+_V6, _V7, _V8, _V9, _V10, _V11, _V12, _V13, _V14, _V15 = (
     _frozen("f4_v6"), _frozen("f4_v7"), _frozen("f4_v8"), _frozen("f4_v9"), _frozen("f4_v10"), _frozen("f4_v11"),
-    _frozen("f4_v12"), _frozen("f4_v13"), _frozen("f4_v14"))
+    _frozen("f4_v12"), _frozen("f4_v13"), _frozen("f4_v14"), _frozen("f4_v15"))
+F4_V15 = _V15.F4OscillatorConfig()
 F4_V14 = _V14.F4OscillatorConfig()
 F4_V13 = _V13.F4OscillatorConfig()
 F4_V12 = _V12.F4OscillatorConfig()
@@ -84,7 +87,7 @@ F4_V5 = replace(F4_V6, enable_squeeze_cascade=False, cascade_hazard_per_yr=0.50,
 F4_CHOP = replace(F4_V5, enable_deleveraging_cascade=False)  # the fourth version (commit 4af1923)
 F4_NOCHOP = replace(F4_CHOP, enable_post_shock_chop=False)   # the third
 # gridscan's SCAN_F4 variants: the config (None: the generator as it is now)
-VARIANTS = {"latest": None, "v14": F4_V14, "v13": F4_V13, "v12": F4_V12, "v11": F4_V11, "v10": F4_V10, "v9": F4_V9, "v8": F4_V8, "v7": F4_V7, "squeeze": F4_V6, "cascade": F4_V5, "chop": F4_CHOP, "nochop": F4_NOCHOP}
+VARIANTS = {"latest": None, "v15": F4_V15, "v14": F4_V14, "v13": F4_V13, "v12": F4_V12, "v11": F4_V11, "v10": F4_V10, "v9": F4_V9, "v8": F4_V8, "v7": F4_V7, "squeeze": F4_V6, "cascade": F4_V5, "chop": F4_CHOP, "nochop": F4_NOCHOP}
 
 
 def generator(config=None):

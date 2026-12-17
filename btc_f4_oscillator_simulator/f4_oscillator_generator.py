@@ -177,9 +177,26 @@ class F4OscillatorConfig:
     #   g_short split x* (1h) + (1-b) (4h) + (b-x*) (36h) = 1.0, plus n=1 ground-state Q->0 recovery.
     enable_capitulation_regime: bool = True                 # Toggle v10 Treatise Rydberg volatility-scaled capitulation regime
     fragility_tau_hours: float = 4383.0                     # Slow 6-month (m=102) zero-mean leverage-fragility OU timescale
-    fragility_vol_scale: float = 0.19                       # Year-to-year base vol dispersion (partitioned with g_long)
+    fragility_vol_scale: float = 0.13                       # Year-to-year base vol dispersion (partitioned with multi-scale V_long)
     fragility_hazard_scale: float = 2.10                    # Cascade hazard dispersion by fragility state (separates calm vs crash years)
     fragility_sev_scale: float = 0.94                       # Convex Onsager/VPIN fragility-to-depth slope for F_t > 0 (Thm. 766(ii))
+    # v15 Multi-Scale Volatility Persistence & Post-Shock VR Tuning (applied when enable_capitulation_regime=True;
+    # keeps enable_capitulation_regime=False bit-for-bit identical to v8):
+    long_vol_sigma: float = 0.65                            # Multi-scale Log-Normal weather log-vol scale (16d/30d/91d)
+    long_vol_weights: Tuple[float, float, float] = (0.18, 0.62, 0.20)  # Variance weights on (16d m=98, 30d m=99, 91d m=101)
+    long_vol_tanh_cap: float = math.sqrt(3.0)               # Smooth Cartan elastic yield ceiling sqrt(3) on macro log-vol
+    short_cavity_tau_hours: float = 1.4                     # Fast m=91 intraday short-root cavity AR(1) timescale (hours)
+    short_cavity_cap_mult: float = 2.30                     # Bounded Inverse-Gamma 1h cavity ceiling paired with full V_long
+    capitulation_vol_scale: float = 1.032                   # RMS annual vol normalization (keeps sigma0_hourly=0.01175 v8-exact)
+    post_shock_chop_rate: float = _X_STAR                   # Post-shock local Cartan chamber restoring rate = x* ≈ 0.2678
+    post_shock_dipole_mult: float = 1.35                    # Post-shock Cartan dipole multiplier on A_23 = 1/13
+    post_shock_run_frac: float = 0.11                       # Calm-breakout q_run continuation fraction alongside multi-day cascades
+    cascade_climax_bounce_min: int = 104                    # Phase-2 climax rebound min duration (h; 4.5-6.5d inside 1w VR window)
+    cascade_climax_bounce_max: int = 152                    # Phase-2 climax rebound max duration (h)
+    cascade_calm_bounce_min: int = 66                       # Phase-2 single-shell rebound min duration (h)
+    cascade_calm_bounce_max: int = 108                      # Phase-2 single-shell rebound max duration (h)
+    cascade_bounce_wavec_min: int = 58                      # Phase-2 A-B-C Wave C min duration (h; keeps 72h bear maxup realistic)
+    squeeze_calm_boost_mult: float = 0.58                   # Multiplier on squeeze_calm_boost in v15 (rebalanced for realistic 30d calm valleys)
     cascade_unstressed_mult: float = 0.02                   # Minimal cascade hazard when dd30_in_vol < trigger_1_vol
     cascade_dd_trigger_1: float = 0.125                     # Legacy v9 absolute 1st drawdown trigger (kept for config compatibility)
     cascade_dd_trigger_2: float = 0.205                     # Legacy v9 absolute 2nd drawdown trigger (kept for config compatibility)
@@ -217,7 +234,7 @@ class F4OscillatorConfig:
     cascade_rebound_vol_decay: float = 0.24                 # Cooled Phase 2 rebound vol boost after Q->0 climax
     cascade_rebound_cap_mult: float = 0.92                  # Sub-linear Phase 2 rebound reference cap at 45% vol baseline
     cascade_rebound_vol_exp: float = 0.26                   # Sub-linear Phase 2 rebound vol exponent (keeps low-vol bounce full, high-vol maxup clean)
-    squeeze_drift_vol_med: float = 0.34                     # Upward squeeze drift in units of local ann_vol
+    squeeze_drift_vol_med: float = 0.31                     # Upward squeeze drift in units of local ann_vol
     squeeze_drift_vol_scale: float = 0.06                   # Upward squeeze Pareto overhang in units of local ann_vol
     squeeze_drift_cap_vol: float = 0.48                     # Upward squeeze drift cap in units of local ann_vol
     squeeze_calm_range_vol: float = 0.32                    # Calm-compression 30d range threshold in units of local ann_vol (~15% in 2025-26)
@@ -229,12 +246,13 @@ class F4OscillatorConfig:
     # Everyday ~4-sigma 4-6h repricing impulses (zero mean, sub-linearly scaled, ~2 sig/h -> zero effect on max1h_sig)
     # that close the low-volatility (2023-2026) 6-hour fast-move gap without clumping or inflating VR.
     enable_e1_dipole_impulses: bool = True                  # Toggle v11+ Para-Market Singlet E1 3-5h dipole impulses (active with capitulation regime)
-    e1_dipole_hazard_per_yr: float = 8.2                    # Mean arrival rate of clean 3-5h E1 dipole impulses per year
+    e1_dipole_hazard_per_yr: float = 26.0                   # Mean arrival rate of clean 3-5h E1 dipole impulses per year
     e1_dipole_amp_min: float = 0.030                        # Smooth lower bound on E1 dipole log amplitude at 47% baseline vol
     e1_dipole_amp_max: float = 0.078                        # Smooth upper bound on E1 dipole log amplitude at 47% baseline vol
+    e1_dipole_amp_scale: float = 0.054                      # Mean Gamma amplitude of E1 dipole impulses at 47% baseline vol
     e1_dipole_gamma_shape: float = 5.0                      # Smooth Gamma shape for wide 3-7.8% E1 impulse spectrum (no 5% cliff)
     e1_dipole_vol_exponent: float = 0.40                    # Sub-linear vol exponent on (ann_vol / 0.47)
-    e1_dipole_cooldown_hours: int = 144                     # 6-day minimum spacing between distinct E1 dipole impulses
+    e1_dipole_cooldown_hours: int = 96                      # 4-day minimum spacing between distinct E1 dipole impulses
 
     # Upward Short-Squeeze / Calm-Compression Breakout Cascade (Apr 2019, Jan 2023, Aug 2026)
     enable_squeeze_cascade: bool = True
@@ -443,27 +461,52 @@ class F4StepOscillatorGenerator:
             ar_rung = lfilter([1.0], [1.0, -phi], combined_innov, zi=[rng.standard_normal()])[0]
             rungs.append(ar_rung)
 
-        # (A) 24 Long Roots ONLY (rungs[2]=384h/16d, rungs[3]=2190h/91d): Log-Normal Macro Weather
+        # (A) 24 Long Roots ONLY (m=98 16d, m=99 30d, m=101 91d): Log-Normal Macro Weather
         amps = np.array(c.rung_amplitudes, dtype=np.float64)
         w_long = np.array([amps[2] ** 2, amps[3] ** 2], dtype=np.float64)
         w_long /= np.sum(w_long)
-        g_long = math.sqrt(w_long[0]) * rungs[2] + math.sqrt(w_long[1]) * rungs[3]
-        sig_long = (
-            math.sqrt(max(0.015, (0.245 ** 2) - c.fragility_vol_scale ** 2))
-            if c.enable_capitulation_regime
-            else c.b_offset
-        )  # Partition macro log-vol variance across 16d/91d & 6-mo fragility shell F_t
-        regime_var_mult = np.exp(2.0 * sig_long * g_long - 2.0 * (sig_long ** 2))
+        if c.enable_capitulation_regime:
+            # v15: Full multi-scale within-year volatility persistence across 16d (m=98), 30d (m=99), 91d (m=101)
+            # bounded smoothly at the Cartan elastic yield ceiling sqrt(3) and analytically unit-mean normalized.
+            w16, w30, w91 = c.long_vol_weights
+            w_tot = max(1e-12, w16 + w30 + w91)
+            w16, w30, w91 = w16 / w_tot, w30 / w_tot, w91 / w_tot
+            if w30 > 0.0:
+                m99_rng = np.random.default_rng((seed if seed is not None else 0) + 774190)
+                phi_m99 = math.exp(-1.0 / 720.0)
+                r_m99_in = (
+                    math.sqrt(1.0 - c.cartan_skew_a23 * c.cartan_skew_a23) * m99_rng.standard_normal(n_steps)
+                    - c.cartan_skew_a23 * eps_lagged
+                ) * math.sqrt(1.0 - phi_m99 * phi_m99)
+                r_m99 = lfilter([1.0], [1.0, -phi_m99], r_m99_in, zi=[m99_rng.standard_normal()])[0]
+                g_long = math.sqrt(w16) * rungs[2] + math.sqrt(w30) * r_m99 + math.sqrt(w91) * rungs[3]
+            else:
+                g_long = math.sqrt(w16) * rungs[2] + math.sqrt(w91) * rungs[3]
+            sig_long = c.long_vol_sigma
+            gcap = c.long_vol_tanh_cap
+            g_eff = gcap * np.tanh(g_long / gcap)
+            z_norm = np.linspace(-6.0, 6.0, 2001)
+            w_zn = norm.pdf(z_norm)
+            mean_v_long = float(np.sum(w_zn * np.exp(2.0 * sig_long * gcap * np.tanh(z_norm / gcap))) / np.sum(w_zn))
+            regime_var_mult = np.exp(2.0 * sig_long * g_eff) / mean_v_long
+        else:
+            g_long = math.sqrt(w_long[0]) * rungs[2] + math.sqrt(w_long[1]) * rungs[3]
+            sig_long = c.b_offset
+            regime_var_mult = np.exp(2.0 * sig_long * g_long - 2.0 * (sig_long ** 2))
 
-        # (B) 24 Short Roots ONLY (1h white, 4h rung 0, 36h rung 1): Bounded Inverse-Gamma Cavity Bursts
-        # v10 exact algebraic unit partition: x* (1h) + (1 - b) (4h burst) + (b - x*) (36h) = 1.0
+        # (B) 24 Short Roots ONLY: Bounded Inverse-Gamma Cavity Bursts
+        # v15 exact algebraic partition: b (1h m=90) + (1 - b) (fast intraday m=91) = 1.0
         eta_1h = rng.standard_normal(n_steps)
         if c.enable_capitulation_regime:
-            g_short = (
-                math.sqrt(c.x_star) * eta_1h
-                + math.sqrt(c.triage_1_minus_b) * rungs[0]
-                + math.sqrt(max(0.0, c.b_offset - c.x_star)) * rungs[1]
-            )
+            m91_rng = np.random.default_rng((seed if seed is not None else 0) + 774191)
+            phi_m91 = math.exp(-1.0 / c.short_cavity_tau_hours)
+            rho_m91 = 2.0 * c.cartan_skew_a23
+            r_m91_in = (
+                math.sqrt(1.0 - rho_m91 * rho_m91) * m91_rng.standard_normal(n_steps)
+                - rho_m91 * eps_lagged
+            ) * math.sqrt(1.0 - phi_m91 * phi_m91)
+            r_m91 = lfilter([1.0], [1.0, -phi_m91], r_m91_in, zi=[m91_rng.standard_normal()])[0]
+            g_short = math.sqrt(c.b_offset) * eta_1h + math.sqrt(c.triage_1_minus_b) * r_m91
         else:
             g_short = (
                 math.sqrt(c.b_offset) * eta_1h
@@ -473,8 +516,8 @@ class F4StepOscillatorGenerator:
 
         grid_g = np.linspace(-7.5, 7.5, 5001)
         chi_grid = gamma_dist.ppf(norm.cdf(-grid_g), a=0.5 * c.df_f4, scale=2.0)
-        # Single-hour cavity ceiling at z_c^2 = (sqrt(3))^2 = 3.0 = h_Cox / rank(F4) (054*.tex Thm. 774(ii)):
-        max_mult_1h = c.xc_sigma_ratio ** 2  # 3.0
+        # Single-hour cavity ceiling: c.short_cavity_cap_mult (v15) or z_c^2 = 3.0 (v8 compat):
+        max_mult_1h = c.short_cavity_cap_mult if c.enable_capitulation_regime else (c.xc_sigma_ratio ** 2)
         chi_grid = np.maximum(chi_grid, (c.df_f4 - 2.0) / (max_mult_1h ** 2))
         ig_var_grid = (c.df_f4 - 2.0) / chi_grid
         w_gauss = norm.pdf(grid_g)
@@ -489,10 +532,11 @@ class F4StepOscillatorGenerator:
         #    sigma_base(t) = sigma_0 * [x* + (1 - x*) * 2^(-t / T_H)]
         # ---------------------------------------------------------------------
         epoch_float = hours[:-1] / c.halving_period_hours
+        sig0_eff = c.sigma0_hourly * (c.capitulation_vol_scale if c.enable_capitulation_regime else 1.0)
         if enable_secular_vol_decay:
-            base_sig_arr = c.sigma0_hourly * (c.x_star + (1.0 - c.x_star) * (0.5 ** epoch_float))
+            base_sig_arr = sig0_eff * (c.x_star + (1.0 - c.x_star) * (0.5 ** epoch_float))
         else:
-            base_sig_arr = np.full(n_steps, c.sigma0_hourly, dtype=np.float64)
+            base_sig_arr = np.full(n_steps, sig0_eff, dtype=np.float64)
         base_v_arr = base_sig_arr ** 2
 
         # ---------------------------------------------------------------------
@@ -731,7 +775,7 @@ class F4StepOscillatorGenerator:
                                 ph_mult_sqz = 1.75
                         else:
                             ph_mult_sqz = 1.0
-                        calm_boost_eff = (c.squeeze_calm_boost * 1.50) if c.enable_capitulation_regime else c.squeeze_calm_boost
+                        calm_boost_eff = (c.squeeze_calm_boost * c.squeeze_calm_boost_mult) if c.enable_capitulation_regime else c.squeeze_calm_boost
                         p_sqz_now = p_sqz_hr * ph_mult_sqz * (calm_boost_eff if is_calm_30d else 1.0)
                         if sqz_rng.random() < p_sqz_now:
                             sqz_armed = True
@@ -742,9 +786,9 @@ class F4StepOscillatorGenerator:
                     elif e1_rem_h == 0 and (not is_calm_30d) and (purge_rem_h == 0):
                         if e1_rng.random() < p_e1_hr:
                             T_e1 = int(e1_rng.integers(3, 6))
-                            p_up_e1 = 0.56 if (ph >= c.triage_1_minus_b) else (0.45 if (ph >= c.b_offset) else 0.52)
+                            p_up_e1 = 0.50 if (ph >= c.triage_1_minus_b) else (0.43 if (ph >= c.b_offset) else 0.48)
                             sgn_e1 = 1.0 if (e1_rng.random() < p_up_e1) else -1.0
-                            e1_raw = float(e1_rng.gamma(shape=c.e1_dipole_gamma_shape, scale=0.049 / max(1.0, c.e1_dipole_gamma_shape)))
+                            e1_raw = float(e1_rng.gamma(shape=c.e1_dipole_gamma_shape, scale=c.e1_dipole_amp_scale / max(1.0, c.e1_dipole_gamma_shape)))
                             e1_amp = min(c.e1_dipole_amp_max, max(c.e1_dipole_amp_min, e1_raw)) * (
                                 (ann_vol_calm / 0.47) ** c.e1_dipole_vol_exponent
                             )
@@ -837,8 +881,10 @@ class F4StepOscillatorGenerator:
                     x_shelf += casc_drift
                 if c.enable_post_shock_chop and a_chop > 0.0 and ((casc_phase not in (1, 3)) or in_mid_whipsaw):
                     chop_gate = a_chop * a_chop
-                    chop_pull = -c.rayleigh_hook_ratio * chop_gate * (log_prices[t] - x_shelf)
-                    chop_dipole = -(c.cartan_skew_a23 * chop_gate) * prev_u_chop
+                    chop_r = c.post_shock_chop_rate if c.enable_capitulation_regime else c.rayleigh_hook_ratio
+                    chop_dip_c = (c.post_shock_dipole_mult * c.cartan_skew_a23) if c.enable_capitulation_regime else c.cartan_skew_a23
+                    chop_pull = -chop_r * chop_gate * (log_prices[t] - x_shelf)
+                    chop_dipole = -(chop_dip_c * chop_gate) * prev_u_chop
                 else:
                     chop_gate = 0.0
                     chop_pull = 0.0
@@ -1180,7 +1226,11 @@ class F4StepOscillatorGenerator:
                             is_deadcat = False
                         casc_bounce_target = f_ret * ref_drop
                         if c.enable_capitulation_regime:
-                            T_bounce = int(casc_rng.integers(88, 137)) if casc_is_calm_wash else int(casc_rng.integers(168, 229))
+                            T_bounce = (
+                                int(casc_rng.integers(c.cascade_calm_bounce_min, c.cascade_calm_bounce_max + 1))
+                                if casc_is_calm_wash
+                                else int(casc_rng.integers(c.cascade_climax_bounce_min, c.cascade_climax_bounce_max + 1))
+                            )
                         else:
                             T_bounce = int(casc_rng.integers(48, 109))
                         if is_deadcat:
@@ -1189,10 +1239,10 @@ class F4StepOscillatorGenerator:
                             casc_weights = w_b / np.sum(w_b)
                         elif c.enable_capitulation_regime:
                             # Choppy 3-wave A-B-C spatial repacking (Prop. 765(ii) & Thm. 780 rho_0 = 1/sqrt(2)):
-                            # Strong 14d rebound with Wave C >= 84h so 72h maxup stays realistic and VR_1w stays disciplined
-                            n_a = max(36, int(round(0.28 * T_bounce)))
-                            n_b = max(28, int(round(0.24 * T_bounce)))
-                            n_c = max(84 if not casc_is_calm_wash else 44, T_bounce - n_a - n_b)
+                            # Completes inside 4-6d (96-144h) so rebound offsets crash VR_1w instead of creating a 1w trend
+                            n_a = max(24, int(round(0.28 * T_bounce)))
+                            n_b = max(20, int(round(0.24 * T_bounce)))
+                            n_c = max(c.cascade_bounce_wavec_min, T_bounce - n_a - n_b)
                             T_bounce = n_a + n_b + n_c
                             w_a = casc_rng.gamma(shape=1.3, scale=1.0, size=n_a); w_a = 0.44 * w_a / np.sum(w_a)
                             w_b_leg = casc_rng.gamma(shape=1.3, scale=1.0, size=n_b); w_b_leg = -0.20 * w_b_leg / np.sum(w_b_leg)
@@ -1279,7 +1329,8 @@ class F4StepOscillatorGenerator:
                     prev_u_chop = 0.0
                     if t >= 3:
                         ret_4h = lp_next - log_prices[t - 3]
-                        q_run += dyn_complement * ret_4h  # (1 - x*) ≈ 0.7322 breakout drift over 36h shell
+                        run_mult = c.post_shock_run_frac if c.enable_capitulation_regime else dyn_complement
+                        q_run += run_mult * ret_4h
                 elif is_sec_shock:
                     last_shock_t = t
                     x_shelf = lp_next
