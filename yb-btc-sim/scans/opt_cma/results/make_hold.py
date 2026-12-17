@@ -20,7 +20,11 @@ With "ramp" (user request, 2026-12-17, after the tails): ONE run with the linear
 run-up discount counts, at the 2.5% floor, from the highest-yield hold pick g49c15 (worst 10%, 28 bp) with an upward
 ramp of 2% and none downward: minhold-ramp-mix-y2026-v14-f25w-g49c15 and results/night21-2026-12-17.sh.
 
-    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp]
+With "v15" (user request, 2026-12-17, after the generator update): the hold searches on F4 v15 (SCAN_F4=v15), the mixed
+metric at the 2.5% floor, from live (hold at 0.1% / 5%) and from g40c11, no ramp, 48 paths per blade in the search:
+minhold-mix-y2026-v15-f25w-{live,g40c11} and results/night22-2026-12-17.sh.
+
+    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15]
 """
 import json
 import sys
@@ -49,6 +53,8 @@ def main() -> None:
         return tails(("w15", "w20"), "night20", "night19")
     if sys.argv[1:] == ["ramp"]:
         return ramp()
+    if sys.argv[1:] == ["v15"]:
+        return v15()
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -247,6 +253,58 @@ done
 echo "$(date -u +%H:%M) night21 done"
 """)
     print(name)
+
+
+def v15() -> None:
+    import space
+    space.use_bounds("rpf=0.1:0.6")
+    hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
+    live_u = [space.PARAMS[d].coord(space.PARAMS[d].live) for d in DIMS13.split(",")] + hold_u
+    pick_run, pick = "minhold-mix-y2026-v14-f25w-live", "g40c11"
+    assert json.loads((HERE / pick_run / "config.json").read_text())["dims"] == DIMS15
+    pick_u = json.loads((HERE / pick_run / "chosen.json").read_text())
+    TEMPLATE = TEMPLATES["f25w"]
+    t = (HERE / TEMPLATE / "launch.sh").read_text()
+    v = (HERE / TEMPLATE / "validate-chain.sh").read_text()
+    runs = []
+    for start, sigma, su in (("live", 0.2, live_u), (pick, 0.1, list(pick_u))):
+        name = f"minhold-mix-y2026-v15-f25w-{start}"
+        d = HERE / name
+        d.mkdir(exist_ok=True)
+        s = t
+        head = s[s.index("# " + TEMPLATE):s.index("cd ~/generator_for_yb_simulations")]
+        s = s.replace(head, f"# {name} (user request, 2026-12-17): hold-and-release free (hold_gap, hold_up) on the new generator\n"
+                            f"# F4 v15. Minimise {WHAT} of the weekly TRD on F4 v15 alone, score >= 2.5%,\n"
+                            f"# worst 25% within live's; from " + ("live with the hold at 0.1% / 5%" if start == "live" else
+                                                                f"{pick} ({pick_run}, found on v14)")
+                            + f"; sigma0 {sigma:g}, 50 generations; 48 paths per blade.\n")
+        for old, new in ((f"--run {TEMPLATE} ", f"--run {name} "), (DIMS13 + " \\", DIMS15 + " \\"),
+                         ("--sigma0 0.2 ", f"--sigma0 {sigma:g} "), ("--generations 100 ", "--generations 50 "),
+                         ("--mask-q 90 --mask-stat body ", MASK + " "), ("SCAN_F4=v14 ", "SCAN_F4=v15 "),
+                         ("--procs 16 --workers 112 --cache-inputs f4", "--procs 48 --workers 128 --cache-inputs f4")):
+            assert s.count(old) == 1, old
+            s = s.replace(old, new)
+        s = s.rstrip("\n") + " \\\n  --start-u " + ",".join(f"{x:.6f}" for x in su) + "\n"
+        (d / "launch.sh").write_text(s)
+        vv = v.replace(TEMPLATE, name).replace("the lowest body ", f"the lowest {WHAT} ")
+        assert vv.count("SCAN_F4=v14") >= 1
+        vv = vv.replace("SCAN_F4=v14", "SCAN_F4=v15").replace("F4 v14 alone", "F4 v15 alone")
+        (d / "validate-chain.sh").write_text(vv)
+        runs.append(name)
+    (HERE / "night22-2026-12-17.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-17: the hold-and-release searches on F4 v15, minimising {WHAT} at the 2.5% floor,
+# from live and from g40c11. Needs the generator's v15 (synth/f4_frozen/f4_v15.py) on the cluster.
+cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
+for RUN in {' '.join(runs)}; do
+  echo "$(date -u +%H:%M) $RUN start"
+  bash $RUN/launch.sh > $RUN/driver.log 2>&1
+  grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; continue; }}
+  bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
+  echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
+done
+echo "$(date -u +%H:%M) night22 done"
+""")
+    print("\n".join(runs))
 
 
 if __name__ == "__main__":
