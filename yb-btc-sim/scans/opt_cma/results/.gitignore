@@ -9,3 +9,5 @@ hold-shape/logs/
 hold-ramp/*/eval/
 hold-ramp/logs/
 hold-ramp/traces/
+ramp-ablation/*/eval/
+ramp-ablation/logs*/

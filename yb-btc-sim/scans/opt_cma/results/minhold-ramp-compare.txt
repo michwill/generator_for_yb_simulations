@@ -1,0 +1,16 @@
+Picks at their exact fees. F4: held-out paths 4001-5000 (284 December-like: a 72 h fall of 8+ standard deviations); Generator A: its held-out paths; real tapes 2026-01-01 to 2026-12-05.
+
+pick                      fee | F4: geo   b90   w25   w35  loss score   APY   net Dec med  >30% | GenA geo   w25   w35  loss   APY   net
+----------------------------------------------------------------------------------------------------------------------------------------
+ramp mix g49c4           82.3 |    6.97  9.46  26.3  22.8  0.4%  2.50  5.83  5.23   22.8%   28% |     5.95  28.0  24.3  0.4%  6.39  6.25
+mix no-ramp g40c11      126.8 |    6.46  8.83  24.0  21.0  0.2%  2.76  6.73  6.16   19.6%   21% |     8.56  32.7  28.6  0.6%  9.14  8.86
+w10 no-ramp g49c15       27.7 |   10.06 12.42  26.3  23.7  0.3%  3.35  9.51  9.16   22.3%   23% |    10.63  31.8  28.7  0.0% 10.57 10.56
+live (30 bp)             30.0 |    9.94 14.50  44.8  38.5  1.4%  2.58  6.10  3.60   37.8%   69% |     6.39  42.3  35.0  3.8%  8.09  6.59
+
+real tapes: APY (pricePerShare), max / end TRD, days above 2% TRD, peg expense a year; edge: the max TRD at the sweep fee below, at the own fee, at the sweep fee above
+pick                   | Pyth APY   max   end d>2%   peg           edge | Binance APY   max   end d>2%   peg           edge
+---------------------------------------------------------------------------------------------------------------------------
+ramp mix g49c4         |     6.78   8.6   0.1   86  0.08      9 / 9 / 8 |        6.43   8.3   0.0   84  0.05     6 / 8 / 50
+mix no-ramp g40c11     |     8.51   7.0   1.9   74  0.11      9 / 7 / 9 |        7.59   9.4   0.0   84  0.06     9 / 9 / 10
+w10 no-ramp g49c15     |    12.59  10.4   0.1   96  0.03   10 / 10 / 11 |       12.12  10.2   0.2   95  0.02   10 / 10 / 10
+live (30 bp)           |     5.99  47.0  41.0   22  0.98                |        6.03  18.2   6.9  135  2.90               

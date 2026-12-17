@@ -1,0 +1,6 @@
+F4 held-out 4001-5000 / Generator A 2001-2500 / real 2026 (peak TRD at the fee x0.9 / 1 / 1.1), the pick of minhold-ramp-mix-y2026-v14-f25w-g49c15
+variant                            | F4:   APY  gm60   w35   b90   mix Dec fr re-pegs | GenA:   APY   w35   b90  loss |    Pyth peak   APY | Binance peak   APY
+as found (up 3.28%, down 0.00%)    |    5.83% 3.16% 22.8%  9.5% 14.7%    28%    4483 |      6.39% 24.3%  9.3%  0.4% |        9/9/8  6.8% |        9/8/9  6.5%
+no ramp (both 0)                   |    5.79% 3.54% 22.6%  9.2% 14.4%    31%    4296 |      6.22% 24.6%  9.3%  0.2% |        9/9/6  5.7% |       7/11/3  7.1%
+only the upward ramp               |    5.83% 3.16% 22.8%  9.5% 14.7%    28%    4483 |      6.39% 24.3%  9.3%  0.4% |        9/9/8  6.8% |        9/8/9  6.5%
+only the downward ramp             |    5.79% 3.54% 22.6%  9.2% 14.4%    31%    4296 |      6.22% 24.6%  9.3%  0.2% |        9/9/6  5.7% |       7/11/3  7.1%
