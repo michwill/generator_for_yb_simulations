@@ -15,7 +15,12 @@ night18 to end).
 With "tails2" (user request, 2026-12-16): the same with the worst 15% and the worst 20%, into results/night20-2026-12-16.sh
 (it waits for night19 to end).
 
-    python scans/opt_cma/results/make_hold.py [floors | tails | tails2]
+With "ramp" (user request, 2026-12-17, after the tails): ONE run with the linear ramps after both thresholds free
+(hold_shape fixed at 5; hold_ramp, hold_ramp_down searched; 17 settings), minimising sqrt(worst 35% x best 90%) so the
+run-up discount counts, at the 2.5% floor, from the highest-yield hold pick g49c15 (worst 10%, 28 bp) with an upward
+ramp of 2% and none downward: minhold-ramp-mix-y2026-v14-f25w-g49c15 and results/night21-2026-12-17.sh.
+
+    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp]
 """
 import json
 import sys
@@ -42,6 +47,8 @@ def main() -> None:
         return tails()
     if sys.argv[1:] == ["tails2"]:
         return tails(("w15", "w20"), "night20", "night19")
+    if sys.argv[1:] == ["ramp"]:
+        return ramp()
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -197,6 +204,49 @@ done
 echo "$(date -u +%H:%M) {chain} done"
 """)
     print("\n".join(runs))
+
+
+def ramp() -> None:
+    import space
+    space.use_bounds("rpf=0.1:0.6")
+    pick_run, pick = "minhold-w10-y2026-v14-f25w-live", "g49c15"
+    assert json.loads((HERE / pick_run / "config.json").read_text())["dims"] == DIMS15
+    su = json.loads((HERE / pick_run / "chosen.json").read_text()) + [space.PARAMS["hold_ramp"].coord(0.02), 0.0]
+    TEMPLATE = TEMPLATES["f25w"]
+    t = (HERE / TEMPLATE / "launch.sh").read_text()
+    v = (HERE / TEMPLATE / "validate-chain.sh").read_text()
+    name = f"minhold-ramp-mix-y2026-v14-f25w-{pick}"
+    d = HERE / name
+    d.mkdir(exist_ok=True)
+    s = t
+    head = s[s.index("# " + TEMPLATE):s.index("cd ~/generator_for_yb_simulations")]
+    s = s.replace(head, f"# {name} (user request, 2026-12-17): hold-and-release with linear ramps after both thresholds\n"
+                        f"# (hold_shape 5 fixed; hold_ramp, hold_ramp_down searched; *-hold-ramp2.patch). Minimise {WHAT} of the\n"
+                        f"# weekly TRD on F4 v14 alone, score >= 2.5%, worst 25% within live's; from {pick} ({pick_run}) with an\n"
+                        f"# upward ramp of 2% and none downward; sigma0 0.1, 50 generations.\n")
+    for old, new in ((f"--run {TEMPLATE} ", f"--run {name} "),
+                     (DIMS13 + " \\", DIMS15 + ",hold_ramp,hold_ramp_down --fixed hold_shape=5 \\"),
+                     ("--sigma0 0.2 ", "--sigma0 0.1 "), ("--generations 100 ", "--generations 50 "),
+                     ("--mask-q 90 --mask-stat body ", MASK + " ")):
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    s = s.rstrip("\n") + " \\\n  --start-u " + ",".join(f"{x:.6f}" for x in su) + "\n"
+    (d / "launch.sh").write_text(s)
+    (d / "validate-chain.sh").write_text(v.replace(TEMPLATE, name).replace("the lowest body ", f"the lowest {WHAT} "))
+    (HERE / "night21-2026-12-17.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-17: the one hold-and-release search with the linear ramps free (hold_shape 5), minimising
+# {WHAT} at the 2.5% floor from g49c15. Needs the evaluator built with *-hold-ramp2.patch.
+cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
+for RUN in {name}; do
+  echo "$(date -u +%H:%M) $RUN start"
+  bash $RUN/launch.sh > $RUN/driver.log 2>&1
+  grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; continue; }}
+  bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
+  echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
+done
+echo "$(date -u +%H:%M) night21 done"
+""")
+    print(name)
 
 
 if __name__ == "__main__":

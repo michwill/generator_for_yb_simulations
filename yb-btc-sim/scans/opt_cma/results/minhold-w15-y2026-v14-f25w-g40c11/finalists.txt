@@ -1,0 +1,18 @@
+minhold-w15-y2026-v14-f25w-g40c11: finalists on fresh paths (f4 6001-7000: 1000 paths), each at its own fee; tail: the mean of the worst 15% of the weekly TRD; the pick: the lowest tail with the objective at least 2.50% and the mean of the worst 25% of the weekly TRD at most 1 x live's
+
+   candidate                                                        tail  score   gm60    APY  loss%
+   best evaluated (g37c12)                                         28.8%  3.73%  4.04%  7.28%  0.10% | worst 24.9%
+      RPF 0.463, storm RPF 0.652, hot at 5.70x, short window 16.7 h, long window 14.1 d, donation 0.03%, fee 80.1 bp, fast 1.15 h, slow 4.32 h (x3.77), trend_gate 0.002035, step_cap 0.002877, adj_step_max 0.003895, LevAMM fee 1.03%, hold_gap 6.195e-05, hold_up 0.06754
+   final CMA-ES mean                                               28.2%  3.61%  3.89%  7.29%  0.00% | worst 24.5%
+      RPF 0.451, storm RPF 0.451, hot at 6.00x, short window 24.0 h, long window 12.0 d, donation 0.00%, fee 72.7 bp, fast 0.80 h, slow 2.18 h (x2.72), trend_gate 0.002491, step_cap 0.004699, adj_step_max 0.003867, LevAMM fee 1.11%, hold_gap 3.268e-05, hold_up 0.06806
+   g45c11 (search: tail 27.4%, objective 3.18%)                    28.2%  3.24%  3.50%  7.27%  0.10% | worst 24.5%
+      RPF 0.462, storm RPF 0.666, hot at 6.00x, short window 16.1 h, long window 14.8 d, donation 0.00%, fee 81.3 bp, fast 0.56 h, slow 1.67 h (x3.01), trend_gate 0.002886, step_cap 0.004789, adj_step_max 0.004042, LevAMM fee 1.21%, hold_gap 1.129e-06, hold_up 0.07017
+   g40c5 (search: tail 27.4%, objective 3.17%)                     28.2%  3.32%  3.53%  7.61%  0.10% | worst 24.8%
+      RPF 0.460, storm RPF 0.689, hot at 5.95x, short window 21.2 h, long window 12.4 d, donation 0.02%, fee 70.6 bp, fast 0.73 h, slow 1.80 h (x2.46), trend_gate 0.002689, step_cap 0.00375, adj_step_max 0.002811, LevAMM fee 1.18%, hold_gap 7.781e-08, hold_up 0.07473
+-> g42c13 (search: tail 27.5%, objective 2.63%)                    27.1%  2.83%  3.16%  7.04%  0.00% | worst 23.7%
+      RPF 0.446, storm RPF 0.666, hot at 5.99x, short window 17.5 h, long window 12.3 d, donation 0.00%, fee 74.2 bp, fast 0.83 h, slow 2.82 h (x3.38), trend_gate 0.002109, step_cap 0.003087, adj_step_max 0.002775, LevAMM fee 1.03%, hold_gap 1.156e-05, hold_up 0.07056
+   g43c2 (search: tail 27.5%, objective 2.94%)                     28.3%  3.07%  3.46%  7.36%  0.00% | worst 24.7%
+      RPF 0.463, storm RPF 0.697, hot at 5.98x, short window 18.0 h, long window 13.3 d, donation 0.00%, fee 82.9 bp, fast 0.61 h, slow 1.66 h (x2.75), trend_gate 0.002597, step_cap 0.003847, adj_step_max 0.003161, LevAMM fee 1.21%, hold_gap 4.714e-05, hold_up 0.07324
+   g48c1 (search: tail 27.5%, objective 3.25%)                     28.3%  3.21%  3.46%  7.01%  0.10% | worst 24.7%
+      RPF 0.434, storm RPF 0.697, hot at 5.87x, short window 17.0 h, long window 11.7 d, donation 0.01%, fee 64.3 bp, fast 0.69 h, slow 1.64 h (x2.38), trend_gate 0.002918, step_cap 0.006312, adj_step_max 0.004507, LevAMM fee 1.11%, hold_gap 1.01e-05, hold_up 0.06442
+   live (30 bp)                                                    51.2%  2.68%  4.26%  5.94%  1.10% | worst 41.8%
