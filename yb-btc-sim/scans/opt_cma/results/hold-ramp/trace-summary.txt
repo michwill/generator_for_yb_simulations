@@ -1,0 +1,9 @@
+setting                      hours moving  max 1 h h > 1% h > 2%  max 6 h  end pps peak TRD
+g40c11 binary hold                    29%    6.39%     79     20    9.46%   1.0789     7.0%
+g40c11 tanh ramp 2%                   30%    6.68%     96     26   12.27%   1.0710     8.3%
+g40c11 linear ramp 5%                 25%    6.68%     85     22   12.73%   1.0761     7.0%
+g40c11 quadratic ramp 5%              27%    6.68%     90     25   12.46%   1.0787     7.4%
+g23c13 binary hold                     7%    7.41%     67     24   11.52%   1.0870     8.9%
+g23c13 tanh ramp 2%                    8%    7.54%     67     29   11.52%   1.0874     9.0%
+g23c13 linear ramp 5%                  9%    5.66%     66     24   11.52%   1.0872     9.3%
+g23c13 quadratic ramp 5%              14%    6.02%     62     24   12.24%   1.0889     9.2%
