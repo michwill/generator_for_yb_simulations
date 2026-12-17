@@ -1,0 +1,51 @@
+diff -ruN pa/include/pools/twocrypto_fx/twocrypto.hpp pb/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 02:12:32.466995861 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 02:12:32.480232460 +0100
+@@ -169,6 +169,11 @@
+     // away), or the oracle is >= hold_up above price_scale (an outer limit on a rally lag; 0: none). 0 is off.
+     T hold_gap = Traits::ZERO();
+     T hold_up = Traits::ZERO();
++    // hold_shape > 0 (research, the user's idea 2026-12-17): instead of holding while the oracle is 0..hold_up above
++    // price_scale, re-peg at a reduced speed, the step cap adjustment_step_max x f(x), x = (oracle / scale - 1) / hold_up
++    // (as an admin setting adjustment_step_max each decision): 1 linear x, 2 quadratic x^2, 3 hyperbolic x / (4 - 3x),
++    // 4 tanh(3x) / tanh(3). Full speed from hold_up on, and below the scale as before. 0: the binary hold.
++    T hold_shape = Traits::ZERO();
+     // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
+     double profit_sum_{0.0};
+     double profit_rpf_sum_{0.0};
+@@ -266,6 +271,7 @@
+         bool detached{false};                        // detached at that decision
+         bool trd_detached{false};                    // TRD-detached at that decision (RPF 0)
+         bool holding{false};                         // hold-and-release: holding at that decision
++        double step_frac{1.0};                       // hold_shape: the step cap's fraction at that decision
+     };
+     RegimeState regime_{};
+     bool regime_vol_on() const {
+@@ -367,6 +373,17 @@
+                     const bool release = g.hot || r <= -static_cast<double>(hold_gap) ||
+                                          (hold_up > T(0) && r >= static_cast<double>(hold_up));
+                     g.holding = !release;
++                    g.step_frac = 1.0;
++                    if (hold_shape > T(0) && g.holding && r > 0.0 && hold_up > T(0)) {
++                        const double x = std::min(r / static_cast<double>(hold_up), 1.0);
++                        const long s = std::lround(static_cast<double>(hold_shape));
++                        double f = x;
++                        if (s == 2) f = x * x;
++                        else if (s == 3) f = x / (4.0 - 3.0 * x);
++                        else if (s == 4) f = std::tanh(3.0 * x) / std::tanh(3.0);
++                        g.step_frac = f;
++                        g.holding = false;  // shaped: re-peg at the reduced cap instead of holding
++                    }
+                 }
+                 g.rpf_ts = ts;
+             }
+@@ -1653,7 +1670,8 @@
+                 PoolTraits<T>::PRECISION(),
+                 (hold_gap > T(0) && rpf_driver_on() && regime_.init && regime_.holding) ? adjustment_step_max
+                                                                                          : adjustment_step_min,
+-                adjustment_step_max
++                (hold_shape > T(0) && hold_gap > T(0) && rpf_driver_on() && regime_.init && !regime_.holding)
++                    ? adjustment_step_max * T(regime_.step_frac) : adjustment_step_max
+             );
+             // vy: p_new defaults to price_scale and the rebalance body runs
+             // only if the step-limited move actually changes it (the integer
