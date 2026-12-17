@@ -13,3 +13,5 @@ ramp-ablation/*/eval/
 ramp-ablation/logs*/
 v15-rescore/eval/
 v15-rescore/logs/
+v15-rescore-all/eval/
+v15-rescore-all/logs/
