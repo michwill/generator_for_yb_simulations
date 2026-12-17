@@ -1,0 +1,44 @@
+diff -ruN pa/include/pools/twocrypto_fx/twocrypto.hpp pb/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 17:49:26.365829771 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-17 17:49:26.381560807 +0100
+@@ -183,6 +183,10 @@
+     // min((-r - hold_gap) / hold_ramp_down, 1); r = oracle / scale - 1. A width of 0 releases at full speed at once
+     // (both 0: the binary hold). The storm regime releases at full speed.
+     T hold_ramp_down = Traits::ZERO();
++    // hold_enable > 0 (research, 2026-12-17): the hold is on even at hold_gap 0 (then: released at once on any dip below
++    // price_scale). The hold is on if hold_enable > 0 or hold_gap > 0, so a run that never set it is as before.
++    T hold_enable = Traits::ZERO();
++    bool hold_on() const { return hold_gap > T(0) || hold_enable > T(0); }
+     // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
+     double profit_sum_{0.0};
+     double profit_rpf_sum_{0.0};
+@@ -295,7 +299,7 @@
+     bool regime_hot_now() const { return rpf_driver_on() && regime_.init && regime_.hot; }
+     bool regime_detached_now() const {
+         return rpf_driver_on() && regime_.init &&
+-               (regime_.detached || regime_.trd_detached || (hold_gap > T(0) && !regime_.holding));
++               (regime_.detached || regime_.trd_detached || (hold_on() && !regime_.holding));
+     }
+     bool shock_on() const {
+         if constexpr (std::is_floating_point_v<T>) return shock_k > T(0) && reserve_target > T(0);
+@@ -377,7 +381,7 @@
+                 g.trd_detached = !g.detached && !g.hot && trd_detach > T(0) && trd_detached_ext;
+                 g.rpf = static_cast<double>(g.detached ? detach_rpf
+                                                        : (g.hot ? hot_rpf : (g.trd_detached ? T(0) : refill_rpf(reserve_level()))));
+-                if (hold_gap > T(0) && ps > 0.0) {
++                if (hold_on() && ps > 0.0) {
+                     const double r = static_cast<double>(price_oracle) / ps - 1.0;  // < 0: the scale above the oracle
+                     const bool release = g.hot || r <= -static_cast<double>(hold_gap) ||
+                                          (hold_up > T(0) && r >= static_cast<double>(hold_up));
+@@ -1694,9 +1698,9 @@
+                 price_oracle,
+                 price_scale,
+                 PoolTraits<T>::PRECISION(),
+-                (hold_gap > T(0) && rpf_driver_on() && regime_.init && regime_.holding) ? adjustment_step_max
++                (hold_on() && rpf_driver_on() && regime_.init && regime_.holding) ? adjustment_step_max
+                                                                                          : adjustment_step_min,
+-                (hold_shape > T(0) && hold_gap > T(0) && rpf_driver_on() && regime_.init && !regime_.holding)
++                (hold_shape > T(0) && hold_on() && rpf_driver_on() && regime_.init && !regime_.holding)
+                     ? adjustment_step_max * T(regime_.step_frac) : adjustment_step_max
+             );
+             // vy: p_new defaults to price_scale and the rebalance body runs

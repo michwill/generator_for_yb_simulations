@@ -18,6 +18,8 @@
 #                                      (over hold_ramp), the hold kept below it (0: off)
 #   patches/twocrypto-hold-ramp2.patch, harness-yb-hold-ramp2.patch  hold_shape 5: linear ramps after both thresholds,
 #                                      up over hold_ramp and down over pool.hold_ramp_down (widths 0: the binary hold)
+#   patches/twocrypto-hold-enable.patch, harness-yb-hold-enable.patch  pool.hold_enable: the hold on even at hold_gap 0
+#                                      (on if hold_enable > 0 or hold_gap > 0; unset: as before)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed) and lag_lean (policies/lag_lean.hpp, report_lean with a base
 # fee that rises while price_scale lags the report) and vol_lean (policies/vol_lean.hpp, report_lean with a base fee that
@@ -48,6 +50,7 @@ patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-shape.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-ramp.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-ramp2.patch"
+patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-enable.patch"
 cp "$here/policies/"*.hpp "$tci/include/pools/twocrypto_fx/policies/"
 rsync -a --exclude build --exclude .git "$cfs/curve-fx-arb-harness/" "$src/"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"
@@ -60,6 +63,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-shape.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-ramp.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-ramp2.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-enable.patch"
 build=""
 for pol in report_lean rate_lean lag_lean vol_lean; do
   dir=$src/build/${pol/_/-}

@@ -64,6 +64,9 @@ PARAMS = {p.name: p for p in [
     Param("hold_shape", "pool.hold_shape", 0.0, 5.0, "lin", 0.0, integer=True),
     Param("hold_ramp", "pool.hold_ramp", 0.0, 0.10, "sq", 0.0),
     Param("hold_ramp_down", "pool.hold_ramp_down", 0.0, 0.10, "sq", 0.0),
+    # The hold on even at hold_gap 0 (patches/*-hold-enable.patch): on if hold_enable > 0 or hold_gap > 0. Hold searches
+    # fix it at 1 (--fixed hold_enable=1), so a release gap of 0 means release at once instead of switching the hold off.
+    Param("hold_enable", "pool.hold_enable", 0.0, 1.0, "lin", 0.0, integer=True),
     Param("fast_hl", "policy_params.4", 600.0, 86400.0, "log", 7200.0, integer=True),     # 10 min .. 1 day
     Param("slow_ratio", "policy_params.5", 1.0, 20.0, "log", 2.5),                         # slow = fast x ratio
     # optional dimensions (--dims): live values from sim/cbbtc-live-pyth.toml

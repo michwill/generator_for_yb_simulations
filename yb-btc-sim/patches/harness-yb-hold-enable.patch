@@ -1,0 +1,80 @@
+diff -ruN ha/cpp/include/harness/event_loop.hpp hb/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-17 17:49:26.369506235 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-17 17:49:26.382151665 +0100
+@@ -1092,7 +1092,7 @@
+         yb->reserve.sample(t, level, static_cast<double>(pool.reserve_target),
+                            static_cast<double>(pool.effective_rpf(pool.reserve_level())),
+                            pool.regime_on() ? ((pool.regime_closed() || pool.regime_hot_now()) ? 1 : 0) : -1,
+-                           (pool.detach_gap > 0 || pool.trd_detach > 0 || pool.hold_gap > 0)
++                           (pool.detach_gap > 0 || pool.trd_detach > 0 || pool.hold_on())
+                                ? (pool.regime_detached_now() ? 1 : 0) : -1);
+     };
+     const auto yb_fundamental_coin1 = [&](const auto& market) -> double {
+diff -ruN ha/cpp/include/harness/runner.hpp hb/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-17 17:49:26.368771905 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-17 17:49:26.381986218 +0100
+@@ -340,6 +340,7 @@
+                 pool.hold_shape = pool_init.hold_shape;
+                 pool.hold_ramp = pool_init.hold_ramp;
+                 pool.hold_ramp_down = pool_init.hold_ramp_down;
++                pool.hold_enable = pool_init.hold_enable;
+                 if (pool_init.reserve > T(0) && pool_init.reserve_seed != T(0)) pool.seed_reserve(pool_init.reserve);
+                 else if (pool_init.reserve > T(0)) pool.reserve_target = pool_init.reserve;  // empty: the RPF fills it
+             } else {
+diff -ruN ha/cpp/include/pools/pool_config_parse.hpp hb/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-17 17:49:26.368136379 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-17 17:49:26.381874586 +0100
+@@ -302,7 +302,8 @@
+             "regime_short_hl", "regime_long_hl", "regime_hot", "regime_trend",
+             "shock_k", "shock_follow", "shock_hold", "shock_quiet", "gate_static_rpf",
+             "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
+-            "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape", "hold_ramp", "hold_ramp_down"
++            "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape", "hold_ramp", "hold_ramp_down",
++            "hold_enable"
+         },
+         "pool override"
+     );
+@@ -424,6 +425,7 @@
+     if (auto* v = pool.if_contains("hold_shape")) out_pool.hold_shape = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_ramp")) out_pool.hold_ramp = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_ramp_down")) out_pool.hold_ramp_down = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("hold_enable")) out_pool.hold_enable = parse_plain_real<T>(*v);
+     if (!(out_pool.hold_ramp_down >= T(0))) throw std::runtime_error("hold_ramp_down must be >= 0");
+     if (!(out_pool.hold_ramp >= T(0))) throw std::runtime_error("hold_ramp must be >= 0");
+     if (!(out_pool.hold_shape >= T(0) && out_pool.hold_shape <= T(5))) throw std::runtime_error("hold_shape must be 0..5");
+@@ -520,6 +522,7 @@
+         HoldShape = 1ull << 46,
+         HoldRamp = 1ull << 47,
+         HoldRampDown = 1ull << 48,
++        HoldEnable = 1ull << 49,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -591,6 +594,7 @@
+         if (pool_fields & HoldShape) target_pool.hold_shape = pool.hold_shape;
+         if (pool_fields & HoldRamp) target_pool.hold_ramp = pool.hold_ramp;
+         if (pool_fields & HoldRampDown) target_pool.hold_ramp_down = pool.hold_ramp_down;
++        if (pool_fields & HoldEnable) target_pool.hold_enable = pool.hold_enable;
+         if (pool_fields & HotExit) target_pool.hot_exit = pool.hot_exit;
+         if (pool_fields & RpfUpdateS) target_pool.rpf_update_s = pool.rpf_update_s;
+         if (pool_fields & ReserveSeed) target_pool.reserve_seed = pool.reserve_seed;
+@@ -682,6 +686,7 @@
+     if (has("hold_shape")) out.pool_fields |= PoolOverride<T>::HoldShape;
+     if (has("hold_ramp")) out.pool_fields |= PoolOverride<T>::HoldRamp;
+     if (has("hold_ramp_down")) out.pool_fields |= PoolOverride<T>::HoldRampDown;
++    if (has("hold_enable")) out.pool_fields |= PoolOverride<T>::HoldEnable;
+     if (has("hot_exit")) out.pool_fields |= PoolOverride<T>::HotExit;
+     if (has("rpf_update_s")) out.pool_fields |= PoolOverride<T>::RpfUpdateS;
+     if (has("reserve_seed")) out.pool_fields |= PoolOverride<T>::ReserveSeed;
+diff -ruN ha/cpp/include/pools/pool_init.hpp hb/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-17 17:49:26.367050784 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-17 17:49:26.381685688 +0100
+@@ -145,6 +145,8 @@
+     T hold_ramp{T(0)};
+     // hold_shape 5: linear ramps after both thresholds, up over hold_ramp and down over hold_ramp_down (research).
+     T hold_ramp_down{T(0)};
++    // The hold on even at hold_gap 0 (released at once on any dip); on if hold_enable > 0 or hold_gap > 0 (research).
++    T hold_enable{T(0)};
+ };
+ 
+ } // namespace pools
