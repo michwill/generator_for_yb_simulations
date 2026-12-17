@@ -27,7 +27,7 @@ def pick_desc(run: str) -> str:
     use_bounds(cfg.get("bounds", ""))
     d = describe(cfg["dims"].split(","), json.loads((HERE / run / "chosen.json").read_text()))
     keep = ("RPF ", "fee ", "hold_up", "adj_step_max", "LevAMM fee")
-    name = next(l.split("(search")[0].strip("-> ").strip() for l in (HERE / run / "finalists.txt").read_text().splitlines()
+    name = next(l[3:].split("  ")[0].split(" (search")[0].strip() for l in (HERE / run / "finalists.txt").read_text().splitlines()
                 if l.startswith("->"))
     return name + ": " + ", ".join(p.strip() for p in d.split(", ") if p.strip().startswith(keep))
 
