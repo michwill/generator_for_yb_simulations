@@ -32,7 +32,10 @@ With "floors15" (user request, 2026-12-17): the same search (hold switch on, mix
 3, 3.5, 4 and 5%, to see the yields and TRDs at each: minhold-en-mix-y2026-v15-f<30|35|40|50>w-live and
 results/night24-2026-12-17.sh.
 
-    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15 | enable | floors15]
+With "floors15b" (user request, 2026-12-17): the same at 2% and 1.5%, minhold-en-mix-y2026-v15-f<20|15>w-live and
+results/night25-2026-12-17.sh (it waits for night24 to end).
+
+    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15 | enable | floors15 | floors15b]
 """
 import json
 import sys
@@ -67,6 +70,8 @@ def main() -> None:
         return enable()
     if sys.argv[1:] == ["floors15"]:
         return floors15()
+    if sys.argv[1:] == ["floors15b"]:
+        return floors15((0.02, 0.015), "night25", "night24")
     import space
     space.use_bounds("rpf=0.1:0.6")
     hold_u = [space.PARAMS["hold_gap"].coord(HOLD[0]), space.PARAMS["hold_up"].coord(HOLD[1])]
@@ -349,12 +354,12 @@ echo "$(date -u +%H:%M) night23 done"
     print(name)
 
 
-def floors15() -> None:
+def floors15(floors=(0.03, 0.035, 0.04, 0.05), chain="night24", after="") -> None:
     src = "minhold-en-mix-y2026-v15-f25w-live"
     t = (HERE / src / "launch.sh").read_text()
     v = (HERE / src / "validate-chain.sh").read_text()
     runs = []
-    for floor in (0.03, 0.035, 0.04, 0.05):
+    for floor in floors:
         tag = f"f{round(floor * 1000):02d}w" if floor * 1000 % 10 else f"f{round(floor * 100) * 10:02d}w"
         name = f"minhold-en-mix-y2026-v15-{tag}-live"
         d = HERE / name
@@ -371,17 +376,20 @@ def floors15() -> None:
         vv = v.replace(src, name).replace("least 2.5% and", f"least {floor:.1%} and")
         (d / "validate-chain.sh").write_text(vv)
         runs.append(name)
-    (HERE / "night24-2026-12-17.sh").write_text(f"""#!/usr/bin/env bash
-# User request, 2026-12-17: the v15 hold search (hold_enable 1, mixed metric, from live) at score floors 3, 3.5, 4, 5%.
+    wait = (f'until grep -q "{after} done" {after}.log 2>/dev/null; do sleep 60; done\n'
+            f'echo "$(date -u +%H:%M) {after} done, starting"\n') if after else ""
+    (HERE / f"{chain}-2026-12-17.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-17: the v15 hold search (hold_enable 1, mixed metric, from live) at score floors
+# {', '.join(f'{f:.1%}' for f in floors)}{f' (after {after})' if after else ''}.
 cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
-for RUN in {' '.join(runs)}; do
+{wait}for RUN in {' '.join(runs)}; do
   echo "$(date -u +%H:%M) $RUN start"
   bash $RUN/launch.sh > $RUN/driver.log 2>&1
   grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; continue; }}
   bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
   echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
 done
-echo "$(date -u +%H:%M) night24 done"
+echo "$(date -u +%H:%M) {chain} done"
 """)
     print("\n".join(runs))
 
