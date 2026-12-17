@@ -1,6 +1,7 @@
 """The v15 hold picks across score floors (user request, 2026-12-17): for each floor's run, the pick's settings and, each
-at its own fee, on held-out F4 v15 (4001-5000) and Gen A 2026 (2001-2500): the score, APY, net yield, the mixed metric
-and the year's max TRD by path percentile; on the real 2026 tape (both feeds): the APY and the max / end TRD. Writes
+at its own fee, on held-out F4 v15 (4001-5000) and Gen A 2026 (2001-2500): the score, APY, the peg expense (the cost
+of the peg pressure, APY less the net yield), the net yield, the mixed metric
+and the year's max TRD by path percentile; on the real 2026 tape (both feeds): the APY, the peg expense and the max / end TRD. Writes
 results/floor-compare-v15.txt.
 
     cd yb-btc-sim && SCAN_F4=v15 uv run python scans/opt_cma/results/floor_compare.py
@@ -38,8 +39,8 @@ def main() -> None:
     for f, r in done:
         L.append(f"  {f:g}%: {pick_desc(r)}")
     for sfx, src in (("", "F4 v15 held-out 4001-5000"), ("-gena", "Gen A 2026 2001-2500")):
-        L += ["", f"{src}: score, APY, net; mixed metric of the weekly TRD; the year's max TRD by path percentile",
-              f"{'floor':>6s} {'fee bp':>6s} {'score':>6s} {'APY':>6s} {'net':>6s} {'mixed':>6s} | {'max TRD: med':>12s} {'p90':>6s} "
+        L += ["", f"{src}: score, APY, peg expense, net; mixed metric of the weekly TRD; the year's max TRD by path percentile",
+              f"{'floor':>6s} {'fee bp':>6s} {'score':>6s} {'APY':>6s} {'peg':>6s} {'net':>6s} {'mixed':>6s} | {'max TRD: med':>12s} {'p90':>6s} "
               f"{'p99':>6s} {'worst':>6s} {'>=30%':>6s} {'>=50%':>6s}"]
         for lab, r, live in rows:
             P, z, j, c = C.col(r, sfx, live)
@@ -47,14 +48,14 @@ def main() -> None:
             m = np.sort(P["trd_max"][:, c, j].astype(float)); n = len(m)
             w = np.sort(P["trd7"][:, c, j].astype(float))
             mix = np.sqrt(w[int(.65 * n):].mean() * w[:int(.9 * n)].mean())  # sqrt(worst 35% x best 90%), the objective
-            L.append(f"{lab:>6s} {s['fee'] * 1e4:6.0f} {s['score']:6.2%} {s['apy']:6.2%} {s['net']:6.2%} {mix:6.1%} | "
+            L.append(f"{lab:>6s} {s['fee'] * 1e4:6.0f} {s['score']:6.2%} {s['apy']:6.2%} {s['apy'] - s['net']:6.2%} {s['net']:6.2%} {mix:6.1%} | "
                      f"{m[n // 2]:12.1%} {m[int(.9 * n)]:6.1%} {m[int(.99 * n)]:6.1%} {m[-1]:6.1%} {np.mean(m >= .3):6.1%} "
                      f"{np.mean(m >= .5):6.1%}")
-    L += ["", "real 2026 tape: APY (pricePerShare) and max / end TRD; Binance feed | Pyth feed"]
+    L += ["", "real 2026 tape: APY (pricePerShare), peg expense and max / end TRD; Binance feed | Pyth feed"]
     for lab, r, live in rows:
         a, b = C.real_stats(r, "real", live), C.real_stats(r, "real-pyth", live)
-        L.append(f"{lab:>6s}  APY {a['apy']:6.2%}  TRD max {a['max']:5.1%} end {a['end']:5.1%} | APY {b['apy']:6.2%}  "
-                 f"TRD max {b['max']:5.1%} end {b['end']:5.1%}")
+        L.append(f"{lab:>6s}  APY {a['apy']:6.2%} peg {a['peg']:5.2%}  TRD max {a['max']:5.1%} end {a['end']:5.1%} | "
+                 f"APY {b['apy']:6.2%} peg {b['peg']:5.2%}  TRD max {b['max']:5.1%} end {b['end']:5.1%}")
     (HERE / "floor-compare-v15.txt").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
