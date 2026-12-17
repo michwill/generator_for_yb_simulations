@@ -44,7 +44,12 @@ def main() -> None:
     for d, (src, cands, _) in jobs.items():
         (OUT / d).mkdir(parents=True, exist_ok=True)
         json.dump({"source": src, "candidates": cands, "fees": []}, open(OUT / d / "gen.json", "w"))
-    args = Namespace(hosts="", procs=4, workers=8, stall=900, local=True, run="hold-shape")
+    # locally (measured 2026-12-17): the cost per path is ~4-5 s on one core (writing and parsing its 700 MB of inputs),
+    # the threads only span that path's settings; 8 paths x 2 threads with the inputs in RAM (/dev/shm) did best
+    # (46 paths/min, against 24 for 1 x 16 and 37 for 4 x 4 on disk)
+    procs, workers = int(os.environ.get("LOCAL_PROCS", 8)), int(os.environ.get("LOCAL_WORKERS", 16))
+    os.environ.setdefault("SYNTH_SCRATCH", "/dev/shm")
+    args = Namespace(hosts="", procs=procs, workers=workers, stall=900, local=True, run="hold-shape")
     O.evaluate_jobs([(OUT / d / "gen.json", OUT / d / "eval", jobs[d][2], jobs[d][0])
                      for d in (("f4", "gena", "real") if gena else ("f4", "real"))],
                     args, OUT / "logs")

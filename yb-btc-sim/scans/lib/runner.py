@@ -36,6 +36,8 @@ FXOPT = ROOT / "curve-fx-sim/curve-fx-optimization"
 FXOPT_CMD = ([str(FXOPT / ".venv/bin/fxopt")] if (FXOPT / ".venv/bin/fxopt").exists()
              else ["uv", "run", "--project", str(FXOPT), "--no-sync", "fxopt"])
 SCRATCH = Path(os.environ.get("SYNTH_SCRATCH", tempfile.gettempdir())) / "yb-scan-2026"
+# the evaluator wrapper needs an executable filesystem: /tmp, not SYNTH_SCRATCH, which may be a noexec tmpfs (/dev/shm)
+WRAPPER_DIR = Path(os.environ.get("SYNTH_WRAPPER_DIR", tempfile.gettempdir())) / "yb-scan-2026"
 # the evaluator with the price-pressure and TRD metrics: scripts/build_pressure_evaluator.sh
 EVALUATOR = ROOT / "build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64"
 LIB: Library | None = None
@@ -48,7 +50,8 @@ def evaluator_wrapper(evaluator: Path) -> Path:
     fxopt passes nix-ld's library path to its children, and that libstdc++ can need a newer glibc than the one the
     evaluator was built against; without the variable the evaluator uses the libraries it was linked with. One wrapper
     per evaluator (its build directory names it), so scans of different policies can share a host."""
-    path = SCRATCH / f"arb_evaluator_f64-{evaluator.parent.name}"
+    WRAPPER_DIR.mkdir(parents=True, exist_ok=True)
+    path = WRAPPER_DIR / f"arb_evaluator_f64-{evaluator.parent.name}"
     text = f"#!/bin/sh\nunset LD_LIBRARY_PATH\nexec {evaluator} \"$@\"\n"
     if not (path.exists() and path.read_text() == text):
         # written aside and renamed into place: another scan on this host may be executing the wrapper right now
