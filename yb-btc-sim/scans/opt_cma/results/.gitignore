@@ -11,3 +11,5 @@ hold-ramp/logs/
 hold-ramp/traces/
 ramp-ablation/*/eval/
 ramp-ablation/logs*/
+v15-rescore/eval/
+v15-rescore/logs/
