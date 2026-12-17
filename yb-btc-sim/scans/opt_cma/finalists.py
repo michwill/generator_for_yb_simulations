@@ -47,7 +47,7 @@ def finalists(run: Path, top: int, min_dist: float) -> tuple[list[str], list[lis
     es = pickle.loads((run / "cma.pkl").read_bytes())["es"]
     names.append("final CMA-ES mean")
     us.append([float(min(1.0, max(0.0, v))) for v in es.mean])
-    key = (lambda h: h["q"]) if cfg.get("minimize_tail") else (lambda h: -h["value"])
+    key = (lambda h: h["q"]) if cfg.get("minimize_tail") and not cfg.get("floor_soft") else (lambda h: -h["value"])
     for h in sorted((h for h in H if h["feasible"]), key=key):
         if len(names) >= top + 2:
             break
@@ -111,7 +111,19 @@ def main() -> None:
     floor = cfg.get("floor", 0.0)
     n = len(us)
     tied: list[int] = []  # the tie-break's tied candidates (--tie-se), marked ~
-    if cfg.get("minimize_tail"):
+    if cfg.get("minimize_tail") and cfg.get("floor_soft"):  # the smooth floor: the tail x the multiplier, the cap hard
+        w, a = cfg["floor_soft"], cfg.get("floor_a", 0.1)
+        mult = 1.0 + a * np.logaddexp(0.0, (floor - Vmin) / w)
+        ok = [c for c in range(n) if np.isfinite(Q[c]) and np.isfinite(Vmin[c])]
+        if cfg.get("tail_cap_q"):
+            rel = cfg.get("tail_cap_rel", 1.0)
+            ok = [c for c in ok if all(wc[c] <= rel * wc[-1] for wc in worst)]
+        pick = min(ok, key=lambda c: Q[c] * mult[c]) if ok else int(np.argmin(Q[:n]))
+        rule = (f"the lowest tail x (1 + {a:g} softplus(({floor:.2%} - score) / {w:.2%})) (smooth floor)"
+                + (f", {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
+                   if cfg.get("tail_cap_q") else ""))
+        rule += "; soft objective " + ", ".join(f"{names[c].split(' (')[0]} {Q[c] * mult[c]:.2%}" for c in ok)
+    elif cfg.get("minimize_tail"):
         ok = [c for c in range(n) if Vmin[c] >= floor]
         if cfg.get("tail_cap_q"):  # and each source's worst tail within the cap of live's on the same paths
             rel = cfg.get("tail_cap_rel", 1.0)

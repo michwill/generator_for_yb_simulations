@@ -17,3 +17,5 @@ v15-rescore-all/eval/
 v15-rescore-all/logs/
 pooled-repick/*/eval/
 pooled-repick/*/logs/
+test-set/*/*/eval/
+test-set/*/*/logs/

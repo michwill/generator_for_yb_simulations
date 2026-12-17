@@ -35,7 +35,12 @@ results/night24-2026-12-17.sh.
 With "floors15b" (user request, 2026-12-17): the same at 2% and 1.5%, minhold-en-mix-y2026-v15-f<20|15>w-live and
 results/night25-2026-12-17.sh (it waits for night24 to end).
 
-    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15 | enable | floors15 | floors15b]
+With "soft" (user idea, 2026-12-18): the smooth score floor (optimize.py --floor-soft): minimise the mixed metric x
+(1 + 0.1 softplus((2% - score) / 0.25%)), which lands near a 2.5% score; the pick stage the same on 4000 fresh paths
+(6001-10000); then the untouched test set (test_set.py) for the pick, g48c4, g43c15, g48c11 and g46c3:
+minhold-soft-mix-y2026-v15-f25s-live and results/night27-2026-12-18.sh.
+
+    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15 | enable | floors15 | floors15b | soft]
 """
 import json
 import sys
@@ -70,6 +75,8 @@ def main() -> None:
         return enable()
     if sys.argv[1:] == ["floors15"]:
         return floors15()
+    if sys.argv[1:] == ["soft"]:
+        return soft()
     if sys.argv[1:] == ["floors15b"]:
         return floors15((0.02, 0.015), "night25", "night24")
     import space
@@ -392,6 +399,51 @@ done
 echo "$(date -u +%H:%M) {chain} done"
 """)
     print("\n".join(runs))
+
+
+def soft() -> None:
+    src, name = "minhold-en-mix-y2026-v15-f25w-live", "minhold-soft-mix-y2026-v15-f25s-live"
+    d = HERE / name
+    d.mkdir(exist_ok=True)
+    s = (HERE / src / "launch.sh").read_text()
+    head = s[s.index("# " + src):s.index("cd ~/generator_for_yb_simulations")]
+    s = s.replace(head, f"# {name} (user idea, 2026-12-18): {src} with a smooth score floor: minimise the mixed metric x\n"
+                        f"# (1 + 0.1 softplus((2% - score) / 0.25%)) (lands near a 2.5% score), the worst 25% within live's (hard);\n"
+                        f"# hold switch on; from live with the hold at 0.1% / 5%; sigma0 0.2, 50 generations; 48 paths per blade.\n")
+    for old, new in ((f"--run {src} ", f"--run {name} "),
+                     ("--floor 0.025 ", "--floor 0.02 --floor-soft 0.0025 --floor-a 0.1 ")):
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    (d / "launch.sh").write_text(s)
+    v = (HERE / src / "validate-chain.sh").read_text().replace(src, name)
+    old = f"finalists.py --run {name} --ids 6001-7000 --hosts $H \\\n  --procs 16 --workers 112"
+    assert v.count(old) == 1, old
+    v = v.replace(old, f"finalists.py --run {name} --ids 6001-10000 --hosts $H \\\n  --procs 48 --workers 128")
+    v = v.replace("the lowest sqrt(", "the lowest (smooth floor) sqrt(").replace("(F4 6001-7000)", "(F4 6001-10000)")
+    (d / "validate-chain.sh").write_text(v)
+    specs = f"{name} minhold-mix-y2026-v15-f25w-live minhold-mix-y2026-v15-f25w-g40c11 " \
+            "minhold-mix-y2026-v15-f25w-g40c11:g48c11 minhold-mix-y2026-v15-f25w-live:g46c3"
+    (HERE / "night27-2026-12-18.sh").write_text(f"""#!/usr/bin/env bash
+# User idea, 2026-12-18: the v15 hold search with a smooth score floor (near 2.5%), its checks, then the untouched test
+# set for its pick against g48c4, g43c15, g48c11 and g46c3 (test_set.py).
+cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
+RUN={name}
+echo "$(date -u +%H:%M) $RUN start"
+bash $RUN/launch.sh > $RUN/driver.log 2>&1
+grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; exit 1; }}
+bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
+echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
+cd ~/generator_for_yb_simulations/yb-btc-sim
+H=blade-a10,blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-b10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9
+export SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_KLINES=$HOME/data/gena-native-ext SCAN_F4=v15
+T="nice -n 10 .venv/bin/python scans/opt_cma/results/test_set.py --name soft25 {specs}"
+mkdir -p scans/opt_cma/results/test-set/soft25
+$T --hosts $H > scans/opt_cma/results/test-set/soft25/run.log 2>&1 || echo "$(date -u +%H:%M) test set failed"
+SCAN_ORACLE=pyth $T --pyth --hosts $H >> scans/opt_cma/results/test-set/soft25/run.log 2>&1 || echo "$(date -u +%H:%M) pyth failed"
+$T --summary > scans/opt_cma/results/test-set/soft25/summary.log 2>&1 || echo "$(date -u +%H:%M) summary failed"
+echo "$(date -u +%H:%M) night27 done"
+""")
+    print(name)
 
 
 if __name__ == "__main__":

@@ -254,6 +254,13 @@ def main() -> None:
     ap.add_argument("--floor-lam", type=float, default=10.0,
                     help="with --minimize-tail: below the floor a candidate ranks under every feasible one (value "
                          "-10 - floor_lam x shortfall)")
+    ap.add_argument("--floor-soft", type=float, default=0.0,
+                    help="with --minimize-tail: a smooth floor of this width w instead of the hard one (user idea, "
+                         "2026-12-18): minimise the mask statistic x (1 + floor_a softplus((floor - objective) / w)); "
+                         "--floor is then the ramp's centre and the optimum lands ~2 w above it; the tail cap stays hard "
+                         "(0: the hard floor)")
+    ap.add_argument("--floor-a", type=float, default=0.1, help="with --floor-soft: the ramp's strength (the multiplier "
+                    "grows by floor_a per w below the centre)")
     ap.add_argument("--loss-cap", type=float, default=0.0,
                     help="a hard cap on total redemption loss: a candidate is feasible only if fewer than this share of "
                          "paths (on each source) reach a highest TRD of --loss-trd anywhere (0: off; fee searched only)")
@@ -304,7 +311,8 @@ def main() -> None:
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam",
-                    "minimize_tail", "floor", "floor_lam", "tail_both", "floor_each", "tail_cap_q", "tail_cap_rel",
+                    "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "tail_both", "floor_each",
+                    "tail_cap_q", "tail_cap_rel",
                     "start_u", "design", "design_n"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
         args.mask_stat = cfg.get("mask_stat", "pct")  # runs before the option: the percentile
@@ -466,8 +474,15 @@ def main() -> None:
                 # strict: below the floor (or over the cap) ranks under every candidate within both (CMA-ES uses only
                 # the ranking), and among themselves by how far short they fall
                 ok = short == 0 and np.isfinite(q)
-                res.append({"value": -q if ok else -10.0 - args.floor_lam * short, "raw": v, "q": q, "excess": short,
-                            "within": bool(short == 0), "feasible": bool(short == 0 and np.isfinite(q)), **capped,
+                value, within = (-q if ok else -10.0 - args.floor_lam * short), bool(short == 0)
+                if args.floor_soft > 0:  # smooth: only the cap is hard, the floor a multiplier on the tail
+                    over_ = capped.get("tail_over", 0.0)
+                    ok = over_ == 0 and np.isfinite(q) and np.isfinite(v)
+                    mult = 1.0 + args.floor_a * float(np.logaddexp(0.0, (args.floor - v) / args.floor_soft)) if ok else np.nan
+                    value = -q * mult if ok else -10.0 - args.floor_lam * (over_ if np.isfinite(v) else 1.0)
+                    within, capped = bool(np.isfinite(v) and v >= args.floor), capped | {"soft_mult": mult}
+                res.append({"value": value, "raw": v, "q": q, "excess": short,
+                            "within": within, "feasible": bool(ok), **capped,
                             "fee": float(cands[c][FEE_KEY]), "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0]),
                             **({"value_1": float(V1[c, 0]), "value_2": float(V2[c, 0]), "q_1": float(Qm[c, 0]),
                                 "q_2": float(Q2[c, 0])} if two else {})})
@@ -542,7 +557,7 @@ def main() -> None:
                    f"; objectives {best.get('value_1', float('nan')):+.2%} / {best.get('value_2', float('nan')):+.2%}]"
                    if two else "")
             print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s ({t_paths:.0f} on the paths), {len(got)}{f' + {len(got2)}' if two else ''} paths, "
-                  f"{sum(r['feasible'] for r in res)}/"
+                  f"{sum(r['within'] for r in res)}/"
                   f"{len(res)} at the floor or above; best: {mask_label(args.mask_q, args.mask_stat)} "
                   f"{best.get('q', float('nan')):.2%} (live {live_ref['q']:.2%}){per}, objective "
                   f"{best.get('raw', float('nan')):+.3%} (live {live_ref['value']:+.3%}), sigma {es.sigma:.3f} | "
