@@ -46,6 +46,7 @@ VOTE_S = 7 * 86400
 DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,"
         "relev_fee,hold_gap,hold_up,A")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
 A_RAMP_S = 7 * 86400  # the ramp to a new year's A, from 1 January
+PATIENCE = 15  # a search ends once its best has not improved for this many generations (at most --gens)
 A_LO, A_HI = 5000.0, 500000.0
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
@@ -66,7 +67,8 @@ def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
 def search_args(gens: int, a_prev: float | None = None) -> list[str]:
     lo, hi = a_bounds(a_prev)
     return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", f"rpf=0.1:0.6,A={lo:g}:{hi:g}", "--fixed", "hold_enable=1",
-            "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--mask-q", "65", "--mask-stat",
+            "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--patience", str(PATIENCE),
+            "--mask-q", "65", "--mask-stat",
             "geocvar", "--fee-mode", "searched", "--minimize-tail", "--floor", "0.02", "--floor-soft", "0.0025",
             "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1",
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
@@ -195,7 +197,7 @@ def main() -> None:
     ap.add_argument("--local", action="store_true")
     ap.add_argument("--first", default="2020-01")
     ap.add_argument("--last", default="2026-07")
-    ap.add_argument("--gens", type=int, default=50)
+    ap.add_argument("--gens", type=int, default=100)
     ap.add_argument("--search-ids", default="1-2000")
     ap.add_argument("--val-ids", default="6001-10000")
     ap.add_argument("--report", action="store_true")

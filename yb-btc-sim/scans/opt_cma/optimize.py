@@ -294,6 +294,8 @@ def main() -> None:
     ap.add_argument("--fixed", default="", help='unsearched parameters held at other values than live\'s in every '
                     'candidate but the live pool, "name=value,..." (space.PARAMS names)')
     ap.add_argument("--generations", type=int, default=60)
+    ap.add_argument("--patience", type=int, default=0, help="stop once the best has not improved for this many "
+                    "generations (0: run all --generations; 2026-12-18, the walk-forward's harder windows)")
     ap.add_argument("--objective", default="trd_adj", choices=list(OBJECTIVES),
                     help="trd_adj: mean yb_apy_trd_adj; gm60: median yb_apy_gm60; gm60_adj: that less the peg expense")
     ap.add_argument("--mask-q", type=float, default=90.0, help="the percentile of yb_trd_max_7d the mask caps")
@@ -413,7 +415,9 @@ def main() -> None:
              if args.minimize_tail else "")
           + (f"; total loss (highest TRD >= {args.loss_trd:.0%}) on fewer than {args.loss_cap:.1%} of paths"
              + (" on each source" if two else "") if args.loss_cap > 0 else ""), flush=True)
-    while gen < args.generations and (sobol is not None or not es.stop()):
+    stale = lambda: (args.patience > 0 and "gen" in best  # noqa: E731
+                     and gen - 1 - best["gen"] >= args.patience)  # generations since the best improved
+    while gen < args.generations and (sobol is not None or not es.stop()) and not stale():
         t0 = time.time()
         X = list(sobol.random(args.popsize)) if sobol is not None else es.ask()
         cands = [{**fixed, **candidate(dims, x)} for x in X]
@@ -591,7 +595,8 @@ def main() -> None:
               f"vs live: {best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp", flush=True)
     CLEANER.shutdown(wait=True)
     drop_cache(args)
-    print(f"done: {gen} generations; stop {es.stop()}", flush=True)
+    print(f"done: {gen} generations; stop {es.stop()}"
+          + (f"; no improvement for {args.patience} generations" if stale() else ""), flush=True)
 
 
 if __name__ == "__main__":
