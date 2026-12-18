@@ -114,7 +114,8 @@ def main() -> None:
                                 G=gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]).astype(np.float32),
                                 apy=ext["yb_apy"][:, :, 0].astype(np.float32), trd_max=ext["yb_trd_max"][:, :, 0].astype(np.float32),
                                 pressure=ext["yb_pressure_frac_avg"][:, :, 0].astype(np.float32),
-                                gm60=ext["yb_apy_gm60"][:, :, 0].astype(np.float32), names=np.array(names + ["live (30 bp)"]))
+                                gm60=ext["yb_apy_gm60"][:, :, 0].astype(np.float32),
+                                tail90=ext["yb_trd_tail90_avg"][:, :, 0].astype(np.float32), names=np.array(names + ["live (30 bp)"]))
         pr = np.where(ext["yb_pressure_frac_avg"][:, :, 0] >= 0, ext["yb_pressure_frac_avg"][:, :, 0], np.nan)
         net = np.expm1(np.log1p(np.nanmean(ext["yb_apy"][:, :, 0], axis=0)) - 0.2 * np.nanmean(pr, axis=0))
         per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],
@@ -124,7 +125,7 @@ def main() -> None:
     Q = np.mean([p[2] for p in per], axis=0) if cfg.get("tail_both") else per[0][2]
     V = np.mean([p[3] for p in per], axis=0)
     Vmin = np.min([p[3] for p in per], axis=0) if cfg.get("floor_each") else V
-    floor = cfg.get("floor", 0.0)
+    floor = json.loads((run / "best.json").read_text()).get("floor", cfg.get("floor", 0.0))  # adaptive: where the search ended
     n = len(us)
     tied: list[int] = []  # the tie-break's tied candidates (--tie-se), marked ~
     if cfg.get("minimize_tail") and cfg.get("floor_soft"):  # the smooth floor: the tail x the multiplier, the cap hard

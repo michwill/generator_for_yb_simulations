@@ -1,0 +1,106 @@
+diff -ruN ha/cpp/include/harness/event_loop.hpp hb/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-18 19:02:36.899786433 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-18 19:02:36.912848739 +0100
+@@ -234,6 +234,7 @@
+     std::optional<YbLoopState<T>> yb;
+     if constexpr (EnableYb) {
+         yb.emplace();
++        yb->trd.tail_start = result.t_end > 90ULL * 86400ULL ? result.t_end - 90ULL * 86400ULL : 0;  // the last 90 days
+     }
+     auto donation_growth_since_start = [&](uint64_t ts) -> F {
+         const F elapsed_s = ts > result.t_start
+@@ -1382,6 +1383,7 @@
+         result.yb_trd_max = yb_2l_on ? yb->trd.max() : -1;
+         result.yb_trd_max_7d = yb_2l_on ? yb->trd.max_7d() : -1;
+         result.yb_trd_final = yb_2l_on ? yb->trd.last() : -2;
++        result.yb_trd_tail90_avg = yb_2l_on ? yb->trd.tail_avg() : -2;
+         result.yb_releverage_fee = yb_2l_on ? yb->actor.state().fee : T(0);
+         result.yb_releverage_apy =
+             yb_2l_on ? yb->apy_tracker.apy() : -1.0;
+diff -ruN ha/cpp/include/harness/metrics.hpp hb/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-18 19:02:36.899834174 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-18 19:02:36.913005894 +0100
+@@ -664,6 +664,7 @@
+     double yb_trd_max{-1.0};
+     double yb_trd_max_7d{-1.0};
+     double yb_trd_final{-2.0};
++    double yb_trd_tail90_avg{-2.0};  // the mean TRD over the run's last 90 days
+     double yb_price_scale_hourly_qv{-1.0};
+     double yb_releverage_final_growth{-1.0};
+     uint64_t yb_releverage_trades{0};
+diff -ruN ha/cpp/include/harness/runner.hpp hb/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-18 19:02:36.899867145 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-18 19:02:36.913135818 +0100
+@@ -133,6 +133,7 @@
+     double yb_trd_max{-1.0};
+     double yb_trd_max_7d{-1.0};
+     double yb_trd_final{-2.0};
++    double yb_trd_tail90_avg{-2.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     std::array<double,3> policy_price_counters{-1,-1,-1};
+     double yb_releverage_final_growth{-1.0};
+@@ -431,6 +432,7 @@
+         result.yb_trd_max = loop_result.yb_trd_max;
+         result.yb_trd_max_7d = loop_result.yb_trd_max_7d;
+         result.yb_trd_final = loop_result.yb_trd_final;
++        result.yb_trd_tail90_avg = loop_result.yb_trd_tail90_avg;
+         result.yb_price_scale_hourly_qv = loop_result.yb_price_scale_hourly_qv;
+ #ifdef TWOCRYPTO_POLICY_HEADER
+         result.policy_price_counters = policy_price_diagnostics<pools::twocrypto_fx::ChallengeFeePolicy<T>>(pool.policy,0);
+diff -ruN ha/cpp/include/harness/yb_trd.hpp hb/cpp/include/harness/yb_trd.hpp
+--- a/cpp/include/harness/yb_trd.hpp	2026-12-18 19:02:36.899739735 +0100
++++ b/cpp/include/harness/yb_trd.hpp	2026-12-18 19:02:36.912560138 +0100
+@@ -27,6 +27,10 @@
+     double last_log{0}, last_trd{0}, last_signed{0};
+     uint64_t last_ts{0};
+     bool have{false};
++    // the time-weighted mean TRD (clipped at 0) from tail_start on: the run's last 90 days (harness-yb-trd-tail.patch,
++    // the walk-forward's adaptive floor: does a window end detached?)
++    uint64_t tail_start{UINT64_MAX};
++    double tail_s{0}, tail_dt{0};
+     // the last 7 days as held segments (seconds, TRD x seconds), oldest first
+     static constexpr double WINDOW_S = 7.0 * 86400.0;
+     std::deque<std::pair<double, double>> win;
+@@ -41,6 +45,11 @@
+             trd_s += last_trd * dt;
+             signed_s += last_signed * dt;
+             sampled_s += dt;
++            if (ts > tail_start) {
++                const double d = static_cast<double>(ts - std::max(last_ts, tail_start));
++                tail_s += last_trd * d;
++                tail_dt += d;
++            }
+             win.emplace_back(dt, last_trd * dt);
+             win_dt += dt;
+             win_sum += last_trd * dt;
+@@ -73,6 +82,7 @@
+     double signed_avg() const { return sampled_s > 0 ? signed_s / sampled_s : -2.0; }
+     double max() const { return have ? max_trd : -1.0; }
+     double max_7d() const { return max_7d_trd >= 0 ? max_7d_trd : -1.0; }
++    double tail_avg() const { return tail_dt > 0 ? tail_s / tail_dt : -1.0; }
+     double last() const { return have ? last_signed : -2.0; }
+ };
+ } // namespace arb::harness
+diff -ruN ha/cpp/src/evaluator_core.cpp hb/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-18 19:02:36.900735289 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-18 19:02:36.913249628 +0100
+@@ -240,6 +240,7 @@
+     m["yb_trd_max"] = res.yb_trd_max;
+     m["yb_trd_max_7d"] = res.yb_trd_max_7d;
+     m["yb_trd_final"] = res.yb_trd_final;
++    m["yb_trd_tail90_avg"] = res.yb_trd_tail90_avg;
+     m["yb_price_scale_hourly_qv"] = res.yb_price_scale_hourly_qv;
+     m["policy_target_calls"] = res.policy_price_counters[0];
+     m["policy_actuator_holds"] = res.policy_price_counters[1];
+diff -ruN ha/cpp/src/main.cpp hb/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-18 19:02:36.900847569 +0100
++++ b/cpp/src/main.cpp	2026-12-18 19:02:36.913412629 +0100
+@@ -134,7 +134,7 @@
+     "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
+     "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+     "yb_pressure_time_share", "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share",
+-    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final",
++    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg",
+ 
+     "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",

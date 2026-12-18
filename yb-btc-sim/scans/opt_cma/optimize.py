@@ -214,7 +214,8 @@ def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tupl
 
 
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
-                  "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg")
+                  "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg")
+TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 
 def secondary(ext: dict, c: int, j: int) -> dict:
@@ -230,7 +231,15 @@ def secondary(ext: dict, c: int, j: int) -> dict:
             "market": float(np.nanmean(col("market"))), "market_med": float(np.nanmedian(col("market"))),
             "market_p10": float(np.nanpercentile(col("market"), 10)),
             "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
-            "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan)))}
+            "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan))),
+            **tail_stats(col("yb_trd_tail90_avg"))}
+
+
+def tail_stats(t: np.ndarray) -> dict:
+    """The mean TRD over the last 90 days across paths and the share of paths ending detached (TAIL_TRD); none before
+    the metric existed."""
+    t = t[np.isfinite(t) & (t >= 0)]
+    return {"tail90": float(np.mean(t)), "tail_detached": float(np.mean(t >= TAIL_TRD))} if len(t) else {}
 
 
 def main() -> None:
@@ -269,6 +278,10 @@ def main() -> None:
                          "(0: the hard floor)")
     ap.add_argument("--floor-a", type=float, default=0.1, help="with --floor-soft: the ramp's strength (the multiplier "
                     "grows by floor_a per w below the centre)")
+    ap.add_argument("--floor-adapt", default="", help="trd:share:step:min:every:start (user idea, 2026-12-18): with "
+                    "--floor-soft, when the best's paths end detached (mean TRD over the last 90 days >= trd) on more "
+                    "than `share` of paths, lower the floor's centre by `step` (not below `min`), at most every `every` "
+                    "generations from generation `start` on; e.g. 0.05:0.5:0.005:0:5:10")
     ap.add_argument("--floor-soft-cut", type=float, default=3.0,
                     help="with --floor-soft: below the centre minus this many w a candidate is out, as with the hard "
                          "floor (2026-12-18: a multiplier alone lets a near-zero tail at near-zero yield win, as F4 2020's "
@@ -325,7 +338,8 @@ def main() -> None:
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
-                    "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "tail_both",
+                    "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "floor_adapt",
+                    "tail_both",
                     "floor_each",
                     "tail_cap_q", "tail_cap_rel",
                     "start_u", "design", "design_n"):
@@ -381,6 +395,8 @@ def main() -> None:
         st = pickle.loads(state_file.read_bytes())
         es, gen, cap, live_ref, best = st["es"], st["gen"], st["cap"], st["live"], st["best"]
         live2 = st.get("live2")
+        args.floor = st.get("floor", args.floor)  # the adaptive floor where the search left it
+        last_improve, last_floor_change = st.get("last_improve", best.get("gen", -1)), st.get("last_floor_change", -1)
         print(f"resuming {args.run} at generation {gen}, best {best['value']:.4%}", flush=True)
     else:
         x0 = live_coords(dims)
@@ -394,6 +410,7 @@ def main() -> None:
         es = cma.CMAEvolutionStrategy(x0, args.sigma0,
                                       {"bounds": [0, 1], "popsize": args.popsize, "seed": args.seed, "verbose": -9})
         gen, cap, live_ref, best = 0, None, None, {"value": -np.inf}
+        last_improve = last_floor_change = -1
         live2 = None
     sobol = None
     if args.design == "sobol":  # stage 1: the global map; resumable (the sequence is replayed to where it stopped)
@@ -416,7 +433,11 @@ def main() -> None:
           + (f"; total loss (highest TRD >= {args.loss_trd:.0%}) on fewer than {args.loss_cap:.1%} of paths"
              + (" on each source" if two else "") if args.loss_cap > 0 else ""), flush=True)
     stale = lambda: (args.patience > 0 and "gen" in best  # noqa: E731
-                     and gen - 1 - best["gen"] >= args.patience)  # generations since the best improved
+                     and gen - 1 - last_improve >= args.patience)  # generations since the best (or the floor) changed
+    FA = dict(zip(("trd", "share", "step", "min", "every", "start"), map(float, args.floor_adapt.split(":")))) \
+        if args.floor_adapt else {}
+    global TAIL_TRD
+    TAIL_TRD = FA.get("trd", TAIL_TRD)
     while gen < args.generations and (sobol is not None or not es.stop()) and not stale():
         t0 = time.time()
         X = list(sobol.random(args.popsize)) if sobol is not None else es.ask()
@@ -551,6 +572,7 @@ def main() -> None:
                 fh.write(json.dumps(rec) + "\n")
                 if r["feasible"] and r["value"] > best["value"]:
                     best = rec
+                    last_improve = gen
         np.savez_compressed(run / f"gen-{gen:04d}.npz", ids=np.array(got), trd_adj=A.astype(np.float32),
                             trd7=T.astype(np.float32), objective=args.objective,
                             fees=np.array([float(c[FEE_KEY]) for c in cands]) if searched else np.array(FEES),
@@ -561,10 +583,21 @@ def main() -> None:
                                 trd7=T2.astype(np.float32), objective=args.objective,
                                 fees=np.array([float(c[FEE_KEY]) for c in cands]))
             CLEANER.submit(shutil.rmtree, out2, True)
+        if (FA and "gen" in best and gen >= FA["start"] and gen - last_floor_change >= FA["every"]
+                and best.get("tail_detached_at_fee", 0.0) > FA["share"] and args.floor - FA["step"] >= FA["min"] - 1e-12):
+            # the best still ends detached on most paths: the floor gives (the user's idea: act early, pay in yield)
+            args.floor = round(args.floor - FA["step"], 6)
+            last_floor_change = last_improve = gen
+            if best.get("soft_mult") is not None:  # the best's objective under the new floor
+                best["value"] = -best["q"] * (1.0 + args.floor_a * float(np.logaddexp(
+                    0.0, (args.floor - best["raw"]) / args.floor_soft)))
+            print(f"   floor lowered to {args.floor:.2%}: the best ends detached on {best['tail_detached_at_fee']:.0%} "
+                  f"of paths", flush=True)
         gen += 1
         state_file.write_bytes(pickle.dumps({"es": es, "gen": gen, "cap": cap, "live": live_ref, "best": best,
-                                             "live2": live2}))
-        (run / "best.json").write_text(json.dumps({"live": live_ref, "cap": cap, "best": best,
+                                             "live2": live2, "floor": args.floor, "last_improve": last_improve,
+                                             "last_floor_change": last_floor_change}))
+        (run / "best.json").write_text(json.dumps({"live": live_ref, "cap": cap, "best": best, "floor": args.floor,
                                                    **({"live2": live2} if two else {})}, indent=1))
         vals = [r["value"] for r in res]
         extra = (f"; best's objective {best.get('raw', float('nan')):+.3%}, mask {best.get('q', float('nan')):.2%} "

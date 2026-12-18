@@ -47,6 +47,9 @@ DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,tr
         "relev_fee,hold_gap,hold_up,A")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
 A_RAMP_S = 7 * 86400  # the ramp to a new year's A, from 1 January
 PATIENCE = 15  # a search ends once its best has not improved for this many generations (at most --gens)
+# the adaptive floor (user idea, 2026-12-18): when the best still ends detached (mean TRD over the window's last 90 days
+# >= 5%) on more than half its paths, the floor's centre drops 0.5% (to 0% at most), every 5 generations from the 10th
+FLOOR_ADAPT = "0.05:0.5:0.005:0:5:10"
 A_LO, A_HI = 5000.0, 500000.0
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
@@ -71,6 +74,7 @@ def search_args(gens: int, a_prev: float | None = None) -> list[str]:
             "--mask-q", "65", "--mask-stat",
             "geocvar", "--fee-mode", "searched", "--minimize-tail", "--floor", "0.02", "--floor-soft", "0.0025",
             "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1",
+            "--floor-adapt", FLOOR_ADAPT,
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 
 
