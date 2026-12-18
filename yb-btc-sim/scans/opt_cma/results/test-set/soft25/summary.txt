@@ -1,0 +1,35 @@
+test set (minhold-soft-mix-y2026-v15-f25s-live, minhold-mix-y2026-v15-f25w-live, minhold-mix-y2026-v15-f25w-g40c11, minhold-mix-y2026-v15-f25w-g40c11:g48c11, minhold-mix-y2026-v15-f25w-live:g46c3), hold switch on, each at its own fee
+
+F4 v15 30001-32000 (never used to choose), 2000 paths
+                                          score    APY    peg    net  mixed    w25 | max TRD    p99  >=30%
+g43c0 (soft-mix-y2026-v15-f25s-live pick  2.71%  8.36%  0.62%  7.74%  12.8%  22.3% |          64.8%   7.8%
+g48c4 (mix-y2026-v15-f25w-live pick)      2.75%  7.78%  0.62%  7.16%  12.5%  22.2% |          65.1%   8.0%
+g43c15 (mix-y2026-v15-f25w-g40c11 pick)   2.45%  8.38%  0.68%  7.71%  12.4%  22.5% |          66.4%   8.1%
+g48c11 (mix-y2026-v15-f25w-g40c11)        2.75%  8.48%  0.69%  7.78%  12.5%  22.6% |          71.7%   9.0%
+g46c3 (mix-y2026-v15-f25w-live)           3.08%  8.60%  0.68%  7.92%  12.8%  23.0% |          68.6%   9.3%
+live (30 bp)                             -0.08%  6.71%  2.24%  4.47%  19.1%  36.7% |         100.4%  29.0%
+
+Gen A 2026 2001-2500, 500 paths
+                                          score    APY    peg    net  mixed    w25 | max TRD    p99  >=30%
+g43c0 (soft-mix-y2026-v15-f25s-live pick  5.83%  9.33%  0.29%  9.03%  18.3%  31.3% |          72.2%  14.6%
+g48c4 (mix-y2026-v15-f25w-live pick)      5.11%  7.79%  0.16%  7.64%  17.4%  29.3% |          51.1%  11.2%
+g43c15 (mix-y2026-v15-f25w-g40c11 pick)   5.55%  9.22%  0.36%  8.86%  17.6%  31.3% |          92.0%  15.0%
+g48c11 (mix-y2026-v15-f25w-g40c11)        5.43%  8.44%  0.24%  8.20%  17.8%  32.2% |         105.3%  13.0%
+g46c3 (mix-y2026-v15-f25w-live)           6.02%  8.82%  0.21%  8.61%  18.2%  30.9% |          56.0%  14.0%
+live (30 bp)                              4.42%  8.09%  1.50%  6.59%  19.0%  42.3% |         183.5%  20.6%
+
+real 2026 tape: APY, max TRD, end TRD
+g43c0 (soft-mix-y2026-v15-f25s-live pick 10.39%  12.3%   0.7%
+g48c4 (mix-y2026-v15-f25w-live pick)      8.14%   8.7%   0.8%
+g43c15 (mix-y2026-v15-f25w-g40c11 pick)  10.48%   9.0%   0.0%
+g48c11 (mix-y2026-v15-f25w-g40c11)        8.09%   9.5%   1.6%
+g46c3 (mix-y2026-v15-f25w-live)           9.90%   8.6%   0.0%
+live (30 bp)                              6.04%  18.2%   6.8%
+
+real 2026 tape, Pyth feed: APY, max TRD, end TRD
+g43c0 (soft-mix-y2026-v15-f25s-live pick 10.56%  13.0%   2.6%
+g48c4 (mix-y2026-v15-f25w-live pick)      9.35%   8.2%   0.0%
+g43c15 (mix-y2026-v15-f25w-g40c11 pick)   9.86%  10.2%   0.0%
+g48c11 (mix-y2026-v15-f25w-g40c11)        8.71%  10.3%   0.0%
+g46c3 (mix-y2026-v15-f25w-live)          10.44%   9.1%   0.0%
+live (30 bp)                              5.99%  47.0%  40.7%
