@@ -7,9 +7,13 @@
   Each later decision D: the real tape from the previous decision with its settings, the pool carried (2020-01: fresh),
   writes its state at the vote (D - 7 days) and at D. F4 v15.2 continuations of the real history up to the vote (one
   path per seed from the vote to D + 1 year); on each, the vote week from the real vote state with the old settings,
-  then the fit over the year from D from each path's own state at D (the mixed metric, a smooth score floor landing
-  near 2.5% with a hard cut 3 widths below, the worst 25% within live's; A searched within 10x of the carried A, ramped
-  to over 7 days from D), picked on 4000 more paths. The real tape ends 2026-12-05 20:00.
+  then the fit over the year from D from each path's own state at D, picked on 4000 more paths. The real tape ends
+  2026-12-05 20:00.
+  The fit (user, 2026-12-19): the holder outcome, the mean of the worst 35% of paths of R = net yield - 1 x the
+  window's mean TRD - 0.1 x the worst week's TRD - 1 x the lowest daily-mean TRD of the window's last 90 days (optimize.py
+  --holder; weights calibrated on the 2020 and 2026 optimal points: results/walkforward/weights-menu*-v2), the net yield
+  at least 1%, the worst 25% of the weekly TRD within live's; A searched within 10x of the carried A, ramped to over 7
+  days from D.
   Alongside: the same real chain with live's settings throughout, the pool carried the same way.
 
 Each step is skipped when its output exists, so the chain can be restarted. Results under results/walkforward/ and
@@ -47,9 +51,10 @@ DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,tr
         "relev_fee,hold_gap,hold_up,A")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
 A_RAMP_S = 7 * 86400  # the ramp to a new year's A, from 1 January
 PATIENCE = 15  # a search ends once its best has not improved for this many generations (at most --gens)
-# the adaptive floor (user idea, 2026-12-18): when the best still ends detached (mean TRD over the window's last 90 days
-# >= 5%) on more than half its paths, the floor's centre drops 0.5% (to 0% at most), every 5 generations from the 10th
-FLOOR_ADAPT = "0.05:0.5:0.005:0:5:10"
+# the objective (user, 2026-12-19): the holder outcome a:w:k:share (optimize.py --holder) -- the mean of the worst 35% of
+# paths of net - 1 x mean TRD - 0.1 x worst week - 1 x the last 90 days' lowest daily TRD; it replaces the mixed metric
+# with its smooth floor, adaptive floor and terminal term (old runs: results/old-wf-*)
+HOLDER = "1:0.1:1:0.35"
 # the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
 # as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
 MIN_NET, NET_MARGIN = 0.01, 0.0025
@@ -74,10 +79,8 @@ def search_args(gens: int, a_prev: float | None = None) -> list[str]:
     lo, hi = a_bounds(a_prev)
     return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", f"rpf=0.1:0.6,A={lo:g}:{hi:g}", "--fixed", "hold_enable=1",
             "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--patience", str(PATIENCE),
-            "--mask-q", "65", "--mask-stat",
-            "geocvar", "--fee-mode", "searched", "--minimize-tail", "--floor", "0.02", "--floor-soft", "0.0025",
-            "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1",
-            "--floor-adapt", FLOOR_ADAPT, "--min-net", str(MIN_NET + NET_MARGIN), "--terminal-k", "1",
+            "--mask-q", "65", "--mask-stat", "geocvar", "--fee-mode", "searched", "--holder", HOLDER,
+            "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1", "--min-net", str(MIN_NET + NET_MARGIN),
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 
 
@@ -241,8 +244,9 @@ def report(D: list[tuple[str, int]]) -> None:
          "six months after it (the pool carried; APY annualised over the six months); live's settings on the same "
          "real chain", ""]
     L.append(f"{'decision':8s} {'pick':10s} {'A':>7s} {'fee bp':>6s} {'RPF':>5s} {'rally':>6s} | "
-             f"{'year fcst: APY [10-90%]':>24s} {'P(TRDmax>=30%)':>14s} | {'real 6 m: APY':>13s} {'TRD max':>7s} "
-             f"{'TRD end':>7s} | {'live APY':>8s} {'TRD max':>7s} {'TRD end':>7s}")
+             f"{'year fcst: APY [10-90%]':>24s} {'net':>6s} {'holder':>7s} {'stuck':>5s} {'P(TRDmax>=30%)':>14s} | "
+             f"{'real 6 m: APY':>13s} {'wk':>5s} {'TRD max':>7s} {'TRD end':>7s} | {'live APY':>8s} {'wk':>5s} {'TRD max':>7s} "
+             f"{'TRD end':>7s}")
     for lab, t in D:
         rd = RES / f"wf{TAG}-fit-{lab}"
         fin = rd / "finalists-paths.npz"
@@ -255,6 +259,18 @@ def report(D: list[tuple[str, int]]) -> None:
                       if l.startswith("->"))
         c = next(k for k, n in enumerate(names) if n.split(" (search")[0].strip() == picked)
         apy, trd = z["apy"][:, c].astype(float), z["trd_max"][:, c].astype(float)
+        pr = z["pressure"][:, c].astype(float)
+        net = np.expm1(np.log1p(apy) - 0.2 * np.where(pr >= 0, pr, 0.0))
+        nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
+        if "tail90min" in z.files:  # the holder outcome as the fit scored it (older fits: n/a)
+            from optimize import lower_mean
+            a_, w_, k_, sh_ = map(float, HOLDER.split(":"))
+            st = nz(z["tail90min"][:, c].astype(float))
+            R = (net - a_ * -np.expm1(np.minimum(z["trd_log_avg"][:, c].astype(float), 0)) - w_ * nz(z["T"][:, c].astype(float))
+                 - k_ * st)
+            ho, stuck = lower_mean(R, sh_), float(np.mean(st >= 0.05))
+        else:
+            ho = stuck = float("nan")
         r = np.load(OUT / f"wf-real-{lab}" / "eval" / "0000.npz")
         rl = np.load(OUT / f"live-real-{lab}" / "eval" / "0000.npz")
         g = lambda z_, k: float(z_[k][0, 0])  # noqa: E731
@@ -265,8 +281,9 @@ def report(D: list[tuple[str, int]]) -> None:
         A = p.get("pool.A", 50000.0)
         L.append(f"{lab:8s} {picked[:10]:10s} {A:7.0f} {fee * 1e4:6.0f} {rpf:5.2f} {hu:6.1%} | "
                  f"{np.mean(apy):7.1%} [{np.percentile(apy, 10):5.1%}-{np.percentile(apy, 90):5.1%}] "
-                 f"{np.mean(trd >= .3):14.1%} | {g(r, 'yb_apy'):13.1%} {g(r, 'yb_trd_max'):7.1%} {g(r, 'yb_trd_final'):7.1%} | "
-                 f"{g(rl, 'yb_apy'):8.1%} {g(rl, 'yb_trd_max'):7.1%} {g(rl, 'yb_trd_final'):7.1%}")
+                 f"{np.mean(net):+6.1%} {ho:+7.1%} {stuck:5.0%} {np.mean(trd >= .3):14.1%} | {g(r, 'yb_apy'):13.1%} "
+                 f"{g(r, 'yb_trd_max_7d'):5.1%} {g(r, 'yb_trd_max'):7.1%} {g(r, 'yb_trd_final'):7.1%} | "
+                 f"{g(rl, 'yb_apy'):8.1%} {g(rl, 'yb_trd_max_7d'):5.1%} {g(rl, 'yb_trd_max'):7.1%} {g(rl, 'yb_trd_final'):7.1%}")
     (OUT / "report.txt").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 

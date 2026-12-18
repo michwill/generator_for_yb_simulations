@@ -214,7 +214,8 @@ def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tupl
 
 
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
-                  "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg")
+                  "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
+                  "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 
@@ -233,6 +234,29 @@ def secondary(ext: dict, c: int, j: int) -> dict:
             "gm60_adj_med": float(np.nanmedian(gm60_adj(col("yb_apy_gm60"), col("yb_pressure_frac_avg")))),
             "pressure": float(np.nanmean(np.where(col("yb_pressure_frac_avg") >= 0, col("yb_pressure_frac_avg"), np.nan))),
             **tail_stats(col("yb_trd_tail90_avg"))}
+
+
+def holder_paths(ext: dict, weights: tuple) -> tuple[np.ndarray, np.ndarray, dict]:
+    """The holder outcome R per path and candidate (the first fee), user 2026-12-19: R = net yield - a x the window's
+    mean TRD - w x the worst week's mean TRD - k x the lowest daily-mean TRD of the last 90 days. The net yield is the
+    APY less the peg expense (0.2 x the pressure); a mean TRD of the window is what a holder exiting once at a random
+    time loses, the worst week what one forced out in stress loses, and the last 90 days' lowest day says whether the
+    pool re-attached before the window's end (if not, the next window starts at that discount). Returns (net, R, the
+    components), each [paths, candidates]."""
+    a, w, k = weights[:3]
+    col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
+    nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731  (unset: -1 / -2)
+    pr = col("yb_pressure_frac_avg")
+    net = np.expm1(np.log1p(col("yb_apy")) - 0.2 * nz(pr))
+    parts = {"mean_trd": -np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)), "worst_week": nz(col("yb_trd_max_7d")),
+             "stuck": nz(col("yb_trd_tail90_min"))}
+    return net, net - a * parts["mean_trd"] - w * parts["worst_week"] - k * parts["stuck"], parts
+
+
+def lower_mean(x: np.ndarray, share: float) -> float:
+    """The mean of the worst `share` of the finite values (the holder objective's risk aversion)."""
+    x = np.sort(x[np.isfinite(x)])
+    return float(np.mean(x[: max(1, int(share * len(x)))])) if len(x) else float("nan")
 
 
 def tail_stats(t: np.ndarray) -> dict:
@@ -289,6 +313,10 @@ def main() -> None:
     ap.add_argument("--min-net", type=float, default=None, help="with --floor-soft: a candidate whose net yield (the "
                     "mean APY less the peg expense, 0.2 x the mean peg pressure) is below this is out (user, 2026-12-18: "
                     "a lowered floor must not buy peg with a negative yield)")
+    ap.add_argument("--holder", default="", help="a:w:k:share (user, 2026-12-19): maximise the mean of the worst `share` "
+                    "of paths of the holder outcome R = net yield - a x the window's mean TRD - w x the worst week's TRD "
+                    "- k x the lowest daily-mean TRD of the last 90 days (holder_paths), with --min-net hard and the "
+                    "--tail-cap-q cap if set; replaces --minimize-tail and its floors; needs --fee-mode searched")
     ap.add_argument("--floor-soft-cut", type=float, default=3.0,
                     help="with --floor-soft: below the centre minus this many w a candidate is out, as with the hard "
                          "floor (2026-12-18: a multiplier alone lets a near-zero tail at near-zero yield win, as F4 2020's "
@@ -346,7 +374,7 @@ def main() -> None:
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
                     "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "floor_adapt",
-                    "min_net", "terminal_k",
+                    "min_net", "terminal_k", "holder",
                     "tail_both",
                     "floor_each",
                     "tail_cap_q", "tail_cap_rel",
@@ -377,6 +405,9 @@ def main() -> None:
     use_bounds(args.bounds)
     dims = args.dims.split(",")
     searched = args.fee_mode == "searched"
+    HW = tuple(map(float, args.holder.split(":"))) if args.holder else ()
+    if HW and (not searched or args.minimize_tail or len(HW) != 4):
+        raise SystemExit("--holder a:w:k:share needs --fee-mode searched and no --minimize-tail")
     if searched != ("fee" in dims):
         raise SystemExit("--fee-mode searched and 'fee' in --dims go together")
     fees_run = [] if searched else FEES  # the generation files' fee sweep (none: each candidate at its own fee)
@@ -481,6 +512,9 @@ def main() -> None:
                                                                    ext2["yb_pressure_frac_avg"]))
             V1 = Vm
             Vm = (V1 + V2) / 2
+        if HW:
+            NETp, Rp, RP = holder_paths(ext, HW)
+            HO = np.array([lower_mean(Rp[:, c], HW[3]) for c in range(len(cands))])
         if with_live:
             j = 0 if searched else FEES.index(LIVE_FEE)
             live_ref = {"value": float(Vm[-1, j]), "apr": float(Am[-1, j]), "q": float(Qm[-1, j]),
@@ -499,12 +533,37 @@ def main() -> None:
                 print(f"   live: {mask_label(args.tail_cap_q, 'cvar')} "
                       + " / ".join(f"{live_ref[k_]:.2%}" for k_ in ("tcap_1", "tcap_2") if k_ in live_ref)
                       + f" -> capped at {args.tail_cap_rel:g} x that on each source", flush=True)
+            if HW:  # live's holder outcome: the reference the search reports against
+                live_ref["holder"] = float(HO[-1])
+                print(f"   live: holder outcome {HO[-1]:+.2%} (worst {HW[3]:.0%} of paths; net {np.mean(NETp[:, -1]):+.2%}, "
+                      f"mean TRD {np.mean(RP['mean_trd'][:, -1]):.2%}, worst week {np.mean(RP['worst_week'][:, -1]):.1%}, "
+                      f"stuck {np.mean(RP['stuck'][:, -1]):.2%})", flush=True)
             cap = args.mask_abs if args.mask_abs > 0 else args.mask_rel * live_ref["q"]
             print(f"   live: mean yb_apy_trd_adj {live_ref['apr']:.3%}, {mask_label(args.mask_q, args.mask_stat)} "
                   f"{live_ref['q']:.2%} -> cap {cap:.2%}; losing 60-day windows {live_ref['loss60']:.1%}, gm60 median "
                   f"{live_ref['gm60_med']:.2%} (less the peg expense {live_ref['gm60_adj_med']:.2%}); objective "
                   f"{live_ref['value']:.3%}", flush=True)
-        if searched and args.minimize_tail:  # the safest candidate with the objective at its floor or above
+        if HW:  # the holder outcome: the mean of the worst share of paths of R, the net yield and the tail cap hard
+            res = []
+            TC = mask_stat(T, args.tail_cap_q, "cvar") if args.tail_cap_q else None
+            for c in range(len(X)):
+                ap_, pr_ = ext["yb_apy"][:, c, 0].astype(float), ext["yb_pressure_frac_avg"][:, c, 0].astype(float)
+                with np.errstate(invalid="ignore"):
+                    net = float(np.expm1(np.log1p(np.nanmean(ap_)) - 0.2 * np.nanmean(np.where(pr_ >= 0, pr_, np.nan))))
+                cut = (max(0.0, args.min_net - net) if np.isfinite(net) else 1.0) if args.min_net is not None else 0.0
+                over = 0.0
+                if TC is not None:
+                    t_ = float(TC[c, 0])
+                    over = max(0.0, t_ - args.tail_cap_rel * live_ref["tcap_1"]) if np.isfinite(t_) else 1.0
+                ok = bool(np.isfinite(HO[c]) and cut == 0 and over == 0)
+                st = RP["stuck"][:, c]
+                res.append({"value": float(HO[c]) if ok else -10.0 - args.floor_lam * (cut + over), "raw": float(HO[c]),
+                            "q": float(Qm[c, 0]), "excess": cut + over, "within": ok, "feasible": ok, "net": net,
+                            "tail_over": over, "mean_trd": float(np.mean(RP["mean_trd"][:, c])),
+                            "worst_week": float(np.mean(RP["worst_week"][:, c])), "stuck": float(np.mean(st)),
+                            "stuck_share": float(np.mean(st >= TAIL_TRD)), "fee": float(cands[c][FEE_KEY]),
+                            "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0])})
+        elif searched and args.minimize_tail:  # the safest candidate with the objective at its floor or above
             res = []
             if args.tail_cap_q:  # each source's worst tail, against live's
                 TC = [mask_stat(T, args.tail_cap_q, "cvar")] + ([mask_stat(T2, args.tail_cap_q, "cvar")] if two else [])
@@ -629,6 +688,14 @@ def main() -> None:
                       + (f" / {best.get('loss_2', float('nan')):.1%}" if two else "")
                       + f", least this generation {least['loss_1']:.1%}"
                       + (f" / {least['loss_2']:.1%}" if two else ""))
+        if HW:  # the value is the holder outcome: say what the best is made of
+            print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s ({t_paths:.0f} on the paths), {len(got)} paths, "
+                  f"{sum(r['feasible'] for r in res)}/{len(res)} feasible; best: holder outcome {best.get('raw', float('nan')):+.2%} "
+                  f"(live {live_ref['holder']:+.2%}): net {best.get('net', float('nan')):+.2%}, mean TRD "
+                  f"{best.get('mean_trd', float('nan')):.2%}, worst week {best.get('worst_week', float('nan')):.1%}, stuck "
+                  f"{best.get('stuck', float('nan')):.2%} ({best.get('stuck_share', float('nan')):.0%} of paths), sigma "
+                  f"{es.sigma:.3f} | {best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp", flush=True)
+            continue
         if args.minimize_tail:  # the value is minus the mask statistic: say what the best is
             per = (f" [{args.source} {best.get('q_1', float('nan')):.2%}, {args.source2} {best.get('q_2', float('nan')):.2%}"
                    f"; objectives {best.get('value_1', float('nan')):+.2%} / {best.get('value_2', float('nan')):+.2%}]"

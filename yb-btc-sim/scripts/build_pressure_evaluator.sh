@@ -27,6 +27,8 @@
 #                                      restored run with pool.ramp_from_A starts at it and ramps to the run's A over
 #                                      pool.A_ramp_s; the checkpoint records A
 #   patches/harness-yb-trd-tail.patch  yb_trd_tail90_avg: the mean TRD over the run's last 90 days (does it end detached?)
+#   patches/harness-yb-trd-tail-min.patch  yb_trd_tail90_min: the lowest daily-mean TRD over those 90 days (did it
+#                                      re-attach on some day of the last quarter?)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed) and lag_lean (policies/lag_lean.hpp, report_lean with a base
 # fee that rises while price_scale lags the report) and vol_lean (policies/vol_lean.hpp, report_lean with a base fee that
@@ -75,6 +77,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-enable.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-state-carry.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-a-ramp.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd-tail.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd-tail-min.patch"
 build=""
 for pol in report_lean rate_lean lag_lean vol_lean; do
   dir=$src/build/${pol/_/-}

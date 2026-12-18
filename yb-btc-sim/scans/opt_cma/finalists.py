@@ -117,13 +117,18 @@ def main() -> None:
             tail_trd = float(cfg["floor_adapt"].split(":")[0]) if cfg.get("floor_adapt") else 0.05
             Dend = np.array([np.mean(t90_[:, c][np.isfinite(t90_[:, c]) & (t90_[:, c] >= 0)] >= tail_trd)
                              if np.isfinite(t90_[:, c]).any() else 1.0 for c in range(len(cands))])
+        if s == 0:
+            ext0 = ext
         if s == 0:  # per path, for the pick's stability afterwards (results/floor_stability.py)
             np.savez_compressed(run / "finalists-paths.npz", ids=np.array(got), T=T[:, :, 0].astype(np.float32),
                                 G=gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]).astype(np.float32),
                                 apy=ext["yb_apy"][:, :, 0].astype(np.float32), trd_max=ext["yb_trd_max"][:, :, 0].astype(np.float32),
                                 pressure=ext["yb_pressure_frac_avg"][:, :, 0].astype(np.float32),
                                 gm60=ext["yb_apy_gm60"][:, :, 0].astype(np.float32),
-                                tail90=ext["yb_trd_tail90_avg"][:, :, 0].astype(np.float32), names=np.array(names + ["live (30 bp)"]))
+                                tail90=ext["yb_trd_tail90_avg"][:, :, 0].astype(np.float32),
+                                tail90min=ext["yb_trd_tail90_min"][:, :, 0].astype(np.float32),
+                                trd_log_avg=ext["yb_trd_log_avg"][:, :, 0].astype(np.float32),
+                                names=np.array(names + ["live (30 bp)"]))
         pr = np.where(ext["yb_pressure_frac_avg"][:, :, 0] >= 0, ext["yb_pressure_frac_avg"][:, :, 0], np.nan)
         net = np.expm1(np.log1p(np.nanmean(ext["yb_apy"][:, :, 0], axis=0)) - 0.2 * np.nanmean(pr, axis=0))
         per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],
@@ -136,7 +141,29 @@ def main() -> None:
     floor = json.loads((run / "best.json").read_text()).get("floor", cfg.get("floor", 0.0))  # adaptive: where the search ended
     n = len(us)
     tied: list[int] = []  # the tie-break's tied candidates (--tie-se), marked ~
-    if cfg.get("minimize_tail") and cfg.get("floor_soft"):  # the smooth floor: the tail x the multiplier, the cap hard
+    if cfg.get("holder"):  # the holder outcome (optimize.py --holder): the highest, net yield and tail cap hard
+        from optimize import holder_paths, lower_mean
+        HW = tuple(map(float, cfg["holder"].split(":")))
+        _, Rp, RP = holder_paths(ext0, HW)
+        HO = np.array([lower_mean(Rp[:, c], HW[3]) for c in range(n + 1)])
+        ok = [c for c in range(n) if np.isfinite(HO[c])]
+        min_net = args.min_net if args.min_net is not None else cfg.get("min_net")
+        if min_net is not None:
+            NETmin = np.min([p[7] for p in per], axis=0)
+            ok = [c for c in ok if NETmin[c] >= min_net]
+        if cfg.get("tail_cap_q"):
+            rel = cfg.get("tail_cap_rel", 1.0)
+            ok = [c for c in ok if all(wc[c] <= rel * wc[-1] for wc in worst)]
+        pick = max(ok, key=lambda c: HO[c]) if ok else int(np.nanargmax(np.where(np.isfinite(HO[:n]), HO[:n], -np.inf)))
+        rule = (f"the highest holder outcome: the mean of the worst {HW[3]:.0%} of paths of net - {HW[0]:g} x mean TRD - "
+                f"{HW[1]:g} x worst week - {HW[2]:g} x the last 90 days' lowest daily TRD"
+                + (f", net yield at least {min_net:.2%}" if min_net is not None else "")
+                + (f", {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
+                   if cfg.get("tail_cap_q") else "")
+                + "; " + ", ".join(f"{(names + ['live (30 bp)'])[c].split(' (')[0]} {HO[c]:+.2%} (mean TRD "
+                                   f"{np.mean(RP['mean_trd'][:, c]):.1%}, worst wk {np.mean(RP['worst_week'][:, c]):.0%}, "
+                                   f"stuck {np.mean(RP['stuck'][:, c] >= 0.05):.0%})" for c in range(n + 1)))
+    elif cfg.get("minimize_tail") and cfg.get("floor_soft"):  # the smooth floor: the tail x the multiplier, the cap hard
         w, a = cfg["floor_soft"], cfg.get("floor_a", 0.1)
         mult = 1.0 + a * np.logaddexp(0.0, (floor - Vmin) / w)
         lo = floor - cfg.get("floor_soft_cut", 3.0) * w  # below it a candidate is out, as with the hard floor
