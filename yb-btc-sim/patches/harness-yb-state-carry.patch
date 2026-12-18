@@ -1,0 +1,248 @@
+diff -ruN ha/cpp/include/harness/event_loop.hpp hb/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-18 12:55:49.739315968 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-18 12:59:59.768514002 +0100
+@@ -25,6 +25,7 @@
+ #include "harness/idle_tick.hpp"
+ #include "harness/oracle_rate.hpp"
+ #include "harness/yb_2l.hpp"
++#include "harness/state_dump.hpp"
+ #include "harness/yb_2l_apy.hpp"
+ #include "harness/pool_snapshot.hpp"
+ #include "harness/run_config.hpp"
+@@ -287,11 +288,13 @@
+                 yb->actor_costs.self_touch = cfg.yb_self_touch;
+                 yb->actor = cfg.yb_initial_state
+                     ? Yb2LActor<T>::from_state(*cfg.yb_initial_state)
++                    : cfg.yb_carry_state
++                    ? Yb2LActor<T>::from_state(carried_yb_state(*cfg.yb_carry_state, pool, dcfg.apy, yb_releverage_fee))
+                     : Yb2LActor<T>::fresh_2l(
+                         pool, dcfg.apy, yb_releverage_fee, result.t_start,
+                         cfg.yb_cash_multiplier
+                     );
+-                if (!cfg.yb_initial_state) yb->actor.enable_hot_donation(dcfg.hot_apy, dcfg.apy);
++                if (!cfg.yb_initial_state && !cfg.yb_carry_state) yb->actor.enable_hot_donation(dcfg.hot_apy, dcfg.apy);
+             }
+         } else {
+             throw std::invalid_argument(
+@@ -1178,8 +1181,22 @@
+ 
+     size_t ev_idx = first_event_idx;
+     size_t final_event_idx = n_bound - 1;
++    size_t next_dump = 0;  // research state carry: the checkpoints due (state_dump_ts, increasing)
++    const auto dump_state = [&](uint64_t at) {
++        if constexpr (EnableYb) {
++            write_state_dump<T>(cfg.state_dump_path + "-" + std::to_string(cfg.state_dump_ts[next_dump]) + ".json", at, pool,
++                                yb && yb->actor.enabled() ? &yb->actor.state() : nullptr);
++        } else {
++            write_state_dump<T>(cfg.state_dump_path + "-" + std::to_string(cfg.state_dump_ts[next_dump]) + ".json", at, pool,
++                                static_cast<const Yb2LState<T>*>(nullptr));
++        }
++        ++next_dump;
++    };
+     while (ev_idx < n_bound) {
+         const uint64_t ev_ts = events.ts[ev_idx];
++        // stamped at the time asked for: no event lies between it and this one, so the state is the state then
++        while (next_dump < cfg.state_dump_ts.size() && ev_ts >= cfg.state_dump_ts[next_dump])
++            dump_state(cfg.state_dump_ts[next_dump]);
+         pool.set_block_timestamp(ev_ts);
+         if (set_aggregator_at(ev_ts) || set_book_rate(ev_idx)) yb_band_ready = false;
+         const bool oracle_refresh = set_tape_divisor(ev_idx);
+@@ -1305,6 +1322,8 @@
+         sample_net_apy(ev_ts);
+         ev_idx = next_event_index(ev_idx + 1);
+     }
++    // the checkpoints after the last event: the state at the end of the run
++    while (next_dump < cfg.state_dump_ts.size()) dump_state(events.ts[final_event_idx]);
+     result.apy_net_gm = apy_net_gm.summary();
+     result.xcp_apy_gm = xcp_apy_gm.summary();
+     result.apy_net_robust_90d = apy_net_robust_90d.value();
+diff -ruN ha/cpp/include/harness/run_config.hpp hb/cpp/include/harness/run_config.hpp
+--- a/cpp/include/harness/run_config.hpp	2026-12-18 12:55:49.739213587 +0100
++++ b/cpp/include/harness/run_config.hpp	2026-12-18 12:56:28.245790734 +0100
+@@ -72,6 +72,11 @@
+     // unless a fill follows.
+     bool yb_self_touch{false};
+     std::optional<YbInitialState<T>> yb_initial_state;
++    // Research state carry (harness-yb-state-carry.patch), set by the runner from the pool's init: the LevAMM state
++    // to start from (fee and donation rate the run's own) and the checkpoint times and path.
++    std::optional<YbInitialState<T>> yb_carry_state;
++    std::vector<uint64_t> state_dump_ts;
++    std::string state_dump_path;
+     // Optional crvUSD aggregator history (strictly increasing Unix seconds, prices): at each event the LP oracle
+     // reads the last price observed strictly before the event. Empty keeps the initial state's constant price.
+     std::vector<uint64_t> yb_aggregator_ts;
+diff -ruN ha/cpp/include/harness/runner.hpp hb/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-18 12:55:49.739252442 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-18 12:56:28.245911702 +0100
+@@ -355,8 +355,15 @@
+         const double step_gain_log_start = pool.step_gain_log_;
+         const double donated_supply_log_start = pool.donated_supply_log_;
+ 
++        RunConfig<T> cfg_carry = cfg;  // research state carry: the LevAMM checkpoint and the dump times from the pool
++        if (pool_init.yb_state_json) {
++            if (!restore_historical) throw std::invalid_argument("yb_state needs historical_state");
++            cfg_carry.yb_carry_state = parse_yb_initial_state<T>(boost::json::parse(*pool_init.yb_state_json));
++        }
++        cfg_carry.state_dump_ts = pool_init.state_dump_ts;
++        cfg_carry.state_dump_path = pool_init.state_dump_path;
+         auto loop_result = run_event_loop(
+-            pool, events, costs, dcfg, icfg, ucfg, cfg,
++            pool, events, costs, dcfg, icfg, ucfg, cfg_carry,
+             candles,
+             restore_historical ? init_ts : 0,
+             out_actions,
+diff -ruN ha/cpp/include/harness/state_dump.hpp hb/cpp/include/harness/state_dump.hpp
+--- a/cpp/include/harness/state_dump.hpp	1970-01-01 01:00:00.000000000 +0100
++++ b/cpp/include/harness/state_dump.hpp	2026-12-18 13:01:21.197537436 +0100
+@@ -0,0 +1,100 @@
++// Research state carry (harness-yb-state-carry.patch, the yearly walk-forward of 2026-12-18): the pool's public state,
++// its compiled dual-EMA policy's state and the LevAMM's state, written as a checkpoint the pool template restores
++// (pool.historical_state, pool.yb_state). The research driver's own memory (regime EMAs, hold) is not carried: it
++// starts afresh in the restored run.
++#pragma once
++#include <algorithm>
++#include <cstdint>
++#include <fstream>
++#include <stdexcept>
++#include <string>
++#include <type_traits>
++
++#include <boost/json.hpp>
++#include "harness/yb_2l.hpp"
++#include "harness/yb_initial_state.hpp"
++#include "pools/restore_public.hpp"
++
++namespace arb::harness {
++
++// The LevAMM checkpoint as the run starts from it: its fee the run's LevAMM fee and its donation rate the run's
++// donation APY (as fresh_2l sets it from the pool's TVL and the debt), both parameters a new year may change.
++template <typename T, typename Pool>
++YbInitialState<T> carried_yb_state(YbInitialState<T> s, const Pool& pool, const T& donation_apy, const T& levamm_fee) {
++    const T tvl = pool.balances[0] + pool.balances[1] * pool.cached_price_scale;
++    s.fee = levamm_fee;
++    s.rate = donation_apy * tvl / s.debt / T(365ULL * 86400ULL);
++    return s;
++}
++
++template <typename T, typename Pool, typename YbState>
++void write_state_dump(const std::string& path, uint64_t ts, const Pool& pool, const YbState* yb) {
++    namespace json = boost::json;
++    if (path.empty()) throw std::invalid_argument("state_dump_ts needs state_dump_path");
++    const auto wad = [](const auto& v) { return static_cast<double>(v) * 1e18; };
++    const auto num = [](const auto& v) { return static_cast<double>(v); };
++    json::object h{
++        {"source_block", 1}, {"source_timestamp", ts},
++        {"balances", json::array{wad(pool.balances[0]), wad(pool.balances[1])}},
++        {"admin_balances", json::array{wad(pool.admin_balances[0]), wad(pool.admin_balances[1])}},
++        {"last_admin_fee_claim_timestamp", static_cast<uint64_t>(pool.last_admin_fee_claim_timestamp)},
++        {"D", wad(pool.D)}, {"total_supply", wad(pool.totalSupply)},
++        {"price_scale", wad(pool.cached_price_scale)}, {"price_oracle", wad(pool.cached_price_oracle)},
++        {"last_prices", wad(pool.last_prices)}, {"last_timestamp", static_cast<uint64_t>(pool.last_timestamp)},
++        {"virtual_price", wad(pool.virtual_price)}, {"xcp_profit", wad(pool.xcp_profit)},
++        {"lp_xcp_profit", wad(pool.lp_xcp_profit)}, {"donation_shares", wad(pool.donation_shares)},
++        {"last_donation_release_ts", num(pool.last_donation_release_ts)},
++        {"donation_protection_expiry_ts", num(pool.donation_protection_expiry_ts)},
++        {"donation_protection_period", num(pool.donation_protection_period)},
++        {"donation_protection_lp_threshold", wad(pool.donation_protection_lp_threshold)},
++        {"donation_protection_extension_remainder", wad(pool.donation_protection_extension_remainder)},
++        {"donation_shares_max_ratio", wad(pool.donation_shares_max_ratio)}};
++#ifdef TWOCRYPTO_POLICY_HEADER
++    using State = std::decay_t<decltype(pool.policy.compiled_state)>;
++    if constexpr (pools::restore_detail::IsDualEmaState<State>::value) {
++        if (pool.policy.kind == pools::twocrypto_fx::PolicyKind::Compiled) {
++            const State& s = pool.policy.compiled_state;
++            json::object p{{"last_update_ts", static_cast<uint64_t>(s.last_update_ts)}, {"last_prices", wad(s.last_prices)},
++                           {"fast_ema", wad(s.fast_ema)}, {"slow_ema", wad(s.slow_ema)}, {"price_scale", wad(s.price_scale)}};
++            if constexpr (pools::restore_detail::HasPolicyGeometry<State>::value) {
++                p["xp"] = json::array{wad(s.xp[0]), wad(s.xp[1])};
++                p["D"] = wad(s.D);
++            }
++            if constexpr (pools::restore_detail::HasPolicyReport<State>::value) {
++                if (s.report.price > 0 && s.report.timestamp > 0) {
++                    p["report_price"] = wad(s.report.price);
++                    p["report_timestamp"] = num(s.report.timestamp);
++                }
++            }
++            h["policy_state"] = std::move(p);
++        }
++    }
++#endif
++    json::object out{{"historical_state", std::move(h)}};
++    if (yb != nullptr) {
++        YbInitialState<T> y;
++        y.source_block = 1;
++        y.source_timestamp = ts;
++        y.block_hash = "0x" + std::string(64, '0');
++        y.leverage = yb->leverage;
++        y.fee = yb->fee;
++        y.collateral = yb->collateral;
++        y.debt = yb->debt;
++        y.rate = yb->rate;
++        y.rate_mul = yb->rate_mul;
++        y.rate_time = std::min<uint64_t>(yb->rate_time, ts);  // a fresh LevAMM accrues from the first event, after ts
++        y.minted = yb->minted;
++        y.redeemed = yb->redeemed;
++        y.stable_balance = yb->stable_balance;
++        y.lt_stable_balance = yb->lt_stable_balance;
++        y.stable_aggregator = yb->stable_aggregator;
++        y.lt_donation_discount = yb->lt_donation_discount;
++        y.killed = yb->killed;
++        out["yb_state"] = yb_initial_state_json(y);
++    }
++    std::ofstream f(path);
++    if (!f) throw std::runtime_error("cannot write state dump " + path);
++    f << json::serialize(out);
++}
++
++}  // namespace arb::harness
+diff -ruN ha/cpp/include/pools/pool_config_parse.hpp hb/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-18 12:55:49.738439573 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-18 12:56:28.245667812 +0100
+@@ -295,6 +295,7 @@
+             "out_fee", "fee_gamma", "adjustment_step_min", "adjustment_step_max",
+             "ma_time", "reserved_profit_fraction", "admin_fee", "policy",
+             "initial_price", "start_timestamp", "historical_state", "donation_apy",
++            "yb_state", "state_dump_ts", "state_dump_path",
+             "donation_frequency", "donation_duration", "initial_donation_days",
+             "donation_coins_ratio", "donation_shares_max_ratio", "user_swap_size_frac",
+             "lp_profit_fraction", "allowed_extra_profit", "adjustment_step",
+@@ -426,6 +427,15 @@
+     if (auto* v = pool.if_contains("hold_ramp")) out_pool.hold_ramp = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_ramp_down")) out_pool.hold_ramp_down = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_enable")) out_pool.hold_enable = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("yb_state")) {
++        harness::parse_yb_initial_state<T>(*v);  // validated here, parsed again by the run
++        out_pool.yb_state_json = boost::json::serialize(*v);
++    }
++    if (auto* v = pool.if_contains("state_dump_ts")) {
++        if (!v->is_array()) throw std::runtime_error("state_dump_ts must be an array of Unix seconds");
++        for (const auto& x : v->as_array()) out_pool.state_dump_ts.push_back(static_cast<uint64_t>(parse_input_double(x)));
++    }
++    if (auto* v = pool.if_contains("state_dump_path")) out_pool.state_dump_path = std::string(v->as_string());
+     if (!(out_pool.hold_ramp_down >= T(0))) throw std::runtime_error("hold_ramp_down must be >= 0");
+     if (!(out_pool.hold_ramp >= T(0))) throw std::runtime_error("hold_ramp must be >= 0");
+     if (!(out_pool.hold_shape >= T(0) && out_pool.hold_shape <= T(5))) throw std::runtime_error("hold_shape must be 0..5");
+diff -ruN ha/cpp/include/pools/pool_init.hpp hb/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-18 12:55:49.738391527 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-18 12:56:28.245456522 +0100
+@@ -5,6 +5,7 @@
+ #include <cstdint>
+ #include <optional>
+ #include <string>
++#include <vector>
+ 
+ #include "pools/twocrypto_fx/policy.hpp"
+ 
+@@ -147,6 +148,12 @@
+     T hold_ramp_down{T(0)};
+     // The hold on even at hold_gap 0 (released at once on any dip); on if hold_enable > 0 or hold_gap > 0 (research).
+     T hold_enable{T(0)};
++    // Research state carry (harness-yb-state-carry.patch, the yearly walk-forward): a LevAMM checkpoint to start from
++    // with historical_state (its fee and donation rate replaced by the run's own), as written by state_dump; and the
++    // times to write the full checkpoint (pool, compiled policy, LevAMM) at, to state_dump_path-<ts>.json (one run).
++    std::optional<std::string> yb_state_json;
++    std::vector<uint64_t> state_dump_ts;
++    std::string state_dump_path;
+ };
+ 
+ } // namespace pools
