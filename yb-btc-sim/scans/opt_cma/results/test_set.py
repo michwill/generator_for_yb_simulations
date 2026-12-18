@@ -36,12 +36,12 @@ def settings(specs):
                      if f'"gen": {g}, "c": {c},' in line)
             _, (_, lv) = PT.candidates(run, "chosen")
             cand = {**lv, **run_candidate(cfg, h["u"])}
-            label = f"{gc} ({run.replace('minhold-', '')})"
+            label = f"{gc} ({run.replace('minhold-', '').replace('-y2026-v15', '')})"
         else:
             _, (cand, lv) = PT.candidates(run, "chosen")
             fin = (HERE / run / "finalists.txt").read_text().splitlines()
             label = next(l[3:].split("  ")[0].split(" (search")[0].strip() for l in fin if l.startswith("->"))
-            label = f"{label} ({run.replace('minhold-', '')} pick)"
+            label = f"{label} ({run.replace('minhold-', '').replace('-y2026-v15', '')} pick)"
         names.append(label)
         C.append({**cand, **EN})
         live = live or lv

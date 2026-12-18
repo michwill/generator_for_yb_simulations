@@ -40,7 +40,12 @@ With "soft" (user idea, 2026-12-18): the smooth score floor (optimize.py --floor
 (6001-10000); then the untouched test set (test_set.py) for the pick, g48c4, g43c15, g48c11 and g46c3:
 minhold-soft-mix-y2026-v15-f25s-live and results/night27-2026-12-18.sh.
 
-    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15 | enable | floors15 | floors15b | soft]
+With "softscan" (user request, 2026-12-18): the smooth-floor search at targets 1.5, 2, 3, 3.5, 4 and 5% (centre 0.5%
+below each), the pick stage saving its per-path data; then the 14 picks (smooth and hard floors) on the test set and the
+picks' stability (floor_stability.py): minhold-soft-mix-y2026-v15-f<15|20|30|35|40|50>s-live, results/night28-2026-12-18.sh.
+
+    python scans/opt_cma/results/make_hold.py [floors | tails | tails2 | ramp | v15 | enable | floors15 | floors15b | soft
+                                               | softscan]
 """
 import json
 import sys
@@ -77,6 +82,8 @@ def main() -> None:
         return floors15()
     if sys.argv[1:] == ["soft"]:
         return soft()
+    if sys.argv[1:] == ["softscan"]:
+        return softscan()
     if sys.argv[1:] == ["floors15b"]:
         return floors15((0.02, 0.015), "night25", "night24")
     import space
@@ -444,6 +451,67 @@ $T --summary > scans/opt_cma/results/test-set/soft25/summary.log 2>&1 || echo "$
 echo "$(date -u +%H:%M) night27 done"
 """)
     print(name)
+
+
+SOFT_TAGS = {0.015: "15", 0.02: "20", 0.025: "25", 0.03: "30", 0.035: "35", 0.04: "40", 0.05: "50"}
+HARD_RUNS = {0.015: "minhold-en-mix-y2026-v15-f15w-live", 0.02: "minhold-en-mix-y2026-v15-f20w-live",
+             0.025: "minhold-mix-y2026-v15-f25w-live", 0.03: "minhold-en-mix-y2026-v15-f30w-live",
+             0.035: "minhold-en-mix-y2026-v15-f35w-live", 0.04: "minhold-en-mix-y2026-v15-f40w-live",
+             0.05: "minhold-en-mix-y2026-v15-f50w-live"}
+
+
+def softscan() -> None:
+    src = "minhold-soft-mix-y2026-v15-f25s-live"
+    t = (HERE / src / "launch.sh").read_text()
+    v = (HERE / src / "validate-chain.sh").read_text()
+    runs = []
+    for target in (0.015, 0.02, 0.03, 0.035, 0.04, 0.05):
+        name = f"minhold-soft-mix-y2026-v15-f{SOFT_TAGS[target]}s-live"
+        centre = round(target - 0.005, 4)
+        d = HERE / name
+        d.mkdir(exist_ok=True)
+        s = t
+        head = s[s.index("# " + src):s.index("cd ~/generator_for_yb_simulations")]
+        s = s.replace(head, f"# {name} (user request, 2026-12-18): {src} at a target score of {target:.1%}: minimise the mixed\n"
+                            f"# metric x (1 + 0.1 softplus(({centre:.1%} - score) / 0.25%)), the worst 25% within live's (hard);\n"
+                            f"# hold switch on; from live with the hold at 0.1% / 5%; sigma0 0.2, 50 generations; 48 paths per blade.\n")
+        for old, new in ((f"--run {src} ", f"--run {name} "), ("--floor 0.02 --floor-soft", f"--floor {centre:g} --floor-soft")):
+            assert s.count(old) == 1, old
+            s = s.replace(old, new)
+        (d / "launch.sh").write_text(s)
+        (d / "validate-chain.sh").write_text(v.replace(src, name))
+        runs.append(name)
+    specs = " ".join(f"minhold-soft-mix-y2026-v15-f{SOFT_TAGS[f]}s-live" for f in SOFT_TAGS) + " " + " ".join(HARD_RUNS.values())
+    (HERE / "night28-2026-12-18.sh").write_text(f"""#!/usr/bin/env bash
+# User request, 2026-12-18: the smooth-floor search at targets 1.5-5% (with 2.5% from night27), then the 14 picks
+# (smooth and hard floors) on the untouched test set and the picks' stability (floor_stability.py).
+cd ~/generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results
+for RUN in {' '.join(runs)}; do
+  echo "$(date -u +%H:%M) $RUN start"
+  bash $RUN/launch.sh > $RUN/driver.log 2>&1
+  grep -q "^done:" $RUN/driver.log || {{ echo "$(date -u +%H:%M) $RUN search failed"; continue; }}
+  bash $RUN/validate-chain.sh > $RUN/validate-chain.log 2>&1
+  echo "$(date -u +%H:%M) $RUN checks: $(tail -n 1 $RUN/validate-chain.log)"
+done
+cd ~/generator_for_yb_simulations/yb-btc-sim
+H=blade-a10,blade-a3,blade-a4,blade-a5,blade-a6,blade-a7,blade-a8,blade-b10,blade-b4,blade-b5,blade-b6,blade-b7,blade-b8,blade-b9
+export SCAN_WINDOW=y2026 SCAN_END=1205 SCAN_KLINES=$HOME/data/gena-native-ext SCAN_F4=v15
+R=scans/opt_cma/results
+# the 2.5% run's pick stage again, deterministic, for its per-path data (it ran before finalists.py saved it)
+cp $R/{src}/finalists.txt $R/{src}/finalists-night27.txt; cp $R/{src}/chosen.json $R/{src}/chosen-night27.json
+nice -n 10 .venv/bin/python scans/opt_cma/finalists.py --run {src} --ids 6001-10000 --hosts $H --procs 48 --workers 128 \
+  > $R/{src}/finalists-again.log 2>&1 || echo "$(date -u +%H:%M) 2.5% pick stage again failed"
+cmp -s $R/{src}/chosen.json $R/{src}/chosen-night27.json && echo "$(date -u +%H:%M) 2.5% pick reproduced" \
+  || echo "$(date -u +%H:%M) 2.5% pick differs on the rerun"
+T="nice -n 10 .venv/bin/python scans/opt_cma/results/test_set.py --name floors {specs}"
+mkdir -p $R/test-set/floors
+$T --hosts $H > $R/test-set/floors/run.log 2>&1 || echo "$(date -u +%H:%M) test set failed"
+SCAN_ORACLE=pyth $T --pyth --hosts $H >> $R/test-set/floors/run.log 2>&1 || echo "$(date -u +%H:%M) pyth failed"
+$T --summary > $R/test-set/floors/summary.log 2>&1 || echo "$(date -u +%H:%M) summary failed"
+nice -n 10 .venv/bin/python scans/opt_cma/results/floor_stability.py > $R/floor-stability.log 2>&1 || echo "$(date -u +%H:%M) stability failed"
+echo "$(date -u +%H:%M) night28 done"
+""")
+    print("\n".join(runs))
 
 
 if __name__ == "__main__":
