@@ -67,6 +67,9 @@ PARAMS = {p.name: p for p in [
     # The hold on even at hold_gap 0 (patches/*-hold-enable.patch): on if hold_enable > 0 or hold_gap > 0. Hold searches
     # fix it at 1 (--fixed hold_enable=1), so a release gap of 0 means release at once instead of switching the hold off.
     Param("hold_enable", "pool.hold_enable", 0.0, 1.0, "lin", 0.0, integer=True),
+    # The pool's A (twocrypto units; the live template's 50000), searched by the walk-forward (2026-12-18). A change from
+    # a carried pool ramps linearly (patches/*-a-ramp.patch), within 10x per ramp as ramp_A_gamma allows.
+    Param("A", "pool.A", 5000.0, 500000.0, "log", 50000.0, integer=True),
     Param("fast_hl", "policy_params.4", 600.0, 86400.0, "log", 7200.0, integer=True),     # 10 min .. 1 day
     Param("slow_ratio", "policy_params.5", 1.0, 20.0, "log", 2.5),                         # slow = fast x ratio
     # optional dimensions (--dims): live values from sim/cbbtc-live-pyth.toml

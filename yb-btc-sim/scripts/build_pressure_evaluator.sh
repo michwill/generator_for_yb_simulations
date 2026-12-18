@@ -23,6 +23,9 @@
 #   patches/harness-yb-state-carry.patch  the yearly walk-forward: pool.state_dump_ts / state_dump_path write the full
 #                                      checkpoint (pool, compiled policy, LevAMM) at given times; pool.yb_state with
 #                                      historical_state starts a run from it (fee and donation rate the run's own)
+#   patches/twocrypto-a-ramp.patch, harness-yb-a-ramp.patch  A ramps as twocrypto-ng's ramp_A_gamma (A alone): a
+#                                      restored run with pool.ramp_from_A starts at it and ramps to the run's A over
+#                                      pool.A_ramp_s; the checkpoint records A
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed) and lag_lean (policies/lag_lean.hpp, report_lean with a base
 # fee that rises while price_scale lags the report) and vol_lean (policies/vol_lean.hpp, report_lean with a base fee that
@@ -54,6 +57,7 @@ patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-shape.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-ramp.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-ramp2.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-enable.patch"
+patch -d "$tci" -p1 -s < "$here/patches/twocrypto-a-ramp.patch"
 cp "$here/policies/"*.hpp "$tci/include/pools/twocrypto_fx/policies/"
 rsync -a --exclude build --exclude .git "$cfs/curve-fx-arb-harness/" "$src/"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"
@@ -68,6 +72,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-ramp.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-ramp2.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-hold-enable.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-state-carry.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-a-ramp.patch"
 build=""
 for pol in report_lean rate_lean lag_lean vol_lean; do
   dir=$src/build/${pol/_/-}

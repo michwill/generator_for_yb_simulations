@@ -1,0 +1,69 @@
+diff -ruN ha/cpp/include/harness/runner.hpp hb/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-18 14:31:53.161262014 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-18 14:36:18.277440888 +0100
+@@ -247,7 +247,18 @@
+         pool.set_block_timestamp(init_ts);
+ 
+         if (restore_historical) {
++            // research A ramp: the restored pool at the checkpoint's A, ramping to this run's A from the start
++            const bool a_ramp = pool_init.ramp_from_A > T(0) &&
++                (pool_init.ramp_from_A - pool_init.A) * (pool_init.ramp_from_A - pool_init.A) >
++                T(1e-18) * pool_init.A * pool_init.A;  // an equal A (to rounding) is no ramp
++            if (a_ramp) {
++                if (!(pool_init.A_ramp_s > T(0))) throw std::invalid_argument("ramp_from_A needs A_ramp_s > 0");
++                pool.A = pool_init.ramp_from_A;
++                pool.policy.config.A = pool.A;
++            }
+             pools::restore_public_state(pool, pool_init.historical_state);
++            if (a_ramp)
++                pool.start_A_ramp(pool_init.A, init_ts, init_ts + static_cast<uint64_t>(pool_init.A_ramp_s));
+         } else {
+             T liq0 = pool_init.initial_liq[0];
+             T liq1 = pool_init.initial_liq[1];
+diff -ruN ha/cpp/include/harness/state_dump.hpp hb/cpp/include/harness/state_dump.hpp
+--- a/cpp/include/harness/state_dump.hpp	2026-12-18 14:31:53.161297030 +0100
++++ b/cpp/include/harness/state_dump.hpp	2026-12-18 14:31:53.172906517 +0100
+@@ -70,7 +70,7 @@
+         }
+     }
+ #endif
+-    json::object out{{"historical_state", std::move(h)}};
++    json::object out{{"historical_state", std::move(h)}, {"A", num(pool.A)}};  // the pool's A (a ramp starts from it)
+     if (yb != nullptr) {
+         YbInitialState<T> y;
+         y.source_block = 1;
+diff -ruN ha/cpp/include/pools/pool_config_parse.hpp hb/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-18 14:31:53.160511082 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-18 14:31:53.172690849 +0100
+@@ -295,7 +295,7 @@
+             "out_fee", "fee_gamma", "adjustment_step_min", "adjustment_step_max",
+             "ma_time", "reserved_profit_fraction", "admin_fee", "policy",
+             "initial_price", "start_timestamp", "historical_state", "donation_apy",
+-            "yb_state", "state_dump_ts", "state_dump_path",
++            "yb_state", "state_dump_ts", "state_dump_path", "ramp_from_A", "A_ramp_s",
+             "donation_frequency", "donation_duration", "initial_donation_days",
+             "donation_coins_ratio", "donation_shares_max_ratio", "user_swap_size_frac",
+             "lp_profit_fraction", "allowed_extra_profit", "adjustment_step",
+@@ -436,6 +436,8 @@
+         for (const auto& x : v->as_array()) out_pool.state_dump_ts.push_back(static_cast<uint64_t>(parse_input_double(x)));
+     }
+     if (auto* v = pool.if_contains("state_dump_path")) out_pool.state_dump_path = std::string(v->as_string());
++    if (auto* v = pool.if_contains("ramp_from_A")) out_pool.ramp_from_A = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("A_ramp_s")) out_pool.A_ramp_s = parse_plain_real<T>(*v);
+     if (!(out_pool.hold_ramp_down >= T(0))) throw std::runtime_error("hold_ramp_down must be >= 0");
+     if (!(out_pool.hold_ramp >= T(0))) throw std::runtime_error("hold_ramp must be >= 0");
+     if (!(out_pool.hold_shape >= T(0) && out_pool.hold_shape <= T(5))) throw std::runtime_error("hold_shape must be 0..5");
+diff -ruN ha/cpp/include/pools/pool_init.hpp hb/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-18 14:31:53.160470142 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-18 14:31:53.172500703 +0100
+@@ -154,6 +154,10 @@
+     std::optional<std::string> yb_state_json;
+     std::vector<uint64_t> state_dump_ts;
+     std::string state_dump_path;
++    // A ramp at a restored start (harness-yb-a-ramp.patch, the walk-forward): the pool starts at ramp_from_A (the
++    // checkpoint's A) and ramps linearly to A over A_ramp_s seconds from the run's start, as ramp_A_gamma would.
++    T ramp_from_A{T(0)};
++    T A_ramp_s{T(0)};
+ };
+ 
+ } // namespace pools

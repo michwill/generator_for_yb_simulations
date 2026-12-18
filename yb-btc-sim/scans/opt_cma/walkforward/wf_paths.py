@@ -8,6 +8,8 @@ A generation's gen["wf"] gives the window and the state carry:
   state_file       a checkpoint every path starts from (the real pool at the vote), or
   state_dir, state_ts   one per path: state_dir/<id:04d>-<state_ts>.json (each path's own pool at the year's start)
   dump_ts, dump_dir     checkpoints to write: dump_dir/<id:04d>-<ts>.json (past the last event: the end state)
+  a_ramp_s         a restored pool whose A differs from the run's ramps to it over this many seconds from the start
+                   (patches/*-a-ramp.patch; default 7 days)
 Path 0 is the real tape. The per-second texture of the continuations comes from the year before the cut (no
 lookahead), by windows.downscale's nearest-hour method. The generator is synth/f4_frozen/f4_v15_2.py.
 """
@@ -163,6 +165,9 @@ def carry(wf: dict, i: int, template: Path) -> None:
         pool["yb_state"] = st["yb_state"]
         pool["start_timestamp"] = str(max(int(wf["T0"]) - 5, int(st["historical_state"]["source_timestamp"])))
         pool["initial_donation_days"] = "0"  # the checkpoint holds any seed donation
+        if "A" in st:  # the carried A: the run's A is reached by a ramp from it
+            pool["ramp_from_A"] = st["A"]
+            pool["A_ramp_s"] = int(wf.get("a_ramp_s", 7 * 86400))
     if wf.get("dump_ts"):
         Path(wf["dump_dir"]).mkdir(parents=True, exist_ok=True)
         pool["state_dump_ts"] = [int(x) for x in wf["dump_ts"]]

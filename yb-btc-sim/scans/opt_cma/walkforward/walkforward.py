@@ -41,16 +41,32 @@ OUT = RES / f"walkforward{TAG}"
 TAPE_END = 1796500800  # 2026-12-05 20:00, the end of the scans' real tape
 VOTE_S = 7 * 86400
 DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,"
-        "relev_fee,hold_gap,hold_up")
+        "relev_fee,hold_gap,hold_up,A")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
+A_RAMP_S = 7 * 86400  # the ramp to a new year's A, from 1 January
+A_LO, A_HI = 5000.0, 500000.0
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
 
 
-def search_args(gens: int) -> list[str]:
-    return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", "rpf=0.1:0.6", "--fixed", "hold_enable=1",
+def a_bounds(a_prev: float | None) -> tuple[float, float]:
+    """A's search range: within 10x of the carried A (one ramp_A_gamma), inside A_LO .. A_HI."""
+    if a_prev is None:
+        return A_LO, A_HI
+    return max(A_LO, a_prev / 10), min(A_HI, a_prev * 10)
+
+
+def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
+    """Live with the hold at 0.1% / 5% (as the v15 searches started) and A at the carried A (no ramp)."""
+    return START_U + f",{(np.log(a_start) - np.log(a_lo)) / (np.log(a_hi) - np.log(a_lo)):.6f}"
+
+
+def search_args(gens: int, a_prev: float | None = None) -> list[str]:
+    lo, hi = a_bounds(a_prev)
+    return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", f"rpf=0.1:0.6,A={lo:g}:{hi:g}", "--fixed", "hold_enable=1",
             "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--mask-q", "65", "--mask-stat",
             "geocvar", "--fee-mode", "searched", "--minimize-tail", "--floor", "0.02", "--floor-soft", "0.0025",
-            "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1", "--start-u", START_U]
+            "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1",
+            "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 
 
 def jan1(y: int) -> int:
@@ -103,7 +119,7 @@ def evaluate(tag: str, cands: list[dict], wf: dict, ids: list[int], a) -> Path:
     return out
 
 
-def fit(y: int, a, env: dict, prev: int | None) -> str:
+def fit(y: int, a, env: dict, prev: int | None, a_prev: float | None = None) -> str:
     """The fit of year y: on fresh F4 paths (the first year) or on continuations from the vote of the year before."""
     run = f"wf{TAG}-fit-{y}"
     rd = RES / run
@@ -117,13 +133,14 @@ def fit(y: int, a, env: dict, prev: int | None) -> str:
     else:
         cut = year_end(prev) - VOTE_S
         wf = {"cut": cut, "T0": jan1(y), "H": (year_end(y) - jan1(y)) // 3600,
-              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": jan1(y)}
+              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": jan1(y), "a_ramp_s": A_RAMP_S}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": "v15"}
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):
         log(f"{run}: search")
-        py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *search_args(a.gens), *common], e, rd / "driver.log")
+        py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *search_args(a.gens, a_prev), *common], e,
+           rd / "driver.log")
     log(f"{run}: pick on {a.val_ids}")
     py("finalists.py", ["--run", run, "--ids", a.val_ids, *common], e, rd / "finalists.log")
     return run
@@ -135,7 +152,7 @@ def real_year(y: int, label: str, cand: dict, state: Path | None, a) -> tuple[Pa
     vote = year_end(y) - VOTE_S if y < 2026 else None
     end_req = year_end(y) + 60  # past the last event: the end state
     wf = {"T0": jan1(y), "H": (year_end(y) - jan1(y)) // 3600, "dump_ts": ([vote] if vote else []) + [end_req],
-          "dump_dir": str(OUT / f"{label}-real-{y}" / "dumps")}
+          "dump_dir": str(OUT / f"{label}-real-{y}" / "dumps"), "a_ramp_s": A_RAMP_S}
     if state is not None:
         wf["state_file"] = str(state)
     evaluate(f"{label}-real-{y}", [cand], wf, [0], a)
@@ -171,10 +188,11 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     env = {"SCAN_END": "1205", "SCAN_ORACLE": "binance"}
     state = state_live = None
-    prev = None
+    prev = a_prev = None
     for y in range(y0, y1 + 1):
-        run = fit(y, a, env, prev)
+        run = fit(y, a, env, prev, a_prev)
         cand, live = candidate(run)
+        a_prev = float(cand["pool.A"])
         log(f"{y}: real year with {run}'s pick")
         state, vote_state = real_year(y, "wf", cand, state, a)
         state_live, _ = real_year(y, "live", live, state_live, a)
@@ -190,7 +208,7 @@ def report(y0: int, y1: int) -> None:
     from space import FEE_KEY, PARAMS, run_candidate, use_bounds
     L = [f"Walk-forward {y0}-{y1}: each year's pick (forecast on its 4000 pick paths) against the real year (the pool carried "
          "from the year before), and live's settings on the same real chain", ""]
-    hdr = (f"{'year':5s} {'pick':10s} {'fee bp':>6s} {'RPF':>5s} {'rally':>6s} | {'APY fcst mean [10-90%]':>24s} {'real':>7s} "
+    hdr = (f"{'year':5s} {'pick':10s} {'A':>7s} {'fee bp':>6s} {'RPF':>5s} {'rally':>6s} | {'APY fcst mean [10-90%]':>24s} {'real':>7s} "
            f"{'pct':>4s} | {'net fcst':>8s} {'real':>7s} | {'P(TRDmax>=30%)':>14s} {'TRDmax real':>11s} {'pct':>4s} | "
            f"{'live APY':>8s} {'live net':>8s} {'live TRDmax':>11s}")
     L.append(hdr)
@@ -216,7 +234,8 @@ def report(y0: int, y1: int) -> None:
         use_bounds(cfg.get("bounds", ""))
         p = run_candidate(cfg, json.loads((rd / "chosen.json").read_text()))
         fee, rpf, hu = p.get(FEE_KEY, np.nan), p.get(PARAMS["rpf"].key, np.nan), p.get("pool.hold_up", np.nan)
-        L.append(f"{y:<5d} {picked[:10]:10s} {fee * 1e4:6.0f} {rpf:5.2f} {hu:6.1%} | "
+        A = p.get("pool.A", 50000.0)
+        L.append(f"{y:<5d} {picked[:10]:10s} {A:7.0f} {fee * 1e4:6.0f} {rpf:5.2f} {hu:6.1%} | "
                  f"{np.mean(apy):7.1%} [{np.percentile(apy, 10):5.1%}-{np.percentile(apy, 90):5.1%}] {ra:7.1%} "
                  f"{np.mean(apy < ra):4.0%} | {np.mean(net):8.1%} {rnet:7.1%} | {np.mean(trd >= .3):14.1%} {rt:11.1%} "
                  f"{np.mean(trd < rt):4.0%} | {la:8.1%} {np.expm1(np.log1p(la) - 0.2 * lp):8.1%} {lt:11.1%}")
