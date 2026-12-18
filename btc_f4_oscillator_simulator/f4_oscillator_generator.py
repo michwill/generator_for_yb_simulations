@@ -46,12 +46,15 @@ Derived from "The Living Tree of the Zero Universe" (Chapters 186 & 187):
 
 import math
 from collections import deque
+from datetime import datetime, timezone
 import numpy as np
 from scipy.stats import norm, gamma as gamma_dist
 from scipy.special import erf
 from scipy.signal import lfilter
 from dataclasses import dataclass
-from typing import Tuple, Optional, Dict
+from typing import Tuple, Optional, Dict, List, Sequence
+
+HALVING2_UTC = datetime(2016, 7, 9, 16, 46, 13, tzinfo=timezone.utc)
 
 
 def solve_x_star(tol: float = 1e-14) -> float:
@@ -399,15 +402,32 @@ class F4StepOscillatorGenerator:
         seed: Optional[int] = 42,
         enable_secular_vol_decay: bool = True,
         base_price: float = 650.0,
+        initial_state: Optional[Dict[str, object]] = None,
     ) -> Dict[str, np.ndarray]:
         """
         Simulates n_steps hourly bars using the hard-set F4 step-equilibrium noisy oscillator recipe.
         If hours_into_cycle == 0.0 and base_price == 650.0, initial_price anchors the 2016 staircase;
         if hours_into_cycle > 0.0 (continuation mode), base_price (default $650.0) anchors the 2016
         halving staircase while initial_price sets the starting price at hours_into_cycle.
+        If initial_state (from infer_state_from_history) is provided, all latent volatility rungs,
+        fragility OU, Cartan GARCH, post-shock local chamber, rolling 30-day high/low history, and
+        cooldown/purge states are initialized seamlessly from the conditioned history.
         """
         rng = np.random.default_rng(seed)
         c = self.config
+        st = initial_state
+        z_cond = None
+        if st is not None:
+            if "z_sample" in st and st["z_sample"] is not None:
+                z_cond = np.asarray(st["z_sample"], dtype=np.float64)
+            elif "kalman_mean" in st:
+                z_mean = np.asarray(st["kalman_mean"], dtype=np.float64)
+                if st.get("sample_posterior", True) and ("kalman_chol" in st):
+                    post_rng = np.random.default_rng((seed if seed is not None else 0) + 774199)
+                    z_chol = np.asarray(st["kalman_chol"], dtype=np.float64)
+                    z_cond = z_mean + z_chol @ post_rng.standard_normal(len(z_mean))
+                else:
+                    z_cond = z_mean.copy()
 
         hours = np.arange(n_steps + 1, dtype=np.float64) + hours_into_cycle
         staircase_anchor = initial_price if (hours_into_cycle == 0.0 and base_price == 650.0) else base_price
@@ -444,11 +464,15 @@ class F4StepOscillatorGenerator:
         #        triage partition: 1/2 (1h) + b (4h) + x*/2 (36h) = 1, capped at z_c^2 = 3.0.
         # ---------------------------------------------------------------------
         eps = rng.standard_normal(n_steps)
-        eps_lagged = np.concatenate(([0.0], eps[:-1]))
+        eps_prev0 = float(st.get("eps_last", 0.0)) if st is not None else 0.0
+        eps_lagged = np.concatenate(([eps_prev0], eps[:-1]))
 
         # Generate 4 stationary unit-normal AR(1) rungs (4h, 36h, 384h, 2190h)
         # Initialized at exact stationary variance 1.0 (no in-sample centering so short
         # continuation windows retain the exact ergodic regime distribution of 2016 slices!)
+        # When conditioned via initial_state, z_cond indices [1, 2, 3, 5] provide exact
+        # Markov continuation zi = [phi * z_prev] for (4h, 36h, 16d, 91d).
+        _rung_z_idx = (1, 2, 3, 5)
         rungs = []
         for k_idx, tau_h in enumerate(c.rung_taus_hours):
             phi = math.exp(-1.0 / tau_h)
@@ -458,7 +482,11 @@ class F4StepOscillatorGenerator:
             combined_innov = (
                 math.sqrt(1.0 - skew_rho * skew_rho) * g_indep - skew_rho * eps_lagged
             ) * math.sqrt(1.0 - phi * phi)
-            ar_rung = lfilter([1.0], [1.0, -phi], combined_innov, zi=[rng.standard_normal()])[0]
+            if z_cond is not None and k_idx < len(_rung_z_idx):
+                zi_val = phi * float(z_cond[_rung_z_idx[k_idx]])
+            else:
+                zi_val = rng.standard_normal()
+            ar_rung = lfilter([1.0], [1.0, -phi], combined_innov, zi=[zi_val])[0]
             rungs.append(ar_rung)
 
         # (A) 24 Long Roots ONLY (m=98 16d, m=99 30d, m=101 91d): Log-Normal Macro Weather
@@ -478,7 +506,8 @@ class F4StepOscillatorGenerator:
                     math.sqrt(1.0 - c.cartan_skew_a23 * c.cartan_skew_a23) * m99_rng.standard_normal(n_steps)
                     - c.cartan_skew_a23 * eps_lagged
                 ) * math.sqrt(1.0 - phi_m99 * phi_m99)
-                r_m99 = lfilter([1.0], [1.0, -phi_m99], r_m99_in, zi=[m99_rng.standard_normal()])[0]
+                zi_m99 = (phi_m99 * float(z_cond[4])) if z_cond is not None else m99_rng.standard_normal()
+                r_m99 = lfilter([1.0], [1.0, -phi_m99], r_m99_in, zi=[zi_m99])[0]
                 g_long = math.sqrt(w16) * rungs[2] + math.sqrt(w30) * r_m99 + math.sqrt(w91) * rungs[3]
             else:
                 g_long = math.sqrt(w16) * rungs[2] + math.sqrt(w91) * rungs[3]
@@ -505,7 +534,8 @@ class F4StepOscillatorGenerator:
                 math.sqrt(1.0 - rho_m91 * rho_m91) * m91_rng.standard_normal(n_steps)
                 - rho_m91 * eps_lagged
             ) * math.sqrt(1.0 - phi_m91 * phi_m91)
-            r_m91 = lfilter([1.0], [1.0, -phi_m91], r_m91_in, zi=[m91_rng.standard_normal()])[0]
+            zi_m91 = (phi_m91 * float(z_cond[0])) if z_cond is not None else m91_rng.standard_normal()
+            r_m91 = lfilter([1.0], [1.0, -phi_m91], r_m91_in, zi=[zi_m91])[0]
             g_short = math.sqrt(c.b_offset) * eta_1h + math.sqrt(c.triage_1_minus_b) * r_m91
         else:
             g_short = (
@@ -548,9 +578,9 @@ class F4StepOscillatorGenerator:
         osc_log_prices = np.empty(n_steps + 1, dtype=np.float64)
         osc_log_prices[0] = math.log(initial_price)
 
-        delta_osc = log_prices[0] - log_eq[0]
-        v_osc = 0.0
-        v_price = 0.0
+        delta_osc = float(st.get("delta_osc", log_prices[0] - log_eq[0])) if st is not None else (log_prices[0] - log_eq[0])
+        v_osc = float(st.get("v_osc", 0.0)) if st is not None else 0.0
+        v_price = float(st.get("v_price", 0.0)) if st is not None else 0.0
 
         returns = np.empty(n_steps, dtype=np.float64)
         sigmas = np.empty(n_steps, dtype=np.float64)
@@ -563,26 +593,29 @@ class F4StepOscillatorGenerator:
         frag_rng = np.random.default_rng((seed if seed is not None else 0) + 774188)
         e1_rng = np.random.default_rng((seed if seed is not None else 0) + 774189)
         e1_rem_h = 0
-        e1_cooldown = 0
+        e1_cooldown = int(st.get("e1_cooldown", 0)) if st is not None else 0
         e1_weights = None
         e1_step_i = 0
         e1_target = 0.0
         p_e1_hr = c.e1_dipole_hazard_per_yr / 8766.0
         casc_phase = 0           # 0=idle, 1=down waterfall, 2=down refill, 3=up squeeze, 4=up shelf consolidation
         casc_armed = False
-        casc_cooldown = 0
+        casc_cooldown = int(st.get("casc_cooldown", 0)) if st is not None else 0
         sqz_armed = False
-        sqz_cooldown = 0
+        sqz_cooldown = int(st.get("sqz_cooldown", 0)) if st is not None else 0
         frag_phi = math.exp(-1.0 / max(24.0, c.fragility_tau_hours))
         frag_innov_sd = math.sqrt(max(1e-12, 1.0 - frag_phi * frag_phi))
-        frag_state = float(frag_rng.standard_normal()) if c.enable_capitulation_regime else 0.0
+        if z_cond is not None and c.enable_capitulation_regime:
+            frag_state = float(z_cond[6])
+        else:
+            frag_state = float(frag_rng.standard_normal()) if c.enable_capitulation_regime else 0.0
         casc_n_cur = 1           # Current Rydberg nesting depth n in {1, 2, 3, 4} (Thm. 782; n=1 = ground state)
         casc_is_climax = True
         casc_is_calm_wash = False
-        seq_high_lp = log_prices[0]
-        purge_rem_h = 0
-        purge_floor_lp = log_prices[0]
-        purge_scale = 0.0
+        seq_high_lp = float(st.get("seq_high_lp", log_prices[0])) if st is not None else log_prices[0]
+        purge_rem_h = int(st.get("purge_rem_h", 0)) if st is not None else 0
+        purge_floor_lp = float(st.get("purge_floor_lp", log_prices[0])) if st is not None else log_prices[0]
+        purge_scale = float(st.get("purge_scale", 0.0)) if st is not None else 0.0
         sqrt_yr = math.sqrt(8766.0)
         e0_ryd = 1.0 - c.x_star  # Fundamental n=1 single-stream wipeout energy E_0 = 1 - x* = 0.732215 (Thm. 782)
         casc_rem_h = 0
@@ -600,38 +633,43 @@ class F4StepOscillatorGenerator:
         pareto_med = (2.0 ** (1.0 / c.df_f4)) - 1.0
         dq_min = deque()
         dq_max = deque()
-        dq_min.append((0, log_prices[0]))
-        dq_max.append((0, log_prices[0]))
+        hist_tail_lp = None
+        hist_len = 0
+        if st is not None and st.get("hist_tail_lp") is not None:
+            hist_tail_lp = np.asarray(st["hist_tail_lp"], dtype=np.float64)
+            hist_len = len(hist_tail_lp) - 1
+            for _j in range(len(hist_tail_lp)):
+                _idx = _j - hist_len
+                _lv = float(hist_tail_lp[_j])
+                while dq_min and dq_min[-1][1] >= _lv:
+                    dq_min.pop()
+                dq_min.append((_idx, _lv))
+                while dq_max and dq_max[-1][1] <= _lv:
+                    dq_max.pop()
+                dq_max.append((_idx, _lv))
+        else:
+            dq_min.append((0, log_prices[0]))
+            dq_max.append((0, log_prices[0]))
 
-        garch_mult = 1.0
+        garch_mult = float(st.get("garch_mult", 1.0)) if st is not None else 1.0
         g_alpha = c.garch_alpha
         g_beta = c.garch_beta
 
-        q_hook = 0.0
-        prev_u = 0.0
-        prev_u_chop = 0.0
+        q_hook = float(st.get("q_hook", 0.0)) if st is not None else 0.0
+        prev_u = float(st.get("prev_u", 0.0)) if st is not None else 0.0
+        prev_u_chop = float(st.get("prev_u_chop", 0.0)) if st is not None else 0.0
         lam_tether = 1.0 / c.tether_timescale_hours
 
         # Immediate Post-Shock Local Cartan Chamber & Calm-Breakout Shelf Drift:
-        # - Unified shock predicate: 1h shock (|u_raw| > x_2 * sig_macro and |eps| > sqrt(3)) OR
-        #   4h breakout (|ret_4h| > 2 * nu * sig_macro, debounced by 4h).
-        # - Out of calm (a_chop < R_Rayleigh): suppress premature q_hook, immediately snap x_shelf
-        #   to the post-shock level and arm a_chop = 1.0 (so post-shock chop starts on bar t+1,
-        #   matching real first-6h VR), and queue (1 - x*) of the 4h breakout into q_run draining on
-        #   the 36h diurnal shell (m=95, >99% completed inside 1 week so 1mo/3mo VR stays uninflated).
-        # - Secondary shock while already agitated: snap x_shelf, re-arm a_chop = 1.0, and flush
-        #   q_run = 0 (extinguishing prior breakout momentum on a fresh shock).
-        # - While agitated: local Cartan chamber rings around moving x_shelf with restoring rate
-        #   R_Rayleigh = 0.1689, dipole A_23 = 1/13, and quadratic gate a_chop^2 decaying on tau=36h.
-        x_shelf = log_prices[0]
-        a_chop = 0.0
+        x_shelf = float(st.get("x_shelf", log_prices[0])) if st is not None else log_prices[0]
+        a_chop = float(st.get("a_chop", 0.0)) if st is not None else 0.0
         tau_diurnal = c.rung_taus_hours[1]        # 36h diurnal shell (m=95)
         phi_chop = math.exp(-1.0 / tau_diurnal)
         alpha_shelf = 1.0 / 168.0                 # 1-week relaxation of local shelf once calm
-        q_run = 0.0
+        q_run = float(st.get("q_run", 0.0)) if st is not None else 0.0
         lam_run = 1.0 / tau_diurnal               # 36h diurnal breakout shelf drift (>99% done in 1w)
         z4_shock_mult = 2.0 * c.df_f4             # 2 * (1 + sqrt(3)) ≈ 5.464 (nu on 4h scale)
-        last_shock_t = -10
+        last_shock_t = int(st.get("last_shock_t", -10)) if st is not None else -10
 
         for t in range(n_steps):
             ep = int(epoch_idx[t])
@@ -675,6 +713,7 @@ class F4StepOscillatorGenerator:
             sig_loc_t = sig_ph_t * math.sqrt(frag_var_mult)
             ann_vol_t = (sig_loc_t if c.enable_capitulation_regime else sig_base_t) * sqrt_yr
             ann_vol_calm = sig_ph_t * sqrt_yr
+            t_eff = t + hist_len
             if c.enable_squeeze_cascade or c.enable_deleveraging_cascade:
                 win_lo = t - 720
                 while dq_min and dq_min[0][0] < win_lo:
@@ -682,11 +721,11 @@ class F4StepOscillatorGenerator:
                 while dq_max and dq_max[0][0] < win_lo:
                     dq_max.popleft()
                 calm_thr_t = math.log(1.0 + c.squeeze_calm_range_vol * ann_vol_calm) if c.enable_capitulation_regime else calm_log_rng_max
-                is_calm_30d = (t >= 168) and ((dq_max[0][1] - dq_min[0][1]) <= calm_thr_t)
+                is_calm_30d = (t_eff >= 168) and ((dq_max[0][1] - dq_min[0][1]) <= calm_thr_t)
             else:
                 is_calm_30d = False
 
-            dd30_now = (dq_max[0][1] - log_prices[t]) if (dq_max and t >= 24) else 0.0
+            dd30_now = (dq_max[0][1] - log_prices[t]) if (dq_max and t_eff >= 24) else 0.0
             dd30_in_vol = dd30_now / max(0.15, ann_vol_t)
             if purge_rem_h > 0:
                 purge_rem_h -= 1
@@ -747,7 +786,8 @@ class F4StepOscillatorGenerator:
                                 ph_mult_c = 1.60
                             else:
                                 ph_mult_c = 0.35
-                            if (t >= 720) and ((log_prices[t] - log_prices[t - 720]) < -0.105):
+                            lp_720 = log_prices[t - 720] if t >= 720 else (float(hist_tail_lp[hist_len + t - 720]) if (hist_tail_lp is not None and t_eff >= 720) else log_prices[t])
+                            if (t_eff >= 720) and ((log_prices[t] - lp_720) < -0.105):
                                 loc_mult_c = c.cascade_drawdown_loc_mult
                             elif is_calm_30d:
                                 loc_mult_c = 0.50
@@ -903,8 +943,9 @@ class F4StepOscillatorGenerator:
                     and (abs(eps[t]) > c.xc_sigma_ratio)
                 )
                 trig_4h = False
-                if c.enable_post_shock_chop and (not trig_1h) and (t >= 3) and (t - last_shock_t >= 4):
-                    r4_est = (log_prices[t] - log_prices[t - 3]) + u_raw
+                if c.enable_post_shock_chop and (not trig_1h) and (t_eff >= 3) and (t - last_shock_t >= 4):
+                    lp_m3 = log_prices[t - 3] if t >= 3 else float(hist_tail_lp[hist_len + t - 3])
+                    r4_est = (log_prices[t] - lp_m3) + u_raw
                     if abs(r4_est) > z4_shock_mult * sig_macro:
                         trig_4h = True
 
@@ -1283,7 +1324,8 @@ class F4StepOscillatorGenerator:
                             if c.enable_capitulation_regime:
                                 casc_cooldown = c.cascade_climax_cooldown_hours
                             else:
-                                in_dd_30d = (t >= 720) and ((lp_next - log_prices[t - 720]) < -0.105)
+                                lp_720_b = log_prices[t - 720] if t >= 720 else (float(hist_tail_lp[hist_len + t - 720]) if (hist_tail_lp is not None and t_eff >= 720) else lp_next)
+                                in_dd_30d = (t_eff >= 720) and ((lp_next - lp_720_b) < -0.105)
                                 casc_cooldown = c.cascade_drawdown_cooldown_hours if in_dd_30d else c.cascade_cooldown_hours
                         x_shelf = lp_next
                 elif casc_phase == 3 and casc_rem_h == 0:
@@ -1327,8 +1369,9 @@ class F4StepOscillatorGenerator:
                     x_shelf = lp_next
                     a_chop = 1.0
                     prev_u_chop = 0.0
-                    if t >= 3:
-                        ret_4h = lp_next - log_prices[t - 3]
+                    if t_eff >= 3:
+                        lp_m3 = log_prices[t - 3] if t >= 3 else float(hist_tail_lp[hist_len + t - 3])
+                        ret_4h = lp_next - lp_m3
                         run_mult = c.post_shock_run_frac if c.enable_capitulation_regime else dyn_complement
                         q_run += run_mult * ret_4h
                 elif is_sec_shock:
@@ -1425,6 +1468,646 @@ class F4StepOscillatorGenerator:
             "cascade_flow": cascade_flow,
             "cascade_phase": cascade_phase_arr,
             "hours": hours,
+        }
+
+    @staticmethod
+    def _resolve_history_end_hours(
+        n_hist_returns: int,
+        history_end_hours: Optional[float] = None,
+        history_end_utc: Optional[object] = None,
+    ) -> float:
+        """
+        Resolves the cycle-time coordinate (hours since Halving 2: 2016-07-09 16:46:13 UTC)
+        of the final historical price bar history_prices[-1].
+        """
+        if history_end_hours is not None and history_end_utc is not None:
+            raise ValueError("Specify at most one of history_end_hours or history_end_utc.")
+        if history_end_hours is not None:
+            return float(history_end_hours)
+        if history_end_utc is not None:
+            if isinstance(history_end_utc, datetime):
+                dt = history_end_utc
+            else:
+                s = str(history_end_utc).strip()
+                if s.endswith("Z"):
+                    s = s[:-1] + "+00:00"
+                dt = datetime.fromisoformat(s)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return float((dt - HALVING2_UTC).total_seconds() / 3600.0)
+        return float(n_hist_returns)
+
+    def infer_state_from_history(
+        self,
+        history_prices: Sequence[float],
+        history_end_hours: Optional[float] = None,
+        history_end_utc: Optional[object] = None,
+        enable_secular_vol_decay: bool = True,
+        base_price: float = 650.0,
+        infer_cooldowns: bool = True,
+        sample_posterior: bool = True,
+        max_filter_hours: int = 35040,
+    ) -> Dict[str, object]:
+        """
+        Infers the latent F4 Markov state at the end of an observed hourly price tape
+        so stochastic continuations splice seamlessly onto real or synthetic history
+        without breaking cross-seam volatility clustering, ACF(|r|), Variance Ratios,
+        trailing drawdown/calm-compression state, or post-shock Cartan chamber ringing.
+
+        Method:
+          1. Exact 7-state causal linear-Gaussian Kalman filter on log-squared returns
+             over the 7 latent AR(1) volatility & fragility rungs:
+               z = [r_m91 (1.4h), r_4h, r_36h, r_16d, r_30d, r_91d, F_182d]
+             with exact Gaussian-quadrature Jensen-bias subtraction (E[ln V] < 0),
+             exact Stein linear loadings H, unobserved short-cavity + chi^2_1 observation
+             noise R, and exact Cartan leverage drift (-rho_j * sqrt(1 - phi_j^2) * eps_{t-1}).
+          2. Exact posterior covariance P_T and Cholesky/spectral factor L_T so each
+             continuation draws z_T ~ N(z_hat_T, P_T), preserving exact marginal
+             stationary covariance Cov(z_hat_T) + E[P_T] = I_7 across the splice.
+          3. Causal replay of GARCH(1,1) asymmetric multiplier, local Cartan shock
+             chamber (a_chop, x_shelf, q_hook, q_run, prev_u, last_shock_t), trailing
+             721-bar monotonic deque history (30d drawdown & calm-compression range),
+             and (optional) recent climax purge / cascade / squeeze / E1 cooldowns.
+
+        Args:
+            history_prices: 1D sequence of positive hourly prices (length >= 2).
+            history_end_hours: Optional hours since Halving 2 (2016-07-09 16:46:13 UTC)
+                for history_prices[-1]. Mutually exclusive with history_end_utc.
+            history_end_utc: Optional ISO-8601 UTC string or datetime for history_prices[-1].
+            enable_secular_vol_decay: Must match the setting used for continuations.
+            base_price: Equilibrium staircase anchor (default 650.0 at Halving 2).
+            infer_cooldowns: If True, infers recent post-climax purge floor and
+                cascade/squeeze/E1 cooldown timers from the trailing history.
+            sample_posterior: If True (recommended), each continuation samples
+                z_T ~ N(kalman_mean, P_T) to preserve exact marginal dispersion;
+                if False, starts every path at the posterior mean kalman_mean.
+            max_filter_hours: Maximum trailing hours to run through the Kalman filter
+                (default 35,040h = 4 years, >8x the longest 4,383h fragility timescale).
+
+        Returns:
+            Dictionary suitable for passing as `initial_state` to `generate(...)`,
+            plus human-readable diagnostic summaries (`inferred_ann_vol_pct`, etc.).
+        """
+        c = self.config
+        prices = np.asarray(history_prices, dtype=np.float64)
+        if prices.ndim != 1 or len(prices) < 2:
+            raise ValueError("history_prices must be a 1D sequence with at least 2 prices.")
+        if not np.all(np.isfinite(prices)) or np.any(prices <= 0.0):
+            raise ValueError("history_prices must contain finite positive values.")
+
+        n_ret_total = len(prices) - 1
+        h_end = self._resolve_history_end_hours(n_ret_total, history_end_hours, history_end_utc)
+
+        # Slice to max_filter_hours (preserving exact end alignment) for O(1) speed on decade tapes
+        if max_filter_hours is not None and n_ret_total > int(max_filter_hours):
+            prices_use = prices[-(int(max_filter_hours) + 1) :]
+        else:
+            prices_use = prices
+        log_hist = np.log(prices_use)
+        r_hist = np.diff(log_hist)
+        T = len(r_hist)
+
+        # Deterministic secular volatility & 4-phase eversion envelopes across history
+        h_steps = h_end - np.arange(T, 0, -1, dtype=np.float64)
+        ep_float = np.maximum(h_steps, 0.0) / c.halving_period_hours
+        ep_idx = np.floor(ep_float).astype(np.int64)
+        ph_arr = ep_float - np.floor(ep_float)
+
+        sig0_eff = c.sigma0_hourly * (c.capitulation_vol_scale if c.enable_capitulation_regime else 1.0)
+        if enable_secular_vol_decay:
+            base_sig_arr = sig0_eff * (c.x_star + (1.0 - c.x_star) * (0.5 ** ep_float))
+        else:
+            base_sig_arr = np.full(T, sig0_eff, dtype=np.float64)
+        base_v_arr = base_sig_arr ** 2
+
+        ep_diseq_arr = np.where(c.enable_etf_frontrun & (ep_idx >= 2), c.knight_gap_frac, 1.0)
+        u_mania = (ph_arr - c.b_offset) / c.delta_rho_half
+        mania_boost = ep_diseq_arr * c.b_offset / (1.0 + u_mania * u_mania)
+        u_halv = ph_arr / c.cartan_skew_a23
+        halving_pulse = ep_diseq_arr * c.rayleigh_hook_ratio / (1.0 + u_halv * u_halv)
+        u_quiet = np.clip((ph_arr - c.triage_1_minus_b) / c.b_offset, 0.0, 1.0)
+        quiet_dip = np.where(
+            ph_arr > c.triage_1_minus_b,
+            c.b_offset * c.triage_1_minus_b * (np.sin(math.pi * u_quiet) ** 2),
+            0.0,
+        )
+        phase_mult_arr = ((1.0 - c.cartan_skew_a23) + mania_boost + halving_pulse - quiet_dip) ** 2
+
+        # Exact equilibrium at splice end so delta_osc = log P_end - log Eq_end (zero artificial tether jerk)
+        staircase_anchor = float(prices_use[0]) if (h_end == float(T) and base_price == 650.0) else base_price
+        f4_eq_end, _, _, _ = self.compute_equilibrium_staircase(
+            np.array([max(0.0, h_end)], dtype=np.float64), initial_price=staircase_anchor
+        )
+        log_eq_end = float(math.log(f4_eq_end[0]))
+
+        # ---------------------------------------------------------------------
+        # Exact Gaussian-Quadrature Log-Variance Moments (Zero Jensen Bias)
+        # State vector z (7D): [r_m91, r_4h, r_36h, r_16d, r_30d, r_91d, F_182d]
+        # ---------------------------------------------------------------------
+        z_grid = np.linspace(-7.0, 7.0, 4001)
+        w_z = norm.pdf(z_grid)
+        w_z /= np.sum(w_z)
+
+        # (1) Standard-normal log chi^2_1 noise with exact floor exp(-10)
+        log_chi_floor = -10.0
+        u_chi = np.log(np.maximum(z_grid * z_grid, math.exp(log_chi_floor)))
+        mu_chi2 = float(np.sum(w_z * u_chi))
+        R_chi2 = float(np.sum(w_z * (u_chi - mu_chi2) ** 2))
+
+        # (2) Short-root bounded Inverse-Gamma cavity V_short
+        grid_g = np.linspace(-7.5, 7.5, 5001)
+        chi_grid = gamma_dist.ppf(norm.cdf(-grid_g), a=0.5 * c.df_f4, scale=2.0)
+        max_mult_1h = c.short_cavity_cap_mult if c.enable_capitulation_regime else (c.xc_sigma_ratio ** 2)
+        chi_grid = np.maximum(chi_grid, (c.df_f4 - 2.0) / (max_mult_1h ** 2))
+        ig_var_grid = (c.df_f4 - 2.0) / chi_grid
+        w_g = norm.pdf(grid_g)
+        w_g /= np.sum(w_g)
+        ig_var_grid /= float(np.sum(ig_var_grid * w_g))
+        log_ig = np.log(ig_var_grid)
+        mu_short = float(np.sum(w_g * log_ig))
+        s_short = float(np.sum(w_g * grid_g * (log_ig - mu_short)))
+        var_short = float(np.sum(w_g * (log_ig - mu_short) ** 2))
+
+        H = np.zeros(7, dtype=np.float64)
+        H_short = np.zeros(7, dtype=np.float64)
+        if c.enable_capitulation_regime:
+            H_short[0] = s_short * math.sqrt(c.triage_1_minus_b)
+        else:
+            H_short[1] = s_short * math.sqrt(0.5)
+            H_short[2] = s_short * math.sqrt(0.5 * c.x_star)
+        H += H_short
+        R_short = max(0.0, var_short - float(np.dot(H_short, H_short)))
+
+        # (3) Long-root macro weather V_long
+        amps = np.array(c.rung_amplitudes, dtype=np.float64)
+        w_long_v8 = np.array([amps[2] ** 2, amps[3] ** 2], dtype=np.float64)
+        w_long_v8 /= np.sum(w_long_v8)
+        if c.enable_capitulation_regime:
+            w16, w30, w91 = c.long_vol_weights
+            w_tot = max(1e-12, w16 + w30 + w91)
+            w16, w30, w91 = w16 / w_tot, w30 / w_tot, w91 / w_tot
+            sig_long = c.long_vol_sigma
+            gcap = c.long_vol_tanh_cap
+            mean_v_long = float(np.sum(w_z * np.exp(2.0 * sig_long * gcap * np.tanh(z_grid / gcap))))
+            log_vl = 2.0 * sig_long * gcap * np.tanh(z_grid / gcap) - math.log(mean_v_long)
+            mu_long = float(np.sum(w_z * log_vl))
+            s_long = float(np.sum(w_z * z_grid * (log_vl - mu_long)))
+            var_long = float(np.sum(w_z * (log_vl - mu_long) ** 2))
+            H[3] = s_long * math.sqrt(w16)
+            H[4] = s_long * math.sqrt(w30) if w30 > 0.0 else 0.0
+            H[5] = s_long * math.sqrt(w91)
+            R_long = max(0.0, var_long - (H[3] ** 2 + H[4] ** 2 + H[5] ** 2))
+        else:
+            w16, w30, w91 = float(w_long_v8[0]), 0.0, float(w_long_v8[1])
+            sig_long = c.b_offset
+            gcap = 0.0
+            mean_v_long = math.exp(2.0 * (sig_long ** 2))
+            mu_long = -2.0 * (sig_long ** 2)
+            s_long = 2.0 * sig_long
+            H[3] = s_long * math.sqrt(w16)
+            H[4] = 0.0
+            H[5] = s_long * math.sqrt(w91)
+            R_long = 0.0
+
+        # (4) Slow 6-month leverage-fragility OU state V_frag
+        if c.enable_capitulation_regime:
+            f_cl = np.clip(z_grid, -2.2, 2.2)
+            log_vf = 2.0 * c.fragility_vol_scale * f_cl - 2.0 * (c.fragility_vol_scale ** 2)
+            mu_frag = float(np.sum(w_z * log_vf))
+            s_frag = float(np.sum(w_z * z_grid * (log_vf - mu_frag)))
+            var_frag = float(np.sum(w_z * (log_vf - mu_frag) ** 2))
+            H[6] = s_frag
+            R_frag = max(0.0, var_frag - s_frag * s_frag)
+        else:
+            mu_frag = 0.0
+            H[6] = 0.0
+            R_frag = 0.0
+
+        mu_obs = mu_chi2 + mu_short + mu_long + mu_frag
+        R_obs = R_chi2 + R_short + R_long + R_frag
+
+        # 7-state AR(1) transition parameters matching generate() exactly
+        taus = np.array(
+            [
+                c.short_cavity_tau_hours,
+                c.rung_taus_hours[0],
+                c.rung_taus_hours[1],
+                c.rung_taus_hours[2],
+                720.0,
+                c.rung_taus_hours[3],
+                max(24.0, c.fragility_tau_hours),
+            ],
+            dtype=np.float64,
+        )
+        phi = np.exp(-1.0 / taus)
+        rho = np.array(
+            [
+                2.0 * c.cartan_skew_a23,
+                2.0 * c.cartan_skew_a23,
+                2.0 * c.cartan_skew_a23,
+                c.cartan_skew_a23,
+                c.cartan_skew_a23,
+                c.cartan_skew_a23,
+                0.0,
+            ],
+            dtype=np.float64,
+        )
+        b_lev = -rho * np.sqrt(np.maximum(0.0, 1.0 - phi * phi))
+        q_diag = (1.0 - phi * phi) * (1.0 - rho * rho)
+        phi_outer = np.outer(phi, phi)
+
+        # Stationary prior N(0, I_7)
+        z_hat = np.zeros(7, dtype=np.float64)
+        P = np.eye(7, dtype=np.float64)
+
+        # Causal GARCH & local Cartan chamber state replay
+        garch_mult = 1.0
+        g_alpha = c.garch_alpha
+        g_beta = c.garch_beta
+        q_hook = 0.0
+        prev_u = 0.0
+        prev_u_chop = 0.0
+        x_shelf = float(log_hist[0])
+        a_chop = 0.0
+        q_run = 0.0
+        eps_prev = 0.0
+        last_shock_t = -10
+
+        tau_diurnal = c.rung_taus_hours[1]
+        phi_chop = math.exp(-1.0 / tau_diurnal)
+        alpha_shelf = 1.0 / 168.0
+        lam_run = 1.0 / tau_diurnal
+        z4_shock_mult = 2.0 * c.df_f4
+        dyn_complement = 1.0 - c.x_star
+        chop_r = c.post_shock_chop_rate if c.enable_capitulation_regime else c.rayleigh_hook_ratio
+        chop_dip_c = (c.post_shock_dipole_mult * c.cartan_skew_a23) if c.enable_capitulation_regime else c.cartan_skew_a23
+        sqrt_w16 = math.sqrt(w16)
+        sqrt_w30 = math.sqrt(w30) if w30 > 0.0 else 0.0
+        sqrt_w91 = math.sqrt(w91)
+        frag_v_bias = 2.0 * (c.fragility_vol_scale ** 2)
+        exp_floor = math.exp(log_chi_floor)
+        y_hi_clip = 9.0
+
+        for t in range(T):
+            # 1. Kalman predict step from t-1 -> t (with exact Cartan leverage drift from eps_prev)
+            if t > 0:
+                z_hat = phi * z_hat + b_lev * eps_prev
+                P = P * phi_outer
+                P[0, 0] += q_diag[0]
+                P[1, 1] += q_diag[1]
+                P[2, 2] += q_diag[2]
+                P[3, 3] += q_diag[3]
+                P[4, 4] += q_diag[4]
+                P[5, 5] += q_diag[5]
+                P[6, 6] += q_diag[6]
+
+            r_t = float(r_hist[t])
+            det_v = float(base_v_arr[t] * phase_mult_arr[t])
+
+            # Predicted conditional variances prior to observing r_t
+            g_long_p = sqrt_w16 * z_hat[3] + sqrt_w30 * z_hat[4] + sqrt_w91 * z_hat[5]
+            if c.enable_capitulation_regime:
+                v_long_p = math.exp(2.0 * sig_long * gcap * math.tanh(g_long_p / gcap)) / mean_v_long
+                f_cl_p = max(-2.2, min(2.2, float(z_hat[6])))
+                v_frag_p = math.exp(2.0 * c.fragility_vol_scale * f_cl_p - frag_v_bias)
+                v_short_p = math.exp(mu_short + float(H_short[0] * z_hat[0]) + 0.5 * R_short)
+            else:
+                v_long_p = math.exp(2.0 * sig_long * g_long_p - 2.0 * (sig_long ** 2))
+                v_frag_p = 1.0
+                v_short_p = math.exp(mu_short + float(H_short[1] * z_hat[1] + H_short[2] * z_hat[2]) + 0.5 * R_short)
+
+            sig_macro = math.sqrt(max(det_v * v_frag_p * v_long_p, 1e-10))
+            sig_pred = math.sqrt(max(det_v * v_frag_p * v_long_p * v_short_p * garch_mult, 1e-10))
+
+            # 2. Kalman measurement update on log-squared return y_t
+            ratio_sq = (r_t * r_t) / max(det_v * garch_mult, 1e-16)
+            y_t = math.log(max(ratio_sq, exp_floor)) - mu_obs
+            if y_t > y_hi_clip:
+                y_t = y_hi_clip
+            pred_y = float(np.dot(H, z_hat))
+            PH = P @ H
+            S_inn = float(np.dot(H, PH)) + R_obs
+            K = PH / S_inn
+            z_hat = z_hat + K * (y_t - pred_y)
+            P = P - np.outer(K, PH)
+
+            # 3. Causal microstructure & post-shock local Cartan chamber replay
+            if c.enable_fast_cascade:
+                hook_now = c.hook_decay_rate * q_hook
+                q_hook -= hook_now
+                if c.enable_post_shock_chop:
+                    run_now = lam_run * q_run
+                    q_run -= run_now
+                    x_shelf += run_now
+                else:
+                    run_now = 0.0
+
+                if c.enable_post_shock_chop and a_chop > 0.0:
+                    chop_gate = a_chop * a_chop
+                    chop_pull = -chop_r * chop_gate * (float(log_hist[t]) - x_shelf)
+                    chop_dipole = -(chop_dip_c * chop_gate) * prev_u_chop
+                else:
+                    chop_gate = 0.0
+                    chop_pull = 0.0
+                    chop_dipole = 0.0
+
+                dipole_recoil = -0.5 * c.delta_sweep * prev_u + chop_dipole
+                # Recover causal stochastic innovation u_est (clamped gently against drift runaway)
+                fb_total = hook_now + dipole_recoil + chop_pull + run_now
+                u_est = r_t - fb_total
+                eps_est = max(-4.0, min(4.0, u_est / sig_pred))
+                prev_u = u_est
+                prev_u_chop = u_est
+
+                trig_1h = (
+                    c.enable_post_shock_chop
+                    and (abs(u_est) > c.x2_leverage * sig_macro)
+                    and (abs(eps_est) > c.xc_sigma_ratio)
+                )
+                trig_4h = False
+                if c.enable_post_shock_chop and (not trig_1h) and (t >= 3) and (t - last_shock_t >= 4):
+                    r4_est = float(log_hist[t + 1] - log_hist[t - 3])
+                    if abs(r4_est) > z4_shock_mult * sig_macro:
+                        trig_4h = True
+
+                is_calm_breakout = (
+                    c.enable_post_shock_chop
+                    and (a_chop < c.rayleigh_hook_ratio)
+                    and (trig_1h or trig_4h)
+                )
+                xc_t = c.xc_sigma_ratio * sig_pred
+                if abs(u_est) > xc_t and (not is_calm_breakout):
+                    excess_u = u_est - math.copysign(xc_t, u_est)
+                    q_hook -= c.rayleigh_hook_ratio * (c.x_star * u_est + 0.5 * excess_u)
+            else:
+                chop_gate = 0.0
+                trig_4h = False
+                is_calm_breakout = False
+                u_est = r_t
+                eps_est = max(-4.0, min(4.0, r_t / sig_pred))
+
+            # 4. Causal GARCH(1,1) asymmetric multiplier update
+            skew_w = (1.0 + 2.0 * c.cartan_skew_a23) if r_t < 0.0 else (1.0 - 2.0 * c.cartan_skew_a23)
+            norm_sq = min((r_t / sig_pred) ** 2, c.x2_leverage ** 2)
+            garch_mult = (1.0 - g_alpha - g_beta) + g_alpha * norm_sq * skew_w + g_beta * garch_mult
+            eps_prev = max(-3.5, min(3.5, r_t / sig_pred))
+
+            # 5. Advance post-shock Cartan chamber state to t + 1
+            lp_next = float(log_hist[t + 1])
+            if c.enable_fast_cascade and c.enable_post_shock_chop:
+                is_sec_shock = (not is_calm_breakout) and (
+                    ((abs(r_t) > c.x2_leverage * sig_macro) and (abs(eps_est) > c.xc_sigma_ratio))
+                    or trig_4h
+                )
+                if is_calm_breakout:
+                    last_shock_t = t
+                    x_shelf = lp_next
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    if t >= 3:
+                        ret_4h = lp_next - float(log_hist[t - 3])
+                        run_mult = c.post_shock_run_frac if c.enable_capitulation_regime else dyn_complement
+                        q_run += run_mult * ret_4h
+                elif is_sec_shock:
+                    last_shock_t = t
+                    x_shelf = lp_next
+                    a_chop = 1.0
+                    prev_u_chop = 0.0
+                    q_run = 0.0
+                else:
+                    a_chop *= phi_chop
+                    if a_chop < 0.01:
+                        a_chop = 0.0
+                    x_shelf += (alpha_shelf * (1.0 - chop_gate)) * (lp_next - x_shelf)
+
+        # Symmetrize posterior covariance P_T and compute PSD square-root factor L_T
+        P = 0.5 * (P + P.T)
+        eigvals, eigvecs = np.linalg.eigh(P)
+        eigvals = np.maximum(eigvals, 1e-9)
+        kalman_chol = eigvecs @ np.diag(np.sqrt(eigvals))
+
+        # Trailing 721-bar log-price history for exact 30d drawdown & calm-compression deques
+        hist_tail_lp = log_hist[max(0, len(log_hist) - 721) :].copy()
+        trailing_30d_high_lp = float(np.max(hist_tail_lp))
+        trailing_30d_low_lp = float(np.min(hist_tail_lp))
+        trailing_30d_dd = trailing_30d_high_lp - float(log_hist[-1])
+        trailing_30d_range = trailing_30d_high_lp - trailing_30d_low_lp
+
+        # Optional recent climax purge / cascade / squeeze / E1 cooldown inference
+        purge_rem_h = 0
+        purge_floor_lp = float(log_hist[-1])
+        purge_scale = 0.0
+        casc_cooldown = 0
+        sqz_cooldown = 0
+        e1_cooldown = 0
+        seq_high_lp = trailing_30d_high_lp
+
+        if infer_cooldowns and T >= 24:
+            # Recent capitulation climax detection within cascade_purge_hours (720h)
+            scan_c = min(T, max(c.cascade_purge_hours, c.cascade_cooldown_hours))
+            sub_lp = log_hist[-(scan_c + 1) :]
+            best_drop72 = 0.0
+            best_t_low = -1
+            for j in range(1, len(sub_lp)):
+                lo_j = max(0, j - 72)
+                d72 = float(np.max(sub_lp[lo_j : j + 1]) - sub_lp[j])
+                if d72 > best_drop72:
+                    best_drop72 = d72
+                    best_t_low = j
+            if best_t_low >= 0:
+                age_low = (len(sub_lp) - 1) - best_t_low
+                lo_30 = max(0, best_t_low - 720)
+                hi_before_low = float(np.max(sub_lp[lo_30 : best_t_low + 1]))
+                dd30_at_low = hi_before_low - float(sub_lp[best_t_low])
+                if (best_drop72 >= 0.18) or (dd30_at_low >= 0.25 and best_drop72 >= 0.12):
+                    if c.enable_capitulation_regime and age_low < c.cascade_purge_hours:
+                        purge_rem_h = int(c.cascade_purge_hours - age_low)
+                        purge_scale = max(0.05, dd30_at_low)
+                        # Cap support_lvl = purge_floor_lp + 0.30*purge_scale <= log_hist[-1] so
+                        # Level-3 floor defense never forces an artificial deterministic bounce at t=0
+                        purge_floor_lp = min(
+                            float(sub_lp[best_t_low]),
+                            float(log_hist[-1]) - 0.30 * purge_scale,
+                        )
+                    if age_low < c.cascade_cooldown_hours:
+                        casc_cooldown = int(c.cascade_cooldown_hours - age_low)
+                    seq_high_lp = hi_before_low
+
+            # Recent upward short-squeeze detection within squeeze_cooldown_hours (1440h)
+            scan_s = min(T, c.squeeze_cooldown_hours)
+            sub_s = log_hist[-(scan_s + 1) :]
+            best_rise72 = 0.0
+            best_t_hi = -1
+            for j in range(1, len(sub_s)):
+                lo_j = max(0, j - 72)
+                r72 = float(sub_s[j] - np.min(sub_s[lo_j : j + 1]))
+                if r72 > best_rise72:
+                    best_rise72 = r72
+                    best_t_hi = j
+            if best_t_hi >= 0 and best_rise72 >= 0.18:
+                age_hi = (len(sub_s) - 1) - best_t_hi
+                if age_hi < c.squeeze_cooldown_hours:
+                    sqz_cooldown = int(c.squeeze_cooldown_hours - age_hi)
+
+            # Recent E1 dipole impulse detection within e1_dipole_cooldown_hours (168h)
+            if c.enable_capitulation_regime and c.enable_e1_dipole_impulses and T >= 6:
+                scan_e1 = min(T, c.e1_dipole_cooldown_hours)
+                sub_e1 = log_hist[-(scan_e1 + 1) :]
+                last_e1_j = -1
+                for j in range(6, len(sub_e1)):
+                    if abs(float(sub_e1[j] - sub_e1[j - 6])) >= 0.045:
+                        last_e1_j = j
+                if last_e1_j >= 0:
+                    age_e1 = (len(sub_e1) - 1) - last_e1_j
+                    if age_e1 < c.e1_dipole_cooldown_hours:
+                        e1_cooldown = int(c.e1_dipole_cooldown_hours - age_e1)
+
+        # Diagnostic annualized volatility summary at the splice boundary
+        g_long_end = float(sqrt_w16 * z_hat[3] + sqrt_w30 * z_hat[4] + sqrt_w91 * z_hat[5])
+        if c.enable_capitulation_regime:
+            v_long_end = math.exp(2.0 * sig_long * gcap * math.tanh(g_long_end / gcap)) / mean_v_long
+            v_frag_end = math.exp(2.0 * c.fragility_vol_scale * max(-2.2, min(2.2, float(z_hat[6]))) - frag_v_bias)
+        else:
+            v_long_end = math.exp(2.0 * sig_long * g_long_end - 2.0 * (sig_long ** 2))
+            v_frag_end = 1.0
+        sig_end_ann = math.sqrt(max(float(base_v_arr[-1] * phase_mult_arr[-1]) * v_long_end * v_frag_end * garch_mult, 1e-10)) * math.sqrt(8766.0)
+        sig_ph_end_ann = math.sqrt(max(float(base_v_arr[-1] * phase_mult_arr[-1]), 1e-10)) * math.sqrt(8766.0)
+        calm_thr_end = math.log(1.0 + c.squeeze_calm_range_vol * sig_ph_end_ann) if c.enable_capitulation_regime else math.log(1.0 + c.squeeze_calm_range_max)
+
+        return {
+            "initial_price": float(prices[-1]),
+            "start_hours_into_cycle": float(h_end),
+            "kalman_mean": z_hat,
+            "kalman_cov": P,
+            "kalman_chol": kalman_chol,
+            "sample_posterior": bool(sample_posterior),
+            "eps_last": float(eps_prev),
+            "delta_osc": float(log_hist[-1] - log_eq_end),
+            "v_osc": 0.0,
+            "v_price": 0.0,
+            "garch_mult": float(garch_mult),
+            "q_hook": 0.0,
+            "prev_u": float(prev_u),
+            "prev_u_chop": float(prev_u_chop),
+            "x_shelf": float(log_hist[-1]),
+            "a_chop": float(a_chop),
+            "q_run": float(q_run),
+            "last_shock_t": int(last_shock_t - T),
+            "hist_tail_lp": hist_tail_lp,
+            "seq_high_lp": float(seq_high_lp),
+            "purge_rem_h": int(purge_rem_h),
+            "purge_floor_lp": float(purge_floor_lp),
+            "purge_scale": float(purge_scale),
+            "casc_cooldown": int(casc_cooldown),
+            "sqz_cooldown": int(sqz_cooldown),
+            "e1_cooldown": int(e1_cooldown),
+            # Human-readable diagnostics at the splice point:
+            "inferred_ann_vol_pct": float(100.0 * sig_end_ann),
+            "inferred_g_long": float(g_long_end),
+            "inferred_fragility_z": float(z_hat[6]),
+            "trailing_30d_dd_pct": float(100.0 * (1.0 - math.exp(-trailing_30d_dd))),
+            "trailing_30d_range_pct": float(100.0 * (math.exp(trailing_30d_range) - 1.0)),
+            "is_calm_30d": bool((len(hist_tail_lp) - 1 >= 168) and (trailing_30d_range <= calm_thr_end)),
+        }
+
+    def generate_continuations(
+        self,
+        history_prices: Sequence[float],
+        n_steps: int,
+        n_paths: int = 10,
+        history_end_hours: Optional[float] = None,
+        history_end_utc: Optional[object] = None,
+        base_seed: int = 42,
+        enable_secular_vol_decay: bool = True,
+        base_price: float = 650.0,
+        infer_cooldowns: bool = True,
+        sample_posterior: bool = True,
+        return_stitched: bool = True,
+        initial_state: Optional[Dict[str, object]] = None,
+    ) -> Dict[str, object]:
+        """
+        Generates `n_paths` stochastic F4 continuations conditioned on an observed
+        historical hourly price tape `history_prices`.
+
+        Infers the latent 7-rung volatility/fragility state, posterior uncertainty,
+        GARCH level, local Cartan shock chamber, and 30d drawdown/calm-compression
+        state once via `infer_state_from_history(...)`, then rolls out `n_paths`
+        independent continuations (each drawing its own posterior initial latent
+        state z_T ~ N(z_hat_T, P_T) when `sample_posterior=True`) so the stitched
+        trajectories `[history_prices | continuation]` preserve volatility clustering,
+        ACF(|r|), Variance Ratios, and tail/drawdown distributions across the seam.
+
+        Args:
+            history_prices: 1D sequence of positive hourly historical prices.
+            n_steps: Number of future hourly steps to simulate after history_prices[-1].
+            n_paths: Number of continuation paths to generate (default 10).
+            history_end_hours: Optional hours since Halving 2 for history_prices[-1].
+            history_end_utc: Optional ISO-8601 UTC string or datetime for history_prices[-1].
+            base_seed: Base random seed; path k uses seed `base_seed + k`.
+            enable_secular_vol_decay: Must match historical conditioning regime.
+            base_price: Equilibrium staircase anchor (default 650.0 at Halving 2).
+            infer_cooldowns: Passed to `infer_state_from_history(...)`.
+            sample_posterior: Passed to `infer_state_from_history(...)`.
+            return_stitched: If True, includes `stitched_prices` of shape
+                `(n_paths, len(history_prices) + n_steps)`.
+            initial_state: Optional precomputed dict from `infer_state_from_history(...)`
+                to avoid recomputing the Kalman filter across repeated calls.
+
+        Returns:
+            Dictionary containing:
+              - `condition_state`: inferred Markov state dict at the splice boundary
+              - `continuations`: list of `n_paths` full `generate()` output dicts
+              - `continuation_prices`: ndarray of shape `(n_paths, n_steps + 1)`
+              - `stitched_prices`: ndarray of shape `(n_paths, len(history) + n_steps)`
+                (or None if `return_stitched=False`)
+        """
+        hist_arr = np.asarray(history_prices, dtype=np.float64)
+        if initial_state is None:
+            cond = self.infer_state_from_history(
+                hist_arr,
+                history_end_hours=history_end_hours,
+                history_end_utc=history_end_utc,
+                enable_secular_vol_decay=enable_secular_vol_decay,
+                base_price=base_price,
+                infer_cooldowns=infer_cooldowns,
+                sample_posterior=sample_posterior,
+            )
+        else:
+            cond = initial_state
+
+        p0 = float(cond["initial_price"])
+        h0 = float(cond["start_hours_into_cycle"])
+
+        continuations: List[Dict[str, np.ndarray]] = []
+        cont_prices = np.empty((n_paths, n_steps + 1), dtype=np.float64)
+        stitched_prices = (
+            np.empty((n_paths, len(hist_arr) + n_steps), dtype=np.float64)
+            if return_stitched
+            else None
+        )
+
+        for k in range(n_paths):
+            out = self.generate(
+                n_steps=n_steps,
+                initial_price=p0,
+                seed=int(base_seed) + k,
+                enable_secular_vol_decay=enable_secular_vol_decay,
+                hours_into_cycle=h0,
+                base_price=base_price,
+                initial_state=cond,
+            )
+            continuations.append(out)
+            cp = out["prices"]
+            cont_prices[k] = cp
+            if stitched_prices is not None:
+                stitched_prices[k, : len(hist_arr)] = hist_arr
+                stitched_prices[k, len(hist_arr) :] = cp[1:]
+
+        return {
+            "condition_state": cond,
+            "continuations": continuations,
+            "continuation_prices": cont_prices,
+            "stitched_prices": stitched_prices,
         }
 
     @staticmethod
