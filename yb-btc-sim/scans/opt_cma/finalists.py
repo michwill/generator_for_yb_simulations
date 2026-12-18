@@ -43,16 +43,22 @@ def finalists(run: Path, top: int, min_dist: float) -> tuple[list[str], list[lis
     cfg = json.loads((run / "config.json").read_text())
     H = [json.loads(line) for line in (run / "history.jsonl").read_text().splitlines()]
     best = json.loads((run / "best.json").read_text())["best"]
+    if "gen" not in best:  # nothing feasible in the whole search: the least infeasible (the walk-forward's hard years)
+        best = max(H, key=lambda h: h["value"])
     names, us = [f"best evaluated (g{best['gen']}c{best['c']})"], [best["u"]]
     es = pickle.loads((run / "cma.pkl").read_bytes())["es"]
     names.append("final CMA-ES mean")
     us.append([float(min(1.0, max(0.0, v))) for v in es.mean])
     key = (lambda h: h["q"]) if cfg.get("minimize_tail") and not cfg.get("floor_soft") else (lambda h: -h["value"])
-    for h in sorted((h for h in H if h["feasible"]), key=key):
+    pool = sorted((h for h in H if h["feasible"]), key=key)
+    if len(pool) < top:  # too few feasible: the least infeasible next, by the search's value
+        pool += sorted((h for h in H if not h["feasible"]), key=lambda h: -h["value"])
+    for h in pool:
         if len(names) >= top + 2:
             break
         if all(np.linalg.norm(np.subtract(h["u"], u)) >= min_dist for u in us):
-            names.append(f"g{h['gen']}c{h['c']} (search: tail {h['q']:.1%}, objective {h['raw']:.2%})")
+            names.append(f"g{h['gen']}c{h['c']} (search: tail {h['q']:.1%}, objective {h['raw']:.2%}"
+                         f"{'' if h['feasible'] else ', infeasible'})")
             us.append(h["u"])
     return names, us
 
