@@ -282,6 +282,9 @@ def main() -> None:
                     "--floor-soft, when the best's paths end detached (mean TRD over the last 90 days >= trd) on more "
                     "than `share` of paths, lower the floor's centre by `step` (not below `min`), at most every `every` "
                     "generations from generation `start` on; e.g. 0.05:0.5:0.005:0:5:10")
+    ap.add_argument("--min-net", type=float, default=None, help="with --floor-soft: a candidate whose net yield (the "
+                    "mean APY less the peg expense, 0.2 x the mean peg pressure) is below this is out (user, 2026-12-18: "
+                    "a lowered floor must not buy peg with a negative yield)")
     ap.add_argument("--floor-soft-cut", type=float, default=3.0,
                     help="with --floor-soft: below the centre minus this many w a candidate is out, as with the hard "
                          "floor (2026-12-18: a multiplier alone lets a near-zero tail at near-zero yield win, as F4 2020's "
@@ -339,6 +342,7 @@ def main() -> None:
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
                     "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "floor_adapt",
+                    "min_net",
                     "tail_both",
                     "floor_each",
                     "tail_cap_q", "tail_cap_rel",
@@ -523,6 +527,12 @@ def main() -> None:
                 if args.floor_soft > 0:  # smooth: only the cap is hard, the floor a multiplier on the tail
                     over_ = capped.get("tail_over", 0.0)
                     cut = max(0.0, args.floor - args.floor_soft_cut * args.floor_soft - v) if np.isfinite(v) else 1.0
+                    ap_, pr_ = ext["yb_apy"][:, c, 0].astype(float), ext["yb_pressure_frac_avg"][:, c, 0].astype(float)
+                    with np.errstate(invalid="ignore"):
+                        net = float(np.expm1(np.log1p(np.nanmean(ap_)) - 0.2 * np.nanmean(np.where(pr_ >= 0, pr_, np.nan))))
+                    if args.min_net is not None:  # the net yield's own floor, hard
+                        cut += max(0.0, args.min_net - net) if np.isfinite(net) else 1.0
+                    capped = capped | {"net": net}
                     ok = over_ == 0 and cut == 0 and np.isfinite(q) and np.isfinite(v)
                     mult = 1.0 + args.floor_a * float(np.logaddexp(0.0, (args.floor - v) / args.floor_soft)) if ok else np.nan
                     value = -q * mult if ok else -10.0 - args.floor_lam * (over_ + cut)

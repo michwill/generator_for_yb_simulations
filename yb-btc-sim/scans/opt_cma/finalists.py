@@ -133,12 +133,15 @@ def main() -> None:
         mult = 1.0 + a * np.logaddexp(0.0, (floor - Vmin) / w)
         lo = floor - cfg.get("floor_soft_cut", 3.0) * w  # below it a candidate is out, as with the hard floor
         ok = [c for c in range(n) if np.isfinite(Q[c]) and np.isfinite(Vmin[c]) and Vmin[c] >= lo]
+        if cfg.get("min_net") is not None:  # the net yield (mean APY less the peg expense) at least min_net
+            NETmin = np.min([p[7] for p in per], axis=0)
+            ok = [c for c in ok if NETmin[c] >= cfg["min_net"]]
         if cfg.get("tail_cap_q"):
             rel = cfg.get("tail_cap_rel", 1.0)
             ok = [c for c in ok if all(wc[c] <= rel * wc[-1] for wc in worst)]
         pick = min(ok, key=lambda c: Q[c] * mult[c]) if ok else int(np.argmax(Vmin[:n]))
         rule = (f"the lowest tail x (1 + {a:g} softplus(({floor:.2%} - score) / {w:.2%})) (smooth floor), score at "
-                f"least {lo:.2%}"
+                f"least {lo:.2%}" + (f", net yield at least {cfg['min_net']:.2%}" if cfg.get("min_net") is not None else "")
                 + (f", {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
                    if cfg.get("tail_cap_q") else ""))
         rule += "; soft objective " + ", ".join(f"{names[c].split(' (')[0]} {Q[c] * mult[c]:.2%}" for c in ok)

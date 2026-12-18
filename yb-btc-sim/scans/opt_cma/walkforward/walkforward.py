@@ -74,7 +74,7 @@ def search_args(gens: int, a_prev: float | None = None) -> list[str]:
             "--mask-q", "65", "--mask-stat",
             "geocvar", "--fee-mode", "searched", "--minimize-tail", "--floor", "0.02", "--floor-soft", "0.0025",
             "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1",
-            "--floor-adapt", FLOOR_ADAPT,
+            "--floor-adapt", FLOOR_ADAPT, "--min-net", "0",
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 
 
