@@ -1,0 +1,15 @@
+F4 v15.1 continuations from the real tape's end (2026-12-05T20:00:00Z, $43,206) through 2027, 500 paths, against 500 unconditioned F4 v15 paths from the same price and hour
+inferred state: annualised vol 131%, trailing 30-day drawdown 43%, post-climax floor defence 713 h, calm: False
+
+real before the seam: annualised vol last 24 h 186%, last 7 d 109%, last 30 d 75%
+
+after the seam (median [10-90%])                  conditioned            unconditioned
+vol, first 24 h                               99% [ 65%-151%]          31% [ 13%- 67%]
+vol, first 7 d                                84% [ 66%-108%]          35% [ 17%- 66%]
+vol, first 30 d                               70% [ 53%- 91%]          36% [ 20%- 67%]
+vol, days 31-90                               51% [ 30%- 79%]          39% [ 21%- 67%]
+vol, 2027                                     40% [ 30%- 52%]          36% [ 27%- 48%]
+2027 return                                   74% [ 43%-108%]          85% [ 55%-133%]
+2027 largest 30-day drawdown                  27% [ 17%- 44%]          24% [ 16%- 40%]
+price at 2027-01-01, $k                    46.7 [ 42.9- 53.9]       43.8 [ 37.7- 48.9]
+P(2027 30-day drawdown >= 40%)                          15.6%                     9.6%
