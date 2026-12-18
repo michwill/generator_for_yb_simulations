@@ -1,0 +1,11 @@
+real BTCUSDT after the tape's end (2026-12-05T20:00:00Z, $43,206) to 2026-12-18 11:00 UTC (303 hours), against 500 F4 v15.2 continuations
+
+   after      real  fan median         fan 5-95%  real at percentile
+   1.0 d    46,690      44,309   34,543-49,221                 79%
+   3.0 d    47,684      43,994   30,906-50,265                 82%
+   7.0 d    47,782      46,854   34,686-56,820                 58%
+  10.0 d    45,474      47,554   36,425-58,774                 33%
+  12.6 d    44,623      47,827   36,294-58,764                 27%
+
+the real path's percentile in the fan over its 303 hours: min 20%, median 55%, max 92%
+realised vol since the seam: real 71%; continuations over the same hours median 86% [5-95% 62%-140%]

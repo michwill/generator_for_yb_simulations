@@ -7,6 +7,7 @@ around the seam. Writes results/continuations/{continuation-vs-real.png,vs-real.
     cd yb-btc-sim && YB_HOURLY=/path/to/yb-correlations uv run python synth/continuation_vs_real.py
 """
 import csv
+import os
 from datetime import datetime, timezone
 
 import matplotlib
@@ -21,6 +22,7 @@ import continuation_demo as CD  # noqa: E402
 INK, INK2, GRID = CD.INK, CD.INK2, CD.GRID
 FAN = "#2b63ad"
 REAL_AFTER = "#e8772e"
+TAG = os.environ.get("F4_TAG", "v15.1")  # the generator version (f4_oscillator_generator.py in the repo); names the outputs
 
 
 def realised():
@@ -44,7 +46,7 @@ def main() -> None:
     pct = np.array([np.mean(P[:, j] < p / 1000) for j, p in zip(k, pr)])
     days = lambda j: f"{j / 24:.1f} d"  # noqa: E731
     L = [f"real BTCUSDT after the tape's end ({end_utc}, ${pr[0]:,.0f}) to "
-         f"{datetime.fromtimestamp(tr[-1], timezone.utc):%Y-%m-%d %H:%M} UTC ({len(tr) - 1} hours), against {CD.N} F4 v15.1 "
+         f"{datetime.fromtimestamp(tr[-1], timezone.utc):%Y-%m-%d %H:%M} UTC ({len(tr) - 1} hours), against {CD.N} F4 {TAG} "
          f"continuations", "", f"{'after':>8s} {'real':>9s} {'fan median':>11s} {'fan 5-95%':>17s} {'real at percentile':>19s}"]
     for j in sorted(set([24, 72, 168, 240, int(k[-1])]) & set(k.tolist())):
         i = int(np.where(k == j)[0][0])
@@ -56,7 +58,7 @@ def main() -> None:
     cv = np.diff(np.log(P[:, :int(k[-1]) + 1]), axis=1).std(axis=1) * CD.ANN
     L.append(f"realised vol since the seam: real {rv:.0%}; continuations over the same hours median {np.median(cv):.0%} "
              f"[5-95% {np.percentile(cv, 5):.0%}-{np.percentile(cv, 95):.0%}]")
-    (CD.OUT / "vs-real.txt").write_text("\n".join(L) + "\n")
+    (CD.OUT / ("vs-real.txt" if TAG == "v15.1" else f"vs-real-{TAG}.txt")).write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
     dt = lambda s: datetime.fromtimestamp(s, timezone.utc)  # noqa: E731
@@ -89,19 +91,21 @@ def main() -> None:
     a1.legend(loc="upper left", fontsize=8.8, frameon=False, ncol=2)
     z0, z1 = dt(CD.T_END - 21 * 86400), dt(CD.T_END + 35 * 86400)
     a2.set_xlim(z0, z1)
-    a2.set_ylim(30, 72)
-    a2.set_yticks([30, 35, 40, 45, 50, 55, 60, 70])
+    lo = np.percentile(P[:, :35 * 24], 1, axis=0).min()
+    a2.set_ylim(min(30, 5 * np.floor(lo / 5)), 72)
+    a2.set_yticks([v for v in (25, 30, 35, 40, 45, 50, 55, 60, 70) if v >= min(30, 5 * np.floor(lo / 5))])
     a2.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     a2.set_title("the five weeks around the seam, hourly", fontsize=10, color=INK2, loc="left")
     i = len(tr) - 1
     a2.annotate(f"now: ${pr[i]:,.0f}, at the fan's {pct[i]:.0%} percentile", (dt(tr[i]), pr[i] / 1000), xytext=(14, -26),
                 textcoords="offset points", fontsize=9.5, color=INK, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
     a1.text(dt(CD.T_END), 150, "  end of the tape the model saw, 5 Dec 2026 20:00 UTC", fontsize=9, color=INK2, va="top")
-    fig.suptitle(f"F4 v15.1 continuations from the real tape (5 Dec 2026, post-crash) and what BTC did since: "
-                 f"a first-day bounce to the fan's top edge, {len(tr) - 1} hours later back in its middle\n{CD.N} continuations; bands 1-99%, 5-95%, 25-75% "
-                 f"and the median; hourly BTCUSDT closes from Binance", x=0.06, ha="left", fontsize=11.5, color=INK,
-                 y=0.995)
-    out = CD.OUT / "continuation-vs-real.png"
+    fig.suptitle(f"F4 {TAG} continuations from the real tape (5 Dec 2026, post-crash) and what BTC did since\n"
+                 f"over {len(tr) - 1} hours the real path sat at the fan's {100 * np.median(pct[1:]):.0f}th percentile on "
+                 f"median (highest {100 * pct[1:].max():.0f}th), above its 95th {np.mean(pct[1:] > .95):.0%} of the time\n"
+                 f"{CD.N} continuations, bands 1-99%, 5-95%, 25-75% and the median; hourly BTCUSDT closes from Binance",
+                 x=0.06, ha="left", fontsize=11, color=INK, y=1.0)
+    out = CD.OUT / ("continuation-vs-real.png" if TAG == "v15.1" else f"continuation-vs-real-{TAG}.png")
     fig.savefig(out, dpi=130, bbox_inches="tight")
     print(out)
 
