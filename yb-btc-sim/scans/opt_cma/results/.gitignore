@@ -19,3 +19,7 @@ pooled-repick/*/eval/
 pooled-repick/*/logs/
 test-set/*/*/eval/
 test-set/*/*/logs/
+walkforward*/*/eval/
+walkforward*/*/logs/
+walkforward*/vote-*/dumps/
+wf-*-fit-*/

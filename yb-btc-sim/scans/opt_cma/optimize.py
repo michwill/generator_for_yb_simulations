@@ -70,8 +70,14 @@ from runner import SCRATCH, parse_ids  # noqa: E402
 from gridscan import H as F4_H, ROOT, WINDOW as F4_WINDOW  # noqa: E402
 
 
+WF: dict = {}  # the walk-forward window and state carry (--wf; walkforward/wf_paths.py)
+
+
 def days_of(source: str) -> float:
-    """The window's days: Generator A's 112-day windows, its two-year crop, else the scan window (F4, genay)."""
+    """The window's days: Generator A's 112-day windows, its two-year crop, the walk-forward's window, else the scan
+    window (F4, genay)."""
+    if source == "wf":
+        return WF["H"] / 24
     if source == "gena":
         return 112.0
     if source == "gena2y":
@@ -230,7 +236,9 @@ def secondary(ext: dict, c: int, j: int) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True)
-    ap.add_argument("--source", default="f4", choices=["f4", "gena", "genay"])
+    ap.add_argument("--source", default="f4", choices=["f4", "gena", "genay", "wf"])
+    ap.add_argument("--wf", default="", help="with --source wf: a JSON file with the walk-forward window and state carry "
+                    "(walkforward/wf_paths.py)")
     ap.add_argument("--ids", default="1-500", help="the search paths (F4 seeds; gena: 'all' or ids 100 k + s)")
     ap.add_argument("--source2", default="", choices=["", "genay"],
                     help="a second source (Generator A by year, SCAN_WINDOW=y<year>): the objective becomes the mean of "
@@ -310,7 +318,7 @@ def main() -> None:
     if cfg_file.exists():  # resuming: the run's own settings win over the command line's search settings
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
-                    "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam",
+                    "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
                     "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "tail_both", "floor_each",
                     "tail_cap_q", "tail_cap_rel",
                     "start_u", "design", "design_n"):
@@ -331,6 +339,12 @@ def main() -> None:
         cfg["window"] = os.environ.setdefault("SCAN_WINDOW", F4_WINDOW)
         cfg["klines"] = os.environ.get("SCAN_KLINES", "")
         cfg_file.write_text(json.dumps(cfg, indent=1))
+    if args.source == "wf":  # the window and state carry, stored in the config at the start
+        if isinstance(args.wf, str):
+            args.wf = json.loads(Path(args.wf).read_text())
+            cfg["wf"] = args.wf
+            cfg_file.write_text(json.dumps(cfg, indent=1))
+        WF.update(args.wf)
     use_bounds(args.bounds)
     dims = args.dims.split(",")
     searched = args.fee_mode == "searched"
@@ -402,7 +416,8 @@ def main() -> None:
         if with_live:
             cands.append({**live_fixed, **candidate(dims, live_coords(dims))})
         gen_file = run / f"gen-{gen:04d}.json"
-        gen_file.write_text(json.dumps({"source": args.source, "candidates": cands, "fees": fees_run}))
+        gen_file.write_text(json.dumps({"source": args.source, "candidates": cands, "fees": fees_run,
+                                        **({"wf": WF} if args.source == "wf" else {})}))
         out = run / "eval" / f"gen-{gen:04d}"
         shutil.rmtree(out, ignore_errors=True)  # a restarted generation has new candidates: no stale per-path results
         jobs = [(gen_file, out, ids, args.source)]

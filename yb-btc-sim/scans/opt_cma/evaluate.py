@@ -45,6 +45,7 @@ import numpy as np  # noqa: E402
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "walkforward"))
 from runner import EVALUATOR, FXOPT_CMD, SCRATCH, evaluator_wrapper, parse_ids  # noqa: E402
 from gridscan import ORACLE, ROOT, T0, VOL_LEAN, WIN, WINDOW, YEAR_WINDOW, f4_window_path, oracle_for  # noqa: E402
 from windows import Library, config_for, downscale, write_inputs  # noqa: E402
@@ -98,6 +99,9 @@ def padded(cands: list[dict]) -> list[dict]:
 
 def build_path(i: int):
     """(window, per-second log series) of path i for the generation's source."""
+    if GEN["source"] == "wf":  # the yearly walk-forward (walkforward/wf_paths.py): the window and the path from gen["wf"]
+        import wf_paths
+        return wf_paths.window(GEN["wf"]), wf_paths.path(GEN["wf"], i)
     if GEN["source"] == "gena":
         sys.path.insert(0, str(HERE.parent / "gena_112d"))
         from common import H as GH, STARTS, split
@@ -219,7 +223,11 @@ def build_inputs(i: int, work: Path):
     """Path i's window and its tape, feed and template, written into work."""
     win, S = build_path(i)
     oracle = oracle_for(i, S) if GEN["source"] == "f4" else None
-    return (win, *write_inputs(win, S, work, oracle=oracle))
+    tape, feed, template = write_inputs(win, S, work, oracle=oracle)
+    if GEN["source"] == "wf":  # the path's starting checkpoint and its dumps
+        import wf_paths
+        wf_paths.carry(GEN["wf"], i, template)
+    return win, tape, feed, template
 
 
 def inputs(i: int, work: Path):
@@ -239,6 +247,9 @@ def inputs(i: int, work: Path):
         except OSError:  # another process built it meanwhile
             shutil.rmtree(tmp, ignore_errors=True)
     os.utime(key)
+    if src == "wf":
+        import wf_paths
+        return wf_paths.window(GEN["wf"]), key / "tape.npz", key / "feed.npz", key / "template.json"
     return WIN, key / "tape.npz", key / "feed.npz", key / "template.json"
 
 
@@ -319,7 +330,7 @@ def main() -> None:
     if args.cache:
         tag, _, sources = args.cache.partition(":")
         CACHE_SOURCES = set(sources.split(",")) - {""}
-        if CACHE_SOURCES - {"f4", "genay"}:
+        if CACHE_SOURCES - {"f4", "genay", "wf"}:
             raise SystemExit(f"--cache: only f4 and genay paths (on the scan window), not {CACHE_SOURCES}")
         CACHE = SCRATCH / "cache" / tag
         CACHE.mkdir(parents=True, exist_ok=True)
@@ -338,6 +349,10 @@ def main() -> None:
                      "ids": [i for i in parse_ids(ids) if not (out_dir / f"{i:04d}.npz").exists()]})
     if any(job["gen"]["source"] in ("f4", "genay", "scen") for job in JOBS):
         LIB = Library.load(WIN)  # before forking: the workers share it
+    for job in JOBS:  # the walk-forward's conditioning state and texture, before forking too
+        if job["gen"]["source"] == "wf":
+            import wf_paths
+            wf_paths.prepare(job["gen"]["wf"])
     each = max(1, args.workers // args.procs)
     for job in JOBS:
         print(f"{socket.gethostname()}: {job['file'].name} ({job['policy']['id'] if job['policy'] else 'report_lean'}): "

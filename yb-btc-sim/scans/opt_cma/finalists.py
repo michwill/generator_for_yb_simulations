@@ -76,6 +76,9 @@ def main() -> None:
     run = HERE / "results" / args.run
     cfg = json.loads((run / "config.json").read_text())
     use_bounds(cfg.get("bounds", ""))
+    if cfg.get("wf"):  # the walk-forward: the window's days for the summaries
+        import optimize
+        optimize.WF.update(cfg["wf"])
     dims = cfg["dims"].split(",")
     names, us = finalists(run, args.top, args.min_dist)
     live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
@@ -87,7 +90,8 @@ def main() -> None:
     jobs = []
     for s, (source, spec) in enumerate(sources):  # every source in the same pools
         gen = work / f"gen-{s}.json"
-        gen.write_text(json.dumps({"source": source, "candidates": cands, "fees": []}))
+        gen.write_text(json.dumps({"source": source, "candidates": cands, "fees": [],
+                                   **({"wf": cfg["wf"]} if source == "wf" else {})}))
         jobs.append((gen, work / f"eval-{s}", parse_ids(spec), source))
     gots = evaluate_jobs(jobs, args, work / "logs")
     per = []  # per source: (label, paths, tail, score, gm60, APY, total loss, net), each per candidate
@@ -102,7 +106,9 @@ def main() -> None:
         if s == 0:  # per path, for the pick's stability afterwards (results/floor_stability.py)
             np.savez_compressed(run / "finalists-paths.npz", ids=np.array(got), T=T[:, :, 0].astype(np.float32),
                                 G=gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]).astype(np.float32),
-                                names=np.array(names + ["live (30 bp)"]))
+                                apy=ext["yb_apy"][:, :, 0].astype(np.float32), trd_max=ext["yb_trd_max"][:, :, 0].astype(np.float32),
+                                pressure=ext["yb_pressure_frac_avg"][:, :, 0].astype(np.float32),
+                                gm60=ext["yb_apy_gm60"][:, :, 0].astype(np.float32), names=np.array(names + ["live (30 bp)"]))
         pr = np.where(ext["yb_pressure_frac_avg"][:, :, 0] >= 0, ext["yb_pressure_frac_avg"][:, :, 0], np.nan)
         net = np.expm1(np.log1p(np.nanmean(ext["yb_apy"][:, :, 0], axis=0)) - 0.2 * np.nanmean(pr, axis=0))
         per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],
