@@ -109,6 +109,11 @@ def main() -> None:
         tm = ext["yb_trd_max"][:, :, 0].astype(float)
         worst.append(mask_stat(T, cfg["tail_cap_q"], "cvar")[:, 0] if cfg.get("tail_cap_q") else None)
         Ts.append(T)
+        if s == 0:  # each candidate's share of paths ending detached (the objective's terminal term)
+            t90_ = ext["yb_trd_tail90_avg"][:, :, 0].astype(float)
+            tail_trd = float(cfg["floor_adapt"].split(":")[0]) if cfg.get("floor_adapt") else 0.05
+            Dend = np.array([np.mean(t90_[:, c][np.isfinite(t90_[:, c]) & (t90_[:, c] >= 0)] >= tail_trd)
+                             if np.isfinite(t90_[:, c]).any() else 1.0 for c in range(len(cands))])
         if s == 0:  # per path, for the pick's stability afterwards (results/floor_stability.py)
             np.savez_compressed(run / "finalists-paths.npz", ids=np.array(got), T=T[:, :, 0].astype(np.float32),
                                 G=gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]).astype(np.float32),
@@ -139,12 +144,16 @@ def main() -> None:
         if cfg.get("tail_cap_q"):
             rel = cfg.get("tail_cap_rel", 1.0)
             ok = [c for c in ok if all(wc[c] <= rel * wc[-1] for wc in worst)]
-        pick = min(ok, key=lambda c: Q[c] * mult[c]) if ok else int(np.argmax(Vmin[:n]))
+        term = 1.0 + cfg.get("terminal_k", 0.0) * Dend  # the price of ending detached (--terminal-k)
+        pick = min(ok, key=lambda c: Q[c] * mult[c] * term[c]) if ok else int(np.argmax(Vmin[:n]))
         rule = (f"the lowest tail x (1 + {a:g} softplus(({floor:.2%} - score) / {w:.2%})) (smooth floor), score at "
                 f"least {lo:.2%}" + (f", net yield at least {cfg['min_net']:.2%}" if cfg.get("min_net") is not None else "")
                 + (f", {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
                    if cfg.get("tail_cap_q") else ""))
-        rule += "; soft objective " + ", ".join(f"{names[c].split(' (')[0]} {Q[c] * mult[c]:.2%}" for c in ok)
+        if cfg.get("terminal_k"):
+            rule += f"; x (1 + {cfg['terminal_k']:g} x the share ending detached)"
+        rule += "; soft objective " + ", ".join(f"{names[c].split(' (')[0]} {Q[c] * mult[c] * term[c]:.2%} "
+                                                f"(ends detached {Dend[c]:.0%})" for c in ok)
     elif cfg.get("minimize_tail"):
         ok = [c for c in range(n) if Vmin[c] >= floor]
         if cfg.get("tail_cap_q"):  # and each source's worst tail within the cap of live's on the same paths

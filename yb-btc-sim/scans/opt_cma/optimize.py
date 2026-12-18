@@ -282,6 +282,10 @@ def main() -> None:
                     "--floor-soft, when the best's paths end detached (mean TRD over the last 90 days >= trd) on more "
                     "than `share` of paths, lower the floor's centre by `step` (not below `min`), at most every `every` "
                     "generations from generation `start` on; e.g. 0.05:0.5:0.005:0:5:10")
+    ap.add_argument("--terminal-k", type=float, default=0.0, help="with --floor-soft: the objective times (1 + k x the "
+                    "share of paths ending detached: mean TRD over the last 90 days >= the --floor-adapt trd, 5%% by "
+                    "default) -- the price of leaving the pool detached at the window's end, a cost the window itself "
+                    "does not see (user, 2026-12-18)")
     ap.add_argument("--min-net", type=float, default=None, help="with --floor-soft: a candidate whose net yield (the "
                     "mean APY less the peg expense, 0.2 x the mean peg pressure) is below this is out (user, 2026-12-18: "
                     "a lowered floor must not buy peg with a negative yield)")
@@ -342,7 +346,7 @@ def main() -> None:
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
                     "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "floor_adapt",
-                    "min_net",
+                    "min_net", "terminal_k",
                     "tail_both",
                     "floor_each",
                     "tail_cap_q", "tail_cap_rel",
@@ -535,6 +539,11 @@ def main() -> None:
                     capped = capped | {"net": net}
                     ok = over_ == 0 and cut == 0 and np.isfinite(q) and np.isfinite(v)
                     mult = 1.0 + args.floor_a * float(np.logaddexp(0.0, (args.floor - v) / args.floor_soft)) if ok else np.nan
+                    if args.terminal_k > 0:  # the price of ending detached, on top of the window's own tail
+                        t90 = ext["yb_trd_tail90_avg"][:, c, 0].astype(float)
+                        t90 = t90[np.isfinite(t90) & (t90 >= 0)]
+                        term = 1.0 + args.terminal_k * (float(np.mean(t90 >= TAIL_TRD)) if len(t90) else 1.0)
+                        mult, capped = mult * term, capped | {"terminal_mult": term}
                     value = -q * mult if ok else -10.0 - args.floor_lam * (over_ + cut)
                     within, capped = bool(np.isfinite(v) and v >= args.floor), capped | {"soft_mult": mult}
                 res.append({"value": value, "raw": v, "q": q, "excess": short,
@@ -599,7 +608,7 @@ def main() -> None:
             args.floor = round(args.floor - FA["step"], 6)
             last_floor_change = last_improve = gen
             if best.get("soft_mult") is not None:  # the best's objective under the new floor
-                best["value"] = -best["q"] * (1.0 + args.floor_a * float(np.logaddexp(
+                best["value"] = -best["q"] * best.get("terminal_mult", 1.0) * (1.0 + args.floor_a * float(np.logaddexp(
                     0.0, (args.floor - best["raw"]) / args.floor_soft)))
             print(f"   floor lowered to {args.floor:.2%}: the best ends detached on {best['tail_detached_at_fee']:.0%} "
                   f"of paths", flush=True)

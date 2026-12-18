@@ -74,7 +74,7 @@ def search_args(gens: int, a_prev: float | None = None) -> list[str]:
             "--mask-q", "65", "--mask-stat",
             "geocvar", "--fee-mode", "searched", "--minimize-tail", "--floor", "0.02", "--floor-soft", "0.0025",
             "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1",
-            "--floor-adapt", FLOOR_ADAPT, "--min-net", "0",
+            "--floor-adapt", FLOOR_ADAPT, "--min-net", "0", "--terminal-k", "1",
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 
 
@@ -131,7 +131,7 @@ def evaluate(tag: str, cands: list[dict], wf: dict, ids: list[int], a) -> Path:
     d.mkdir(parents=True, exist_ok=True)
     gen = d / "gen.json"
     gen.write_text(json.dumps({"source": "wf", "candidates": cands, "fees": [], "wf": wf}))
-    got = evaluate_jobs([(gen, out, ids, "wf")], Namespace(hosts=a.hosts, procs=a.procs, workers=a.workers, stall=900.0,
+    got = evaluate_jobs([(gen, out, ids, "wf")], Namespace(hosts=a.hosts, procs=a.procs, workers=a.workers, stall=300.0,
                                                            local=a.local, run=f"wf-{tag}"), d / "logs")[0]
     if len(got) < len(ids):
         raise SystemExit(f"{tag}: {len(ids) - len(got)} of {len(ids)} paths missing")
@@ -146,7 +146,8 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
     if (rd / "chosen.json").exists():
         return run
     rd.mkdir(parents=True, exist_ok=True)
-    common = ["--hosts", a.hosts, "--procs", str(a.procs), "--workers", str(a.workers)] + (["--local"] if a.local else [])
+    common = ["--hosts", a.hosts, "--procs", str(a.procs), "--workers", str(a.workers), "--stall", "300"] + \
+        (["--local"] if a.local else [])
     y = datetime.fromtimestamp(t, timezone.utc).year
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": "v15"}
     if prev is None:

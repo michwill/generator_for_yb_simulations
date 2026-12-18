@@ -269,8 +269,12 @@ def run_one(task: tuple[int, int, int]) -> str:
     cfg = work / "opt.toml"
     cfg.write_text(config(win, tape, feed, template, f"opt-{i:04d}", workers))
     t_build = time.time() - t0
-    proc = subprocess.run(FXOPT_CMD + ["run", str(cfg), "--output", str(work / "run")], capture_output=True, text=True,
-                          env={**os.environ, "MPLBACKEND": "Agg"})
+    for attempt in range(3):  # fxopt's fleet now and then reads a late batch reply at close (ProtocolViolationError):
+        shutil.rmtree(work / "run", ignore_errors=True)  # the path is fine, so run it again rather than wait for a stall
+        proc = subprocess.run(FXOPT_CMD + ["run", str(cfg), "--output", str(work / "run")], capture_output=True,
+                              text=True, env={**os.environ, "MPLBACKEND": "Agg"})
+        if not proc.returncode or "ProtocolViolationError" not in proc.stderr + proc.stdout:
+            break
     tag = f"{GEN['source']} {i:4d}" if len(JOBS) > 1 else f"{i:4d}"
     if proc.returncode:
         shutil.rmtree(work, ignore_errors=True)
