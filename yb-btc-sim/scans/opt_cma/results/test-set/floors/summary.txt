@@ -1,0 +1,71 @@
+test set (minhold-soft-mix-y2026-v15-f15s-live, minhold-soft-mix-y2026-v15-f20s-live, minhold-soft-mix-y2026-v15-f25s-live, minhold-soft-mix-y2026-v15-f30s-live, minhold-soft-mix-y2026-v15-f35s-live, minhold-soft-mix-y2026-v15-f40s-live, minhold-soft-mix-y2026-v15-f50s-live, minhold-en-mix-y2026-v15-f15w-live, minhold-en-mix-y2026-v15-f20w-live, minhold-mix-y2026-v15-f25w-live, minhold-en-mix-y2026-v15-f30w-live, minhold-en-mix-y2026-v15-f35w-live, minhold-en-mix-y2026-v15-f40w-live, minhold-en-mix-y2026-v15-f50w-live), hold switch on, each at its own fee
+
+F4 v15 30001-32000 (never used to choose), 2000 paths
+                                          score    APY    peg    net  mixed    w25 | max TRD    p99  >=30%
+g46c14 (soft-mix-f15s-live pick)          1.63%  6.99%  0.80%  6.19%  12.8%  23.5% |          72.2%  10.3%
+g24c8 (soft-mix-f20s-live pick)           2.38%  7.73%  0.89%  6.84%  12.7%  23.5% |          70.6%  10.7%
+g43c0 (soft-mix-f25s-live pick)           2.71%  8.36%  0.62%  7.74%  12.8%  22.3% |          64.8%   7.8%
+g49c15 (soft-mix-f30s-live pick)          3.72%  9.70%  0.93%  8.77%  13.3%  23.6% |          76.6%  11.5%
+g47c8 (soft-mix-f35s-live pick)           4.16%  9.43%  0.74%  8.70%  13.2%  23.5% |          68.8%   9.7%
+g45c2 (soft-mix-f40s-live pick)           4.46% 10.42%  0.99%  9.43%  13.4%  24.2% |          73.7%  12.4%
+g48c9 (soft-mix-f50s-live pick)           5.62% 11.25%  0.89% 10.36%  13.6%  23.9% |          69.8%  12.0%
+best evaluated (g44c8) (en-mix-f15w-live  1.57%  7.50%  0.93%  6.57%  12.7%  24.1% |          75.8%  11.6%
+g49c15 (en-mix-f20w-live pick)            2.37%  6.97%  0.86%  6.11%  13.0%  24.2% |          76.9%  10.5%
+g48c4 (mix-f25w-live pick)                2.75%  7.78%  0.62%  7.16%  12.5%  22.2% |          65.1%   8.0%
+g47c13 (en-mix-f30w-live pick)            3.11%  9.09%  0.78%  8.31%  12.5%  22.8% |          68.7%   9.5%
+g41c4 (en-mix-f35w-live pick)             3.43%  9.91%  0.79%  9.12%  12.9%  22.8% |          68.2%   9.8%
+g29c4 (en-mix-f40w-live pick)             4.34% 11.28%  1.10% 10.19%  13.7%  24.7% |          72.8%  13.0%
+g45c1 (en-mix-f50w-live pick)             4.93% 11.63%  0.82% 10.81%  13.9%  23.9% |          69.6%  10.7%
+live (30 bp)                             -0.08%  6.71%  2.24%  4.47%  19.1%  36.7% |         100.4%  29.0%
+
+Gen A 2026 2001-2500, 500 paths
+                                          score    APY    peg    net  mixed    w25 | max TRD    p99  >=30%
+g46c14 (soft-mix-f15s-live pick)          4.38%  7.58%  0.41%  7.17%  17.3%  32.5% |         148.9%  12.6%
+g24c8 (soft-mix-f20s-live pick)           4.46%  7.67%  0.75%  6.92%  19.0%  36.8% |         159.7%  18.0%
+g43c0 (soft-mix-f25s-live pick)           5.83%  9.33%  0.29%  9.03%  18.3%  31.3% |          72.2%  14.6%
+g49c15 (soft-mix-f30s-live pick)          5.77% 10.55%  0.85%  9.71%  22.1%  39.9% |         176.5%  22.8%
+g47c8 (soft-mix-f35s-live pick)           6.47%  9.49%  0.53%  8.95%  19.7%  33.9% |          97.0%  19.4%
+g45c2 (soft-mix-f40s-live pick)           6.53% 10.66%  1.04%  9.62%  23.3%  42.9% |         167.9%  24.6%
+g48c9 (soft-mix-f50s-live pick)           7.28% 10.96%  0.61% 10.35%  21.0%  36.4% |         141.9%  20.8%
+best evaluated (g44c8) (en-mix-f15w-live  4.99%  7.64%  0.56%  7.08%  17.3%  33.6% |         150.4%  17.8%
+g49c15 (en-mix-f20w-live pick)            4.86%  7.47%  0.52%  6.95%  18.4%  33.8% |         149.5%  17.0%
+g48c4 (mix-f25w-live pick)                5.11%  7.79%  0.16%  7.64%  17.4%  29.3% |          51.1%  11.2%
+g47c13 (en-mix-f30w-live pick)            5.81%  9.98%  0.67%  9.30%  20.2%  36.4% |         116.9%  19.8%
+g41c4 (en-mix-f35w-live pick)             6.25% 10.87%  0.54% 10.33%  20.3%  36.4% |         189.5%  20.4%
+g29c4 (en-mix-f40w-live pick)             5.73% 11.77%  1.37% 10.40%  25.2%  47.3% |         215.5%  28.2%
+g45c1 (en-mix-f50w-live pick)             6.17% 12.59%  1.06% 11.53%  23.5%  42.4% |         171.4%  23.6%
+live (30 bp)                              4.42%  8.09%  1.50%  6.59%  19.0%  42.3% |         183.5%  20.6%
+
+real 2026 tape: APY, max TRD, end TRD
+g46c14 (soft-mix-f15s-live pick)          8.21%  11.0%   0.0%
+g24c8 (soft-mix-f20s-live pick)           7.18%   8.7%  -0.0%
+g43c0 (soft-mix-f25s-live pick)          10.39%  12.3%   0.7%
+g49c15 (soft-mix-f30s-live pick)         11.06%  10.4%   3.7%
+g47c8 (soft-mix-f35s-live pick)          10.15%   9.3%   0.0%
+g45c2 (soft-mix-f40s-live pick)          12.55%  14.8%  11.0%
+g48c9 (soft-mix-f50s-live pick)          13.05%   9.7%   2.4%
+best evaluated (g44c8) (en-mix-f15w-live  7.03%   8.7%   0.2%
+g49c15 (en-mix-f20w-live pick)            8.30%   7.0%   0.0%
+g48c4 (mix-f25w-live pick)                8.14%   8.7%   0.8%
+g47c13 (en-mix-f30w-live pick)           10.28%  10.1%   0.0%
+g41c4 (en-mix-f35w-live pick)            12.42%   9.4%   2.4%
+g29c4 (en-mix-f40w-live pick)            13.03%  14.5%  10.7%
+g45c1 (en-mix-f50w-live pick)            14.80%  12.1%   8.7%
+live (30 bp)                              6.04%  18.2%   6.8%
+
+real 2026 tape, Pyth feed: APY, max TRD, end TRD
+g46c14 (soft-mix-f15s-live pick)          7.16%   8.5%   0.0%
+g24c8 (soft-mix-f20s-live pick)           8.98%  12.4%   0.7%
+g43c0 (soft-mix-f25s-live pick)          10.56%  13.0%   2.6%
+g49c15 (soft-mix-f30s-live pick)         12.01%   9.7%   5.7%
+g47c8 (soft-mix-f35s-live pick)          11.04%  12.2%   0.1%
+g45c2 (soft-mix-f40s-live pick)          11.82%  11.6%   8.1%
+g48c9 (soft-mix-f50s-live pick)          12.38%  12.6%   9.0%
+best evaluated (g44c8) (en-mix-f15w-live  9.38%   8.8%   2.5%
+g49c15 (en-mix-f20w-live pick)            7.72%   8.4%   1.2%
+g48c4 (mix-f25w-live pick)                9.35%   8.2%   0.0%
+g47c13 (en-mix-f30w-live pick)            8.69%   8.9%   3.0%
+g41c4 (en-mix-f35w-live pick)            12.07%  12.0%   8.4%
+g29c4 (en-mix-f40w-live pick)            12.98%  13.9%  10.2%
+g45c1 (en-mix-f50w-live pick)            14.23%  15.0%  11.2%
+live (30 bp)                              5.99%  47.0%  40.7%
