@@ -197,7 +197,7 @@ def main() -> None:
     ap.add_argument("--local", action="store_true")
     ap.add_argument("--first", default="2020-01")
     ap.add_argument("--last", default="2026-07")
-    ap.add_argument("--gens", type=int, default=100)
+    ap.add_argument("--gens", type=int, default=200)
     ap.add_argument("--search-ids", default="1-2000")
     ap.add_argument("--val-ids", default="6001-10000")
     ap.add_argument("--report", action="store_true")
