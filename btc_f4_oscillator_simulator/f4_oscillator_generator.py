@@ -671,6 +671,76 @@ class F4StepOscillatorGenerator:
         z4_shock_mult = 2.0 * c.df_f4             # 2 * (1 + sqrt(3)) ≈ 5.464 (nu on 4h scale)
         last_shock_t = int(st.get("last_shock_t", -10)) if st is not None else -10
 
+        # Strictly causal Bayesian posterior over hidden discrete cascade state (casc_phase in {0, 1, 2})
+        # when history ends inside or immediately after a fresh sharp waterfall drop.
+        if (
+            st is not None
+            and c.enable_deleveraging_cascade
+            and st.get("fresh_drop_state") is not None
+        ):
+            fds = st["fresh_drop_state"]
+            disc_rng = np.random.default_rng((seed if seed is not None else 0) + 774201)
+            u_reg = float(disc_rng.random())
+            p_reb = float(fds["p_rebound"])
+            p_con = float(fds["p_continue"])
+            if u_reg < p_reb:
+                # Regime 2: Climax bottomed -> enter F4 Phase-2 3-wave A-B-C spatial repacking rebound
+                drop_ref = float(fds["drop_ref"])
+                recov_done = float(fds["recov_done"])
+                trough_lp = float(fds["trough_lp"])
+                age_low = int(fds["age_low"])
+                if c.enable_capitulation_regime:
+                    attractors = (c.x_star, c.b_offset, 0.5, c.triage_1_minus_b)
+                    probs_ret = (0.20, 0.35, 0.30, 0.15)
+                    attr_idx = int(disc_rng.choice(4, p=probs_ret))
+                    f_ret = float(np.clip(attractors[attr_idx] + disc_rng.normal(0.0, 0.05), 0.15, 0.72))
+                    T_full = int(disc_rng.integers(c.cascade_climax_bounce_min, c.cascade_climax_bounce_max + 1))
+                else:
+                    attractors = (c.x_star, c.b_offset, 0.5, c.triage_1_minus_b)
+                    probs_ret = (0.20, 0.35, 0.30, 0.15)
+                    attr_idx = int(disc_rng.choice(4, p=probs_ret))
+                    f_ret = float(np.clip(attractors[attr_idx] + disc_rng.normal(0.0, 0.05), 0.15, 0.72))
+                    T_full = int(disc_rng.integers(48, 109))
+                rem_bounce = max(0.02, f_ret * drop_ref - recov_done)
+                T_bounce = max(36, T_full - age_low)
+                n_a = max(14, int(round(0.28 * T_bounce)))
+                n_b = max(12, int(round(0.26 * T_bounce)))
+                n_c = max(14, T_bounce - n_a - n_b)
+                T_bounce = n_a + n_b + n_c
+                w_a = disc_rng.gamma(shape=1.3, scale=1.0, size=n_a); w_a = 0.68 * w_a / np.sum(w_a)
+                w_b_leg = disc_rng.gamma(shape=1.3, scale=1.0, size=n_b); w_b_leg = -0.32 * w_b_leg / np.sum(w_b_leg)
+                w_c = disc_rng.gamma(shape=1.3, scale=1.0, size=n_c); w_c = 0.64 * w_c / np.sum(w_c)
+                casc_weights = np.concatenate((w_a, w_b_leg, w_c))
+                casc_bounce_target = rem_bounce
+                casc_step_i = 0
+                casc_rem_h = T_bounce
+                casc_phase = 2
+                casc_n_cur = 1
+                casc_vol_mult_cur = 1.0  # Kalman state already captures elevated post-crash vol
+                x_shelf = log_prices[0]
+                a_chop = min(a_chop, 0.35)
+                prev_u_chop = 0.0
+                if c.enable_capitulation_regime:
+                    purge_rem_h = max(0, int(c.cascade_purge_hours) - age_low)
+                    purge_floor_lp = trough_lp
+                    purge_scale = drop_ref
+            elif u_reg < p_reb + p_con:
+                # Regime 1: Waterfall not finished -> arm Rydberg follow-through leg down
+                casc_phase = 0
+                casc_armed = True
+                casc_cooldown = 0
+                purge_rem_h = 0
+                a_chop = 0.0
+                x_shelf = log_prices[0]
+            else:
+                # Regime 3: High-vol post-shock drift without deterministic bounce or fresh leg
+                casc_phase = 0
+                casc_armed = False
+                casc_cooldown = 0
+                purge_rem_h = 0
+                a_chop = min(a_chop, 0.40)
+                x_shelf = log_prices[0]
+
         for t in range(n_steps):
             ep = int(epoch_idx[t])
             base_v = base_v_arr[t]
@@ -1748,6 +1818,7 @@ class F4StepOscillatorGenerator:
         exp_floor = math.exp(log_chi_floor)
         y_hi_clip = 9.0
 
+        H_macro = H - H_short
         for t in range(T):
             # 1. Kalman predict step from t-1 -> t (with exact Cartan leverage drift from eps_prev)
             if t > 0:
@@ -1764,7 +1835,7 @@ class F4StepOscillatorGenerator:
             r_t = float(r_hist[t])
             det_v = float(base_v_arr[t] * phase_mult_arr[t])
 
-            # Predicted conditional variances prior to observing r_t
+            # Predicted conditional variances prior to observing r_t (including exact posterior RMS factor)
             g_long_p = sqrt_w16 * z_hat[3] + sqrt_w30 * z_hat[4] + sqrt_w91 * z_hat[5]
             if c.enable_capitulation_regime:
                 v_long_p = math.exp(2.0 * sig_long * gcap * math.tanh(g_long_p / gcap)) / mean_v_long
@@ -1776,7 +1847,8 @@ class F4StepOscillatorGenerator:
                 v_frag_p = 1.0
                 v_short_p = math.exp(mu_short + float(H_short[1] * z_hat[1] + H_short[2] * z_hat[2]) + 0.5 * R_short)
 
-            sig_macro = math.sqrt(max(det_v * v_frag_p * v_long_p, 1e-10))
+            var_y_macro = float(H_macro @ (P @ H_macro))
+            sig_macro = math.sqrt(max(det_v * v_frag_p * v_long_p * math.exp(0.5 * var_y_macro), 1e-10))
             sig_pred = math.sqrt(max(det_v * v_frag_p * v_long_p * v_short_p * garch_mult, 1e-10))
 
             # 2. Kalman measurement update on log-squared return y_t
@@ -1893,7 +1965,7 @@ class F4StepOscillatorGenerator:
         trailing_30d_dd = trailing_30d_high_lp - float(log_hist[-1])
         trailing_30d_range = trailing_30d_high_lp - trailing_30d_low_lp
 
-        # Optional recent climax purge / cascade / squeeze / E1 cooldown inference
+        # Optional recent climax purge / fresh-drop regime posterior / cooldown inference
         purge_rem_h = 0
         purge_floor_lp = float(log_hist[-1])
         purge_scale = 0.0
@@ -1901,37 +1973,90 @@ class F4StepOscillatorGenerator:
         sqz_cooldown = 0
         e1_cooldown = 0
         seq_high_lp = trailing_30d_high_lp
+        fresh_drop_state = None
 
         if infer_cooldowns and T >= 24:
-            # Recent capitulation climax detection within cascade_purge_hours (720h)
-            scan_c = min(T, max(c.cascade_purge_hours, c.cascade_cooldown_hours))
-            sub_lp = log_hist[-(scan_c + 1) :]
-            best_drop72 = 0.0
-            best_t_low = -1
-            for j in range(1, len(sub_lp)):
+            # 1. Check for a FRESH sharp waterfall drop in the last 72h (strictly causal, zero lookahead)
+            scan_fresh = min(T, 72)
+            sub_f = log_hist[-(scan_fresh + 1) :]
+            best_f_drop = 0.0
+            best_f_low = -1
+            for j in range(1, len(sub_f)):
                 lo_j = max(0, j - 72)
-                d72 = float(np.max(sub_lp[lo_j : j + 1]) - sub_lp[j])
-                if d72 > best_drop72:
-                    best_drop72 = d72
-                    best_t_low = j
-            if best_t_low >= 0:
-                age_low = (len(sub_lp) - 1) - best_t_low
-                lo_30 = max(0, best_t_low - 720)
-                hi_before_low = float(np.max(sub_lp[lo_30 : best_t_low + 1]))
-                dd30_at_low = hi_before_low - float(sub_lp[best_t_low])
-                if (best_drop72 >= 0.18) or (dd30_at_low >= 0.25 and best_drop72 >= 0.12):
-                    if c.enable_capitulation_regime and age_low < c.cascade_purge_hours:
-                        purge_rem_h = int(c.cascade_purge_hours - age_low)
-                        purge_scale = max(0.05, dd30_at_low)
-                        # Cap support_lvl = purge_floor_lp + 0.30*purge_scale <= log_hist[-1] so
-                        # Level-3 floor defense never forces an artificial deterministic bounce at t=0
-                        purge_floor_lp = min(
-                            float(sub_lp[best_t_low]),
-                            float(log_hist[-1]) - 0.30 * purge_scale,
-                        )
-                    if age_low < c.cascade_cooldown_hours:
-                        casc_cooldown = int(c.cascade_cooldown_hours - age_low)
-                    seq_high_lp = hi_before_low
+                d72 = float(np.max(sub_f[lo_j : j + 1]) - sub_f[j])
+                if d72 > best_f_drop:
+                    best_f_drop = d72
+                    best_f_low = j
+            if best_f_low >= 0:
+                age_f = (len(sub_f) - 1) - best_f_low
+                idx_low_abs = (len(log_hist) - 1) - age_f
+                lo_30_f = max(0, idx_low_abs - 720)
+                hi_30_f = float(np.max(log_hist[lo_30_f : idx_low_abs + 1]))
+                trough_lp_f = float(log_hist[idx_low_abs])
+                dd30_f = hi_30_f - trough_lp_f
+                drop_ref_f = max(best_f_drop, 0.55 * dd30_f)
+                recov_done_f = max(0.0, float(log_hist[-1]) - trough_lp_f)
+                recov_frac_f = recov_done_f / max(0.05, drop_ref_f)
+                # Fresh sharp selloff where hidden discrete cascade state is genuinely uncertain:
+                # either climax bottomed (-> Phase-2 A-B-C rebound), waterfall continues (-> next leg), or chop.
+                if best_f_drop >= 0.15 and dd30_f >= 0.20 and recov_frac_f < 0.35:
+                    exh = min(1.0, max(0.0, (dd30_f - 0.20) / 0.30))
+                    stab = min(1.0, age_f / 12.0) * min(1.0, recov_frac_f / 0.12)
+                    p_reb = (0.30 + 0.15 * exh + 0.08 * stab) * (
+                        1.0 - min(1.0, max(0.0, (recov_frac_f - 0.15) / 0.25))
+                    )
+                    p_con = min(0.42, max(0.15, 0.38 - 0.12 * exh - 0.10 * stab))
+                    p_idl = max(0.15, 1.0 - p_reb - p_con)
+                    norm_p = p_reb + p_con + p_idl
+                    fresh_drop_state = {
+                        "p_rebound": float(p_reb / norm_p),
+                        "p_continue": float(p_con / norm_p),
+                        "p_idle": float(p_idl / norm_p),
+                        "drop_ref": float(drop_ref_f),
+                        "recov_done": float(recov_done_f),
+                        "recov_frac": float(recov_frac_f),
+                        "trough_lp": float(trough_lp_f),
+                        "dd30_at_low": float(dd30_f),
+                        "age_low": int(age_f),
+                    }
+                    seq_high_lp = hi_30_f
+
+            # 2. Post-bounce completed climax floor defense (Phase 0 quiet consolidation ONLY when
+            #    a genuine climax already occurred >= 48h ago AND price has clearly lifted off the trough)
+            if fresh_drop_state is None:
+                scan_c = min(T, max(c.cascade_purge_hours, c.cascade_cooldown_hours))
+                sub_lp = log_hist[-(scan_c + 1) :]
+                best_drop72 = 0.0
+                best_t_low = -1
+                for j in range(1, len(sub_lp)):
+                    lo_j = max(0, j - 72)
+                    d72 = float(np.max(sub_lp[lo_j : j + 1]) - sub_lp[j])
+                    if d72 > best_drop72:
+                        best_drop72 = d72
+                        best_t_low = j
+                if best_t_low >= 0:
+                    age_low = (len(sub_lp) - 1) - best_t_low
+                    lo_30 = max(0, best_t_low - 720)
+                    hi_before_low = float(np.max(sub_lp[lo_30 : best_t_low + 1]))
+                    trough_lp_c = float(sub_lp[best_t_low])
+                    dd30_at_low = hi_before_low - trough_lp_c
+                    lifted_above_trough = float(log_hist[-1]) - trough_lp_c
+                    is_completed_climax = (
+                        ((best_drop72 >= 0.18) or (dd30_at_low >= 0.30 and best_drop72 >= 0.14))
+                        and (age_low >= 48)
+                        and (lifted_above_trough >= max(0.05, 0.18 * best_drop72))
+                    )
+                    if is_completed_climax:
+                        if c.enable_capitulation_regime and age_low < c.cascade_purge_hours:
+                            # Defend the actual historical trough, NEVER placing support_lvl at spot price!
+                            max_safe_scale = max(0.0, (float(log_hist[-1]) - 0.03 - trough_lp_c) / 0.30)
+                            if max_safe_scale >= 0.05:
+                                purge_rem_h = int(c.cascade_purge_hours - age_low)
+                                purge_floor_lp = trough_lp_c
+                                purge_scale = min(dd30_at_low, max_safe_scale)
+                        if age_low < c.cascade_cooldown_hours:
+                            casc_cooldown = int(c.cascade_cooldown_hours - age_low)
+                        seq_high_lp = hi_before_low
 
             # Recent upward short-squeeze detection within squeeze_cooldown_hours (1440h)
             scan_s = min(T, c.squeeze_cooldown_hours)
@@ -2001,6 +2126,7 @@ class F4StepOscillatorGenerator:
             "casc_cooldown": int(casc_cooldown),
             "sqz_cooldown": int(sqz_cooldown),
             "e1_cooldown": int(e1_cooldown),
+            "fresh_drop_state": fresh_drop_state,
             # Human-readable diagnostics at the splice point:
             "inferred_ann_vol_pct": float(100.0 * sig_end_ann),
             "inferred_g_long": float(g_long_end),

@@ -688,30 +688,38 @@ Can the treatise define a corridor where *everything* will be, or not really? Th
 - **Panel D (20 Unanchored Full-History Sample Trajectories Over 2017–2026 = $80,580\text{ Hours}$):**
   All 20 trajectories run freely from July 9, 2016 ($P_{\text{base}} = \$650$) through October 2026 without re-anchoring. Because of the cubic Cartan restoring tether $d_{\text{tether}, t}$ and the S2F step-equilibrium oscillator skeleton $P_{\text{osc}}(t)$, the 20 independent 9-year trajectories never disperse into an unbounded random-walk fan: **$92.69\%$** of all $1.61\text{ million}$ simulated hourly points stay tightly bundled inside the purple **Spatial $x_2$ Oscillator Corridor** $P_{\text{osc}}(t)\exp(\pm x_2\Delta\rho_{1/2})$, and **$99.75\%$ of the 20-sample ensemble (and $100.00\%$ of Real BTCUSDT 2017–2026)** stays inside the orange **Hard Epoch Triage Envelope**!
 
-### 8.9 History-Conditioned Stochastic Continuations (`v15.1` Seam-Consistent Splicing)
+### 8.9 History-Conditioned Stochastic Continuations (`v15.1`–`v15.2` Seam-Consistent Splicing)
 
 Gluing an arbitrary unconditioned trajectory onto an observed historical tape breaks statistical continuity at the splice: pre-seam and post-seam volatility become uncorrelated ($\text{Corr} \approx 0$), cross-seam $\text{ACF}(|r|, \ell)$ collapses to $0$, and a quiet or post-crash tape jumps discontinuously to unconditional average volatility.
 
-`v15.1` adds `infer_state_from_history(...)` and `generate_continuations(...)` to `F4StepOscillatorGenerator` (with exact `0.000e+00` bit-for-bit invariance for unconditioned `generate()` in both `v15` and `v8` modes):
+`v15.1`–`v15.2` add `infer_state_from_history(...)` and `generate_continuations(...)` to `F4StepOscillatorGenerator` (with exact `0.000e+00` bit-for-bit invariance for unconditioned `generate()` in both `v15` and `v8` modes):
 
 1. **7-State Causal Log-Variance Kalman Filter + Exact Posterior Sampling:** Infers the posterior distribution $\mathbf{z}_T \sim \mathcal{N}(\hat{\mathbf{z}}_T, \mathbf{P}_T)$ over all 7 latent AR(1) volatility and fragility shells (`1.4h`, `4h`, `36h`, `16d`, `30d`, `91d`, `182d`) using exact Gaussian-quadrature Jensen-bias subtraction ($\mathbb{E}[\ln V] < 0$), exact Stein linear loadings, and Cartan leverage drift ($-\rho_j\sqrt{1-\phi_j^2}\,\varepsilon_{t-1}$). Each continuation draws its own $\mathbf{z}_T^{(k)} = \hat{\mathbf{z}}_T + \mathbf{L}_T \boldsymbol{\xi}^{(k)}$ ($\mathbf{L}_T\mathbf{L}_T^\top = \mathbf{P}_T$), preserving exact stationary marginal covariance $\operatorname{Cov}(\hat{\mathbf{z}}_T) + \mathbb{E}[\mathbf{P}_T] = \mathbf{I}_7$ across the splice.
-2. **Causal Microstructure, Deque & Cooldown Continuity:** Replays GARCH(1,1) asymmetric variance, local Cartan shock-chamber amplitude $a_{\text{chop}}$ (anchored symmetrically at the splice price), trailing 721-bar monotonic deques (30-day drawdown & calm-compression range), and recent post-climax floor defense (`purge_floor_lp` capped so `purge_bid(0) = 0`) and cooldown timers.
+2. **Causal Microstructure, Deque & Bayesian Discrete Cascade Regime Posterior (`v15.2`):** Replays GARCH(1,1) asymmetric variance, unbiased posterior-RMS `sig_macro` for local Cartan shock-chamber amplitude $a_{\text{chop}}$ (anchored symmetrically at the splice price), and trailing 721-bar monotonic deques (30-day drawdown & calm-compression range). When history ends inside or immediately after a fresh sharp waterfall drop (`72h` drop $\ge 15\%$, `30d` drawdown $\ge 20\%$, `< 35%` recovered), `v15.2` samples each continuation path from a strictly causal Bayesian posterior over the hidden discrete F4 cascade state (`casc_phase` $\in \{0, 1, 2\}$): (i) Phase-2 3-wave A–B–C spatial repacking rebound, (ii) armed Rydberg follow-through cascade leg down, or (iii) high-vol choppy drift. Phase-0 trough floor defense (`purge_rem_h`) activates only after a completed climax (`age >= 48h` and clearly lifted off the trough), defending the actual historical trough rather than pinning spot price.
 
-#### Verification Summary (200-Path Synthetic Seam Glue Test & 3 Real Binance BTCUSDT Regimes)
+#### Verification Summary
 
-| Metric Across Splice / Year-2 | Unbroken True F4 | Conditioned F4 (`v15.1`) | Naive Unconditioned Splice |
+**1. 200-Path Synthetic Seam-Glue Test (`[Year 1 | Year 2]`):**
+
+| Metric Across Splice / Year-2 | Unbroken True F4 | Conditioned F4 (`v15.2`) | Naive Unconditioned Splice |
 | :--- | :---: | :---: | :---: |
-| Seam Vol Correlation `24h` / `1w` / `30d` | `+0.705 / +0.721 / +0.582` | **`+0.668 / +0.695 / +0.475`** | `-0.057 / +0.015 / +0.089` |
-| Cross-Seam $\text{ACF}(|r|, 4\text{h} / 24\text{h} / 1\text{w})$ | `+0.197 / +0.188 / +0.119` | **`+0.265 / +0.165 / +0.124`** | `-0.009 / -0.015 / +0.000` |
-| Cross-Seam `VR(6h / 24h / 72h / 1w)` (400 paths) | `0.928 / 0.920 / 0.950 / 1.009` | **`0.946 / 0.923 / 0.947 / 0.953`** | `0.941 / 1.007 / 1.056 / 1.044` |
-| Calm-Quartile Pre-1w (`19.6%`) $\to$ Next `24h / 1w / 30d` Vol | `19.8% / 23.1% / 27.0%` | **`18.1% / 21.2% / 29.2%`** | `40.9% / 42.3% / 41.5%` |
-| Hot-Quartile Pre-1w (`80.8%`) $\to$ Next `24h / 1w / 30d` Vol | `70.5% / 72.7% / 67.2%` | **`74.8% / 69.2% / 65.2%`** | `39.6% / 42.5% / 44.3%` |
-| Full Year-2 `vol / med30 / dd30 / ACF(24h) / ACF(1w)` | `47.1% / 40.8% / 35.3% / 0.134 / 0.081` | **`45.8% / 40.0% / 35.6% / 0.142 / 0.085`** | `46.7% / 41.3% / 35.7% / 0.143 / 0.087` |
+| Seam Vol Correlation `24h` / `1w` / `30d` | `+0.705 / +0.721 / +0.582` | **`+0.638 / +0.669 / +0.482`** | `-0.057 / +0.015 / +0.089` |
+| Cross-Seam $\text{ACF}(|r|, 4\text{h} / 24\text{h} / 1\text{w})$ | `+0.197 / +0.188 / +0.119` | **`+0.266 / +0.156 / +0.121`** | `-0.009 / -0.015 / +0.000` |
+| Calm-Quartile Pre-1w (`19.6%`) $\to$ Next `24h / 1w / 30d` Vol | `19.8% / 23.1% / 27.0%` | **`19.0% / 22.9% / 31.0%`** | `40.9% / 42.3% / 41.5%` |
+| Hot-Quartile Pre-1w (`80.8%`) $\to$ Next `24h / 1w / 30d` Vol | `70.5% / 72.7% / 67.2%` | **`77.9% / 74.6% / 70.0%`** | `39.6% / 42.5% / 44.3%` |
+| Full Year-2 `vol / med30 / dd30 / ACF(24h) / ACF(1w)` | `47.1% / 40.8% / 35.3% / 0.134 / 0.081` | **`47.4% / 40.6% / 36.0% / 0.142 / 0.087`** | `46.7% / 41.3% / 35.7% / 0.143 / 0.087` |
 
-On real Binance BTCUSDT history (200 continuations per cutoff):
-- **Calm compression (`2026-08-18 00:00 UTC`, `$64,533`, prior 7d/30d vol `19.1% / 25.4%`, range `6.9%`):** Infers `21.7%` vol & `is_calm_30d=True`; continuations start calmly (`18.0% / 20.6% / 25.4%` at `24h / 1w / 30d`, matching real next-24h `20.6%`) with `3.5%` 30-day calm-squeeze probability.
-- **Crash climax (`2026-12-05 12:00 UTC`, `$43,462`, prior 7d/30d vol `95.7% / 71.3%`, 30d dd `45.9%`):** Infers `109.4%` vol & `710h` floor defense; continuations decay smoothly (`89.0% / 81.2% / 68.8%`) with 7d return `+3.3% [-1.6%, +15.5%]` and median retest `-3.5%` (actual real next 106h: `+15.1%`, min `-4.9%`).
-- **Live end-of-tape (`2026-12-09 22:00 UTC` $\to$ full `2027`):** Stitched `[Real 2026 | F4 2027]` preserves `ACF(|r|, 24h / 1w) = 0.182 / 0.112` (Real 2026: `0.205 / 0.116`) and `VR(6/24/72/1w) = 1.00 / 1.03 / 1.00 / 1.14`, with `2027` forecast `vol = 42.3%`, `dd30 = 28.4% [16.8–41.6%]`, and `P(dd30 >= 40%) = 16.5%`.
+**2. Strictly Causal Zero-Lookahead Historical Cut Calibration on Real Binance BTCUSDT (`2017–2026`, 200 paths/cut):**
+
+| Real BTC Cut Set (2017–2026) | `v15.1` Mean Pct (`1d / 4d`) | `v15.2` Mean Pct (`1d / 4d`) | `v15.1` Outer Tails `>80 / <20` (`4d`, ideal `20/20`) | `v15.2` Outer Tails `>80 / <20` (`4d`, ideal `20/20`) | Real vs. `v15.2` Med (`hi4d / lo7d`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Causal Sharp Drops (`r72 <= -18%`, $n=20$) | `55.4% / 47.9%` | **`51.4% / 51.5%`** | `40% / 45%` | **`15% / 10%`** (`hi4d`: **`20% / 20%`**) | `+10.4% / -7.3%` vs. **`+8.4% / -7.1%`** |
+| Causal Stabilizations (`+3%` off 12h low, $n=28$) | `48.3% / 44.8%` | **`53.5% / 54.4%`** | `14% / 36%` | **`11% / 11%`** (`hi4d`: **`14% / 18%`**) | `+7.6% / -7.8%` vs. **`+7.6% / -8.1%`** |
+| Causal Sharp Rallies (`r72 >= +18%`, $n=20$) | `45.2% / 57.9%` | **`46.1% / 58.6%`** | `30% / 20%` | **`30% / 20%`** | `+5.0% / -5.0%` vs. **`+4.8% / -6.4%`** |
+| Evenly-Spaced Routine Cuts ($n=24$) | `42.6% / 43.6%` | **`44.8% / 48.9%`** | `29% / 42%` | **`29% / 25%`** | `+2.2% / -4.4%` vs. **`+2.6% / -4.3%`** |
+
+- **`2026-12-05 20:00 UTC` post-crash cut (500 paths vs. real next 301h to Dec 18):** Real path sits at median **`56%`** percentile (`0%` of hours above 95th, `0%` below 5th, vs. `19%` above 95th in `v15.1`), with `1d / 4d / 7d` bounce percentiles improving from `93.6% / 98.4% / 92.0%` to **`74.6% / 84.6% / 63.2%`**.
+- **Live end-of-tape (`2026-12-09 22:00 UTC` $\to$ full `2027`, 200 paths):** Stitched `[Real 2026 | F4 2027]` preserves `ACF(|r|, 24h / 1w) = 0.183 / 0.114` (Real 2026: `0.205 / 0.116`) and `VR(6/24/72/1w) = 0.99 / 1.03 / 0.99 / 1.14`, with `2027` forecast `vol = 43.0%`, `dd30 = 28.3% [18.1–42.8%]`, and `P(dd30 >= 40%) = 16.5%`.
 
 ---
 
