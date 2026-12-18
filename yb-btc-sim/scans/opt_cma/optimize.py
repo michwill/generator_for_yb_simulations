@@ -269,6 +269,10 @@ def main() -> None:
                          "(0: the hard floor)")
     ap.add_argument("--floor-a", type=float, default=0.1, help="with --floor-soft: the ramp's strength (the multiplier "
                     "grows by floor_a per w below the centre)")
+    ap.add_argument("--floor-soft-cut", type=float, default=3.0,
+                    help="with --floor-soft: below the centre minus this many w a candidate is out, as with the hard "
+                         "floor (2026-12-18: a multiplier alone lets a near-zero tail at near-zero yield win, as F4 2020's "
+                         "RPF 0.1 + donation corner did)")
     ap.add_argument("--loss-cap", type=float, default=0.0,
                     help="a hard cap on total redemption loss: a candidate is feasible only if fewer than this share of "
                          "paths (on each source) reach a highest TRD of --loss-trd anywhere (0: off; fee searched only)")
@@ -319,7 +323,8 @@ def main() -> None:
         cfg = json.loads(cfg_file.read_text())
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
-                    "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "tail_both", "floor_each",
+                    "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "tail_both",
+                    "floor_each",
                     "tail_cap_q", "tail_cap_rel",
                     "start_u", "design", "design_n"):
             setattr(args, key, cfg[key] if key in cfg else getattr(args, key))
@@ -492,9 +497,10 @@ def main() -> None:
                 value, within = (-q if ok else -10.0 - args.floor_lam * short), bool(short == 0)
                 if args.floor_soft > 0:  # smooth: only the cap is hard, the floor a multiplier on the tail
                     over_ = capped.get("tail_over", 0.0)
-                    ok = over_ == 0 and np.isfinite(q) and np.isfinite(v)
+                    cut = max(0.0, args.floor - args.floor_soft_cut * args.floor_soft - v) if np.isfinite(v) else 1.0
+                    ok = over_ == 0 and cut == 0 and np.isfinite(q) and np.isfinite(v)
                     mult = 1.0 + args.floor_a * float(np.logaddexp(0.0, (args.floor - v) / args.floor_soft)) if ok else np.nan
-                    value = -q * mult if ok else -10.0 - args.floor_lam * (over_ if np.isfinite(v) else 1.0)
+                    value = -q * mult if ok else -10.0 - args.floor_lam * (over_ + cut)
                     within, capped = bool(np.isfinite(v) and v >= args.floor), capped | {"soft_mult": mult}
                 res.append({"value": value, "raw": v, "q": q, "excess": short,
                             "within": within, "feasible": bool(ok), **capped,
