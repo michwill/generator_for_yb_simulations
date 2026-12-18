@@ -50,6 +50,9 @@ PATIENCE = 15  # a search ends once its best has not improved for this many gene
 # the adaptive floor (user idea, 2026-12-18): when the best still ends detached (mean TRD over the window's last 90 days
 # >= 5%) on more than half its paths, the floor's centre drops 0.5% (to 0% at most), every 5 generations from the 10th
 FLOOR_ADAPT = "0.05:0.5:0.005:0:5:10"
+# the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
+# as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
+MIN_NET, NET_MARGIN = 0.01, 0.0025
 A_LO, A_HI = 5000.0, 500000.0
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
@@ -74,7 +77,7 @@ def search_args(gens: int, a_prev: float | None = None) -> list[str]:
             "--mask-q", "65", "--mask-stat",
             "geocvar", "--fee-mode", "searched", "--minimize-tail", "--floor", "0.02", "--floor-soft", "0.0025",
             "--floor-a", "0.1", "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", "1",
-            "--floor-adapt", FLOOR_ADAPT, "--min-net", "0", "--terminal-k", "1",
+            "--floor-adapt", FLOOR_ADAPT, "--min-net", str(MIN_NET + NET_MARGIN), "--terminal-k", "1",
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 
 
@@ -165,7 +168,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
         py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *search_args(a.gens, a_prev), *common], e,
            rd / "driver.log")
     log(f"{run}: pick on {a.val_ids}")
-    py("finalists.py", ["--run", run, "--ids", a.val_ids, *common], e, rd / "finalists.log")
+    py("finalists.py", ["--run", run, "--ids", a.val_ids, "--min-net", str(MIN_NET), *common], e, rd / "finalists.log")
     return run
 
 

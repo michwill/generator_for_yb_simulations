@@ -76,6 +76,9 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=112)
     ap.add_argument("--stall", type=float, default=900.0)
     ap.add_argument("--local", action="store_true")
+    ap.add_argument("--min-net", type=float, default=None, help="the pick's own floor on the net yield (default: the "
+                    "search's --min-net); the search should ask a little more, so fresh-path noise cannot knock out every "
+                    "candidate that sits on its boundary (2026-12-18)")
     ap.add_argument("--tie-se", type=float, default=0.0, help="tails within this many paired bootstrap SE of the lowest "
                     "tie, broken by the highest net yield (0, the default: off, the lowest tail)")
     args = ap.parse_args()
@@ -138,16 +141,17 @@ def main() -> None:
         mult = 1.0 + a * np.logaddexp(0.0, (floor - Vmin) / w)
         lo = floor - cfg.get("floor_soft_cut", 3.0) * w  # below it a candidate is out, as with the hard floor
         ok = [c for c in range(n) if np.isfinite(Q[c]) and np.isfinite(Vmin[c]) and Vmin[c] >= lo]
-        if cfg.get("min_net") is not None:  # the net yield (mean APY less the peg expense) at least min_net
+        min_net = args.min_net if args.min_net is not None else cfg.get("min_net")
+        if min_net is not None:  # the net yield (mean APY less the peg expense) at least min_net
             NETmin = np.min([p[7] for p in per], axis=0)
-            ok = [c for c in ok if NETmin[c] >= cfg["min_net"]]
+            ok = [c for c in ok if NETmin[c] >= min_net]
         if cfg.get("tail_cap_q"):
             rel = cfg.get("tail_cap_rel", 1.0)
             ok = [c for c in ok if all(wc[c] <= rel * wc[-1] for wc in worst)]
         term = 1.0 + cfg.get("terminal_k", 0.0) * Dend  # the price of ending detached (--terminal-k)
         pick = min(ok, key=lambda c: Q[c] * mult[c] * term[c]) if ok else int(np.argmax(Vmin[:n]))
         rule = (f"the lowest tail x (1 + {a:g} softplus(({floor:.2%} - score) / {w:.2%})) (smooth floor), score at "
-                f"least {lo:.2%}" + (f", net yield at least {cfg['min_net']:.2%}" if cfg.get("min_net") is not None else "")
+                f"least {lo:.2%}" + (f", net yield at least {min_net:.2%}" if min_net is not None else "")
                 + (f", {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
                    if cfg.get("tail_cap_q") else ""))
         if cfg.get("terminal_k"):
