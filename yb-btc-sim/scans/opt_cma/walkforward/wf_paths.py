@@ -10,6 +10,9 @@ A generation's gen["wf"] gives the window and the state carry:
   dump_ts, dump_dir     checkpoints to write: dump_dir/<id:04d>-<ts>.json (past the last event: the end state)
   a_ramp_s         a restored pool whose A differs from the run's ramps to it over this many seconds from the start
                    (patches/*-a-ramp.patch; default 7 days)
+  gen_end          the continuation is generated from the cut to here and sliced to the window: F4's draws depend on
+                   the path's length, so every window of one cut must give the same gen_end (the vote week and the year
+                   after it are then one path; without it they differed by up to 4% at the seam)
 Path 0 is the real tape. The per-second texture of the continuations comes from the year before the cut (no
 lookahead), by windows.downscale's nearest-hour method. The generator is synth/f4_frozen/f4_v15_2.py.
 """
@@ -140,7 +143,8 @@ def path(wf: dict, i: int) -> np.ndarray:
     if i == 0:
         return real_seconds(win)
     cut = int(wf["cut"])
-    t_end = win.T0 + win.nsec
+    t_end = int(wf.get("gen_end", win.T0 + win.nsec))
+    assert t_end >= win.T0 + win.nsec, "gen_end before the window's end"
     logp, sig = continuation(cut, i, t_end)
     k0 = (win.T0 - cut) // 3600
     return downscale(texture(cut), logp[k0:k0 + win.H + 1], sig[k0:k0 + win.H],
