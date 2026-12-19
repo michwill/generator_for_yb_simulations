@@ -39,7 +39,10 @@ from space import (FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_label, mask_stat,
                    use_bounds)
 
 
-def finalists(run: Path, top: int, min_dist: float) -> tuple[list[str], list[list[float]]]:
+FRONTIER_NET = (0.02, 0.03, 0.04, 0.06, 0.08, 0.10, 0.12, 0.15)  # --tol-net's frontier: the best value at these net yields
+
+
+def finalists(run: Path, top: int, min_dist: float, frontier: bool = False) -> tuple[list[str], list[list[float]]]:
     cfg = json.loads((run / "config.json").read_text())
     H = [json.loads(line) for line in (run / "history.jsonl").read_text().splitlines()]
     best = json.loads((run / "best.json").read_text())["best"]
@@ -60,6 +63,16 @@ def finalists(run: Path, top: int, min_dist: float) -> tuple[list[str], list[lis
             names.append(f"g{h['gen']}c{h['c']} (search: tail {h['q']:.1%}, objective {h['raw']:.2%}"
                          f"{'' if h['feasible'] else ', infeasible'})")
             us.append(h["u"])
+    if frontier:  # the search's stability-gain frontier: its best value at each level of net yield (user, 2026-12-20)
+        F = [h for h in H if h["feasible"] and "net" in h]
+        for lvl in FRONTIER_NET:
+            c = [h for h in F if h["net"] >= lvl]
+            if not c:
+                continue
+            h = max(c, key=lambda h: h["value"])
+            if all(np.linalg.norm(np.subtract(h["u"], u)) > 1e-9 for u in us):
+                names.append(f"g{h['gen']}c{h['c']} (frontier: net >= {lvl:.0%}, objective {h['raw']:.2%})")
+                us.append(h["u"])
     return names, us
 
 
@@ -81,6 +94,10 @@ def main() -> None:
                     "candidate that sits on its boundary (2026-12-18)")
     ap.add_argument("--tail-cap-rel", type=float, default=None, help="the pick's own tail cap, x live's (default: the "
                     "search's); as with --min-net, the search should ask a little more (2026-12-19)")
+    ap.add_argument("--tol-net", type=float, default=0.0, help="with --holder: add the search's stability-gain frontier "
+                    "(its best at net yields of 2-15%%) to the finalists and pick the highest net yield among those within "
+                    "this much of the best holder outcome (user, 2026-12-20: on real 2020 the R-optimal setting earned 4.3%% "
+                    "in H1, the next frontier points 16%%, all on the price on 1 July; 0: the highest outcome)")
     ap.add_argument("--tie-se", type=float, default=0.0, help="tails within this many paired bootstrap SE of the lowest "
                     "tie, broken by the highest net yield (0, the default: off, the lowest tail)")
     args = ap.parse_args()
@@ -93,7 +110,7 @@ def main() -> None:
         import optimize
         optimize.WF.update(cfg["wf"])
     dims = cfg["dims"].split(",")
-    names, us = finalists(run, args.top, args.min_dist)
+    names, us = finalists(run, args.top, args.min_dist, frontier=args.tol_net > 0 and bool(cfg.get("holder")))
     live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
     cands = [{**live, **run_candidate(cfg, u)} for u in us] + [live]
     work = run / "finalists-work"
@@ -170,7 +187,17 @@ def main() -> None:
             SV = np.where(cut > 0, -np.inf, HO - kc * over) if np.isinf(kn) else HO - kn * cut - kc * over
             if np.isfinite(SV[:n]).any():
                 pick = int(np.nanargmax(np.where(np.isfinite(SV[:n]), SV[:n], -np.inf)))
-        rule = (f"the highest holder outcome: the mean of the worst {HW[3]:.0%} of paths of net - {HW[0]:g} x mean TRD - "
+        else:
+            SV = np.where([c in ok for c in range(n + 1)], HO, -np.inf)
+        best_c = pick
+        if args.tol_net > 0 and np.isfinite(SV[pick]):  # the highest net yield within the band of the best value
+            NETm = np.min([p[7] for p in per], axis=0)
+            band = [c for c in range(n) if np.isfinite(SV[c]) and SV[c] >= SV[best_c] - args.tol_net]
+            pick = max(band, key=lambda c: NETm[c])
+            tied = [c for c in band if c != pick]
+        rule = ((f"the highest net yield within {args.tol_net:.1%} of the best holder outcome (finalists: the search's best "
+                 f"and its stability-gain frontier); " if args.tol_net > 0 else "")
+                + f"the holder outcome: the mean of the worst {HW[3]:.0%} of paths of net - {HW[0]:g} x mean TRD - "
                 f"{HW[1]:g} x worst week - {HW[2]:g} x the last 90 days' lowest daily TRD"
                 + (f" - {HW[4]:g} x (exp(tail gap / {HW[5]:g}) - 1)" if len(HW) > 4 and HW[4] > 0 else "")
                 + (f" (linear beyond a gap of {HW[6]:g})" if len(HW) > 6 and HW[6] > 0 else "")

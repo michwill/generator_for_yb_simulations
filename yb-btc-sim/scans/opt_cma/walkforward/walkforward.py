@@ -71,6 +71,9 @@ FIT_S = int(float(os.environ.get("WF_FIT_DAYS", "365")) * 86400)
 # (continuations from the vote a week before it, a fresh pool on each, over FIT_S like every later decision; user,
 # 2026-12-20: the whole chain on the 9-month window, the first decision included)
 FIRST = os.environ.get("WF_FIRST", "year")
+# the pick (user, 2026-12-20): the highest net yield among the finalists, the search's frontier included, within TOL_NET
+# of the best holder outcome (0: the best outcome)
+TOL_NET = float(os.environ.get("WF_TOL_NET", "0.01"))
 # the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
 # as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
 MIN_NET, NET_MARGIN = 0.01, 0.0025
@@ -196,7 +199,8 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
         py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *search_args(a.gens, a_prev), *common], e,
            rd / "driver.log")
     log(f"{run}: pick on {a.val_ids}")
-    py("finalists.py", ["--run", run, "--ids", a.val_ids, "--min-net", str(MIN_NET), "--tail-cap-rel", str(CAP_REL), *common], e, rd / "finalists.log")
+    py("finalists.py", ["--run", run, "--ids", a.val_ids, "--min-net", str(MIN_NET), "--tail-cap-rel", str(CAP_REL),
+                        "--tol-net", str(TOL_NET), *common], e, rd / "finalists.log")
     return run
 
 
