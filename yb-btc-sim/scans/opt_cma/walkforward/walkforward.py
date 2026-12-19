@@ -58,9 +58,10 @@ HOLDER = "1:0.1:1:0.35"
 # the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
 # as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
 MIN_NET, NET_MARGIN = 0.01, 0.0025
-# the tail cap: the worst 25% of the weekly TRD within live's at the pick; the search asks for 0.95 x live's, for the
-# same reason (2026-12-19: the 2020-01 search's best sat on the cap and every near-best broke it on fresh paths)
-CAP_REL, CAP_MARGIN = 1.0, 0.05
+# the tail cap: the worst 25% of the weekly TRD within live's at the pick; the search asks for 0.90 x live's, for the
+# same reason (2026-12-19: the 2020-01 search's best sat on the cap and every near-best broke it on fresh paths; at a
+# 0.95 margin still, the search's best went from 0.948 x live's on its 2000 paths to 1.017 x on the 4000 fresh ones)
+CAP_REL, CAP_MARGIN = 1.0, 0.10
 A_LO, A_HI = 5000.0, 500000.0
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
