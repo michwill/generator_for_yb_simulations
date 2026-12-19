@@ -3,9 +3,9 @@
   Decisions every six months (1 January and 1 July, 2020-01 .. 2026-07), each fit one year forward from its date: the
   settings run six months on the real tape and are then replaced, so a setting that leaves the pool detached at six
   months is judged on the half year after it too.
-  2020-01: the per-year fit on fresh F4 v15 paths of 2020 (the methodology so far), picked on 4000 fresh paths.
+  2020-01: the per-year fit on fresh F4 v16 paths of 2020 (the methodology so far), picked on 4000 fresh paths.
   Each later decision D: the real tape from the previous decision with its settings, the pool carried (2020-01: fresh),
-  writes its state at the vote (D - 7 days) and at D. F4 v15.2 continuations of the real history up to the vote (one
+  writes its state at the vote (D - 7 days) and at D. F4 v16 continuations of the real history up to the vote (one
   path per seed from the vote to D + 1 year); on each, the vote week from the real vote state with the old settings,
   then the fit over the year from D from each path's own state at D, picked on 4000 more paths. The real tape ends
   2026-12-05 20:00.
@@ -51,10 +51,14 @@ DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,tr
         "relev_fee,hold_gap,hold_up,A")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
 A_RAMP_S = 7 * 86400  # the ramp to a new year's A, from 1 January
 PATIENCE = 15  # a search ends once its best has not improved for this many generations (at most --gens)
-# the objective (user, 2026-12-19): the holder outcome a:w:k:share (optimize.py --holder) -- the mean of the worst 35% of
-# paths of net - 1 x mean TRD - 0.1 x worst week - 1 x the last 90 days' lowest daily TRD; it replaces the mixed metric
-# with its smooth floor, adaptive floor and terminal term (old runs: results/old-wf-*)
-HOLDER = "1:0.1:1:0.35"
+# the objective (user, 2026-12-19): the holder outcome a:w:k:share:kg:g0 (optimize.py --holder) -- the mean of the worst
+# 35% of paths of net - 1 x mean TRD - 0.1 x worst week - 0.1 x (exp(L / 0.2) - 1), L the lowest daily-mean lag of the
+# scale behind the price over the last 90 days (did it catch up at least once?); calibrated on the 2020 and 2026 menus
+# (results/walkforward/weights-menu*-v5). It replaces the mixed metric with its floors and terminal term, and the lowest
+# daily TRD term (k 0): a scale 18% behind showed only 3.5% TRD (H1 2020; results/old-wf-holder-*)
+# the generator: F4 v16 (user, 2026-12-19: the real halving dates; v15.2's uniform clock ran 59 days late by 2020)
+F4_WF, F4_YEAR = "f4_v16", "v16"
+HOLDER = "1:0.1:0:0.35:0.1:0.2"
 # the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
 # as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
 MIN_NET, NET_MARGIN = 0.01, 0.0025
@@ -159,14 +163,14 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
     common = ["--hosts", a.hosts, "--procs", str(a.procs), "--workers", str(a.workers), "--stall", "300"] + \
         (["--local"] if a.local else [])
     y = datetime.fromtimestamp(t, timezone.utc).year
-    e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": "v15"}
+    e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
     if prev is None:
         if not lab.endswith("-01"):
             raise SystemExit("the first decision must be a 1 January (fresh F4 of the calendar year)")
         src = ["--source", "f4", "--cache-inputs", "f4"]
     else:
         cut = t - VOTE_S
-        wf = {"cut": cut, "T0": t, "H": YEAR_S // 3600, "gen_end": t + YEAR_S,
+        wf = {"cut": cut, "T0": t, "H": YEAR_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
               "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
@@ -198,7 +202,7 @@ def vote_week(lab: str, t_next: int, cand: dict, vote_state: Path, a) -> None:
     state with the current settings; each path's state at t_next. The path is generated to t_next + 1 year, as the fit
     after it slices the same path."""
     cut = t_next - VOTE_S
-    wf = {"cut": cut, "T0": cut, "H": VOTE_S // 3600, "gen_end": t_next + YEAR_S, "state_file": str(vote_state),
+    wf = {"cut": cut, "T0": cut, "H": VOTE_S // 3600, "gen_end": t_next + YEAR_S, "f4": F4_WF, "state_file": str(vote_state),
           "dump_ts": [t_next], "dump_dir": str(OUT / f"vote-{lab}" / "dumps")}
     from runner import parse_ids
     evaluate(f"vote-{lab}", [cand], wf, parse_ids(a.search_ids) + parse_ids(a.val_ids), a)
@@ -267,12 +271,14 @@ def report(D: list[tuple[str, int]]) -> None:
         net = np.expm1(np.log1p(apy) - 0.2 * np.where(pr >= 0, pr, 0.0))
         nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
         if "tail90min" in z.files:  # the holder outcome as the fit scored it (older fits: n/a)
-            from optimize import lower_mean
-            a_, w_, k_, sh_ = map(float, HOLDER.split(":"))
+            from optimize import holder_value, lower_mean
+            HW = tuple(map(float, HOLDER.split(":")))
             st = nz(z["tail90min"][:, c].astype(float))
-            R = (net - a_ * -np.expm1(np.minimum(z["trd_log_avg"][:, c].astype(float), 0)) - w_ * nz(z["T"][:, c].astype(float))
-                 - k_ * st)
-            ho, stuck = lower_mean(R, sh_), float(np.mean(st >= 0.05))
+            parts = {"mean_trd": -np.expm1(np.minimum(z["trd_log_avg"][:, c].astype(float), 0)),
+                     "worst_week": nz(z["T"][:, c].astype(float)), "stuck": st,
+                     **({"gap": nz(z["gap90"][:, c].astype(float))} if "gap90" in z.files else {})}
+            R = holder_value(net, parts, HW if "gap" in parts else HW[:4])
+            ho, stuck = lower_mean(R, HW[3]), float(np.mean(st >= 0.05))
         else:
             ho = stuck = float("nan")
         r = np.load(OUT / f"wf-real-{lab}" / "eval" / "0000.npz")

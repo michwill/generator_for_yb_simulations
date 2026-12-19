@@ -14,7 +14,8 @@ A generation's gen["wf"] gives the window and the state carry:
                    the path's length, so every window of one cut must give the same gen_end (the vote week and the year
                    after it are then one path; without it they differed by up to 4% at the seam)
 Path 0 is the real tape. The per-second texture of the continuations comes from the year before the cut (no
-lookahead), by windows.downscale's nearest-hour method. The generator is synth/f4_frozen/f4_v15_2.py.
+lookahead), by windows.downscale's nearest-hour method. The generator: synth/f4_frozen/<wf["f4"]>.py (f4_v15_2 when unset,
+the version of the runs before 2026-12-19; f4_v16 has the real halving dates).
 """
 from __future__ import annotations
 
@@ -32,20 +33,19 @@ sys.path[:0] = [str(ROOT / "synth")]
 from windows import K_NEIGHBOURS, Window, klines  # noqa: E402
 
 YEAR_S = 365 * 86400
-_GEN = None
+_GEN: dict = {}
 _COND: dict = {}
 _TEX: dict = {}
 
 
-def generator():
-    global _GEN
-    if _GEN is None:
-        spec = importlib.util.spec_from_file_location("f4_frozen_v15_2", ROOT / "synth/f4_frozen/f4_v15_2.py")
+def generator(name: str = "f4_v15_2"):
+    if name not in _GEN:
+        spec = importlib.util.spec_from_file_location(f"f4_frozen_{name[3:]}", ROOT / f"synth/f4_frozen/{name}.py")
         mod = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = mod
         spec.loader.exec_module(mod)
-        _GEN = mod.F4StepOscillatorGenerator()
-    return _GEN
+        _GEN[name] = mod.F4StepOscillatorGenerator()
+    return _GEN[name]
 
 
 def iso(t: int) -> str:
@@ -65,18 +65,18 @@ def hourly_history(cut: int, years: int = 4) -> np.ndarray:
     return p[idx]
 
 
-def condition(cut: int):
-    if cut not in _COND:
+def condition(cut: int, f4: str = "f4_v15_2"):
+    if (f4, cut) not in _COND:
         hist = hourly_history(cut)
-        _COND[cut] = (hist, generator().infer_state_from_history(hist, history_end_utc=iso(cut)))
-    return _COND[cut]
+        _COND[(f4, cut)] = (hist, generator(f4).infer_state_from_history(hist, history_end_utc=iso(cut)))
+    return _COND[(f4, cut)]
 
 
-def continuation(cut: int, seed: int, t_end: int) -> tuple[np.ndarray, np.ndarray]:
+def continuation(cut: int, seed: int, t_end: int, f4: str = "f4_v15_2") -> tuple[np.ndarray, np.ndarray]:
     """Hourly log prices from the cut to t_end (inclusive) and the model's hourly sigmas, for one seed."""
-    hist, st = condition(cut)
+    hist, st = condition(cut, f4)
     n = (t_end - cut) // 3600
-    c = generator().generate_continuations(hist, n_steps=n, n_paths=1, history_end_utc=iso(cut), base_seed=seed,
+    c = generator(f4).generate_continuations(hist, n_steps=n, n_paths=1, history_end_utc=iso(cut), base_seed=seed,
                                            initial_state=st, return_stitched=False)
     return np.log(c["continuation_prices"][0]), np.asarray(c["continuations"][0]["sigmas"][:n], dtype=np.float64)
 
@@ -145,7 +145,7 @@ def path(wf: dict, i: int) -> np.ndarray:
     cut = int(wf["cut"])
     t_end = int(wf.get("gen_end", win.T0 + win.nsec))
     assert t_end >= win.T0 + win.nsec, "gen_end before the window's end"
-    logp, sig = continuation(cut, i, t_end)
+    logp, sig = continuation(cut, i, t_end, wf.get("f4", "f4_v15_2"))
     k0 = (win.T0 - cut) // 3600
     return downscale(texture(cut), logp[k0:k0 + win.H + 1], sig[k0:k0 + win.H],
                      np.random.default_rng([i, 104729, win.T0 % 100003]))
@@ -154,7 +154,7 @@ def path(wf: dict, i: int) -> np.ndarray:
 def prepare(wf: dict) -> None:
     """The cut's state and texture, loaded once before evaluate.py forks its workers."""
     if wf.get("cut") is not None:
-        condition(int(wf["cut"]))
+        condition(int(wf["cut"]), wf.get("f4", "f4_v15_2"))
         texture(int(wf["cut"]))
 
 

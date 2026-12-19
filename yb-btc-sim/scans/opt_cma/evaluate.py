@@ -61,7 +61,7 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                # the research reserve and RPF driver (patches/twocrypto-reserve.patch; -1 while off)
                "pool_reserve_avg", "pool_reserve_min", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
                "pool_regime_closed_share", "pool_detached_share",
-               "yb_trd_tail90_avg", "yb_trd_tail90_min"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
+               "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
 CAND_AXIS = "opt.candidate"
 GENA2Y_T0, GENA2Y_DAYS = 1735689600, 668  # 2025-01-01 .. 2026-10-31 00:00 UTC, the end of Generator A's full record
 GENA_FULL = ("2024-01-02", 1033, 1704153600)  # its full-record calendar: start, days, start in s

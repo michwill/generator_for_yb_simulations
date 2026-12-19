@@ -132,6 +132,7 @@ def main() -> None:
                                 tail90=ext["yb_trd_tail90_avg"][:, :, 0].astype(np.float32),
                                 tail90min=ext["yb_trd_tail90_min"][:, :, 0].astype(np.float32),
                                 trd_log_avg=ext["yb_trd_log_avg"][:, :, 0].astype(np.float32),
+                                gap90=ext["yb_lag_tail90_min"][:, :, 0].astype(np.float32),
                                 names=np.array(names + ["live (30 bp)"]))
         pr = np.where(ext["yb_pressure_frac_avg"][:, :, 0] >= 0, ext["yb_pressure_frac_avg"][:, :, 0], np.nan)
         net = np.expm1(np.log1p(np.nanmean(ext["yb_apy"][:, :, 0], axis=0)) - 0.2 * np.nanmean(pr, axis=0))
@@ -161,12 +162,15 @@ def main() -> None:
         pick = max(ok, key=lambda c: HO[c]) if ok else int(np.nanargmax(np.where(np.isfinite(HO[:n]), HO[:n], -np.inf)))
         rule = (f"the highest holder outcome: the mean of the worst {HW[3]:.0%} of paths of net - {HW[0]:g} x mean TRD - "
                 f"{HW[1]:g} x worst week - {HW[2]:g} x the last 90 days' lowest daily TRD"
+                + (f" - {HW[4]:g} x (exp(tail gap / {HW[5]:g}) - 1)" if len(HW) > 4 and HW[4] > 0 else "")
                 + (f", net yield at least {min_net:.2%}" if min_net is not None else "")
                 + (f", {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
                    if cfg.get("tail_cap_q") else "")
                 + "; " + ", ".join(f"{(names + ['live (30 bp)'])[c].split(' (')[0]} {HO[c]:+.2%} (mean TRD "
                                    f"{np.mean(RP['mean_trd'][:, c]):.1%}, worst wk {np.mean(RP['worst_week'][:, c]):.0%}, "
-                                   f"stuck {np.mean(RP['stuck'][:, c] >= 0.05):.0%})" for c in range(n + 1)))
+                                   f"stuck {np.mean(RP['stuck'][:, c] >= 0.05):.0%}"
+                                   + (f", tail gap {np.mean(RP['gap'][:, c]):.1%}" if "gap" in RP else "") + ")"
+                                   for c in range(n + 1)))
     elif cfg.get("minimize_tail") and cfg.get("floor_soft"):  # the smooth floor: the tail x the multiplier, the cap hard
         w, a = cfg["floor_soft"], cfg.get("floor_a", 0.1)
         mult = 1.0 + a * np.logaddexp(0.0, (floor - Vmin) / w)

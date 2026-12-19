@@ -215,7 +215,7 @@ def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tupl
 
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
                   "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
-                  "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d")
+                  "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 
@@ -242,15 +242,29 @@ def holder_paths(ext: dict, weights: tuple) -> tuple[np.ndarray, np.ndarray, dic
     APY less the peg expense (0.2 x the pressure); a mean TRD of the window is what a holder exiting once at a random
     time loses, the worst week what one forced out in stress loses, and the last 90 days' lowest day says whether the
     pool re-attached before the window's end (if not, the next window starts at that discount). Returns (net, R, the
-    components), each [paths, candidates]."""
-    a, w, k = weights[:3]
+    components), each [paths, candidates]. With weights a:w:k:share:kg:g0 (user, 2026-12-19) also - kg x (exp(G / g0) - 1),
+    G the lowest daily mean of max(0, log(price / price_scale)) over the last 90 days: did the scale catch up with the
+    price at least once (user: one re-peg shows the pool can; what follows the window is unobserved)? A scale left
+    trailing (the H1 2020 holder pick ended H1 18% behind at a TRD of 3.5%, and nothing could hold H2 from there) has
+    no such day."""
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731  (unset: -1 / -2)
     pr = col("yb_pressure_frac_avg")
     net = np.expm1(np.log1p(col("yb_apy")) - 0.2 * nz(pr))
     parts = {"mean_trd": -np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)), "worst_week": nz(col("yb_trd_max_7d")),
              "stuck": nz(col("yb_trd_tail90_min"))}
-    return net, net - a * parts["mean_trd"] - w * parts["worst_week"] - k * parts["stuck"], parts
+    if len(weights) > 4 and weights[4] > 0:
+        parts["gap"] = nz(col("yb_lag_tail90_min"))
+    return net, holder_value(net, parts, weights), parts
+
+
+def holder_value(net: np.ndarray, parts: dict, weights: tuple) -> np.ndarray:
+    """R from the net yield and the components (holder_paths)."""
+    a, w, k = weights[:3]
+    R = net - a * parts["mean_trd"] - w * parts["worst_week"] - k * parts["stuck"]
+    if len(weights) > 4 and weights[4] > 0:
+        R = R - weights[4] * np.expm1(parts["gap"] / weights[5])
+    return R
 
 
 def lower_mean(x: np.ndarray, share: float) -> float:
@@ -313,9 +327,10 @@ def main() -> None:
     ap.add_argument("--min-net", type=float, default=None, help="with --floor-soft: a candidate whose net yield (the "
                     "mean APY less the peg expense, 0.2 x the mean peg pressure) is below this is out (user, 2026-12-18: "
                     "a lowered floor must not buy peg with a negative yield)")
-    ap.add_argument("--holder", default="", help="a:w:k:share (user, 2026-12-19): maximise the mean of the worst `share` "
-                    "of paths of the holder outcome R = net yield - a x the window's mean TRD - w x the worst week's TRD "
-                    "- k x the lowest daily-mean TRD of the last 90 days (holder_paths), with --min-net hard and the "
+    ap.add_argument("--holder", default="", help="a:w:k:share[:kg:g0] (user, 2026-12-19): maximise the mean of the worst "
+                    "`share` of paths of the holder outcome R = net yield - a x the window's mean TRD - w x the worst week's "
+                    "TRD - k x the lowest daily-mean TRD of the last 90 days - kg x (exp(G / g0) - 1), G the mean "
+                    "|log(scale / price)| over the last 90 days (holder_paths), with --min-net hard and the "
                     "--tail-cap-q cap if set; replaces --minimize-tail and its floors; needs --fee-mode searched")
     ap.add_argument("--floor-soft-cut", type=float, default=3.0,
                     help="with --floor-soft: below the centre minus this many w a candidate is out, as with the hard "
@@ -406,8 +421,8 @@ def main() -> None:
     dims = args.dims.split(",")
     searched = args.fee_mode == "searched"
     HW = tuple(map(float, args.holder.split(":"))) if args.holder else ()
-    if HW and (not searched or args.minimize_tail or len(HW) != 4):
-        raise SystemExit("--holder a:w:k:share needs --fee-mode searched and no --minimize-tail")
+    if HW and (not searched or args.minimize_tail or len(HW) not in (4, 6)):
+        raise SystemExit("--holder a:w:k:share[:kg:g0] needs --fee-mode searched and no --minimize-tail")
     if searched != ("fee" in dims):
         raise SystemExit("--fee-mode searched and 'fee' in --dims go together")
     fees_run = [] if searched else FEES  # the generation files' fee sweep (none: each candidate at its own fee)
@@ -561,7 +576,10 @@ def main() -> None:
                             "q": float(Qm[c, 0]), "excess": cut + over, "within": ok, "feasible": ok, "net": net,
                             "tail_over": over, "mean_trd": float(np.mean(RP["mean_trd"][:, c])),
                             "worst_week": float(np.mean(RP["worst_week"][:, c])), "stuck": float(np.mean(st)),
-                            "stuck_share": float(np.mean(st >= TAIL_TRD)), "fee": float(cands[c][FEE_KEY]),
+                            "stuck_share": float(np.mean(st >= TAIL_TRD)),
+                            **({"gap": float(np.mean(RP["gap"][:, c])), "gap_pen": float(np.mean(
+                                HW[4] * np.expm1(RP["gap"][:, c] / HW[5])))} if "gap" in RP else {}),
+                            "fee": float(cands[c][FEE_KEY]),
                             "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0])})
         elif searched and args.minimize_tail:  # the safest candidate with the objective at its floor or above
             res = []
@@ -693,7 +711,8 @@ def main() -> None:
                   f"{sum(r['feasible'] for r in res)}/{len(res)} feasible; best: holder outcome {best.get('raw', float('nan')):+.2%} "
                   f"(live {live_ref['holder']:+.2%}): net {best.get('net', float('nan')):+.2%}, mean TRD "
                   f"{best.get('mean_trd', float('nan')):.2%}, worst week {best.get('worst_week', float('nan')):.1%}, stuck "
-                  f"{best.get('stuck', float('nan')):.2%} ({best.get('stuck_share', float('nan')):.0%} of paths), sigma "
+                  f"{best.get('stuck', float('nan')):.2%} ({best.get('stuck_share', float('nan')):.0%} of paths)"
+                  + (f", tail gap {best['gap']:.1%} (penalty {best['gap_pen']:.2%})" if "gap" in best else "") + ", sigma "
                   f"{es.sigma:.3f} | {best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp", flush=True)
             continue
         if args.minimize_tail:  # the value is minus the mask statistic: say what the best is
