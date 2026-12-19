@@ -67,6 +67,10 @@ MIN_GENS = int(os.environ.get("WF_MIN_GENS", "40"))
 # the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's
 # settings); the paths are still generated to a year (gen_end), so a shorter fit slices the same paths
 FIT_S = int(float(os.environ.get("WF_FIT_DAYS", "365")) * 86400)
+# the first decision's paths: "year" (fresh F4 paths of the calendar year, the methodology so far) or "cont"
+# (continuations from the vote a week before it, a fresh pool on each, over FIT_S like every later decision; user,
+# 2026-12-20: the whole chain on the 9-month window, the first decision included)
+FIRST = os.environ.get("WF_FIRST", "year")
 # the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
 # as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
 MIN_NET, NET_MARGIN = 0.01, 0.0025
@@ -173,7 +177,11 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
         (["--local"] if a.local else [])
     y = datetime.fromtimestamp(t, timezone.utc).year
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
-    if prev is None:
+    if prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
+        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF}
+        (rd / "wf.json").write_text(json.dumps(wf, indent=1))
+        src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
+    elif prev is None:
         if not lab.endswith("-01"):
             raise SystemExit("the first decision must be a 1 January (fresh F4 of the calendar year)")
         src = ["--source", "f4", "--cache-inputs", "f4"]
