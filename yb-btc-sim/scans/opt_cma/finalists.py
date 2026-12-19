@@ -79,11 +79,15 @@ def main() -> None:
     ap.add_argument("--min-net", type=float, default=None, help="the pick's own floor on the net yield (default: the "
                     "search's --min-net); the search should ask a little more, so fresh-path noise cannot knock out every "
                     "candidate that sits on its boundary (2026-12-18)")
+    ap.add_argument("--tail-cap-rel", type=float, default=None, help="the pick's own tail cap, x live's (default: the "
+                    "search's); as with --min-net, the search should ask a little more (2026-12-19)")
     ap.add_argument("--tie-se", type=float, default=0.0, help="tails within this many paired bootstrap SE of the lowest "
                     "tie, broken by the highest net yield (0, the default: off, the lowest tail)")
     args = ap.parse_args()
     run = HERE / "results" / args.run
     cfg = json.loads((run / "config.json").read_text())
+    if args.tail_cap_rel is not None:  # the pick's cap, not the search's
+        cfg["tail_cap_rel"] = args.tail_cap_rel
     use_bounds(cfg.get("bounds", ""))
     if cfg.get("wf"):  # the walk-forward: the window's days for the summaries
         import optimize
