@@ -740,13 +740,41 @@ Through `v15.2`, the epoch clock anchored Halving 2 at `2016-07-09 16:46:13 UTC`
 
 ---
 
+### 8.11 Epoch-Invariant Macro Oscillator & Conjugate Markup Momentum (`v17`)
+
+Evaluating `v16` on cycle timing (`yb_checks/rally_timing.py`, 400 paths) and mid-2020 continuations (`yb_checks/run_size.py`, 1,000 paths from `2020-06-24`) exposed two coupled macro-oscillator artifacts:
+1. **Drifting cycle tops (`674d` $\to$ `471d` $\to$ `367d`) & short bears (`234–253d`):** Using a fixed `182.6d` half-period with unnormalized softening $1 / (1 + 6.93\,\delta^2)$ over-slowed Epoch 0 ($\Delta x_0 = 2.40$) and under-slowed later epochs as $\Delta x_k$ shrank, snapping bears down in `~240d` instead of `~370d`.
+2. **Crushed 6-month dispersion (`0.52×` RW) & zero H2 2020 `3.16x` runs (`0.0%`):** Over-softening at $\delta = -1.17$ plus the rigid cubic corridor tether ($1 + 20.76\,e^2$) and `-(1-b)\omega_{\text{fast}}^2 e` spring clamped 6-month returns into a narrow tube around a sluggish `1.55x` skeleton, while a 30-day squeeze cooldown prevented post-halving breakout stacking.
+
+`v17` resolves both with two general, epoch-invariant treatise upgrades (preserving exact `0.000e+00` bit-for-bit compatibility with `v16`, `v15.2`, and `v8` via `enable_epoch_invariant_oscillator=False, enable_markup_momentum=False`):
+- **Epoch-invariant $m=103$ (`365.25d`) oscillator & non-pinching tether (`enable_epoch_invariant_oscillator=True`):** Normalizes Lorentzian detuning by each epoch's step height $u = \delta / \Delta x_k$ ($\omega_{\text{eff}}^2 = \omega_{\text{ann}}^2 / (1 + u^2)$), relaxes the 6-month corridor pinch (`oscillator_stiffness_scale=0.05`, `oscillator_skel_coupling_scale=0.25`, `oscillator_tether_scale=0.40`, `oscillator_markup_up_tether_scale=0.15`), and initializes causal phase velocity `v_osc` in `infer_state_from_history`.
+- **Conjugate multi-leg Markup momentum (`enable_markup_momentum=True`):** Mirrors Markdown's multi-leg Rydberg cascade on the upside during the post-halving Q2–Q3 expansion window (`ph in [0.06, 0.25)` with headroom below `+0.45 * dx_k`), allowing 2–3 stacked compact breakout legs separated by 4–8d shelf consolidations.
+
+#### `v16` $\to$ `v17` Verification Summary (`rally_timing.py` 400 paths, `run_size.py` 1,000 paths)
+
+| Benchmark Metric | Real BTC | `v16` | **`v17`** | Real Pct (`v16` $\to$ **`v17`**) |
+| :--- | :---: | :---: | :---: | :---: |
+| `2016` cycle top / top-to-bottom | `526d / 363d` | `674d / 253d` | **`519d / 389d`** | `1% / 68%` $\to$ **`54% / 46%`** |
+| `2020` cycle top / top-to-bottom | `548d / 376d` | `471d / 234d` | **`542d / 394d`** | `88% / 76%` $\to$ **`52% / 47%`** |
+| `2020` first 2x / steepest 90d end | `190d / 242d` | `216d / 345d` | **`197d / 306d`** | `39% / 18%` $\to$ **`47% / 29%`** |
+| `2024` cycle top / steepest 90d end | `535d / 230d` | `367d / 262d` | **`425d / 313d`** | `67% / 46%` $\to$ **`69% / 32%`** |
+| H2 2020 `Dec 31 / Jul 1 >= 3.16x` | `3.16x` | `0.0%` (med `1.55x`) | **`13.1%`** (med **`2.10x`**, p90 `3.39x`) | — |
+| H2 2020 `Q4 >= 2.66x` / real-like year end | `2.66x` | `1.2% / 1.0%` | **`6.1% / 17.6%`** (`+40%`: `5.6%`) | — |
+| `check_f4.py` 9-yr `vol` / outliers (`dd30..maxup`) | `63.73%` | `63.03%` (`0`) | **`62.99%`** (`39–70` pct all 9 yrs, `0` outliers) | — |
+| Within-year `ACF(\|r\|, 24h / 1w)` & `VR(1m)` | `0.139 / 0.100`, `1.05` | `0.137 / 0.094`, `1.06` | **`0.140 / 0.092`, `1.06`** | — |
+| `Dec 5 2026` cont med pct (`>95 / <5`) & 18 drops | `lo2d / hi4d` `50%` | `50%` (`0/0`) | **`49%` (`0/0`)**, `lo2d 55/22/17%`, `hi4d 53/17/22%` | — |
+
+---
+
 ## 9. Directory Contents & Reproducibility
 
 - [f4_oscillator_generator.py](f4_oscillator_generator.py): Core implementation of `F4StepOscillatorGenerator`, `F4OscillatorConfig`, `get_halving_boundaries_hours()`, `compute_epoch_coordinates()`, `infer_state_from_history()`, `generate_continuations()`, `compute_saturation_ceiling()`, `aggregate_candlestick_foam()`, `compute_complex_aggregator_kernel()`, `simulate_markov_eversion_aggregator()`, and `simulate_subhourly_fast_cascade()`.
 - [run_full_analysis.py](run_full_analysis.py): End-to-end verification, correlation/self-correlation benchmark suite, ontological candlestick foam verification, 20-sample trajectory ensemble & corridor containment analysis, and figure generation script.
-- [REPORT.md](REPORT.md) & [REPORT.pdf](REPORT.pdf): Complete technical report in Markdown and compiled 15-page typeset PDF with rendered mathematical equations and embedded vector figures.
+- [REPORT.md](REPORT.md) & [REPORT.pdf](REPORT.pdf): Complete technical report in Markdown and compiled 17-page typeset PDF with rendered mathematical equations and embedded vector figures.
 - [generate_fig11_clustering.py](generate_fig11_clustering.py): Reproducible script generating Figure 11 and the 40-path signed vs. squared ACF and post-shock bunching CSVs.
 - [generate_fig12_cascades.py](generate_fig12_cascades.py): Reproducible script generating Figure 12 and the all-epochs deleveraging-cascade & retracement audit CSV ([deleveraging_cascade_audit.csv](data/deleveraging_cascade_audit.csv)).
+- [generate_fig13_squeezes.py](generate_fig13_squeezes.py): Reproducible script generating Figure 13 and the bidirectional fast-move & calm-squeeze audit CSV ([fast_move_squeeze_audit.csv](data/fast_move_squeeze_audit.csv)).
+- [generate_fig14_continuations_and_timing.py](generate_fig14_continuations_and_timing.py): Reproducible script generating Figure 14 (v17 H2 2020 & Dec 5 2026 history-conditioned continuation fans + real-halving cycle timing).
 - **CSV Benchmark Tables in `data/`:**
   - [signed_vs_squared_acf_40path.csv](data/signed_vs_squared_acf_40path.csv) & [post_shock_bunching_40path.csv](data/post_shock_bunching_40path.csv)
   - [saturation_epochs_table.csv](data/saturation_epochs_table.csv)
@@ -773,3 +801,5 @@ Through `v15.2`, the epoch clock anchored Halving 2 at `2016-07-09 16:46:13 UTC`
   - [fig10_multi_sample_trajectories_and_corridors.png](plots/fig10_multi_sample_trajectories_and_corridors.png) ([PDF](plots/fig10_multi_sample_trajectories_and_corridors.pdf))
   - [fig11_signed_vs_squared_acf_and_bunching.png](plots/fig11_signed_vs_squared_acf_and_bunching.png) ([PDF](plots/fig11_signed_vs_squared_acf_and_bunching.pdf))
   - [fig12_deleveraging_cascades_and_retraces.png](plots/fig12_deleveraging_cascades_and_retraces.png) ([PDF](plots/fig12_deleveraging_cascades_and_retraces.pdf))
+  - [fig13_short_squeezes_and_fast_moves.png](plots/fig13_short_squeezes_and_fast_moves.png) ([PDF](plots/fig13_short_squeezes_and_fast_moves.pdf))
+  - [fig14_continuations_and_cycle_timing.png](plots/fig14_continuations_and_cycle_timing.png) ([PDF](plots/fig14_continuations_and_cycle_timing.pdf))

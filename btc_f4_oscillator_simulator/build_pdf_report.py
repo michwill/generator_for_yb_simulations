@@ -150,7 +150,7 @@ def embed_plot_image(fig, y_bottom: float, height: float, png_name: str, caption
 
 
 def build_pdf():
-    total_pages = 16
+    total_pages = 17
     with PdfPages(PDF_OUT) as pdf:
         # =====================================================================
         # PAGE 1: Title, Abstract, Logical Derivation Chain & Saturation Formula
@@ -1688,7 +1688,100 @@ def build_pdf():
         pdf.savefig(fig)
         plt.close(fig)
 
-    print(f"Successfully generated 16-page typeset PDF report: {PDF_OUT}")
+        # =====================================================================
+        # PAGE 17: History-Conditioned Continuations, Real Halvings & Cycle Timing (v16-v17, Fig. 14)
+        # =====================================================================
+        fig, ax = new_a4_page()
+        draw_header_footer(
+            ax,
+            17,
+            total_pages,
+            "17. History-Conditioned Continuations, Real Halvings & Cycle Timing (v17)",
+        )
+
+        draw_formula_box(
+            ax,
+            y_top=0.935,
+            height=0.150,
+            title="v15.1-v17 Upgrades: 7-State Kalman Continuations, Real Mainnet Halvings & Epoch-Invariant Oscillator",
+            title_size=6.55,
+            lines=[
+                (
+                    r"• Seamless History-Conditioned Continuations (v15.1–v15.2): 7-state causal log-variance Kalman filter + exact posterior sampling",
+                    5.20,
+                    0.019,
+                ),
+                (
+                    r"  $\mathbf{z}_T \sim \mathcal{N}(\hat{\mathbf{z}}_T, \mathbf{P}_T)$ plus causal Bayesian discrete cascade posterior (Phase-2 A-B-C rebound vs. follow-through leg vs. chop).",
+                    5.05,
+                    0.019,
+                ),
+                (
+                    r"• Exact Real Mainnet Halving Clock & Overrides (v16): Halvings 2/3/4 locked to 2016-07-09, 2020-05-11, 2024-04-20 UTC (H5 default 2028-04-17,",
+                    5.15,
+                    0.019,
+                ),
+                (
+                    r"  overridable via future_halving_times_utc); aligns Q1 2024 ETF front-running and brings all 9 calendar-year volatilities into 39th–70th pct.",
+                    5.15,
+                    0.019,
+                ),
+                (
+                    r"• Epoch-Invariant $m=103$ (365.25d) Oscillator & Conjugate Markup Momentum (v17): Normalizing softening by $u=\delta/\Delta x_k$ locks",
+                    5.10,
+                    0.019,
+                ),
+                (
+                    r"  tops to 519–542d, bears to 389–394d, and lifts H2 2020 Dec31/Jul1 $\geq 3.16\times$ from 0.0% to 13.1% (real-like year end: 1.0% $\to$ 17.6%).",
+                    5.10,
+                    0.019,
+                ),
+            ],
+            bg="#E3F2FD",
+            edge="#1565C0",
+        )
+
+        embed_plot_image(
+            fig,
+            y_bottom=0.270,
+            height=0.500,
+            png_name="fig14_continuations_and_cycle_timing.png",
+            caption=r"Figure 14: v17 History-conditioned continuations and real-halving cycle timing: (A) H2 2020 fan (cut 2020-06-24), (B) Dec 5 2026 post-climax fan, (C) 2016/2020/2024 cycle timing.",
+            caption_size=6.2,
+        )
+
+        v17_headers = [
+            "Benchmark Metric (400–1,000 Paths)",
+            "Real BTC",
+            "v16 (182.6d osc)",
+            "v17 (m=103 + stack)",
+            "Real Pct (v16 -> v17)",
+        ]
+        v17_rows = [
+            ["2016 Cycle: Top / Top-to-Bottom", "526d / 363d", "674d / 253d", "519d / 389d", "1% / 68% -> 54% / 46%"],
+            ["2020 Cycle: Top / Top-to-Bottom", "548d / 376d", "471d / 234d", "542d / 394d", "88% / 76% -> 52% / 47%"],
+            ["2020 Cycle: First 2x / Steepest 90d End", "190d / 242d", "216d / 345d", "197d / 306d", "39% / 18% -> 47% / 29%"],
+            ["2024 Cycle: Top / Steepest 90d End", "535d / 230d", "367d / 262d", "425d / 313d", "67% / 46% -> 69% / 32%"],
+            ["H2 2020 Cont: Dec31/Jul1 >= 3.16x (med)", "3.16x", "0.0% (1.55x)", "13.1% (2.10x)", "p90: 2.06x -> 3.39x"],
+            ["H2 2020 Cont: Q4 >= 2.66x / Real-like", "2.66x", "1.2% / 1.0%", "6.1% / 17.6%", "+40% Dec: 0.4% -> 5.6%"],
+            ["Dec 5 2026 Cont (302h) / 18 Sharp Drops", "lo2d/hi4d 50%", "50% (0/0 >95/<5)", "49% (0/0 >95/<5)", "lo2d 55/22/17, hi4d 53/17/22"],
+            ["9-yr ACF(|r|,24h/1w) & VR(1m) / 2027-28 >=40%", "0.139/0.100, 1.05", "0.137/0.094, 1.06", "0.140/0.092, 1.06", "2027/28 P(>=40%): 8% / 12%"],
+        ]
+        draw_styled_table(
+            ax,
+            y_top=0.238,
+            height=0.185,
+            headers=v17_headers,
+            rows=v17_rows,
+            col_widths=[0.30, 0.14, 0.17, 0.19, 0.20],
+            title="Table 16: v16 -> v17 Verification Summary (Real-Halving Cycle Timing, H2 2020 Run Size, Dec 5 Continuations & 9-yr Stats)",
+            font_size=5.3,
+            title_size=6.6,
+        )
+        pdf.savefig(fig)
+        plt.close(fig)
+
+    print(f"Successfully generated {total_pages}-page typeset PDF report: {PDF_OUT}")
 
 
 if __name__ == "__main__":

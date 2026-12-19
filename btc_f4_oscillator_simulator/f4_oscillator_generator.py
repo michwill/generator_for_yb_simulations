@@ -302,6 +302,29 @@ class F4OscillatorConfig:
     squeeze_pause_hours: int = 3                            # Duration (hours) of each brief consolidation pause (0 disables pauses)
     squeeze_front_loaded: bool = False                      # Legacy exp(-t/1.1T) front-load toggle (False = multi-wave climb)
 
+    # Epoch-Invariant Macro Oscillator & Conjugate Markup Momentum (v17):
+    # Scales anharmonic softening by dimensionless epoch detuning u = delta / Delta_x_k around the m=103
+    # annual half-period (365.25d) so cycle tops (~520-550d = b*T_H) and bear durations (~370-400d = x**T_H)
+    # stay invariant across halvings, relaxes the over-stiff 6-month tether pinch, and adds conjugate
+    # multi-leg Markup burst-stacking in the Q2-Q3 post-halving expansion window.
+    enable_epoch_invariant_oscillator: bool = True          # Toggle v17 epoch-invariant m=103 macro oscillator & non-pinching tether
+    oscillator_half_period_hours: float = 8766.0            # Base m=103 annual half-period (365.25d -> bear bottom ~375d, top ~530d)
+    oscillator_norm_kappa: float = 1.0                      # Dimensionless Lorentzian softening on (delta / Delta_x_k)^2
+    oscillator_stiffness_scale: float = 0.05                # Non-pinching Cartan corridor cubic stiffness scale
+    oscillator_skel_coupling_scale: float = 0.25            # Gentle oscillator-skeleton spring coupling scale
+    oscillator_tether_scale: float = 0.40                   # Non-pinching corridor tether drift scale
+    oscillator_markup_up_tether_scale: float = 0.15         # Relaxed upward tether during post-halving Markup (ph < b)
+    enable_markup_momentum: bool = True                     # Toggle v17 conjugate multi-leg Markup burst stacking in Q2-Q3 post-halving
+    markup_phase_min: float = 0.06                          # Post-halving expansion window start (~87d after halving)
+    markup_phase_max: float = 0.25                          # Post-halving expansion window end (~365d after halving)
+    markup_hazard_mult: float = 20.0                        # Expansion-window upward breakout hazard multiplier
+    markup_momentum_boost: float = 1.8                      # Self-exciting momentum multiplier when trailing 30d rise >= 0.25*ann_vol
+    markup_multileg_p2: float = 0.35                        # Prob of 2-leg stacked markup breakout sequence
+    markup_multileg_p3: float = 0.30                        # Prob of 3-leg stacked markup breakout sequence
+    markup_leg_amp_scale: float = 0.76                      # Compact per-leg amplitude scale for stacked markup bursts
+    markup_interleg_cooldown_min: int = 96                  # Min inter-leg shelf consolidation between stacked markup legs (h)
+    markup_interleg_cooldown_max: int = 192                 # Max inter-leg shelf consolidation between stacked markup legs (h)
+
     # =========================================================================
     # C. EMPIRICAL DIMENSIONAL SCALE ANCHOR (Only 1 Volatility Scale Input)
     # =========================================================================
@@ -589,9 +612,16 @@ class F4StepOscillatorGenerator:
         #     kappa_osc = 2 * (x_2 - x*) ≈ 6.92853  (≈ rank(F4) * sqrt(3))
         # yielding effective squared frequency:
         #     omega_eff^2(delta) = omega_fast^2 / (1 + 2 * (x_2 - x*) * delta^2).
-        omega_fast = math.pi / c.fast_half_period_hours
-        omega_fast_sq = omega_fast ** 2
-        kappa_osc = 2.0 * (c.x2_leverage - c.x_star)
+        use_ep_inv_osc = bool(c.enable_epoch_invariant_oscillator and c.enable_capitulation_regime)
+        use_markup_mom = bool(c.enable_markup_momentum and c.enable_capitulation_regime)
+        if use_ep_inv_osc:
+            omega_fast = math.pi / c.oscillator_half_period_hours
+            omega_fast_sq = omega_fast ** 2
+            kappa_osc = c.oscillator_norm_kappa
+        else:
+            omega_fast = math.pi / c.fast_half_period_hours
+            omega_fast_sq = omega_fast ** 2
+            kappa_osc = 2.0 * (c.x2_leverage - c.x_star)
 
         # Damping ratio zeta_f4 from vacuum half-offset amplitude retention b = (1 - x*)/2 per half-cycle:
         zeta_f4 = -math.log(c.b_offset) / math.sqrt(math.pi ** 2 + (math.log(c.b_offset) ** 2))
@@ -746,6 +776,7 @@ class F4StepOscillatorGenerator:
         casc_cooldown = int(st.get("casc_cooldown", 0)) if st is not None else 0
         sqz_armed = False
         sqz_cooldown = int(st.get("sqz_cooldown", 0)) if st is not None else 0
+        sqz_n_cur = 1
         frag_phi = math.exp(-1.0 / max(24.0, c.fragility_tau_hours))
         frag_innov_sd = math.sqrt(max(1e-12, 1.0 - frag_phi * frag_phi))
         if z_cond is not None and c.enable_capitulation_regime:
@@ -1017,21 +1048,53 @@ class F4StepOscillatorGenerator:
                     if sqz_cooldown > 0:
                         sqz_cooldown -= 1
                     elif not sqz_armed:
-                        if c.enable_capitulation_regime and c.cascade_phase_modulation:
-                            # Conjugate Wyckoff phase (Theorem 783(iv)): 21-cm hyperfine quiet-base E1 breakouts
-                            # peak in Late Bear / Accumulation [1-b, 1), suppressed in active Markdown unless calm-coiled
-                            if ph < c.b_offset:
-                                ph_mult_sqz = 1.05
-                            elif ph < c.triage_1_minus_b:
-                                ph_mult_sqz = 1.35 if is_calm_30d else 0.05
+                        if use_markup_mom:
+                            _dx_sq = float(step_increments[min(ep, len(step_increments) - 1)])
+                            _headroom_sq = (log_prices[t] - log_eq[t]) < 0.45 * _dx_sq
+                            if sqz_n_cur > 1:
+                                if (ph < c.b_offset) and _headroom_sq:
+                                    sqz_armed = True
+                                else:
+                                    sqz_n_cur = 1
                             else:
-                                ph_mult_sqz = 1.75
+                                if c.cascade_phase_modulation:
+                                    if ph < c.b_offset:
+                                        ph_mult_sqz = 1.05
+                                    elif ph < c.triage_1_minus_b:
+                                        ph_mult_sqz = 1.35 if is_calm_30d else 0.05
+                                    else:
+                                        ph_mult_sqz = 1.75
+                                else:
+                                    ph_mult_sqz = 1.0
+                                calm_boost_eff = c.squeeze_calm_boost * c.squeeze_calm_boost_mult
+                                r30_up = (log_prices[t] - dq_min[0][1]) if (dq_min and t_eff >= 168) else 0.0
+                                in_markup_win = (c.markup_phase_min <= ph < c.markup_phase_max) and _headroom_sq
+                                if is_calm_30d:
+                                    loc_sqz_mult = calm_boost_eff
+                                elif in_markup_win:
+                                    mom_boost = c.markup_momentum_boost if (r30_up >= 0.25 * ann_vol_t) else 1.0
+                                    loc_sqz_mult = c.markup_hazard_mult * mom_boost
+                                else:
+                                    loc_sqz_mult = 1.0
+                                p_sqz_now = p_sqz_hr * ph_mult_sqz * loc_sqz_mult
+                                if sqz_rng.random() < p_sqz_now:
+                                    sqz_armed = True
                         else:
-                            ph_mult_sqz = 1.0
-                        calm_boost_eff = (c.squeeze_calm_boost * c.squeeze_calm_boost_mult) if c.enable_capitulation_regime else c.squeeze_calm_boost
-                        p_sqz_now = p_sqz_hr * ph_mult_sqz * (calm_boost_eff if is_calm_30d else 1.0)
-                        if sqz_rng.random() < p_sqz_now:
-                            sqz_armed = True
+                            if c.enable_capitulation_regime and c.cascade_phase_modulation:
+                                # Conjugate Wyckoff phase (Theorem 783(iv)): 21-cm hyperfine quiet-base E1 breakouts
+                                # peak in Late Bear / Accumulation [1-b, 1), suppressed in active Markdown unless calm-coiled
+                                if ph < c.b_offset:
+                                    ph_mult_sqz = 1.05
+                                elif ph < c.triage_1_minus_b:
+                                    ph_mult_sqz = 1.35 if is_calm_30d else 0.05
+                                else:
+                                    ph_mult_sqz = 1.75
+                            else:
+                                ph_mult_sqz = 1.0
+                            calm_boost_eff = (c.squeeze_calm_boost * c.squeeze_calm_boost_mult) if c.enable_capitulation_regime else c.squeeze_calm_boost
+                            p_sqz_now = p_sqz_hr * ph_mult_sqz * (calm_boost_eff if is_calm_30d else 1.0)
+                            if sqz_rng.random() < p_sqz_now:
+                                sqz_armed = True
                 # Para-Market Singlet (S=0, Delta_S=0) clean E1 dipole 3-5h repricing impulses (Theorem 783(ii)):
                 if c.enable_capitulation_regime and c.enable_e1_dipole_impulses:
                     if e1_cooldown > 0:
@@ -1206,22 +1269,43 @@ class F4StepOscillatorGenerator:
             # Nonlinear Cartan corridor stiffness = 1 + b * kappa * gap^2.
             dyn_complement = 1.0 - c.x_star  # 0.732215
 
-            omega_eff_clean_sq = omega_fast_sq / (1.0 + kappa_osc * (delta_osc ** 2))
-            gamma_eff_clean = dyn_complement * zeta_f4 * math.sqrt(omega_eff_clean_sq)
-            accel_clean = -omega_eff_clean_sq * delta_osc - 2.0 * gamma_eff_clean * v_osc
-            v_osc = v_osc + accel_clean + 0.5 * c.delta_rho_half * math.sqrt(omega_eff_clean_sq) * u_raw
-            delta_osc = delta_osc + v_osc
+            if use_ep_inv_osc:
+                dx_k = float(step_increments[min(ep, len(step_increments) - 1)])
+                u_osc_n = delta_osc / max(0.30, dx_k)
+                omega_eff_clean_sq = omega_fast_sq / (1.0 + kappa_osc * (u_osc_n ** 2))
+                gamma_eff_clean = dyn_complement * zeta_f4 * math.sqrt(omega_eff_clean_sq)
+                accel_clean = -omega_eff_clean_sq * delta_osc - 2.0 * gamma_eff_clean * v_osc
+                v_osc = v_osc + accel_clean + 0.5 * c.delta_rho_half * math.sqrt(omega_eff_clean_sq) * u_raw
+                delta_osc = delta_osc + v_osc
 
-            actual_delta = log_prices[t] - log_eq[t]
-            gap_from_osc = actual_delta - delta_osc
-            omega_eff_price_sq = omega_fast_sq / (1.0 + kappa_osc * (actual_delta ** 2))
-            gamma_eff_price = dyn_complement * zeta_f4 * math.sqrt(omega_eff_price_sq)
-            corridor_stiffness = 1.0 + c.b_offset * c.kappa_f4 * (gap_from_osc ** 2)
-            accel_price = (
-                -omega_eff_price_sq * actual_delta
-                - 2.0 * gamma_eff_price * v_price
-                - c.triage_1_minus_b * omega_fast_sq * gap_from_osc
-            )
+                actual_delta = log_prices[t] - log_eq[t]
+                gap_from_osc = actual_delta - delta_osc
+                u_prc_n = actual_delta / max(0.30, dx_k)
+                omega_eff_price_sq = omega_fast_sq / (1.0 + kappa_osc * (u_prc_n ** 2))
+                gamma_eff_price = dyn_complement * zeta_f4 * math.sqrt(omega_eff_price_sq)
+                corridor_stiffness = 1.0 + (c.oscillator_stiffness_scale * c.b_offset * c.kappa_f4) * (gap_from_osc ** 2)
+                accel_price = (
+                    -omega_eff_price_sq * actual_delta
+                    - 2.0 * gamma_eff_price * v_price
+                    - (c.oscillator_skel_coupling_scale * c.triage_1_minus_b) * omega_fast_sq * gap_from_osc
+                )
+            else:
+                omega_eff_clean_sq = omega_fast_sq / (1.0 + kappa_osc * (delta_osc ** 2))
+                gamma_eff_clean = dyn_complement * zeta_f4 * math.sqrt(omega_eff_clean_sq)
+                accel_clean = -omega_eff_clean_sq * delta_osc - 2.0 * gamma_eff_clean * v_osc
+                v_osc = v_osc + accel_clean + 0.5 * c.delta_rho_half * math.sqrt(omega_eff_clean_sq) * u_raw
+                delta_osc = delta_osc + v_osc
+
+                actual_delta = log_prices[t] - log_eq[t]
+                gap_from_osc = actual_delta - delta_osc
+                omega_eff_price_sq = omega_fast_sq / (1.0 + kappa_osc * (actual_delta ** 2))
+                gamma_eff_price = dyn_complement * zeta_f4 * math.sqrt(omega_eff_price_sq)
+                corridor_stiffness = 1.0 + c.b_offset * c.kappa_f4 * (gap_from_osc ** 2)
+                accel_price = (
+                    -omega_eff_price_sq * actual_delta
+                    - 2.0 * gamma_eff_price * v_price
+                    - c.triage_1_minus_b * omega_fast_sq * gap_from_osc
+                )
             v_price = v_price + accel_price
 
             # Equilibrium step shift at halving boundary vs pre-halving Spot ETF inflow ramp
@@ -1236,7 +1320,13 @@ class F4StepOscillatorGenerator:
             osc_log_prices[t + 1] = log_eq[t + 1] + delta_osc
 
             # Corridor tether drift scaled by (1 + A_23) = 14/13 ≈ 1.0769
-            tether_drift = -(1.0 + c.cartan_skew_a23) * lam_tether * corridor_stiffness * gap_from_osc
+            tether_scale_eff = c.oscillator_tether_scale if use_ep_inv_osc else 1.0
+            tether_drift = -tether_scale_eff * (1.0 + c.cartan_skew_a23) * lam_tether * corridor_stiffness * gap_from_osc
+            if use_ep_inv_osc:
+                if ph < c.b_offset and gap_from_osc > 0.0:
+                    tether_drift *= c.oscillator_markup_up_tether_scale
+                if casc_phase == 3 and tether_drift < 0.0:
+                    tether_drift = 0.0
             v_price_eff = v_price
             if c.enable_capitulation_regime:
                 if casc_phase == 1:
@@ -1392,10 +1482,28 @@ class F4StepOscillatorGenerator:
                         q_run = 0.0
                         a_chop = 0.0
                         x_shelf = lp_next
-                    elif c.enable_squeeze_cascade and sqz_armed and (u_raw > 1.35 * sig_macro) and (step_return > 0.0):
+                    elif c.enable_squeeze_cascade and sqz_armed and (
+                        u_raw > ((0.95 if (sqz_n_cur > 1 or (c.markup_phase_min <= ph < c.markup_phase_max)) else 1.35) if use_markup_mom else 1.35) * sig_macro
+                    ) and (step_return > 0.0):
                         sqz_armed = False
                         casc_phase = 3
                         casc_start_lp = log_prices[t]
+                        _is_markup_stack = False
+                        if use_markup_mom:
+                            _dx_tr = float(step_increments[min(ep, len(step_increments) - 1)])
+                            _is_markup_stack = (sqz_n_cur > 1) or (
+                                (c.markup_phase_min <= ph < c.markup_phase_max)
+                                and ((log_prices[t] - log_eq[t]) < 0.40 * _dx_tr)
+                                and (not is_calm_30d)
+                            )
+                            if sqz_n_cur <= 1 and _is_markup_stack:
+                                _u_ms = float(sqz_rng.random())
+                                if _u_ms < c.markup_multileg_p3:
+                                    sqz_n_cur = 3
+                                elif _u_ms < (c.markup_multileg_p3 + c.markup_multileg_p2):
+                                    sqz_n_cur = 2
+                                else:
+                                    sqz_n_cur = 1
                         T_sqz = int(sqz_rng.integers(c.squeeze_hours_min, c.squeeze_hours_max + 1))
                         u_p = sqz_rng.random()
                         pareto_draw = ((1.0 - u_p) ** (-1.0 / c.df_f4)) - 1.0
@@ -1403,6 +1511,8 @@ class F4StepOscillatorGenerator:
                             ann_sqz_eff = (ann_vol_calm ** c.squeeze_vol_exponent) * (0.50 ** (1.0 - c.squeeze_vol_exponent))
                             g_tot = (c.squeeze_drift_vol_med + c.squeeze_drift_vol_scale * (pareto_draw / pareto_med)) * ann_sqz_eff
                             sqz_target_gain = min(g_tot, c.squeeze_drift_cap_vol * ann_sqz_eff)
+                            if _is_markup_stack:
+                                sqz_target_gain *= c.markup_leg_amp_scale
                             # Prop 765(ii) 5-wave (3+2) bursty upward squeeze: crisp g1 (~4.2%), vr72 (~8.2), pullback (~2.0%)
                             n1 = max(6, int(round(0.26 * T_sqz)))
                             n2 = max(3, int(round(0.10 * T_sqz)))
@@ -1568,7 +1678,11 @@ class F4StepOscillatorGenerator:
                     x_shelf += casc_drift
                     if casc_rem_h == 0:
                         casc_phase = 0
-                        sqz_cooldown = c.squeeze_cooldown_hours
+                        if use_markup_mom and sqz_n_cur > 1:
+                            sqz_n_cur -= 1
+                            sqz_cooldown = int(sqz_rng.integers(c.markup_interleg_cooldown_min, c.markup_interleg_cooldown_max + 1))
+                        else:
+                            sqz_cooldown = c.squeeze_cooldown_hours
                         x_shelf = lp_next
 
             # Advance Post-Shock Local Cartan Chamber state machine (immediate chop, zero delay)
@@ -2240,6 +2354,35 @@ class F4StepOscillatorGenerator:
         sig_ph_end_ann = math.sqrt(max(float(base_v_arr[-1] * phase_mult_arr[-1]), 1e-10)) * math.sqrt(8766.0)
         calm_thr_end = math.log(1.0 + c.squeeze_calm_range_vol * sig_ph_end_ann) if c.enable_capitulation_regime else math.log(1.0 + c.squeeze_calm_range_max)
 
+        # Causal macro oscillator velocity v_osc at splice boundary (when epoch-invariant oscillator is active)
+        v_osc_inf = 0.0
+        if c.enable_epoch_invariant_oscillator and c.enable_capitulation_regime and T >= 168:
+            n_v = min(T, 4380)
+            h_v = h_end - np.arange(n_v, -1, -1, dtype=np.float64)
+            eq_v, _, ep_v, si_v = self.compute_equilibrium_staircase(
+                np.maximum(h_v, 0.0), initial_price=staircase_anchor
+            )
+            leq_v = np.log(eq_v)
+            w0_v = math.pi / c.oscillator_half_period_hours
+            w0_v_sq = w0_v * w0_v
+            zf_v = -math.log(c.b_offset) / math.sqrt(math.pi ** 2 + (math.log(c.b_offset) ** 2))
+            dc_v = 1.0 - c.x_star
+            d_v = float(log_hist[-n_v - 1]) - float(leq_v[0])
+            vv = 0.0
+            for tv in range(n_v):
+                dx_v = float(si_v[min(int(ep_v[tv]), len(si_v) - 1)])
+                u_v = d_v / max(0.30, dx_v)
+                ws_v = w0_v_sq / (1.0 + c.oscillator_norm_kappa * (u_v ** 2))
+                ge_v = dc_v * zf_v * math.sqrt(ws_v)
+                vv = vv - ws_v * d_v - 2.0 * ge_v * vv
+                if int(ep_v[tv + 1]) > int(ep_v[tv]):
+                    d_v = d_v + vv - float(leq_v[tv + 1] - leq_v[tv])
+                else:
+                    d_v = d_v + vv
+                obs_d = float(log_hist[-n_v + tv]) - float(leq_v[tv + 1])
+                d_v += (1.0 / 720.0) * (obs_d - d_v)
+            v_osc_inf = vv
+
         return {
             "initial_price": float(prices[-1]),
             "start_hours_into_cycle": float(h_end),
@@ -2249,8 +2392,8 @@ class F4StepOscillatorGenerator:
             "sample_posterior": bool(sample_posterior),
             "eps_last": float(eps_prev),
             "delta_osc": float(log_hist[-1] - log_eq_end),
-            "v_osc": 0.0,
-            "v_price": 0.0,
+            "v_osc": float(v_osc_inf),
+            "v_price": float(v_osc_inf),
             "garch_mult": float(garch_mult),
             "q_hook": 0.0,
             "prev_u": float(prev_u),

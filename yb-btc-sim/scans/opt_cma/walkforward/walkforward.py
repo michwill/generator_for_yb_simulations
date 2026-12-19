@@ -3,9 +3,9 @@
   Decisions every six months (1 January and 1 July, 2020-01 .. 2026-07), each fit one year forward from its date: the
   settings run six months on the real tape and are then replaced, so a setting that leaves the pool detached at six
   months is judged on the half year after it too.
-  2020-01: the per-year fit on fresh F4 v16 paths of 2020 (the methodology so far), picked on 4000 fresh paths.
+  2020-01: the per-year fit on fresh F4 v17 paths of 2020 (the methodology so far), picked on 4000 fresh paths.
   Each later decision D: the real tape from the previous decision with its settings, the pool carried (2020-01: fresh),
-  writes its state at the vote (D - 7 days) and at D. F4 v16 continuations of the real history up to the vote (one
+  writes its state at the vote (D - 7 days) and at D. F4 v17 continuations of the real history up to the vote (one
   path per seed from the vote to D + 1 year); on each, the vote week from the real vote state with the old settings,
   then the fit over the year from D from each path's own state at D, picked on 4000 more paths. The real tape ends
   2026-12-05 20:00.
@@ -56,8 +56,9 @@ PATIENCE = 15  # a search ends once its best has not improved for this many gene
 # scale behind the price over the last 90 days (did it catch up at least once?); calibrated on the 2020 and 2026 menus
 # (results/walkforward/weights-menu*-v5). It replaces the mixed metric with its floors and terminal term, and the lowest
 # daily TRD term (k 0): a scale 18% behind showed only 3.5% TRD (H1 2020; results/old-wf-holder-*)
-# the generator: F4 v16 (user, 2026-12-19: the real halving dates; v15.2's uniform clock ran 59 days late by 2020)
-F4_WF, F4_YEAR = "f4_v16", "v16"
+# the generator: F4 v17 (user, 2026-12-19: the real halving dates (v16), cycle tops and bears at the real spacing and
+# post-halving runs the size of 2020's within reach (v17); the v16 chain is in results/old-wf-v16-lag-20261219)
+F4_WF, F4_YEAR = "f4_v17", "v17"
 HOLDER = "1:0.1:0:0.35:0.1:0.2"
 # the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
 # as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
