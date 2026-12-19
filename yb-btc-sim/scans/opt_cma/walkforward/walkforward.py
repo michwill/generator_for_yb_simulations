@@ -59,11 +59,11 @@ PATIENCE = 15  # a search ends once its best has not improved for this many gene
 # the generator: F4 v17 (user, 2026-12-19: the real halving dates (v16), cycle tops and bears at the real spacing and
 # post-halving runs the size of 2020's within reach (v17); the v16 chain is in results/old-wf-v16-lag-20261219)
 F4_WF, F4_YEAR = "f4_v17", "v17"
-HOLDER = os.environ.get("WF_HOLDER", "1:0.1:0:0.35:0.1:0.2")
+HOLDER = os.environ.get("WF_HOLDER", "1:0.1:0:0.35:0.03:0.2:0.3")  # kg 0.03 (2026-12-19): 0.1 chose live on Gen A 2026
 # (2026-12-19, v17's H2 2020 broke the pure exponential) the lag term linear beyond a lag (7th HOLDER field), the net
 # floor and tail cap soft (kn:kc), and no patience stop before MIN_GENS generations; set from the v17 calibration
-HOLDER_SOFT = os.environ.get("WF_HOLDER_SOFT", "")
-MIN_GENS = int(os.environ.get("WF_MIN_GENS", "0"))
+HOLDER_SOFT = os.environ.get("WF_HOLDER_SOFT", "inf:1")  # the net floor hard, the tail cap a penalty
+MIN_GENS = int(os.environ.get("WF_MIN_GENS", "40"))
 # the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's
 # settings); the paths are still generated to a year (gen_end), so a shorter fit slices the same paths
 FIT_S = int(float(os.environ.get("WF_FIT_DAYS", "365")) * 86400)
