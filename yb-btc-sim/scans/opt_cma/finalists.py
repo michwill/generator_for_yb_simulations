@@ -160,9 +160,24 @@ def main() -> None:
             rel = cfg.get("tail_cap_rel", 1.0)
             ok = [c for c in ok if all(wc[c] <= rel * wc[-1] for wc in worst)]
         pick = max(ok, key=lambda c: HO[c]) if ok else int(np.nanargmax(np.where(np.isfinite(HO[:n]), HO[:n], -np.inf)))
+        if cfg.get("holder_soft"):  # the limits as penalties (optimize.py --holder-soft): every finalist ranks
+            kn, kc = map(float, cfg["holder_soft"].split(":"))
+            NETmin = np.min([p[7] for p in per], axis=0)
+            cut = np.maximum(0.0, (min_net if min_net is not None else -np.inf) - NETmin)
+            rel = cfg.get("tail_cap_rel", 1.0)
+            over = (np.max([np.maximum(0.0, wc - rel * wc[-1]) for wc in worst], axis=0) if cfg.get("tail_cap_q")
+                    else np.zeros(n + 1))
+            SV = np.where(cut > 0, -np.inf, HO - kc * over) if np.isinf(kn) else HO - kn * cut - kc * over
+            if np.isfinite(SV[:n]).any():
+                pick = int(np.nanargmax(np.where(np.isfinite(SV[:n]), SV[:n], -np.inf)))
         rule = (f"the highest holder outcome: the mean of the worst {HW[3]:.0%} of paths of net - {HW[0]:g} x mean TRD - "
                 f"{HW[1]:g} x worst week - {HW[2]:g} x the last 90 days' lowest daily TRD"
                 + (f" - {HW[4]:g} x (exp(tail gap / {HW[5]:g}) - 1)" if len(HW) > 4 and HW[4] > 0 else "")
+                + (f" (linear beyond a gap of {HW[6]:g})" if len(HW) > 6 and HW[6] > 0 else "")
+                + ((f"; the net floor hard, the tail cap soft: - {cfg['holder_soft'].split(':')[1]} x its overshoot"
+                    if cfg["holder_soft"].split(":")[0] == "inf" else
+                    f"; the limits soft: - {cfg['holder_soft'].split(':')[0]} x the net shortfall - "
+                    f"{cfg['holder_soft'].split(':')[1]} x the tail cap's overshoot") if cfg.get("holder_soft") else "")
                 + (f", net yield at least {min_net:.2%}" if min_net is not None else "")
                 + (f", {mask_label(cfg['tail_cap_q'], 'cvar')} at most {cfg.get('tail_cap_rel', 1.0):g} x live's"
                    if cfg.get("tail_cap_q") else "")

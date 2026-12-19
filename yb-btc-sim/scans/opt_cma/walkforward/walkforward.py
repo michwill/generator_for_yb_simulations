@@ -59,7 +59,14 @@ PATIENCE = 15  # a search ends once its best has not improved for this many gene
 # the generator: F4 v17 (user, 2026-12-19: the real halving dates (v16), cycle tops and bears at the real spacing and
 # post-halving runs the size of 2020's within reach (v17); the v16 chain is in results/old-wf-v16-lag-20261219)
 F4_WF, F4_YEAR = "f4_v17", "v17"
-HOLDER = "1:0.1:0:0.35:0.1:0.2"
+HOLDER = os.environ.get("WF_HOLDER", "1:0.1:0:0.35:0.1:0.2")
+# (2026-12-19, v17's H2 2020 broke the pure exponential) the lag term linear beyond a lag (7th HOLDER field), the net
+# floor and tail cap soft (kn:kc), and no patience stop before MIN_GENS generations; set from the v17 calibration
+HOLDER_SOFT = os.environ.get("WF_HOLDER_SOFT", "")
+MIN_GENS = int(os.environ.get("WF_MIN_GENS", "0"))
+# the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's
+# settings); the paths are still generated to a year (gen_end), so a shorter fit slices the same paths
+FIT_S = int(float(os.environ.get("WF_FIT_DAYS", "365")) * 86400)
 # the net yield (mean APY less the peg expense) a pick must keep (user, 2026-12-18: 1%); the search asks NET_MARGIN more,
 # as its best sits on the boundary and fresh paths would otherwise knock every such candidate out (H2 2020 at 0%)
 MIN_NET, NET_MARGIN = 0.01, 0.0025
@@ -89,6 +96,7 @@ def search_args(gens: int, a_prev: float | None = None) -> list[str]:
     return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", f"rpf=0.1:0.6,A={lo:g}:{hi:g}", "--fixed", "hold_enable=1",
             "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--patience", str(PATIENCE),
             "--mask-q", "65", "--mask-stat", "geocvar", "--fee-mode", "searched", "--holder", HOLDER,
+            *(["--holder-soft", HOLDER_SOFT] if HOLDER_SOFT else []), *(["--min-gens", str(MIN_GENS)] if MIN_GENS else []),
             "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", str(CAP_REL - CAP_MARGIN), "--min-net", str(MIN_NET + NET_MARGIN),
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 
@@ -171,7 +179,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
         src = ["--source", "f4", "--cache-inputs", "f4"]
     else:
         cut = t - VOTE_S
-        wf = {"cut": cut, "T0": t, "H": YEAR_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
+        wf = {"cut": cut, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
               "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]

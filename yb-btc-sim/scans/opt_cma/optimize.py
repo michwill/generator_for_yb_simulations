@@ -258,12 +258,22 @@ def holder_paths(ext: dict, weights: tuple) -> tuple[np.ndarray, np.ndarray, dic
     return net, holder_value(net, parts, weights), parts
 
 
+def lag_penalty(L: np.ndarray, kg: float, g0: float, lc: float = 0.0) -> np.ndarray:
+    """kg x (exp(L / g0) - 1), and with lc > 0 its tangent line beyond L = lc (user, 2026-12-19: on F4 v17's H2 2020
+    continuations every setting lags 60-100% and the pure exponential made R -8,000% .. -39,000%, set by a few paths:
+    a flat landscape with nothing to climb)."""
+    if lc <= 0:
+        return kg * np.expm1(L / g0)
+    e = np.exp(lc / g0)
+    return np.where(L <= lc, kg * np.expm1(np.minimum(L, lc) / g0), kg * (e - 1) + kg * e / g0 * (L - lc))
+
+
 def holder_value(net: np.ndarray, parts: dict, weights: tuple) -> np.ndarray:
-    """R from the net yield and the components (holder_paths)."""
+    """R from the net yield and the components (holder_paths); weights a:w:k:share[:kg:g0[:lc]]."""
     a, w, k = weights[:3]
     R = net - a * parts["mean_trd"] - w * parts["worst_week"] - k * parts["stuck"]
     if len(weights) > 4 and weights[4] > 0:
-        R = R - weights[4] * np.expm1(parts["gap"] / weights[5])
+        R = R - lag_penalty(parts["gap"], weights[4], weights[5], weights[6] if len(weights) > 6 else 0.0)
     return R
 
 
@@ -332,6 +342,12 @@ def main() -> None:
                     "TRD - k x the lowest daily-mean TRD of the last 90 days - kg x (exp(G / g0) - 1), G the mean "
                     "|log(scale / price)| over the last 90 days (holder_paths), with --min-net hard and the "
                     "--tail-cap-q cap if set; replaces --minimize-tail and its floors; needs --fee-mode searched")
+    ap.add_argument("--holder-soft", default="", help="kn:kc (user, 2026-12-19): with --holder, the net floor and the tail cap "
+                    "as penalties, not cuts: R - kn x (min_net - net)+ - kc x (tail - cap x live's)+, so a harsh window "
+                    "keeps a gradient where every setting misses the limits; kn inf keeps the net floor hard (a soft one "
+                    "chose settings losing 9%% net on v17's H2 2020)")
+    ap.add_argument("--min-gens", type=int, default=0, help="--patience does not stop a search before this many "
+                    "generations (2026-12-19: the v17 H2 2020 search stopped at 17 with its generation-1 best)")
     ap.add_argument("--floor-soft-cut", type=float, default=3.0,
                     help="with --floor-soft: below the centre minus this many w a candidate is out, as with the hard "
                          "floor (2026-12-18: a multiplier alone lets a near-zero tail at near-zero yield win, as F4 2020's "
@@ -389,7 +405,7 @@ def main() -> None:
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
                     "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "floor_adapt",
-                    "min_net", "terminal_k", "holder",
+                    "min_net", "terminal_k", "holder", "holder_soft", "min_gens",
                     "tail_both",
                     "floor_each",
                     "tail_cap_q", "tail_cap_rel",
@@ -421,8 +437,9 @@ def main() -> None:
     dims = args.dims.split(",")
     searched = args.fee_mode == "searched"
     HW = tuple(map(float, args.holder.split(":"))) if args.holder else ()
-    if HW and (not searched or args.minimize_tail or len(HW) not in (4, 6)):
-        raise SystemExit("--holder a:w:k:share[:kg:g0] needs --fee-mode searched and no --minimize-tail")
+    if HW and (not searched or args.minimize_tail or len(HW) not in (4, 6, 7)):
+        raise SystemExit("--holder a:w:k:share[:kg:g0[:lc]] needs --fee-mode searched and no --minimize-tail")
+    HS = tuple(map(float, args.holder_soft.split(":"))) if args.holder_soft else ()
     if searched != ("fee" in dims):
         raise SystemExit("--fee-mode searched and 'fee' in --dims go together")
     fees_run = [] if searched else FEES  # the generation files' fee sweep (none: each candidate at its own fee)
@@ -486,7 +503,7 @@ def main() -> None:
              if args.minimize_tail else "")
           + (f"; total loss (highest TRD >= {args.loss_trd:.0%}) on fewer than {args.loss_cap:.1%} of paths"
              + (" on each source" if two else "") if args.loss_cap > 0 else ""), flush=True)
-    stale = lambda: (args.patience > 0 and "gen" in best  # noqa: E731
+    stale = lambda: (args.patience > 0 and "gen" in best and gen >= getattr(args, "min_gens", 0)  # noqa: E731
                      and gen - 1 - last_improve >= args.patience)  # generations since the best (or the floor) changed
     FA = dict(zip(("trd", "share", "step", "min", "every", "start"), map(float, args.floor_adapt.split(":")))) \
         if args.floor_adapt else {}
@@ -570,15 +587,24 @@ def main() -> None:
                 if TC is not None:
                     t_ = float(TC[c, 0])
                     over = max(0.0, t_ - args.tail_cap_rel * live_ref["tcap_1"]) if np.isfinite(t_) else 1.0
-                ok = bool(np.isfinite(HO[c]) and cut == 0 and over == 0)
+                within = bool(np.isfinite(HO[c]) and cut == 0 and over == 0)
                 st = RP["stuck"][:, c]
-                res.append({"value": float(HO[c]) if ok else -10.0 - args.floor_lam * (cut + over), "raw": float(HO[c]),
-                            "q": float(Qm[c, 0]), "excess": cut + over, "within": ok, "feasible": ok, "net": net,
+                if HS and np.isinf(HS[0]):  # the net floor hard (user: no negative net yield), the tail cap a penalty
+                    ok = bool(np.isfinite(HO[c]) and cut == 0)
+                    value = float(HO[c]) - HS[1] * over if ok else -10.0 - args.floor_lam * cut
+                elif HS:  # soft: every finite setting ranks, the limits as penalties
+                    ok = bool(np.isfinite(HO[c]))
+                    value = float(HO[c]) - HS[0] * cut - HS[1] * over if ok else -1e9
+                else:
+                    ok = within
+                    value = float(HO[c]) if ok else -10.0 - args.floor_lam * (cut + over)
+                res.append({"value": value, "raw": float(HO[c]),
+                            "q": float(Qm[c, 0]), "excess": cut + over, "within": within, "feasible": ok, "net": net,
                             "tail_over": over, "mean_trd": float(np.mean(RP["mean_trd"][:, c])),
                             "worst_week": float(np.mean(RP["worst_week"][:, c])), "stuck": float(np.mean(st)),
                             "stuck_share": float(np.mean(st >= TAIL_TRD)),
-                            **({"gap": float(np.mean(RP["gap"][:, c])), "gap_pen": float(np.mean(
-                                HW[4] * np.expm1(RP["gap"][:, c] / HW[5])))} if "gap" in RP else {}),
+                            **({"gap": float(np.mean(RP["gap"][:, c])), "gap_pen": float(np.mean(lag_penalty(
+                                RP["gap"][:, c], HW[4], HW[5], HW[6] if len(HW) > 6 else 0.0)))} if "gap" in RP else {}),
                             "fee": float(cands[c][FEE_KEY]),
                             "apr": float(Am[c, 0]), "trd_adj": float(Am[c, 0])})
         elif searched and args.minimize_tail:  # the safest candidate with the objective at its floor or above
@@ -708,8 +734,9 @@ def main() -> None:
                       + (f" / {least['loss_2']:.1%}" if two else ""))
         if HW:  # the value is the holder outcome: say what the best is made of
             print(f"gen {gen - 1:3d}: {time.time() - t0:4.0f} s ({t_paths:.0f} on the paths), {len(got)} paths, "
-                  f"{sum(r['feasible'] for r in res)}/{len(res)} feasible; best: holder outcome {best.get('raw', float('nan')):+.2%} "
-                  f"(live {live_ref['holder']:+.2%}): net {best.get('net', float('nan')):+.2%}, mean TRD "
+                  f"{sum(r['within'] for r in res)}/{len(res)} within the limits; best: holder outcome {best.get('raw', float('nan')):+.2%} "
+                  + (f"(soft value {best.get('value', float('nan')):+.2%}) " if HS else "")
+                  + f"(live {live_ref['holder']:+.2%}): net {best.get('net', float('nan')):+.2%}, mean TRD "
                   f"{best.get('mean_trd', float('nan')):.2%}, worst week {best.get('worst_week', float('nan')):.1%}, stuck "
                   f"{best.get('stuck', float('nan')):.2%} ({best.get('stuck_share', float('nan')):.0%} of paths)"
                   + (f", tail gap {best['gap']:.1%} (penalty {best['gap_pen']:.2%})" if "gap" in best else "") + ", sigma "
