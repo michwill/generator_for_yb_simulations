@@ -26,6 +26,8 @@ Oracle (SCAN_ORACLE)
            arbitrageurs trade at (scans/oracle_2026); results/raw<...>-shift+6
 F4 variant (SCAN_F4)
   latest   the generator as it is now (btc_f4_oscillator_simulator); results/raw<...>-latest
+  v16      the sixteenth version (2026-12-19, frozen in synth/f4_frozen/f4_v16.py): v15.2 with the epoch clock on the real
+           halvings (2016-07-09, 2020-05-11, 2024-04-20; v15's uniform 4-year steps ran 59 / 81 days late); results/raw<...>-v16
   v15      the fifteenth version (2026-12-17, frozen in synth/f4_frozen/f4_v15.py): v14 with multi-scale volatility
            persistence (16 / 30 / 91 days) and the 72 h - 1 week variance ratio fixed; results/raw<...>-v15
   v14      the fourteenth version (2026-12-13, frozen in synth/f4_frozen/f4_v14.py): v13 with uniform cycle-phase tilts

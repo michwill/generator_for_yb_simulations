@@ -723,9 +723,26 @@ Gluing an arbitrary unconditioned trajectory onto an observed historical tape br
 
 ---
 
+### 8.10 Real Bitcoin Mainnet Halving Schedule & Future Halving Overrides (`v16`)
+
+Through `v15.2`, the epoch clock anchored Halving 2 at `2016-07-09 16:46:13 UTC` and stepped by a uniform 4-year period (`halving_period_hours = 35,064h`), drifting $+59\text{ d}$ late by Halving 3 (`2020-05-11`) and $+81\text{ d}$ late by Halving 4 (`2024-04-20`).
+
+`v16` aligns the epoch clock (`use_real_halving_times = True`, via `compute_epoch_coordinates()` and `get_halving_boundaries_hours()`) to the exact observed Bitcoin mainnet halving timestamps—while keeping exact `0.000e+00` bit-for-bit compatibility for `v15`/`v15.2` (`use_real_halving_times=False`) and `v8` (`enable_capitulation_regime=False, enable_e1_dipole_impulses=False`):
+
+- **Real mainnet halvings:** Halving 2 (`2016-07-09 16:46:13 UTC`, `0.000h`), Halving 3 (`2020-05-11 19:23:43 UTC`, `33,650.625h`), Halving 4 (`2024-04-20 00:09:27 UTC`, `68,191.387h`).
+- **Default future halvings (`k >= 3`):** Extrapolate by `future_halving_period_hours = 35,000.0` (exact $210{,}000 \times 10\text{ min}$ protocol target, placing Halving 5 at `2028-04-17 08:09:27 UTC`).
+- **Future halving overrides:** Pass `future_halving_times_utc=("2028-03-15T00:00:00Z", ...)` (or full `halving_times_utc` / `halving_times_hours`) to `F4OscillatorConfig` or `F4StepOscillatorGenerator(...)`.
+- **Automatic cycle alignment (zero parameter retuning):**
+  - 2024 Spot-ETF front-running quarter now aligns with **`2024-01-19`–`2024-04-20`** (real ETF launch `2024-01-11` through Halving 4).
+  - Unanchored 2017–2026 log-price correlation vs. real BTC rises from `0.9058` to **`0.9245`** (oscillator skeleton `0.9254` $\to$ **`0.9446`**, log-RMSE down 12.5% from `0.4558` to **`0.3986`**).
+  - Every calendar year `2018–2026` volatility (`check_f4.py`, 400 paths/yr) sits between the **40th and 70th percentile** (`mean 63.03%` vs. real `63.73%`), with `0/9` outliers on `dd30`, `up72`, `dn72`, `up72c`, `dn72c`, `dn72x`, `maxup`, and `maxdn`.
+  - Within-year median `ACF(|r|, 24h / 1w)` = **`0.137 / 0.094`** (real `0.139 / 0.100`), `VR(6/24/72/1w/1m)` = **`0.96 / 0.92 / 0.95 / 0.93 / 1.06`** (real `0.87 / 0.94 / 0.91 / 0.84 / 1.05`), `2027` / `2028` forecast `P(dd30 >= 40%) = 9% / 10%`, and `Dec 5 2026` continuation median percentile = **`50%`** (`0%` outside 5–95%).
+
+---
+
 ## 9. Directory Contents & Reproducibility
 
-- [f4_oscillator_generator.py](f4_oscillator_generator.py): Core implementation of `F4StepOscillatorGenerator`, `F4OscillatorConfig`, `infer_state_from_history()`, `generate_continuations()`, `compute_saturation_ceiling()`, `aggregate_candlestick_foam()`, `compute_complex_aggregator_kernel()`, `simulate_markov_eversion_aggregator()`, and `simulate_subhourly_fast_cascade()`.
+- [f4_oscillator_generator.py](f4_oscillator_generator.py): Core implementation of `F4StepOscillatorGenerator`, `F4OscillatorConfig`, `get_halving_boundaries_hours()`, `compute_epoch_coordinates()`, `infer_state_from_history()`, `generate_continuations()`, `compute_saturation_ceiling()`, `aggregate_candlestick_foam()`, `compute_complex_aggregator_kernel()`, `simulate_markov_eversion_aggregator()`, and `simulate_subhourly_fast_cascade()`.
 - [run_full_analysis.py](run_full_analysis.py): End-to-end verification, correlation/self-correlation benchmark suite, ontological candlestick foam verification, 20-sample trajectory ensemble & corridor containment analysis, and figure generation script.
 - [REPORT.md](REPORT.md) & [REPORT.pdf](REPORT.pdf): Complete technical report in Markdown and compiled 15-page typeset PDF with rendered mathematical equations and embedded vector figures.
 - [generate_fig11_clustering.py](generate_fig11_clustering.py): Reproducible script generating Figure 11 and the 40-path signed vs. squared ACF and post-shock bunching CSVs.

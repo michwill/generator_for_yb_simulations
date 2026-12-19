@@ -51,10 +51,30 @@ import numpy as np
 from scipy.stats import norm, gamma as gamma_dist
 from scipy.special import erf
 from scipy.signal import lfilter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Tuple, Optional, Dict, List, Sequence
 
-HALVING2_UTC = datetime(2016, 7, 9, 16, 46, 13, tzinfo=timezone.utc)
+HALVING2_UTC = datetime(2016, 7, 9, 16, 46, 13, tzinfo=timezone.utc)   # Block 420,000 (Epoch 0 start)
+HALVING3_UTC = datetime(2020, 5, 11, 19, 23, 43, tzinfo=timezone.utc)  # Block 630,000 (Epoch 1 start)
+HALVING4_UTC = datetime(2024, 4, 20, 0, 9, 27, tzinfo=timezone.utc)    # Block 840,000 (Epoch 2 start)
+REAL_HALVING_UTCS: Tuple[datetime, ...] = (HALVING2_UTC, HALVING3_UTC, HALVING4_UTC)
+REAL_HALVING_HOURS: Tuple[float, ...] = tuple(
+    (dt - HALVING2_UTC).total_seconds() / 3600.0 for dt in REAL_HALVING_UTCS
+)
+
+
+def _parse_utc_to_halving_hours(ts: object) -> float:
+    """Converts a UTC datetime or ISO-8601 string to hours since Halving 2 (2016-07-09 16:46:13 UTC)."""
+    if isinstance(ts, datetime):
+        dt = ts
+    else:
+        s = str(ts).strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return float((dt - HALVING2_UTC).total_seconds() / 3600.0)
 
 
 def solve_x_star(tol: float = 1e-14) -> float:
@@ -112,7 +132,12 @@ class F4OscillatorConfig:
     # =========================================================================
     # B. HARD-SET PROTON-COMPTON FRUSTRATION LADDER TIMESCALES & WEIGHTS
     # =========================================================================
-    halving_period_hours: float = 35064.0                   # 210,000 blocks * 10 min (m = 105 = 3*5*7 sphaleron lock)
+    halving_period_hours: float = 35064.0                   # Uniform 4-yr legacy period (used when use_real_halving_times=False)
+    use_real_halving_times: bool = True                     # Align halvings to real mainnet block times (H2 Jul 2016, H3 May 2020, H4 Apr 2024)
+    future_halving_period_hours: float = 35000.0            # Nominal 210,000 blocks * 10 min spacing after last explicit halving (H5 ~2028-04-17)
+    future_halving_times_utc: Optional[Tuple[object, ...]] = None  # Optional UTC overrides for future halvings (H5, H6, ...) after real H2-H4
+    halving_times_utc: Optional[Tuple[object, ...]] = None         # Optional full override of halving UTC timestamps from H2 (k=0) onward
+    halving_times_hours: Optional[Tuple[float, ...]] = None        # Optional explicit halving boundary times in hours since Halving 2 (k=0)
     tether_timescale_hours: float = 8766.0                  # Annual fiscal shell (m = 103, dim F4 = 52 weeks)
     fast_half_period_hours: float = 0.5 * 8766.0            # 6-month fast shell (m = 102, |Phi+(F4)| = 24 roots)
 
@@ -297,8 +322,126 @@ class F4StepOscillatorGenerator:
         drainage and exhibit the treatise's fine-structure D1 throwback / Rozhdestvensky price hook.
     """
 
-    def __init__(self, config: Optional[F4OscillatorConfig] = None):
-        self.config = config if config is not None else F4OscillatorConfig()
+    def __init__(
+        self,
+        config: Optional[F4OscillatorConfig] = None,
+        future_halving_times_utc: Optional[Sequence[object]] = None,
+        halving_times_utc: Optional[Sequence[object]] = None,
+        halving_times_hours: Optional[Sequence[float]] = None,
+    ):
+        cfg = config if config is not None else F4OscillatorConfig()
+        overrides = {}
+        if future_halving_times_utc is not None:
+            overrides["future_halving_times_utc"] = tuple(future_halving_times_utc)
+        if halving_times_utc is not None:
+            overrides["halving_times_utc"] = tuple(halving_times_utc)
+        if halving_times_hours is not None:
+            overrides["halving_times_hours"] = tuple(float(x) for x in halving_times_hours)
+        self.config = replace(cfg, **overrides) if overrides else cfg
+
+    def _use_custom_halving_schedule(self) -> bool:
+        """Returns True if real/custom halving timestamps should be used instead of the legacy uniform grid."""
+        c = self.config
+        has_explicit = (
+            c.halving_times_hours is not None
+            or c.halving_times_utc is not None
+            or c.future_halving_times_utc is not None
+        )
+        if has_explicit:
+            return True
+        # Preserve exact v8 bit-for-bit compatibility when enable_capitulation_regime=False with no override
+        return bool(c.use_real_halving_times and c.enable_capitulation_regime)
+
+    def get_halving_boundaries_hours(self, min_end_hour: float = 150000.0) -> np.ndarray:
+        """
+        Returns strictly increasing halving boundary times (hours since Halving 2: 2016-07-09 16:46:13 UTC)
+        extending strictly beyond `min_end_hour`.
+
+        Priority:
+          1. `config.halving_times_hours` (explicit hours from k=0 onward)
+          2. `config.halving_times_utc` (explicit UTC timestamps from k=0 onward)
+          3. Real mainnet Halvings 2, 3, 4 + optional `config.future_halving_times_utc`
+             (when `use_real_halving_times=True`)
+          4. Legacy uniform `k * config.halving_period_hours` (when `use_real_halving_times=False`)
+
+        Any future halvings beyond the last explicit entry extrapolate by `config.future_halving_period_hours`
+        (default 35,000.0h = 210,000 blocks * 10 min, placing Halving 5 at 2028-04-17 08:09 UTC).
+        """
+        c = self.config
+        if not self._use_custom_halving_schedule():
+            step = float(c.halving_period_hours)
+            n_ep = max(6, int(math.floor(max(0.0, float(min_end_hour)) / step)) + 2)
+            return np.arange(n_ep, dtype=np.float64) * step
+
+        if c.halving_times_hours is not None:
+            base = [float(x) for x in c.halving_times_hours]
+        elif c.halving_times_utc is not None:
+            base = [_parse_utc_to_halving_hours(ts) for ts in c.halving_times_utc]
+        else:
+            base = list(REAL_HALVING_HOURS)
+            if c.future_halving_times_utc is not None:
+                for ts in c.future_halving_times_utc:
+                    base.append(_parse_utc_to_halving_hours(ts))
+
+        if len(base) < 1:
+            raise ValueError("Halving schedule must contain at least one boundary (Halving 2 at k=0).")
+        for i in range(1, len(base)):
+            if base[i] <= base[i - 1]:
+                raise ValueError(
+                    f"Halving boundaries must be strictly increasing (got {base[i]} <= {base[i - 1]} at index {i})."
+                )
+
+        fut_step = float(c.future_halving_period_hours)
+        if fut_step <= 0.0:
+            raise ValueError("future_halving_period_hours must be positive.")
+        target_end = max(float(min_end_hour), base[-1] + 1.0)
+        while len(base) < 6 or base[-1] <= target_end:
+            base.append(base[-1] + fut_step)
+        return np.asarray(base, dtype=np.float64)
+
+    def compute_epoch_coordinates(
+        self,
+        hours: np.ndarray,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """
+        Maps continuous wall-clock hours since Halving 2 to exact halving-epoch coordinates:
+          - `epoch_float`: continuous epoch coordinate (integer k at halving boundary k)
+          - `epoch_idx`: integer epoch index k = floor(epoch_float)
+          - `phase_in_epoch`: fractional position within the current epoch in [0, 1)
+        """
+        c = self.config
+        h = np.asarray(hours, dtype=np.float64)
+        if not self._use_custom_halving_schedule():
+            epoch_float = h / c.halving_period_hours
+            epoch_idx = np.floor(epoch_float).astype(int)
+            phase_in_epoch = epoch_float - epoch_idx
+            return epoch_float, epoch_idx, phase_in_epoch
+
+        max_h = float(np.max(h)) if h.size > 0 else 0.0
+        bounds = self.get_halving_boundaries_hours(min_end_hour=max(0.0, max_h) + 1.0)
+        b0 = float(bounds[0])
+        epoch_float = np.empty_like(h, dtype=np.float64)
+        epoch_idx = np.empty(h.shape, dtype=int)
+        phase_in_epoch = np.empty_like(h, dtype=np.float64)
+
+        pos = h >= b0
+        if np.any(pos):
+            hp = h[pos]
+            idx = np.searchsorted(bounds, hp, side="right") - 1
+            idx = np.clip(idx, 0, len(bounds) - 2)
+            span = bounds[idx + 1] - bounds[idx]
+            ph = (hp - bounds[idx]) / span
+            epoch_idx[pos] = idx
+            phase_in_epoch[pos] = ph
+            epoch_float[pos] = idx.astype(np.float64) + ph
+        if np.any(~pos):
+            hn = h[~pos]
+            ef_n = (hn - b0) / c.halving_period_hours
+            ei_n = np.floor(ef_n).astype(int)
+            epoch_idx[~pos] = ei_n
+            phase_in_epoch[~pos] = ef_n - ei_n
+            epoch_float[~pos] = ef_n
+        return epoch_float, epoch_idx, phase_in_epoch
 
     def compute_saturation_ceiling(self, initial_price: float = 650.0, max_epochs: int = 33) -> Dict[str, object]:
         """
@@ -356,8 +499,7 @@ class F4StepOscillatorGenerator:
           4. Step increments Delta_x_k = (x_2 - x*) * (6 / pi^2)^k * ln(2).
         """
         c = self.config
-        epoch_float = hours / c.halving_period_hours
-        epoch_idx = np.floor(epoch_float).astype(int)
+        epoch_float, epoch_idx, _ = self.compute_epoch_coordinates(hours)
         max_ep = max(6, int(np.max(epoch_idx)) + 1)
 
         # Parameter-free F4-damped S2F step heights:
@@ -379,7 +521,8 @@ class F4StepOscillatorGenerator:
         if c.enable_etf_frontrun and max_ep > 2:
             target_ep = 2
             front_frac = c.etf_frontrun_fraction_ep2
-            h_boundary = target_ep * c.halving_period_hours
+            bounds = self.get_halving_boundaries_hours(min_end_hour=float(np.max(hours)) + 1.0)
+            h_boundary = float(bounds[target_ep])
             pre_mask = (hours >= h_boundary - c.etf_frontrun_window_hours) & (hours < h_boundary)
             if np.any(pre_mask):
                 u_ramp = (hours[pre_mask] - (h_boundary - c.etf_frontrun_window_hours)) / c.etf_frontrun_window_hours
@@ -435,7 +578,7 @@ class F4StepOscillatorGenerator:
             hours, initial_price=staircase_anchor
         )
         log_eq = np.log(f4_eq_price)
-        phase_in_epoch = (hours / c.halving_period_hours) - np.floor(hours / c.halving_period_hours)
+        epoch_float_all, _, phase_in_epoch = self.compute_epoch_coordinates(hours)
 
         # ---------------------------------------------------------------------
         # 1. Anharmonic F4 Lorentzian Softening Resonator Kinematics
@@ -561,7 +704,7 @@ class F4StepOscillatorGenerator:
         #    & 223*.tex Eq. 187.7):
         #    sigma_base(t) = sigma_0 * [x* + (1 - x*) * 2^(-t / T_H)]
         # ---------------------------------------------------------------------
-        epoch_float = hours[:-1] / c.halving_period_hours
+        epoch_float = epoch_float_all[:-1]
         sig0_eff = c.sigma0_hourly * (c.capitulation_vol_scale if c.enable_capitulation_regime else 1.0)
         if enable_secular_vol_decay:
             base_sig_arr = sig0_eff * (c.x_star + (1.0 - c.x_star) * (0.5 ** epoch_float))
@@ -1639,9 +1782,7 @@ class F4StepOscillatorGenerator:
 
         # Deterministic secular volatility & 4-phase eversion envelopes across history
         h_steps = h_end - np.arange(T, 0, -1, dtype=np.float64)
-        ep_float = np.maximum(h_steps, 0.0) / c.halving_period_hours
-        ep_idx = np.floor(ep_float).astype(np.int64)
-        ph_arr = ep_float - np.floor(ep_float)
+        ep_float, ep_idx, ph_arr = self.compute_epoch_coordinates(np.maximum(h_steps, 0.0))
 
         sig0_eff = c.sigma0_hourly * (c.capitulation_vol_scale if c.enable_capitulation_regime else 1.0)
         if enable_secular_vol_decay:

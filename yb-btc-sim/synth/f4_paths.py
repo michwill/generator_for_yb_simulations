@@ -66,9 +66,16 @@ def _frozen(name: str):
 #             event-named thresholds (uniform cycle-phase tilts instead), calibrated on 2018-2024 by its author.
 #   f4_v15.py the fifteenth, 2026-12-17 (the container repo's 1b945dd; sha256 4557cfcf...): v14 with multi-scale volatility
 #             persistence (16 / 30 / 91-day weather) and the 72 h - 1 week variance ratio fixed, calibrated on 2018-2024.
-_V6, _V7, _V8, _V9, _V10, _V11, _V12, _V13, _V14, _V15 = (
+#   f4_v15_2.py v15.2, 2026-12-18 (the container repo's 4f8141f; sha256 01d390ef...): v15 with history-conditioned
+#             continuations (generate() = v15); used by the walk-forward's continuations (walkforward/wf_paths.py).
+#   f4_v16.py the sixteenth, 2026-12-19 (the container repo's a3e4b66; sha256 8dbd787d...): the epoch clock on the real
+#             mainnet halvings (2016-07-09, 2020-05-11, 2024-04-20; later ones 35,000 h apart, overridable), where v15
+#             stepped a uniform 35,064 h from 2016 (59 days late by 2020, 81 by 2024). With use_real_halving_times=False
+#             it is v15.2.
+_V6, _V7, _V8, _V9, _V10, _V11, _V12, _V13, _V14, _V15, _V16 = (
     _frozen("f4_v6"), _frozen("f4_v7"), _frozen("f4_v8"), _frozen("f4_v9"), _frozen("f4_v10"), _frozen("f4_v11"),
-    _frozen("f4_v12"), _frozen("f4_v13"), _frozen("f4_v14"), _frozen("f4_v15"))
+    _frozen("f4_v12"), _frozen("f4_v13"), _frozen("f4_v14"), _frozen("f4_v15"), _frozen("f4_v16"))
+F4_V16 = _V16.F4OscillatorConfig()
 F4_V15 = _V15.F4OscillatorConfig()
 F4_V14 = _V14.F4OscillatorConfig()
 F4_V13 = _V13.F4OscillatorConfig()
@@ -87,7 +94,7 @@ F4_V5 = replace(F4_V6, enable_squeeze_cascade=False, cascade_hazard_per_yr=0.50,
 F4_CHOP = replace(F4_V5, enable_deleveraging_cascade=False)  # the fourth version (commit 4af1923)
 F4_NOCHOP = replace(F4_CHOP, enable_post_shock_chop=False)   # the third
 # gridscan's SCAN_F4 variants: the config (None: the generator as it is now)
-VARIANTS = {"latest": None, "v15": F4_V15, "v14": F4_V14, "v13": F4_V13, "v12": F4_V12, "v11": F4_V11, "v10": F4_V10, "v9": F4_V9, "v8": F4_V8, "v7": F4_V7, "squeeze": F4_V6, "cascade": F4_V5, "chop": F4_CHOP, "nochop": F4_NOCHOP}
+VARIANTS = {"latest": None, "v16": F4_V16, "v15": F4_V15, "v14": F4_V14, "v13": F4_V13, "v12": F4_V12, "v11": F4_V11, "v10": F4_V10, "v9": F4_V9, "v8": F4_V8, "v7": F4_V7, "squeeze": F4_V6, "cascade": F4_V5, "chop": F4_CHOP, "nochop": F4_NOCHOP}
 
 
 def generator(config=None):
