@@ -44,8 +44,13 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
 | H1 2021 | 33.9% | 0.0% | -4.7% | on the price | -0.1% / 69.7% / 53.0% |
 | H2 2021 | 12.7% | 25.0% | 7.0% | 28% behind | -1.0% / 69.5% / 60.5% |
 | H1 2022 | 81.7% | 5.2% | -0.1% | 4.5% behind | -0.7% / 60.1% / 25.9% |
+| H2 2022 | 41.9% | 0.0% | 0.0% | on the price | 0.5% / 34.4% / 14.5% |
 
 - H2 2021: F4 v17 forecast about 55% APY from the June 2021 vote; the band took the highest-yield finalist, with a 20%
   rally limit, which trailed the real Oct-Nov run (28% behind on 1 January at only 7% TRD).
+- H2 2022: the pick g73c12 (A 175,000; fee 190 bp and a 6% donation, both at the range tops; RPF 0.14 / storm 0.44;
+  fast EMAs and re-peg steps) rode the FTX crash on the price. A bear half-year like H1 2022: part of its 41.9% is
+  likely crash-week tracking gain (to be traced). Compounded 2020-2022 in BTC terms at fundamental value: chain about
+  +114% (2020 +8.6%, 2021 +22.9%, 2022 +60.6%), live about +9% (detached since late 2020).
 - H1 2021 was first run on stale cached inputs (a killed run's cache under the same run name; fixed in 92c1f26) and
   re-run; the numbers above are the re-run's.
