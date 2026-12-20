@@ -72,6 +72,32 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
 - The user's point: a big budget earns, then spending it can mean months of nothing (or losses). A remedy for a later
   run: limit A's move per decision (e.g. 2x instead of 10x) so A cannot act as a budget pump.
 
+## The chain stopped after H1 2024; the reserve is not what froze H1 2023 (2026-12-20)
+
+- After H1 2023 the scale stayed at 21,551: 0.71 of the price on 1 July 2023, 0.51 on 1 January 2024, 0.34 on 1 July
+  2024 (end TRD 55%); H2 2023 and H1 2024 kept the frozen setting (real APY +2.2% and +1.9%). Stopped during the H2 2024
+  search (15:24 UTC).
+- The holders' reserve (1 - lp_xcp_profit / virtual_price) at the real switches: under 0.1% to the end of 2021, 0.9% on
+  1 July 2022, 10.1% on 1 January 2023 (fee income H2 2022 held as headroom: vp +12.9%, lp_xcp_profit +2.4%), 0.4% on
+  1 July 2023. The A ramps themselves add little: over their first 14 days the H2 2022 ramp (53k -> 175k) added ~1.2% of
+  vp against the same settings without it, the H1 2022 and H1 2023 ramps under 0.6%.
+- A net floor crediting the reserve a window inherits and spends (optimize.floor_apy, --floor-reserve, WF_FLOOR_RESERVE;
+  off by default), tested on 32 of the old chain's H1 2023 paths:
+
+  | setting | mean APY | reserve start -> end | floor APY |
+  |---|---|---|---|
+  | old pick (A 343k, froze) | -2.8% | 10.1% -> 0.3% | +28.3% |
+  | incumbent (A 175k, donation 6%) | -22.1% | 10.1% -> 13.2% | -22.0% |
+  | incumbent without donation | -20.5% | 10.1% -> 12.6% | -20.2% |
+  | live (A 50k) | -23.7% | 10.1% -> 9.2% | -21.4% |
+
+  The settings that follow F4's 2023 rally do not spend the reserve; it grows. They lose 20-22% a year of fundamental
+  value on the holder side while the pool itself gains (the mirror of H1 2022's crash gain, most likely: re-leveraging
+  lags a rally). The frozen pick is the one that spends the reserve. The floor on fundamental APY passes a setting that
+  freezes (its loss shows only as TRD) and fails every one that follows a rally, so in a rally forecast it forces
+  freezing; R (with the TRD terms) ranked the incumbent best (-29.6% vs -37.8%), and in real H1 2023 the incumbent kept
+  more withdrawable value (-7% vs -20%).
+
 ## Oracle sensitivity, 2020-2022 (2026-12-20)
 
 The chain runs the real tape with the raw Binance per-second series as its oracle (Pyth exists only from 2025). The

@@ -215,7 +215,8 @@ def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tupl
 
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
                   "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
-                  "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min")
+                  "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min",
+                  "pool_reserve_final", "pool_reserve_start")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 
@@ -256,6 +257,26 @@ def holder_paths(ext: dict, weights: tuple) -> tuple[np.ndarray, np.ndarray, dic
     if len(weights) > 4 and weights[4] > 0:
         parts["gap"] = nz(col("yb_lag_tail90_min"))
     return net, holder_value(net, parts, weights), parts
+
+
+def floor_apy(ext: dict, days: float) -> np.ndarray:
+    """yb_apy [paths, candidates, fees] for the net floor with --floor-reserve (user, 2026-12-20: "apply the net floor
+    to the APR not counting the reserve"). The holders' reserve a walk-forward window inherits (pool_reserve_start, 1 -
+    lp_xcp_profit / virtual_price at the start) is an endowment: spending it is not a loss for the floor. Reserve built
+    in the window, and spent in it, counts as before: re-pegs spend virtual_price down towards lp_xcp_profit without
+    touching it, so excluding every reserve flow would drop all re-peg costs from the floor and let the bleeding
+    settings back in. The H2 2022 pick left 10% (fee income held as headroom); every setting that re-pegged through the
+    2023 rally spent it, read as -10 .. -25% a year, and the floor left only the ones that froze. Holder value moves
+    with virtual_price squared (2x leverage), so the credit is ((1 - min(end, start)) / (1 - start))^2 over the window,
+    annualised like yb_apy."""
+    apy = ext["yb_apy"].astype(float)
+    if "pool_reserve_start" not in ext or "pool_reserve_final" not in ext:
+        return apy
+    s, e = ext["pool_reserve_start"].astype(float), ext["pool_reserve_final"].astype(float)
+    ok = np.isfinite(s) & np.isfinite(e) & (s > 0) & (s < 1) & (e >= 0) & np.isfinite(apy) & (apy > -1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        credit = 2 * (np.log1p(-np.minimum(np.where(ok, e, 0.0), np.where(ok, s, 0.0))) - np.log1p(-np.where(ok, s, 0.0)))
+        return np.where(ok, np.expm1(np.log1p(np.where(ok, apy, 0.0)) + credit * 365 / days), apy)
 
 
 def lag_penalty(L: np.ndarray, kg: float, g0: float, lc: float = 0.0) -> np.ndarray:
@@ -346,6 +367,8 @@ def main() -> None:
                     "as penalties, not cuts: R - kn x (min_net - net)+ - kc x (tail - cap x live's)+, so a harsh window "
                     "keeps a gradient where every setting misses the limits; kn inf keeps the net floor hard (a soft one "
                     "chose settings losing 9%% net on v17's H2 2020)")
+    ap.add_argument("--floor-reserve", action="store_true", help="the net floor (--min-net) on the APY crediting the "
+                    "reserve the window inherits and spends (floor_apy; user, 2026-12-20)")
     ap.add_argument("--min-gens", type=int, default=0, help="--patience does not stop a search before this many "
                     "generations (2026-12-19: the v17 H2 2020 search stopped at 17 with its generation-1 best)")
     ap.add_argument("--floor-soft-cut", type=float, default=3.0,
@@ -405,7 +428,7 @@ def main() -> None:
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
                     "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "floor_adapt",
-                    "min_net", "terminal_k", "holder", "holder_soft", "min_gens",
+                    "min_net", "terminal_k", "holder", "holder_soft", "min_gens", "floor_reserve",
                     "tail_both",
                     "floor_each",
                     "tail_cap_q", "tail_cap_rel",
@@ -578,11 +601,14 @@ def main() -> None:
         if HW:  # the holder outcome: the mean of the worst share of paths of R, the net yield and the tail cap hard
             res = []
             TC = mask_stat(T, args.tail_cap_q, "cvar") if args.tail_cap_q else None
+            APf = floor_apy(ext, days) if getattr(args, "floor_reserve", False) else ext["yb_apy"].astype(float)
             for c in range(len(X)):
                 ap_, pr_ = ext["yb_apy"][:, c, 0].astype(float), ext["yb_pressure_frac_avg"][:, c, 0].astype(float)
                 with np.errstate(invalid="ignore"):
-                    net = float(np.expm1(np.log1p(np.nanmean(ap_)) - 0.2 * np.nanmean(np.where(pr_ >= 0, pr_, np.nan))))
-                cut = (max(0.0, args.min_net - net) if np.isfinite(net) else 1.0) if args.min_net is not None else 0.0
+                    pe_ = 0.2 * np.nanmean(np.where(pr_ >= 0, pr_, np.nan))
+                    net = float(np.expm1(np.log1p(np.nanmean(ap_)) - pe_))
+                    net_f = float(np.expm1(np.log1p(np.nanmean(APf[:, c, 0])) - pe_))  # the floor's (floor_apy)
+                cut = (max(0.0, args.min_net - net_f) if np.isfinite(net_f) else 1.0) if args.min_net is not None else 0.0
                 over = 0.0
                 if TC is not None:
                     t_ = float(TC[c, 0])
@@ -600,7 +626,7 @@ def main() -> None:
                     value = float(HO[c]) if ok else -10.0 - args.floor_lam * (cut + over)
                 res.append({"value": value, "raw": float(HO[c]),
                             "q": float(Qm[c, 0]), "excess": cut + over, "within": within, "feasible": ok, "net": net,
-                            "tail_over": over, "mean_trd": float(np.mean(RP["mean_trd"][:, c])),
+                            "net_floor": net_f, "tail_over": over, "mean_trd": float(np.mean(RP["mean_trd"][:, c])),
                             "worst_week": float(np.mean(RP["worst_week"][:, c])), "stuck": float(np.mean(st)),
                             "stuck_share": float(np.mean(st >= TAIL_TRD)),
                             **({"gap": float(np.mean(RP["gap"][:, c])), "gap_pen": float(np.mean(lag_penalty(

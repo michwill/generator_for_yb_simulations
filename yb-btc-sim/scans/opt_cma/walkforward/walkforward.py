@@ -64,6 +64,9 @@ HOLDER = os.environ.get("WF_HOLDER", "1:0.1:0:0.35:0.03:0.2:0.3")  # kg 0.03 (20
 # floor and tail cap soft (kn:kc), and no patience stop before MIN_GENS generations; set from the v17 calibration
 HOLDER_SOFT = os.environ.get("WF_HOLDER_SOFT", "inf:1")  # the net floor hard, the tail cap a penalty
 MIN_GENS = int(os.environ.get("WF_MIN_GENS", "40"))
+# the net floor credits the reserve a window inherits and spends (optimize.floor_apy; user, 2026-12-20: the H2 2022 pick
+# left 10% of fee income as re-peg headroom, and in H1 2023 the floor read spending it as a loss and kept only frozen settings)
+FLOOR_RESERVE = os.environ.get("WF_FLOOR_RESERVE", "0") == "1"  # off: on H1 2023 it rescues only the frozen settings (notes)
 # the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's
 # settings); the paths are still generated to a year (gen_end), so a shorter fit slices the same paths
 FIT_S = int(float(os.environ.get("WF_FIT_DAYS", "365")) * 86400)
@@ -107,6 +110,7 @@ def search_args(gens: int, a_prev: float | None = None) -> list[str]:
             "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--patience", str(PATIENCE),
             "--mask-q", "65", "--mask-stat", "geocvar", "--fee-mode", "searched", "--holder", HOLDER,
             *(["--holder-soft", HOLDER_SOFT] if HOLDER_SOFT else []), *(["--min-gens", str(MIN_GENS)] if MIN_GENS else []),
+            *(["--floor-reserve"] if FLOOR_RESERVE else []),
             "--floor-lam", "10", "--tail-cap-q", "75", "--tail-cap-rel", str(CAP_REL - CAP_MARGIN), "--min-net", str(MIN_NET + NET_MARGIN),
             "--start-u", start_u(lo, hi, a_prev or 50000.0)]
 

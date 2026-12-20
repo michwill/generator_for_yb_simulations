@@ -59,7 +59,7 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                "yb_apy_gm60_floor_share",
                "max_7d_rel_price_diff", "n_rebalances", "donated_apy", "elapsed_ms",
                # the research reserve and RPF driver (patches/twocrypto-reserve.patch; -1 while off)
-               "pool_reserve_avg", "pool_reserve_min", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
+               "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
                "pool_regime_closed_share", "pool_detached_share",
                "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
 CAND_AXIS = "opt.candidate"
@@ -295,6 +295,9 @@ def run_one(task: tuple[int, int, int]) -> str:
     swap = bool(GEN["fees"]) and sorted([CAND_AXIS, FEE_KEY])[0] != CAND_AXIS  # fxopt orders the axes by name
     grid = lambda a: (np.asarray(a, float).reshape(k, n).T if swap else np.asarray(a, float).reshape(n, k))  # noqa: E731
     res = {name: grid(m[name]) for name in OPT_METRICS if name in m}
+    if GEN["source"] == "wf":  # the reserve the path inherits (optimize.floor_apy: the net floor's endowment)
+        import wf_paths
+        res["pool_reserve_start"] = np.full((n, k), wf_paths.start_reserve(GEN["wf"], i))
     tmp = out_dir / f".{i:04d}.{os.getpid()}.npz"
     with open(tmp, "wb") as fh:  # synced before the rename: the head node opens fresh files much faster
         np.savez(fh, status=grid(m["status"]), host=np.array(socket.gethostname()), build_s=t_build,

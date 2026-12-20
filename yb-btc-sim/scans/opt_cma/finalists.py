@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "lib"))
 import driver as D  # noqa: E402
-from optimize import days_of, evaluate_jobs, summarise  # noqa: E402
+from optimize import days_of, evaluate_jobs, floor_apy, summarise  # noqa: E402
 from space import (FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_label, mask_stat, run_candidate, run_live,  # noqa: E402
                    use_bounds, PARAMS)
 
@@ -182,10 +182,12 @@ def main() -> None:
                                 names=np.array(names + ["live (30 bp)"]))
         pr = np.where(ext["yb_pressure_frac_avg"][:, :, 0] >= 0, ext["yb_pressure_frac_avg"][:, :, 0], np.nan)
         net = np.expm1(np.log1p(np.nanmean(ext["yb_apy"][:, :, 0], axis=0)) - 0.2 * np.nanmean(pr, axis=0))
+        apf = floor_apy(ext, days_of(source))[:, :, 0] if cfg.get("floor_reserve") else ext["yb_apy"][:, :, 0].astype(float)
+        net_f = np.expm1(np.log1p(np.nanmean(apf, axis=0)) - 0.2 * np.nanmean(pr, axis=0))  # the net floor's
         per.append((f"{source} {spec}", len(got), mask_stat(T, cfg["mask_q"], cfg.get("mask_stat", "pct"))[:, 0],
                     np.nanmedian(gm60_adj(ext["yb_apy_gm60"][:, :, 0], ext["yb_pressure_frac_avg"][:, :, 0]), axis=0),
                     np.nanmedian(ext["yb_apy_gm60"][:, :, 0], axis=0), np.nanmean(ext["yb_apy"][:, :, 0], axis=0),
-                    np.array([np.mean(tm[:, c][tm[:, c] >= 0] >= 1.0) for c in range(len(cands))]), net))
+                    np.array([np.mean(tm[:, c][tm[:, c] >= 0] >= 1.0) for c in range(len(cands))]), net, net_f))
     Q = np.mean([p[2] for p in per], axis=0) if cfg.get("tail_both") else per[0][2]
     V = np.mean([p[3] for p in per], axis=0)
     Vmin = np.min([p[3] for p in per], axis=0) if cfg.get("floor_each") else V
@@ -200,7 +202,7 @@ def main() -> None:
         ok = [c for c in range(n) if np.isfinite(HO[c])]
         min_net = args.min_net if args.min_net is not None else cfg.get("min_net")
         if min_net is not None:
-            NETmin = np.min([p[7] for p in per], axis=0)
+            NETmin = np.min([p[8] for p in per], axis=0)
             ok = [c for c in ok if NETmin[c] >= min_net]
         if cfg.get("tail_cap_q"):
             rel = cfg.get("tail_cap_rel", 1.0)
@@ -208,7 +210,7 @@ def main() -> None:
         pick = max(ok, key=lambda c: HO[c]) if ok else int(np.nanargmax(np.where(np.isfinite(HO[:n]), HO[:n], -np.inf)))
         if cfg.get("holder_soft"):  # the limits as penalties (optimize.py --holder-soft): every finalist ranks
             kn, kc = map(float, cfg["holder_soft"].split(":"))
-            NETmin = np.min([p[7] for p in per], axis=0)
+            NETmin = np.min([p[8] for p in per], axis=0)
             cut = np.maximum(0.0, (min_net if min_net is not None else -np.inf) - NETmin)
             rel = cfg.get("tail_cap_rel", 1.0)
             over = (np.max([np.maximum(0.0, wc - rel * wc[-1]) for wc in worst], axis=0) if cfg.get("tail_cap_q")
@@ -256,7 +258,7 @@ def main() -> None:
         ok = [c for c in range(n) if np.isfinite(Q[c]) and np.isfinite(Vmin[c]) and Vmin[c] >= lo]
         min_net = args.min_net if args.min_net is not None else cfg.get("min_net")
         if min_net is not None:  # the net yield (mean APY less the peg expense) at least min_net
-            NETmin = np.min([p[7] for p in per], axis=0)
+            NETmin = np.min([p[8] for p in per], axis=0)
             ok = [c for c in ok if NETmin[c] >= min_net]
         if cfg.get("tail_cap_q"):
             rel = cfg.get("tail_cap_rel", 1.0)
@@ -313,7 +315,8 @@ def main() -> None:
         mark = "-> " if c == pick else (" ~ " if c in tied else "   ")
         lines.append(f"{mark}{name:62s} " + " | ".join(f"{p[2][c]:6.1%} {p[3][c]:6.2%} {p[4][c]:6.2%} {p[5][c]:6.2%} "
                                                        f"{p[6][c]:6.2%} {p[7][c]:6.2%}" for p in per)
-                     + (" | worst " + " / ".join(f"{w[c]:.1%}" for w in worst) if cfg.get("tail_cap_q") else ""))
+                     + (" | worst " + " / ".join(f"{w[c]:.1%}" for w in worst) if cfg.get("tail_cap_q") else "")
+                     + (" | floor net " + " / ".join(f"{p[8][c]:.2%}" for p in per) if cfg.get("floor_reserve") else ""))
         if c < n:
             lines.append(f"{'':6s}{describe(dims, us[c])}")
     (run / "finalists.txt").write_text("\n".join(lines) + "\n")

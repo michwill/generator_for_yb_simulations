@@ -158,11 +158,27 @@ def prepare(wf: dict) -> None:
         texture(int(wf["cut"]))
 
 
+def state_path(wf: dict, i: int) -> str | None:
+    """Path i's starting checkpoint (None: a fresh pool)."""
+    return wf.get("state_file") or (f"{wf['state_dir']}/{i:04d}-{wf['state_ts']}.json" if wf.get("state_dir") else None)
+
+
+def start_reserve(wf: dict, i: int) -> float:
+    """The holders' reserve path i starts with: 1 - lp_xcp_profit / virtual_price of its checkpoint (twocrypto.hpp
+    reserve_level(); 0 for a fresh pool). Re-pegs spend virtual_price down towards lp_xcp_profit."""
+    state = state_path(wf, i)
+    if not state:
+        return 0.0
+    h = json.loads(Path(state).read_text())["historical_state"]
+    vp, lp = float(h["virtual_price"]), float(h["lp_xcp_profit"])
+    return max(0.0, 1.0 - lp / vp) if vp > 0 else 0.0
+
+
 def carry(wf: dict, i: int, template: Path) -> None:
     """Put path i's starting checkpoint and its dump times into the pool template."""
     t = json.loads(template.read_text())
     pool = t["pools"][0]["pool"]
-    state = wf.get("state_file") or (f"{wf['state_dir']}/{i:04d}-{wf['state_ts']}.json" if wf.get("state_dir") else None)
+    state = state_path(wf, i)
     if state:
         st = json.loads(Path(state).read_text())
         pool["historical_state"] = st["historical_state"]
