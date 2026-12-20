@@ -183,6 +183,13 @@ def carry(wf: dict, i: int, template: Path) -> None:
         st = json.loads(Path(state).read_text())
         pool["historical_state"] = st["historical_state"]
         pool["yb_state"] = st["yb_state"]
+        m = float(wf.get("cash_topup", 0))
+        if m > 0:  # governance keeps the LevAMM's crvUSD allocation ahead of the debt (2026-12-20: the harness only ever
+            # drains stable_balance, by re-levering up and by paying the debt interest; the chain spent its $91M in the
+            # H2 2020 rally and from then on could not re-lever after any rise, leaving holders near 0.8x BTC)
+            y = dict(st["yb_state"])
+            y["stable_balance"] = max(float(y["stable_balance"]), m * float(y["debt"]))
+            pool["yb_state"] = y
         pool["start_timestamp"] = str(max(int(wf["T0"]) - 5, int(st["historical_state"]["source_timestamp"])))
         pool["initial_donation_days"] = "0"  # the checkpoint holds any seed donation
         if "A" in st:  # the carried A: the run's A is reached by a ramp from it

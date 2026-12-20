@@ -72,6 +72,21 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
 - The user's point: a big budget earns, then spending it can mean months of nothing (or losses). A remedy for a later
   run: limit A's move per decision (e.g. 2x instead of 10x) so A cannot act as a budget pump.
 
+## The LevAMM ran out of crvUSD in H2 2020: the chain from 2021 on is an artefact (2026-12-20)
+
+- The harness pays every re-lever up (more debt) and the debt interest out of the LevAMM's spare crvUSD
+  (`yb_2l.hpp`: `stable_balance`, a fresh pool's = its debt) and refills it only by deleveraging. The chain lent all of it
+  re-levering through the H2 2020 rally (debt $48M -> $139.3M, spare $91M -> $1,348) and from then on the debt stayed at
+  $139.3M: no re-lever after any rise, leverage 1.61-1.99 at the switches, holders near 0.8x BTC, losing in every rally
+  and gaining in every fall. H1 2022's 81.7% "crash-tracking gain" is mostly this; H1 2023's frozen pick too.
+- In H1 2023 the settings that followed F4's rally lost about a third of the rally's log move a year (-22% APY,
+  re-leverage trades 0 on the traced paths, the loss spread over the up days). Lowering the LevAMM fee changed nothing.
+- With the spare crvUSD topped up to 2x the debt at the start (same 32 paths, same states): the incumbent +7.5% APY (from
+  -22.1%; re-leverage trades 4,266 per path, the slope on BTC's move ~0), R +2.8% (from -28.7%); the freezing pick R
+  -22.0%. The walk-forward now tops up every carried state (WF_CASH_TOPUP=2, wf_paths.carry "cash_topup"), as
+  governance keeps the allocation ahead of the debt. Fresh pools (the first decision, every scan) start with spare =
+  debt, which a rally above ~2x inside one run would also exhaust.
+
 ## The chain stopped after H1 2024; the reserve is not what froze H1 2023 (2026-12-20)
 
 - After H1 2023 the scale stayed at 21,551: 0.71 of the price on 1 July 2023, 0.51 on 1 January 2024, 0.34 on 1 July

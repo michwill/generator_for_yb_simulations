@@ -66,6 +66,11 @@ HOLDER_SOFT = os.environ.get("WF_HOLDER_SOFT", "inf:1")  # the net floor hard, t
 MIN_GENS = int(os.environ.get("WF_MIN_GENS", "40"))
 # the net floor credits the reserve a window inherits and spends (optimize.floor_apy; user, 2026-12-20: the H2 2022 pick
 # left 10% of fee income as re-peg headroom, and in H1 2023 the floor read spending it as a loss and kept only frozen settings)
+# every carried state gets the LevAMM's spare crvUSD topped up to this multiple of its debt (wf_paths.carry), as
+# governance keeps the allocation ahead of the debt; 0: as the harness leaves it (user, 2026-12-20: the chain lent all
+# its crvUSD re-levering through the H2 2020 rally and from then on could not re-lever after any rise)
+CASH_TOPUP = float(os.environ.get("WF_CASH_TOPUP", "2"))
+CASH = {"cash_topup": CASH_TOPUP} if CASH_TOPUP > 0 else {}
 FLOOR_RESERVE = os.environ.get("WF_FLOOR_RESERVE", "0") == "1"  # off: on H1 2023 it rescues only the frozen settings (notes)
 # the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's
 # settings); the paths are still generated to a year (gen_end), so a shorter fit slices the same paths
@@ -198,7 +203,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
     else:
         cut = t - VOTE_S
         wf = {"cut": cut, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S}
+              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):
@@ -222,6 +227,7 @@ def real_half(lab: str, t: int, t_end: int, vote: int | None, label: str, cand: 
           "dump_dir": str(OUT / f"{label}-real-{lab}" / "dumps"), "a_ramp_s": A_RAMP_S}
     if state is not None:
         wf["state_file"] = str(state)
+        wf.update(CASH)
     evaluate(f"{label}-real-{lab}", [cand], wf, [0], a)
     d = OUT / f"{label}-real-{lab}" / "dumps"
     return d / f"0000-{end_req}.json", (d / f"0000-{vote}.json" if vote else None)
@@ -233,7 +239,7 @@ def vote_week(lab: str, t_next: int, cand: dict, vote_state: Path, a) -> None:
     after it slices the same path."""
     cut = t_next - VOTE_S
     wf = {"cut": cut, "T0": cut, "H": VOTE_S // 3600, "gen_end": t_next + YEAR_S, "f4": F4_WF, "state_file": str(vote_state),
-          "dump_ts": [t_next], "dump_dir": str(OUT / f"vote-{lab}" / "dumps")}
+          "dump_ts": [t_next], "dump_dir": str(OUT / f"vote-{lab}" / "dumps"), **CASH}
     from runner import parse_ids
     evaluate(f"vote-{lab}", [cand], wf, parse_ids(a.search_ids) + parse_ids(a.val_ids), a)
 
