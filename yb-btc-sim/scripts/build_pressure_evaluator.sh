@@ -32,6 +32,9 @@
 #   patches/harness-yb-gap-tail.patch  yb_gap_tail90_avg / yb_lag_tail90_avg / yb_lag_tail90_min: the mean
 #                                      |log(price_scale / price)|, the mean max(0, log(price / price_scale)) and that
 #                                      lag's lowest daily mean over the last 90 days (did the scale ever catch up?)
+#   patches/harness-yb-debt-ratio.patch  yb_debt_ratio_max: the highest LevAMM debt / collateral value at the LP oracle
+#                                      (hourly and at each fire); at 2x the quadratic's zero-value point is 9/16, where
+#                                      x0 switches root and a detached pool's LevAMM can be drained (user, 2026-12-20)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
 # price_scale target is the price itself at a capped speed) and lag_lean (policies/lag_lean.hpp, report_lean with a base
 # fee that rises while price_scale lags the report) and vol_lean (policies/vol_lean.hpp, report_lean with a base fee that
@@ -82,6 +85,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-a-ramp.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd-tail.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd-tail-min.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-gap-tail.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-debt-ratio.patch"
 build=""
 for pol in report_lean rate_lean lag_lean vol_lean; do
   dir=$src/build/${pol/_/-}

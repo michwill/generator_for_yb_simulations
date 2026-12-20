@@ -1,0 +1,113 @@
+diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-20 18:33:39.382173775 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-20 18:33:39.424352303 +0100
+@@ -111,6 +111,7 @@
+     YbPressure pressure;  // debt - crvUSD in the pool, on the par tracker's hourly clock
+     YbTrd trd;            // 1 - market-marked / fundamental value, on the same clock
+     YbReserve reserve;    // the pool's research reserve, on the same clock
++    double debt_ratio_max{0.0};  // the highest debt / collateral value (Yb2LActor::debt_ratio), hourly and at each fire
+     // Bounded queues, advanced once per hour on the valuation clock and never
+     // scanned across the simulation history.
+     RollingGeoApy<F> apy_gm;
+@@ -1064,6 +1065,7 @@
+             }
+ 
+             ++m.yb_2l_fires;
++            yb->debt_ratio_max = std::max(yb->debt_ratio_max, yb_2l_actor.debt_ratio(pool, ev_ts));
+             m.yb_touch_fires += actor_result.touched;
+             m.yb_levamm_profit_coin0 += actor_result.net_profit;
+             did_any_trade = true;
+@@ -1135,6 +1137,7 @@
+                 pool.trd_detached_ext = yb->trd.last() >= static_cast<double>(pool.trd_detach) &&
+                                         pool.cached_price_scale > pool.cached_price_oracle;
+             yb_sample_reserve(ts);
++            yb->debt_ratio_max = std::max(yb->debt_ratio_max, market.debt_ratio(pool, ts));
+         }
+         const F growth_now = initialized
+             ? yb->apy_tracker.growth()
+@@ -1354,6 +1357,7 @@
+                                         static_cast<double>(yb->apy_par_tracker.value()));
+                     yb->trd.sample(result.t_end, yb->external_equity.equity, yb_fundamental_coin1(market));
+                     yb_sample_reserve(result.t_end);
++                    yb->debt_ratio_max = std::max(yb->debt_ratio_max, market.debt_ratio(pool, result.t_end));
+                 }
+             };
+             if (yb_2l_on) {
+@@ -1391,6 +1395,7 @@
+         result.yb_gap_tail90_avg = yb_2l_on ? yb->trd.gap_tail() : -2;
+         result.yb_lag_tail90_avg = yb_2l_on ? yb->trd.lag_tail() : -2;
+         result.yb_lag_tail90_min = yb_2l_on ? yb->trd.lag_min() : -2;
++        result.yb_debt_ratio_max = yb_2l_on ? yb->debt_ratio_max : -1;
+         result.yb_releverage_fee = yb_2l_on ? yb->actor.state().fee : T(0);
+         result.yb_releverage_apy =
+             yb_2l_on ? yb->apy_tracker.apy() : -1.0;
+diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-20 18:33:39.387411279 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-20 18:33:39.424492741 +0100
+@@ -669,6 +669,7 @@
+     double yb_gap_tail90_avg{-2.0};  // the mean |log(price_scale / price)| over the run's last 90 days
+     double yb_lag_tail90_avg{-2.0};  // the mean max(0, log(price / price_scale)) over them: the scale trailing a rise
+     double yb_lag_tail90_min{-2.0};  // the lowest daily mean of that lag over them: did the scale ever catch up?
++    double yb_debt_ratio_max{-1.0};  // the highest debt / collateral value at the LP oracle (9/16 at 2x: zero value)
+     double yb_price_scale_hourly_qv{-1.0};
+     double yb_releverage_final_growth{-1.0};
+     uint64_t yb_releverage_trades{0};
+diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-20 18:33:39.390800420 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-20 18:33:39.424710744 +0100
+@@ -138,6 +138,7 @@
+     double yb_gap_tail90_avg{-2.0};
+     double yb_lag_tail90_avg{-2.0};
+     double yb_lag_tail90_min{-2.0};
++    double yb_debt_ratio_max{-1.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     std::array<double,3> policy_price_counters{-1,-1,-1};
+     double yb_releverage_final_growth{-1.0};
+@@ -441,6 +442,7 @@
+         result.yb_gap_tail90_avg = loop_result.yb_gap_tail90_avg;
+         result.yb_lag_tail90_avg = loop_result.yb_lag_tail90_avg;
+         result.yb_lag_tail90_min = loop_result.yb_lag_tail90_min;
++        result.yb_debt_ratio_max = loop_result.yb_debt_ratio_max;
+         result.yb_price_scale_hourly_qv = loop_result.yb_price_scale_hourly_qv;
+ #ifdef TWOCRYPTO_POLICY_HEADER
+         result.policy_price_counters = policy_price_diagnostics<pools::twocrypto_fx::ChallengeFeePolicy<T>>(pool.policy,0);
+diff -ruN a/cpp/include/harness/yb_2l.hpp b/cpp/include/harness/yb_2l.hpp
+--- a/cpp/include/harness/yb_2l.hpp	2026-12-20 18:33:39.393811128 +0100
++++ b/cpp/include/harness/yb_2l.hpp	2026-12-20 18:33:39.423054487 +0100
+@@ -163,6 +163,13 @@
+ 
+     bool enabled() const { return enabled_; }
+     const State& state() const { return state_; }
++    // The projected debt over the collateral's value at the LP oracle (metric only). At leverage L the LevAMM's
++    // quadratic loses its root at (2L - 1)^2 / (4 L^2) (9/16 at 2x): the zero-value point, past which x0 switches root.
++    template <typename Pool>
++    double debt_ratio(const Pool& pool, uint64_t timestamp) const {
++        const T coll_value = lp_oracle(pool) * state_.collateral / one();
++        return coll_value > T(0) ? static_cast<double>(projected_debt(timestamp) / coll_value) : -1.0;
++    }
+     // The aggregator price the LP oracle reads (AGG.price()); returns whether it changed.
+     // The storm donation rate (harness-yb-hot-donation.patch): the debt's interest, which the LT donates to the pool,
+     // at hot_target_donation_apy while the pool's RPF-driver regime is hot and at its fresh rate otherwise. Below 0:
+diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-20 18:33:39.402828632 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-20 18:33:39.424833942 +0100
+@@ -245,6 +245,7 @@
+     m["yb_gap_tail90_avg"] = res.yb_gap_tail90_avg;
+     m["yb_lag_tail90_avg"] = res.yb_lag_tail90_avg;
+     m["yb_lag_tail90_min"] = res.yb_lag_tail90_min;
++    m["yb_debt_ratio_max"] = res.yb_debt_ratio_max;
+     m["yb_price_scale_hourly_qv"] = res.yb_price_scale_hourly_qv;
+     m["policy_target_calls"] = res.policy_price_counters[0];
+     m["policy_actuator_holds"] = res.policy_price_counters[1];
+diff -ruN a/cpp/src/main.cpp b/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-20 18:33:39.408487938 +0100
++++ b/cpp/src/main.cpp	2026-12-20 18:33:39.425018225 +0100
+@@ -134,7 +134,7 @@
+     "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
+     "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+     "yb_pressure_time_share", "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share",
+-    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min",
++    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_debt_ratio_max",
+ 
+     "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",

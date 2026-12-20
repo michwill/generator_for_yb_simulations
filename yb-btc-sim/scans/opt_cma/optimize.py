@@ -207,16 +207,38 @@ def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tupl
             extra.setdefault(key, []).append(m[key] if key in m else np.full(A[-1].shape, np.nan))
     A, T = np.array(A), np.array(T)
     ext = {key: np.array(v) for key, v in extra.items()}
+    wipe(A, T, ext)
     g = ext["yb_external_growth_eth"]
     with np.errstate(invalid="ignore", divide="ignore"):
         ext["market"] = np.where(g > 0, np.expm1(np.log(np.where(g > 0, g, 1.0)) * 365 / days), -1.0)
     return A, T, ext
 
 
+def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
+    """A path whose market-marked equity reached zero (yb_trd_max >= 1: TRD = 1 - market / fundamental) is a total loss
+    for the holder: APY -100%, every TRD term 100%, in place. User, 2026-12-20: the LevAMM's quadratic has a zero-value
+    point where x0 switches root; a pool left far above a crashing price drifts into it, after which the LevAMM is
+    arbitraged at the scale's LP price and fundamental value explodes (one 2020 F4 path: APY 1,170,000%, TRD max 154%;
+    all 16 such runs of 8,000 had TRD max 154-429%, the rest at most 133%): "a real effect, but we should avoid touching this point".
+    """
+    if "yb_trd_max" not in ext:
+        return
+    w = np.asarray(ext["yb_trd_max"], float) >= 1.0
+    ext["wiped"] = w.astype(float)
+    if not w.any():
+        return
+    for key, val in (("yb_apy", -1.0), ("yb_apy_gm60", -1.0), ("yb_apy_gm60_worst", -1.0), ("yb_trd_log_avg", -50.0),
+                     ("yb_trd_max_7d", 1.0), ("yb_trd_tail90_min", 1.0), ("yb_trd_tail90_avg", 1.0)):
+        if key in ext:
+            ext[key] = np.where(w, val, ext[key])
+    A[w] = -1.0
+    T[w] = 1.0
+
+
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
                   "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
                   "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min",
-                  "pool_reserve_final", "pool_reserve_start")
+                  "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 

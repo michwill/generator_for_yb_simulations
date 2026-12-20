@@ -59,7 +59,7 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                "yb_apy_gm60_floor_share",
                "max_7d_rel_price_diff", "n_rebalances", "donated_apy", "elapsed_ms",
                # the research reserve and RPF driver (patches/twocrypto-reserve.patch; -1 while off)
-               "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "yb_releverage_trades", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
+               "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "yb_releverage_trades", "yb_debt_ratio_max", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
                "pool_regime_closed_share", "pool_detached_share",
                "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
 CAND_AXIS = "opt.candidate"

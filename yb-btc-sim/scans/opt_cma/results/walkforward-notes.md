@@ -93,6 +93,20 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
   replays (from Nov 2024 / Mar 2025) never pass 1.5x. Unlimited from now on (evaluate.YB_CASH, WF_CASH_TOPUP = 1000x the
   debt); the chain reruns from 2020 (started 17:00 UTC; old results in results/old-wf-v17-nocash-20261220).
 
+## The LevAMM's zero-value point (2026-12-20)
+
+- The first rerun with unlimited crvUSD reported mean net yields of +586% .. +3,044% in the H1 2020 search: single
+  paths with APY up to 1,440,000% (one 2020 F4 path falls 90%, to $1,002, with the pool's scale left ~3x above it).
+  User: the position goes through the LevAMM quadratic's zero-value point, where x0 switches root; a real effect, but
+  it must be avoided. The 3x crvUSD limit had capped the blow-up (debt stopped at 4x the start), unlimited lets it run.
+- New metric yb_debt_ratio_max (patches/harness-yb-debt-ratio.patch; every other metric bit-identical): blow-ups peak
+  at 0.545-0.561 of debt / collateral value, healthy runs up to 0.5615, so it does not separate them. The maximum TRD
+  does: all 16 blow-ups of 8,000 runs (2,000 paths x 4 settings) had TRD max 154-429%, i.e. market-marked equity below
+  zero; every other run with APY above 50% had at most 133%.
+- Rule (optimize.wipe, applied as per-path results load): a path whose market-marked equity reaches zero (TRD max >=
+  100%) is a total loss for the holder (APY -100%, every TRD term 100%). On the 2,000 paths, 8-71 paths per setting
+  touch it; mean nets fall back to +2.1% .. +13.1% and R drops by 2 to 18 points for the settings that touch it most.
+
 ## The chain stopped after H1 2024; the reserve is not what froze H1 2023 (2026-12-20)
 
 - After H1 2023 the scale stayed at 21,551: 0.71 of the price on 1 July 2023, 0.51 on 1 January 2024, 0.34 on 1 July
