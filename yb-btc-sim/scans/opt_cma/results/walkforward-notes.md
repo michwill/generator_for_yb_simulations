@@ -45,6 +45,7 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
 | H2 2021 | 12.7% | 25.0% | 7.0% | 28% behind | -1.0% / 69.5% / 60.5% |
 | H1 2022 | 81.7% | 5.2% | -0.1% | 4.5% behind | -0.7% / 60.1% / 25.9% |
 | H2 2022 | 41.9% | 0.0% | 0.0% | on the price | 0.5% / 34.4% / 14.5% |
+| H1 2023 | -1.7% | 19.2% | 19.2% | 29% behind | -0.2% / 41.5% / 41.4% |
 
 - H2 2021: F4 v17 forecast about 55% APY from the June 2021 vote; the band took the highest-yield finalist, with a 20%
   rally limit, which trailed the real Oct-Nov run (28% behind on 1 January at only 7% TRD).
@@ -54,6 +55,22 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
   +114% (2020 +8.6%, 2021 +22.9%, 2022 +60.6%), live about +9% (detached since late 2020).
 - H1 2021 was first run on stale cached inputs (a killed run's cache under the same run name; fixed in 92c1f26) and
   re-run; the numbers above are the re-run's.
+
+## H2 2022 / H1 2023: A ramps as a re-peg budget pump, and the bill (2026-12-20)
+
+- H2 2022: the pick raised A 3.3x (53k -> 175k over 7 days). On a pool slightly off peg that raised the virtual price,
+  and half of it became re-peg headroom: the budget (vp_boosted / lp_xcp_profit - 1) went from 0.9% to 9.9% in the
+  first week and ended the year at 12.6%. The same settings from a fresh pool made about 11% annualised (pricePerShare
+  +5.7%) against the carried pool's 41.9% (+19.8%); the rest came from the inherited state (also under-1x exposure in
+  the Aug-Sep slide).
+- H1 2023, from that state: on F4's paths ordinary settings (the incumbent, live, any A below ~250k) re-peg 5,000-17,000
+  times in nine months and lose 10-25% a year of fundamental value; the search escaped by raising A again (343k).
+  Real H1 2023 (trace: `wf_trace.py` with WF_TRACE_INCUMBENT=1): the pick spent the 12.5% budget in ten weeks chasing
+  the January rally (~1,000 re-pegs, pricePerShare -5%), froze from mid-March (budget 0.1%; the scale stuck at 21,551
+  while BTC went to 30,000), ending 29% behind with withdrawable value -20%. The incumbent (6% donation) kept the budget
+  near 11%, re-pegged 3,771 times, stayed on the price and lost 12% of pricePerShare and 7% of withdrawable BTC.
+- The user's point: a big budget earns, then spending it can mean months of nothing (or losses). A remedy for a later
+  run: limit A's move per decision (e.g. 2x instead of 10x) so A cannot act as a budget pump.
 
 ## Oracle sensitivity, 2020-2022 (2026-12-20)
 
