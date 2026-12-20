@@ -106,6 +106,8 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
 - Rule (optimize.wipe, applied as per-path results load): a path whose market-marked equity reaches zero (TRD max >=
   100%) is a total loss for the holder (APY -100%, every TRD term 100%). On the 2,000 paths, 8-71 paths per setting
   touch it; mean nets fall back to +2.1% .. +13.1% and R drops by 2 to 18 points for the settings that touch it most.
+- Widened the same day: the relaunched search met a blow-up at TRD max 96.5% (APY 614,900%, debt ratio 0.5622). A
+  path is now a total loss if TRD max >= 100%, or the debt ratio max >= 0.56 (within 0.4% of 9/16), or APY >= 1000%.
 
 ## The chain stopped after H1 2024; the reserve is not what froze H1 2023 (2026-12-20)
 

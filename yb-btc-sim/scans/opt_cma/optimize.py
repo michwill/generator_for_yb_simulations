@@ -223,7 +223,13 @@ def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
     """
     if "yb_trd_max" not in ext:
         return
+    # also the debt ratio within 0.4% of the point (9/16 = 0.5625 at 2x; one run blew up at TRD max 96.5%, ratio
+    # 0.5622) and, as a backstop for an explosion past both, an APY of 1000% a year or more
     w = np.asarray(ext["yb_trd_max"], float) >= 1.0
+    if "yb_debt_ratio_max" in ext:
+        w |= np.asarray(ext["yb_debt_ratio_max"], float) >= 0.56
+    if "yb_apy" in ext:
+        w |= np.asarray(ext["yb_apy"], float) >= 10.0
     ext["wiped"] = w.astype(float)
     if not w.any():
         return
