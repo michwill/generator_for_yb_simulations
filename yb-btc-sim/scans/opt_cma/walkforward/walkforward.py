@@ -69,7 +69,7 @@ MIN_GENS = int(os.environ.get("WF_MIN_GENS", "40"))
 # every carried state gets the LevAMM's spare crvUSD topped up to this multiple of its debt (wf_paths.carry), as
 # governance keeps the allocation ahead of the debt; 0: as the harness leaves it (user, 2026-12-20: the chain lent all
 # its crvUSD re-levering through the H2 2020 rally and from then on could not re-lever after any rise)
-CASH_TOPUP = float(os.environ.get("WF_CASH_TOPUP", "2"))
+CASH_TOPUP = float(os.environ.get("WF_CASH_TOPUP", "1000"))  # user: unlimited (evaluate.YB_CASH for fresh pools)
 CASH = {"cash_topup": CASH_TOPUP} if CASH_TOPUP > 0 else {}
 FLOOR_RESERVE = os.environ.get("WF_FLOOR_RESERVE", "0") == "1"  # off: on H1 2023 it rescues only the frozen settings (notes)
 # the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's

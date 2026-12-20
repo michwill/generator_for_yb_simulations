@@ -63,6 +63,11 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                "pool_regime_closed_share", "pool_detached_share",
                "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
 CAND_AXIS = "opt.candidate"
+# the LevAMM's spare crvUSD as a multiple of a fresh pool's debt ([session] yb_cash_multiplier; the live config's 3): it
+# pays every re-lever up and the debt interest and only deleveraging refills it, so a rally above ~2x ran it dry and
+# the position could not re-lever after it. User, 2026-12-20: assume an unlimited crvUSD allocation (governance votes
+# more whenever needed). 1000x the debt is never reached; carried states: wf_paths.carry cash_topup.
+YB_CASH = 1000.0
 GENA2Y_T0, GENA2Y_DAYS = 1735689600, 668  # 2025-01-01 .. 2026-10-31 00:00 UTC, the end of Generator A's full record
 GENA_FULL = ("2024-01-02", 1033, 1704153600)  # its full-record calendar: start, days, start in s
 GEN: dict = {}
@@ -199,6 +204,8 @@ def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: in
             line = "metric_fields = [" + ", ".join(f'"{m}"' for m in OPT_METRICS) + "]"
         elif key == "workers":
             line = f"workers = {workers}"
+        elif key == "yb_cash_multiplier" and section == "[session]":
+            line = f"yb_cash_multiplier = {YB_CASH!r}"
         elif key == "batch_size":  # fxopt sends one batch at a time and waits for all of it: 16 cells per evaluator
             line = f"batch_size = {max(8, 16 * workers)}"  # keep them busy (8 left 10 evaluators half idle)
         out.append(line)
