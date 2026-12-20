@@ -231,13 +231,24 @@ def build_inputs(i: int, work: Path):
     return win, tape, feed, template
 
 
+def inputs_digest() -> str:
+    """What a path's inputs depend on besides its id: the source and its window / state carry / generator, and the scan
+    settings. Part of the cache key (2026-12-20: a run killed mid-search left its cache under its run name, and a later
+    run of the same name but another window and starting state read those paths)."""
+    import hashlib
+    spec = {"source": GEN["source"], "wf": GEN.get("wf"),
+            **{k: os.environ.get(k, "") for k in ("SCAN_WINDOW", "SCAN_END", "SCAN_F4", "SCAN_ORACLE", "SCAN_KLINES",
+                                                  "SCAN_MIRROR", "GENA_SOURCE")}}
+    return hashlib.sha1(json.dumps(spec, sort_keys=True, default=str).encode()).hexdigest()[:10]
+
+
 def inputs(i: int, work: Path):
     """Path i's window and inputs: built into the work dir, or with --cache from this host's cache (built there by the
     first generation that needs it: every generation of a run evaluates the same paths)."""
     src = GEN["source"]
     if CACHE is None or src not in CACHE_SOURCES:
         return build_inputs(i, work)
-    key = CACHE / f"{src}-{i:04d}"
+    key = CACHE / f"{src}-{inputs_digest()}-{i:04d}"
     if not (key / "done").exists():
         tmp = CACHE / f".{src}-{i:04d}.{os.getpid()}"
         shutil.rmtree(tmp, ignore_errors=True)
