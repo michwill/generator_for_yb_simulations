@@ -36,7 +36,7 @@ sys.path.insert(0, str(HERE.parent / "lib"))
 import driver as D  # noqa: E402
 from optimize import days_of, evaluate_jobs, summarise  # noqa: E402
 from space import (FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_label, mask_stat, run_candidate, run_live,  # noqa: E402
-                   use_bounds)
+                   use_bounds, PARAMS)
 
 
 FRONTIER_NET = (0.02, 0.03, 0.04, 0.06, 0.08, 0.10, 0.12, 0.15)  # --tol-net's frontier: the best value at these net yields
@@ -98,6 +98,10 @@ def main() -> None:
                     "(its best at net yields of 2-15%%) to the finalists and pick the highest net yield among those within "
                     "this much of the best holder outcome (user, 2026-12-20: on real 2020 the R-optimal setting earned 4.3%% "
                     "in H1, the next frontier points 16%%, all on the price on 1 July; 0: the highest outcome)")
+    ap.add_argument("--incumbent-run", default="", help="the previous decision's run: its pick joins the finalists and "
+                    "stays unless a finalist beats it by more than --incumbent-margin (user, 2026-12-20: the H2 2020 pick, "
+                    "kept, made 16.4%% in real H1 2021 while every new fit was stuck on F4's paths)")
+    ap.add_argument("--incumbent-margin", type=float, default=0.01)
     ap.add_argument("--tie-se", type=float, default=0.0, help="tails within this many paired bootstrap SE of the lowest "
                     "tie, broken by the highest net yield (0, the default: off, the lowest tail)")
     args = ap.parse_args()
@@ -111,6 +115,31 @@ def main() -> None:
         optimize.WF.update(cfg["wf"])
     dims = cfg["dims"].split(",")
     names, us = finalists(run, args.top, args.min_dist, frontier=args.tol_net > 0 and bool(cfg.get("holder")))
+    inc_idx = None
+    if args.incumbent_run:  # the previous pick in this run's coordinates (only A's range moves between decisions)
+        prun = HERE / "results" / args.incumbent_run
+        pcfg = json.loads((prun / "config.json").read_text())
+        pu = json.loads((prun / "chosen.json").read_text())
+        pdims = pcfg["dims"].split(",")
+        if pdims != dims:
+            raise SystemExit(f"--incumbent-run {args.incumbent_run}: other dims")
+        target = run_candidate(pcfg, pu)
+        saved = dict(PARAMS)
+        try:
+            use_bounds(pcfg.get("bounds", ""))
+            vals = [PARAMS[d].value(x) for d, x in zip(dims, pu)]
+            PARAMS.clear(); PARAMS.update(saved)
+            use_bounds(cfg.get("bounds", ""))
+            ui = [min(1.0, max(0.0, PARAMS[d].coord(v))) for d, v in zip(dims, vals)]
+        finally:
+            PARAMS.clear(); PARAMS.update(saved)
+        got = run_candidate(cfg, ui)
+        bad = {k: (target[k], got.get(k)) for k in target if not np.isclose(float(target[k]), float(got.get(k, np.nan)), rtol=1e-6, atol=1e-9)}
+        if bad:
+            raise SystemExit(f"the incumbent does not decode to itself in this run's space: {bad}")
+        inc_idx = len(us)
+        names.append(f"incumbent ({args.incumbent_run}'s pick)")
+        us.append(ui)
     live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
     cands = [{**live, **run_candidate(cfg, u)} for u in us] + [live]
     work = run / "finalists-work"
@@ -190,13 +219,20 @@ def main() -> None:
         else:
             SV = np.where([c in ok for c in range(n + 1)], HO, -np.inf)
         best_c = pick
+        NETm = np.min([p[7] for p in per], axis=0)
         if args.tol_net > 0 and np.isfinite(SV[pick]):  # the highest net yield within the band of the best value
-            NETm = np.min([p[7] for p in per], axis=0)
             band = [c for c in range(n) if np.isfinite(SV[c]) and SV[c] >= SV[best_c] - args.tol_net]
             pick = max(band, key=lambda c: NETm[c])
             tied = [c for c in band if c != pick]
-        rule = ((f"the highest net yield within {args.tol_net:.1%} of the best holder outcome (finalists: the search's best "
-                 f"and its stability-gain frontier); " if args.tol_net > 0 else "")
+        if inc_idx is not None and np.isfinite(SV[inc_idx]):  # the incumbent stays unless clearly beaten
+            floor_ = max(SV[best_c] - args.tol_net, SV[inc_idx] + args.incumbent_margin)
+            band = [c for c in range(n) if c != inc_idx and np.isfinite(SV[c]) and SV[c] >= floor_]
+            pick = max(band, key=lambda c: NETm[c]) if band else inc_idx
+            tied = [c for c in band if c != pick]
+        rule = ((f"the incumbent ({args.incumbent_run}'s pick) unless a finalist beats it by more than "
+                 f"{args.incumbent_margin:.1%}; " if inc_idx is not None else "")
+                + (f"the highest net yield within {args.tol_net:.1%} of the best holder outcome (finalists: the search's best "
+                   f"and its stability-gain frontier); " if args.tol_net > 0 else "")
                 + f"the holder outcome: the mean of the worst {HW[3]:.0%} of paths of net - {HW[0]:g} x mean TRD - "
                 f"{HW[1]:g} x worst week - {HW[2]:g} x the last 90 days' lowest daily TRD"
                 + (f" - {HW[4]:g} x (exp(tail gap / {HW[5]:g}) - 1)" if len(HW) > 4 and HW[4] > 0 else "")
