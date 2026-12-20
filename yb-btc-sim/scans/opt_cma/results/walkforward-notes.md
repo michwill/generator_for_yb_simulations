@@ -87,6 +87,12 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
   governance keeps the allocation ahead of the debt. Fresh pools (the first decision, every scan) start with spare =
   debt, which a rally above ~2x inside one run would also exhaust.
 
+- Other work: fresh pools start with spare crvUSD at 3x the debt (the live config), which runs dry near 4x the starting
+  price. Highest price over the start, 200 F4 v17 paths per set: 2026 (v14 and v17) and y2025 / y2026 never above 3.42x
+  (none above 4x); y2024 max 3.57x, y2021 3.49x (none above 4x); y2020 15% above 4x (the old H1 2020 fit). The real-tape
+  replays (from Nov 2024 / Mar 2025) never pass 1.5x. Unlimited from now on (evaluate.YB_CASH, WF_CASH_TOPUP = 1000x the
+  debt); the chain reruns from 2020 (started 17:00 UTC; old results in results/old-wf-v17-nocash-20261220).
+
 ## The chain stopped after H1 2024; the reserve is not what froze H1 2023 (2026-12-20)
 
 - After H1 2023 the scale stayed at 21,551: 0.71 of the price on 1 July 2023, 0.51 on 1 January 2024, 0.34 on 1 July
