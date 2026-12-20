@@ -54,3 +54,28 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
   +114% (2020 +8.6%, 2021 +22.9%, 2022 +60.6%), live about +9% (detached since late 2020).
 - H1 2021 was first run on stale cached inputs (a killed run's cache under the same run name; fixed in 92c1f26) and
   re-run; the numbers above are the re-run's.
+
+## Oracle sensitivity, 2020-2022 (2026-12-20)
+
+The chain runs the real tape with the raw Binance per-second series as its oracle (Pyth exists only from 2025). The
+chain's own picks, chained from a fresh pool on 1 January 2020 (each half-year from the previous one's end state),
+rerun under four feeds: raw Binance (as the chain), the BTC Pyth lag filter (`synth/windows.py` `pyth_filter`: 84% of
+the current second, 11% of the previous), and that filter shifted by +2 and -2 bp (a stand-in for the unknown
+USD/USDT basis of those years). Script: `walkforward/oracle_sensitivity.py`. APY / worst week / TRD at the end / scale
+over price at the end:
+
+| half-year | raw Binance | Pyth lag filter | lag filter +2 bp | lag filter -2 bp |
+|---|---|---|---|---|
+| H1 2020 | 18.0% / 6.4% / 0.0% / 1.00 | 16.6% / 8.4% / 0.0% / 1.00 | 17.7% / 7.7% / 0.0% / 1.00 | 16.7% / 7.7% / 0.0% / 1.00 |
+| H2 2020 | -0.1% / 0.0% / -0.3% / 1.00 | 0.1% / 0.0% / -0.3% / 1.00 | 0.3% / 0.0% / -0.3% / 0.99 | -0.1% / 0.0% / -0.4% / 1.00 |
+| H1 2021 | 33.9% / 0.0% / -4.7% / 1.01 | 34.7% / 1.0% / -4.5% / 1.00 | 38.1% / 2.8% / -4.0% / 0.98 | 16.9% / 0.0% / -9.9% / **1.22** |
+| H2 2021 | 12.7% / 25.0% / 7.0% / 0.72 | 12.0% / 24.8% / 6.7% / 0.72 | 10.5% / 24.6% / 6.4% / 0.72 | 8.9% / 8.5% / -9.9% / 1.00 |
+| H1 2022 | 81.7% / 5.2% / -0.1% / 0.95 | 81.9% / 4.9% / 0.0% / 0.96 | 84.0% / 4.6% / -0.2% / 0.96 | 129.1% / 1.4% / -0.3% / 0.96 |
+| H2 2022 | 41.9% / 0.0% / 0.0% / 1.00 | 56.0% / 0.0% / 0.0% / 1.00 | 53.1% / 0.0% / -0.1% / 1.00 | 48.1% / 0.0% / -0.1% / 1.00 |
+| compounded 2020-2022 | +114% | +124% | +125% | +124% |
+
+- The Pyth-like feed changes single half-years by a few points of APY, mostly upward: the raw Binance oracle is if
+  anything slightly pessimistic. Raw, lag and +2 bp follow the same path (the same 28% lag after H2 2021).
+- -2 bp is a knife edge in H1 2021: the scale ends 22% above the price after the May crash, so H2 2021 starts from
+  another state and does not trail the Oct-Nov run (worst week 8.5% instead of 25%). The three-year total barely moves.
+- The picks were made under raw Binance and not re-optimised per feed.
