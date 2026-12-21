@@ -35,7 +35,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "lib"))
 import driver as D  # noqa: E402
 from optimize import days_of, evaluate_jobs, floor_apy, summarise  # noqa: E402
-from space import (FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_label, mask_stat, run_candidate, run_live,  # noqa: E402
+from space import (DEFAULT_PARAMS, FEE_KEY, LIVE_FEE, describe, gm60_adj, mask_label, mask_stat, run_candidate, run_live,  # noqa: E402
                    use_bounds, PARAMS)
 
 
@@ -125,7 +125,8 @@ def main() -> None:
             raise SystemExit(f"--incumbent-run {args.incumbent_run}: other dims")
         target = run_candidate(pcfg, pu)
         saved = dict(PARAMS)
-        try:
+        try:  # the previous run's bounds over the defaults, not over this run's (a range this run narrows, e.g. capture)
+            PARAMS.clear(); PARAMS.update(DEFAULT_PARAMS)
             use_bounds(pcfg.get("bounds", ""))
             vals = [PARAMS[d].value(x) for d, x in zip(dims, pu)]
             PARAMS.clear(); PARAMS.update(saved)

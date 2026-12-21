@@ -95,7 +95,10 @@ CAP_REL, CAP_MARGIN = 1.0, 0.10
 A_LO, A_HI = 5000.0, 500000.0
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
-CAPTURE_LIVE, CAPTURE_LO, CAPTURE_HI = 0.875, 0.0, 0.99  # space.py's "capture" (lin)
+# the capture searched up to 0.9 from H2 2020 on (user, 2026-12-21: arbitrage traders say a pool that keeps more than
+# 90% of the edge above the base fee is not worth their while; the model has no such cost, so it sees the capture as
+# nearly flat); a search bound, so H1 2020's run (0 .. 0.99, space.py's range) still decodes under its own
+CAPTURE_LIVE, CAPTURE_LO, CAPTURE_HI = 0.875, 0.0, 0.9
 
 
 def a_bounds(a_prev: float | None) -> tuple[float, float]:
@@ -113,7 +116,7 @@ def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
 
 def search_args(gens: int, a_prev: float | None = None) -> list[str]:
     lo, hi = a_bounds(a_prev)
-    return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", f"rpf=0.1:0.6,A={lo:g}:{hi:g}", "--fixed", "hold_enable=1",
+    return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", f"rpf=0.1:0.6,A={lo:g}:{hi:g},capture={CAPTURE_LO:g}:{CAPTURE_HI:g}", "--fixed", "hold_enable=1",
             "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--patience", str(PATIENCE),
             "--mask-q", "65", "--mask-stat", "geocvar", "--fee-mode", "searched", "--holder", HOLDER,
             *(["--holder-soft", HOLDER_SOFT] if HOLDER_SOFT else []), *(["--min-gens", str(MIN_GENS)] if MIN_GENS else []),
