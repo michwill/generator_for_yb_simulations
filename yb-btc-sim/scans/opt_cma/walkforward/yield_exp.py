@@ -190,7 +190,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=128)
     ap.add_argument("--real-host", default="blade-a4")
     ap.add_argument("--labs", default="2021-01,2021-07,2022-01,2023-01")
-    ap.add_argument("--objs", default="gmean,nmean,ncap")  # 2026-12-21 21:00 UTC: the average TRD (gcap ran on H1 2021)
+    ap.add_argument("--objs", default="gcap,gmean,nmean,ncap")  # 2026-12-21: the average TRD (21:00 UTC), gcap on every half-year (21:50)
     ap.add_argument("--gens", type=int, default=80)
     ap.add_argument("--top", type=int, default=6)
     ap.add_argument("--search-ids", default="1-2000")
@@ -201,6 +201,9 @@ def main() -> None:
     EXP = W.OUT / ("yield-exp" if a.prefix == "yx" else f"yield-exp-{a.prefix}")  # a test run's own outputs
     for lab in a.labs.split(","):
         for obj in a.objs.split(","):
+            done_ = (EXP / "summary.txt").read_text().splitlines() if (EXP / "summary.txt").exists() else []
+            if any(l_.startswith(f"{lab} {obj:6s} |") for l_ in done_):  # finished before a restart
+                continue
             run = search(lab, obj, a)
             log(f"{run}: pick on {a.val_ids}")
             p = pick(lab, obj, run, a)
