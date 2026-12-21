@@ -93,6 +93,33 @@ The weekly trace (`walkforward/wf_trace.py 2022-01 ...`; pricePerShare and redem
   replays (from Nov 2024 / Mar 2025) never pass 1.5x. Unlimited from now on (evaluate.YB_CASH, WF_CASH_TOPUP = 1000x the
   debt); the chain reruns from 2020 (started 17:00 UTC; old results in results/old-wf-v17-nocash-20261220).
 
+## The rerun with unlimited crvUSD and the zero-value rule, 2020 to 2024 (stopped 2026-12-21)
+
+Same objective as before (R = net - mean TRD - 0.1 worst week - the lag term, worst 35% of paths; net floor 1.25%;
+band 1 point; incumbent margin 1 point; F4 v17, 9-month fits). Real half-years (pick / live):
+
+| half-year | pick | APY | worst week | mean TRD | TRD at end | scale / price at end | leverage | live: worst week / TRD at end |
+|---|---|---|---|---|---|---|---|---|
+| H1 2020 | g47c12 | +15.5% | 4.4% | | 0% | 0.99 | 2.01 | 15% / 2% |
+| H2 2020 | g34c14 (A 9.2k, slow steps) | -0.4% | 1.3% | | 2.3% | 0.82 | 1.90 | 47% / 50% |
+| H1 2021 | g170c5 (A 19.8k, rally 1%) | +6.3% | 9.1% | 0.8% | 0% | 1.01 | 2.02 | 70% / 53% |
+| H2 2021 | g79c2 (A 20.8k, rally 13.7%) | +5.7% | 16.7% | 7.0% | 1.7% | 0.86 | 1.89 | 70% / 61% |
+| H1 2022 | g53c13 (A 40k, rally 19.7%) | +39.5% | 5.1% | 1.5% | 0% | 0.99 | 1.98 | 60% / 26% |
+| H2 2022 | g131c14 (A 41.5k, rally 1%) | -0.2% | 0.1% | 0.0% | 0% | 1.01 | 2.03 | 34% / 15% |
+| H1 2023 | g88c15 (A 26.8k, rally 1%) | +2.6% | 1.5% | 0.1% | 1.4% | 0.89 | 1.95 | 42% / 41% |
+| H2 2023 | g83c8 (frontier net >= 2%) | -0.1% | 6.4% | 1.3% | 4.5% | 0.80 | 1.90 | 54% / 53% |
+| H1 2024 | H2 2023's kept | -0.6% | 23.2% | 15.0% | 15.7% | 0.62 | 1.81 | 67% / 64% |
+| H2 2024 | g49c13 (frontier net >= 2%) | +0.8% | 35.1% | 19.3% | 30.7% | 0.45 | 1.73 | 75% / 73% |
+
+- 2020-2022 went well: attached through every crash, leverage near 2x, H1 2022's +39.5% is pool fee income (the
+  scale follows declines at once and sells the bounces at 128 bp; Luna and 3AC weeks paid most).
+- From 2023 the pool fell behind each half-year and never caught up (H1 2025's search: R -81%, 78% of paths detached).
+  H1 2023 trace: on the price until mid-June; the reserve empty from late March; re-pegs then run only as fast as fees
+  and the 0.7% donation fund them and stall in a fast move (+15% in the ETF-filing week): 12% behind on 1 July. Every
+  later search, held to the 1.25% net floor, would not pay for catching up.
+- User: the objective is bad; chain stopped during the H1 2025 search (08:39 UTC). An external simulation with live
+  settings from 2023 and "gm60 less expenses" as the objective had multi-month detachments but ended attached.
+
 ## The LevAMM's zero-value point (2026-12-20)
 
 - The first rerun with unlimited crvUSD reported mean net yields of +586% .. +3,044% in the H1 2020 search: single
