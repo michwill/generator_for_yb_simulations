@@ -1,0 +1,223 @@
+"""Yield-first objectives on selected half-years (user, 2026-12-21: the holder outcome R bought zero TRD with zero yield;
+"optimise gm60 less expenses or just the net, TRD a soft limit ... do some optimisations in selected years to see which
+metrics are possible").
+
+For each half-year and objective: the walk-forward chain's own search (its paths, start states, dimensions, A range and
+start point; wf-fit-<half>/wf.json), scored by optimize.py --yield-obj instead of R and without R's tail cap; then the
+search's best distinct settings on the pick paths (with the chain's R pick and live), the objective's choice; then that
+choice on the real half-year from the chain's real state. Objectives (optimize.yield_values):
+
+  gcap   gm60 less the peg expense (mean over paths), less 1 x the worst-35% weekly TRD above 5%
+  ncap   the net yield (mean over paths), the same soft cap
+  gwk    per path gm60 less the peg expense - 0.1 x the worst week's TRD, the mean over paths; re-attachment required:
+         at most 10% of paths without a day of mean TRD <= 0.25% (~a 5% gap) in the last 90 days, 1 point per 1% beyond
+  gmean  the same with 0.3 x the window's mean TRD instead of the worst week
+
+  .venv/bin/python scans/opt_cma/walkforward/yield_exp.py --hosts blade-a3,... [--labs 2021-01,...] [--objs gcap,...]
+Outputs: results/yx-<obj>-<half> (the search), results/walkforward/yield-exp/<obj>-<half>/ (pick and real) and
+results/walkforward/yield-exp/summary.txt.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from argparse import Namespace
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+OPT = HERE.parent
+sys.path[:0] = [str(OPT), str(HERE), str(OPT.parent / "lib")]
+import walkforward as W  # noqa: E402
+
+OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:0:0:0.05:1",
+        "gwk": "gm60_adj:week:0.1:0.0025:0.1:1:0:0", "gmean": "gm60_adj:mean:0.3:0.0025:0.1:1:0:0"}
+EXP = W.OUT / "yield-exp"
+
+
+def log(msg: str) -> None:
+    EXP.mkdir(parents=True, exist_ok=True)
+    line = f"{datetime.now(timezone.utc):%H:%M} {msg}"
+    print(line, flush=True)
+    with open(EXP / "driver.log", "a") as fh:
+        fh.write(line + "\n")
+
+
+def search(lab: str, obj: str, a) -> str:
+    """The chain's search at `lab` with the objective `obj` (optimize.py --yield-obj), R's tail cap dropped."""
+    run = f"{a.prefix}-{obj}-{lab}"
+    rd = W.RES / run
+    if (rd / "best.json").exists() and "done:" in (rd / "driver.log").read_text(errors="ignore"):
+        return run
+    rd.mkdir(parents=True, exist_ok=True)
+    D = W.decisions("2020-01", "2026-07")
+    k = [l_ for l_, _ in D].index(lab)
+    t = D[k][1]
+    a_prev = float(W.candidate(f"wf-fit-{D[k - 1][0]}")[0]["pool.A"]) if k > 0 else None
+    wf = json.loads((W.RES / f"wf-fit-{lab}" / "wf.json").read_text())
+    (rd / "wf.json").write_text(json.dumps(wf, indent=1))
+    sa = W.search_args(a.gens, a_prev)
+    for flag in ("--tail-cap-q", "--tail-cap-rel"):  # R's cap relative to live: the objectives carry their own
+        i = sa.index(flag)
+        del sa[i:i + 2]
+    y = datetime.fromtimestamp(t, timezone.utc).year
+    env = {"SCAN_END": "1205", "SCAN_ORACLE": "binance", "SCAN_WINDOW": f"y{y}", "SCAN_F4": W.F4_YEAR}
+    log(f"{run}: search ({OBJS[obj]})")
+    W.py("optimize.py", ["--run", run, "--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf",
+                         "--ids", a.search_ids, *sa, "--yield-obj", OBJS[obj],
+                         "--hosts", a.hosts, "--procs", str(a.procs), "--workers", str(a.workers), "--stall", "300"],
+         env, rd / "driver.log")
+    return run
+
+
+def distinct_best(rd: Path, n: int, min_dist: float = 0.1) -> list[tuple[str, list[float], float]]:
+    """The run's n best settings (history.jsonl, by the search's value), each at least min_dist (max norm, in the
+    search coordinates) from the ones before it."""
+    rows = [json.loads(l_) for l_ in open(rd / "history.jsonl")]
+    rows = [r for r in rows if r.get("feasible", True) and np.isfinite(r["value"])]
+    rows.sort(key=lambda r: -r["value"])
+    out: list[tuple[str, list[float], float]] = []
+    for r in rows:
+        u = np.array(r["u"])
+        if all(np.max(np.abs(u - np.array(o[1]))) >= min_dist for o in out):
+            out.append((f"g{r['gen']}c{r['c']}", r["u"], float(r["value"])))
+        if len(out) >= n:
+            break
+    return out
+
+
+def metrics(ext: dict, T: np.ndarray, spec: tuple, holder: tuple, c: int) -> dict:
+    """One candidate's numbers on the pick paths."""
+    import optimize as O
+    col = lambda key: ext[key][:, c, 0].astype(float)  # noqa: E731
+    nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
+    g = col("yb_apy_gm60")
+    gv = np.where(g >= 0, g, np.nan)
+    tq = np.sort(T[:, c, 0][np.isfinite(T[:, c, 0])])
+    _, Rp, _ = O.holder_paths({k_: v[:, c:c + 1] for k_, v in ext.items()}, holder)
+    pr = nz(col("yb_pressure_frac_avg"))
+    ap = col("yb_apy")
+    return {"objective": float(O.yield_values({k_: v[:, c:c + 1] for k_, v in ext.items()}, T[:, c:c + 1], spec)[0]),
+            "apy": float(np.nanmean(ap)), "net": float(np.nanmean(np.expm1(np.log1p(np.maximum(ap, -0.999999)) - 0.2 * pr))),
+            "gm60_mean": float(np.nanmean(np.where(g >= 0, g, 0.0))), "gm60_med": float(np.nanmedian(gv)) if np.isfinite(gv).any() else 0.0,
+            "loss60": float(np.nanmean(nz(col("yb_apy_gm60_floor_share")))) if "yb_apy_gm60_floor_share" in ext else float("nan"),
+            "wk_tail": float(tq[-max(1, int(0.35 * len(tq))):].mean()) if len(tq) else float("nan"),
+            "wk_mean": float(np.mean(nz(col("yb_trd_max_7d")))),
+            "trd_mean": float(np.mean(-np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)))),
+            "no_reattach": float(np.mean(nz(col("yb_trd_tail90_min")) > spec[3])),
+            "wiped": float(np.mean(ext["wiped"][:, c, 0])) if "wiped" in ext else 0.0,
+            "R": float(O.lower_mean(Rp[:, 0], holder[3]))}
+
+
+def pick(lab: str, obj: str, run: str, a) -> dict:
+    """The search's best distinct settings, the chain's R pick and live on the pick paths; the objective's choice."""
+    import driver as D
+    import optimize as O
+    from runner import parse_ids
+    from space import FEE_KEY, LIVE_FEE, run_candidate, run_live
+    rd = W.RES / run
+    out_d = EXP / f"{obj}-{lab}"
+    if (out_d / "pick.json").exists():
+        return json.loads((out_d / "pick.json").read_text())
+    out_d.mkdir(parents=True, exist_ok=True)
+    cfg = json.loads((rd / "config.json").read_text())
+    spec, holder = O.parse_yield(cfg["yield_obj"]), tuple(map(float, cfg["holder"].split(":")))
+    best = distinct_best(rd, a.top)
+    # as finalists.py builds its candidates (the chain's R pick the same way, from its own run)
+    live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
+    rcfg = json.loads((W.RES / f"wf-fit-{lab}" / "config.json").read_text())
+    ru = json.loads((W.RES / f"wf-fit-{lab}" / "chosen.json").read_text())
+    names = [f"{n} (search {v:+.2%})" for n, _, v in best] + ["R's pick (the chain)", "live"]
+    cands = [{**live, **run_candidate(cfg, u)} for _, u, _ in best] + [{**live, **run_candidate(rcfg, ru)}, live]
+    gen = out_d / "gen.json"
+    gen.write_text(json.dumps({"source": "wf", "candidates": cands, "fees": [], "wf": cfg["wf"]}))
+    O.WF.update(cfg["wf"])
+    got = O.evaluate_jobs([(gen, out_d / "eval", parse_ids(a.val_ids), "wf")],
+                          Namespace(hosts=a.hosts, procs=a.procs, workers=a.workers, stall=300.0, local=False,
+                                    run=f"yx-pick-{obj}-{lab}"), out_d / "logs")[0]
+    A, T, ext = O.summarise(out_d / "eval", got, len(cands), 1, O.days_of("wf"))
+    M = [metrics(ext, T, spec, holder, c) for c in range(len(cands))]
+    ch = int(np.argmax([m["objective"] for m in M[:len(best)]]))
+    L = [f"{run}: {OBJS[obj]} on {len(got)} pick paths ({a.val_ids})",
+         f"{'setting':34s} {'objective':>9s} {'APY':>7s} {'net':>7s} {'gm60 mean':>9s} {'gm60 med':>8s} {'60d<=0':>7s} "
+         f"{'wk tail35':>9s} {'wk mean':>7s} {'TRD mean':>8s} {'no reatt':>8s} {'wiped':>6s} {'R':>8s} | fee  capture"]
+    for c, (n, m) in enumerate(zip(names, M)):
+        L.append(f"{'-> ' if c == ch else '   '}{n[:31]:31s} {m['objective']*100:8.2f}% {m['apy']*100:6.2f}% {m['net']*100:6.2f}% "
+                 f"{m['gm60_mean']*100:8.2f}% {m['gm60_med']*100:7.2f}% {m['loss60']*100:6.1f}% {m['wk_tail']*100:8.2f}% "
+                 f"{m['wk_mean']*100:6.2f}% {m['trd_mean']*100:7.2f}% {m['no_reattach']*100:7.1f}% {m['wiped']*100:5.1f}% "
+                 f"{m['R']*100:7.2f}% | {cands[c]['policy_params.0']*1e4:.0f} bp {cands[c]['policy_params.1']:.2f}")
+    (out_d / "pick.txt").write_text("\n".join(L) + "\n")
+    print("\n".join(L), flush=True)
+    (rd / "chosen.json").write_text(json.dumps(best[ch][1]))  # for walkforward.candidate, as the chain's real runs build it
+    res = {"name": names[ch], "u": best[ch][1], "forecast": M[ch], "r_pick": M[len(best)], "live": M[len(best) + 1]}
+    (out_d / "pick.json").write_text(json.dumps(res, indent=1))
+    return res
+
+
+def real(lab: str, obj: str, cand: dict, a) -> dict:
+    """The choice on the real half-year from the chain's real state at `lab` (the pool as R's picks left it)."""
+    D = W.decisions("2020-01", "2026-07")
+    k = [l_ for l_, _ in D].index(lab)
+    t, t_end = D[k][1], min(D[k + 1][1] if k + 1 < len(D) else W.TAPE_END, W.TAPE_END)
+    wf = {"T0": t, "H": (t_end - t) // 3600, "a_ramp_s": W.A_RAMP_S}
+    if k > 0:
+        wf.update({"state_file": str(W.OUT / f"wf-real-{D[k - 1][0]}" / "dumps" / f"0000-{t + 60}.json"), **W.CASH})
+    out = W.evaluate(f"{EXP.name}/{obj}-{lab}/real", [cand], wf, [0],
+                     Namespace(hosts=a.real_host, procs=1, workers=24, local=False))
+    return real_numbers(out / "0000.npz")
+
+
+def real_numbers(f: Path) -> dict:
+    z = np.load(f)
+    g = lambda key: float(np.ravel(z[key])[0]) if key in z.files else float("nan")  # noqa: E731
+    return {"apy": g("yb_apy"), "worst_week": g("yb_trd_max_7d"), "trd_max": g("yb_trd_max"), "trd_end": g("yb_trd_final"),
+            "trd_mean": -float(np.expm1(min(g("yb_trd_log_avg"), 0.0))), "gm60": g("yb_apy_gm60"),
+            "loss60": g("yb_apy_gm60_floor_share"), "worst60": g("yb_apy_gm60_worst")}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--hosts", required=True)
+    ap.add_argument("--procs", type=int, default=48)
+    ap.add_argument("--workers", type=int, default=128)
+    ap.add_argument("--real-host", default="blade-a4")
+    ap.add_argument("--labs", default="2021-01,2022-01,2023-01")
+    ap.add_argument("--objs", default=",".join(OBJS))
+    ap.add_argument("--gens", type=int, default=80)
+    ap.add_argument("--top", type=int, default=6)
+    ap.add_argument("--search-ids", default="1-2000")
+    ap.add_argument("--val-ids", default="6001-10000")
+    ap.add_argument("--prefix", default="yx")
+    a = ap.parse_args()
+    global EXP
+    EXP = W.OUT / ("yield-exp" if a.prefix == "yx" else f"yield-exp-{a.prefix}")  # a test run's own outputs
+    for lab in a.labs.split(","):
+        for obj in a.objs.split(","):
+            run = search(lab, obj, a)
+            log(f"{run}: pick on {a.val_ids}")
+            p = pick(lab, obj, run, a)
+            log(f"{run}: the real half-year with {p['name']}")
+            cand, _ = W.candidate(run)
+            r = real(lab, obj, cand, a)
+            rr = real_numbers(W.OUT / f"wf-real-{lab}" / "eval" / "0000.npz")
+            rl = real_numbers(W.OUT / f"live-real-{lab}" / "eval" / "0000.npz")
+            f = p["forecast"]
+            line = (f"{lab} {obj:6s} | forecast: APY {f['apy']:6.2%} net {f['net']:6.2%} gm60 mean {f['gm60_mean']:5.2%} "
+                    f"60d<=0 {f['loss60']:5.1%} wk tail {f['wk_tail']:5.1%} no-reattach {f['no_reattach']:5.1%} | "
+                    f"real: APY {r['apy']:6.2%} worst wk {r['worst_week']:5.1%} TRD end {r['trd_end']:6.2%} gm60 {r['gm60']:6.2%} "
+                    f"60d<=0 {r['loss60']:5.1%} | R pick real APY {rr['apy']:6.2%} wk {rr['worst_week']:5.1%} 60d<=0 {rr['loss60']:5.1%}"
+                    f" | live real APY {rl['apy']:6.2%} wk {rl['worst_week']:5.1%} | fee {cand['policy_params.0']*1e4:.0f} bp "
+                    f"capture {cand['policy_params.1']:.2f}")
+            with open(EXP / "summary.txt", "a") as fh:
+                fh.write(line + "\n")
+            log(line)
+    log("yield experiment done")
+
+
+if __name__ == "__main__":
+    main()

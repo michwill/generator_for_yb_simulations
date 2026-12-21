@@ -326,6 +326,46 @@ def holder_value(net: np.ndarray, parts: dict, weights: tuple) -> np.ndarray:
     return R
 
 
+def parse_yield(spec: str) -> tuple:
+    """--yield-obj base:trd:k:theta:smax:lamr:cap:lam (yield_values)."""
+    if not spec:
+        return ()
+    p = spec.split(":")
+    if len(p) != 8 or p[0] not in ("gm60_adj", "net") or p[1] not in ("none", "week", "mean"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam, base gm60_adj|net, trd none|week|mean")
+    return (p[0], p[1], *map(float, p[2:]))
+
+
+def yield_values(ext: dict, T: np.ndarray, spec: tuple) -> np.ndarray:
+    """A yield-first objective per candidate (user, 2026-12-21: the holder outcome R bought zero TRD with zero yield;
+    "optimise gm60 less expenses or just the net, TRD a soft limit"). Per path: the base (gm60_adj: yb_apy_gm60 less
+    the peg expense, a path whose 60-day windows include losing ones near 0, a wiped path -100%; net: the APY less the
+    peg expense) less k x its TRD (week: the worst week's; mean: the window's mean); the mean over paths; less lamr x
+    the excess over smax of the share of paths that never re-attached in the last 90 days (no day with a mean TRD at
+    most theta: about a 5% scale-to-price gap at 0.25%; user: "a requirement to have at least one reattachment in the
+    3-month window at the end of 9 months"; lamr 0: none); less lam x the excess of the worst-35% mean weekly TRD over
+    cap (cap 0: none). Wiped paths (wipe) count at their total-loss values."""
+    base, trd, k, theta, smax, lamr, cap, lam = spec
+    col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
+    nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
+    pr = nz(col("yb_pressure_frac_avg"))
+    with np.errstate(invalid="ignore"):
+        if base == "gm60_adj":
+            g = col("yb_apy_gm60")
+            b = np.where(g >= 0, np.expm1(np.log1p(np.where(g >= 0, g, 0.0)) - 0.2 * pr), -1.0)
+        else:
+            a = col("yb_apy")
+            b = np.where(np.isfinite(a), np.expm1(np.log1p(np.maximum(a, -0.999999)) - 0.2 * pr), np.nan)
+        t = (nz(col("yb_trd_max_7d")) if trd == "week" else
+             -np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)) if trd == "mean" else 0.0)
+        V = np.nanmean(b - k * t, axis=0)
+        if lamr > 0:
+            V = V - lamr * np.maximum(0.0, np.mean(nz(col("yb_trd_tail90_min")) > theta, axis=0) - smax)
+    if cap > 0:
+        V = V - lam * np.maximum(0.0, mask_stat(T, 65.0, "cvar")[:, 0] - cap)
+    return V
+
+
 def lower_mean(x: np.ndarray, share: float) -> float:
     """The mean of the worst `share` of the finite values (the holder objective's risk aversion)."""
     x = np.sort(x[np.isfinite(x)])
@@ -395,6 +435,8 @@ def main() -> None:
                     "as penalties, not cuts: R - kn x (min_net - net)+ - kc x (tail - cap x live's)+, so a harsh window "
                     "keeps a gradient where every setting misses the limits; kn inf keeps the net floor hard (a soft one "
                     "chose settings losing 9%% net on v17's H2 2020)")
+    ap.add_argument("--yield-obj", default="", help="base:trd:k:theta:smax:lamr:cap:lam (user, 2026-12-21): with --holder, the "
+                    "value a yield-first objective (yield_values) instead of R; --holder's terms only reported")
     ap.add_argument("--floor-reserve", action="store_true", help="the net floor (--min-net) on the APY crediting the "
                     "reserve the window inherits and spends (floor_apy; user, 2026-12-20)")
     ap.add_argument("--min-gens", type=int, default=0, help="--patience does not stop a search before this many "
@@ -456,7 +498,7 @@ def main() -> None:
         for key in ("source", "ids", "dims", "popsize", "sigma0", "mask_q", "mask_rel", "mask_abs", "seed", "start",
                     "fixed", "fee_mode", "lam", "source2", "ids2", "loss_cap", "loss_trd", "loss_lam", "wf",
                     "minimize_tail", "floor", "floor_lam", "floor_soft", "floor_a", "floor_soft_cut", "floor_adapt",
-                    "min_net", "terminal_k", "holder", "holder_soft", "min_gens", "floor_reserve",
+                    "min_net", "terminal_k", "holder", "holder_soft", "yield_obj", "min_gens", "floor_reserve",
                     "tail_both",
                     "floor_each",
                     "tail_cap_q", "tail_cap_rel",
@@ -491,6 +533,9 @@ def main() -> None:
     if HW and (not searched or args.minimize_tail or len(HW) not in (4, 6, 7)):
         raise SystemExit("--holder a:w:k:share[:kg:g0[:lc]] needs --fee-mode searched and no --minimize-tail")
     HS = tuple(map(float, args.holder_soft.split(":"))) if args.holder_soft else ()
+    YO = parse_yield(getattr(args, "yield_obj", ""))
+    if YO and not HW:
+        raise SystemExit("--yield-obj needs --holder (its terms are reported)")
     if searched != ("fee" in dims):
         raise SystemExit("--fee-mode searched and 'fee' in --dims go together")
     fees_run = [] if searched else FEES  # the generation files' fee sweep (none: each candidate at its own fee)
@@ -598,6 +643,8 @@ def main() -> None:
         if HW:
             NETp, Rp, RP = holder_paths(ext, HW)
             HO = np.array([lower_mean(Rp[:, c], HW[3]) for c in range(len(cands))])
+            if YO:  # the yield-first objective in R's place (reported as the "holder outcome")
+                HO = yield_values(ext, T, YO)
         if with_live:
             j = 0 if searched else FEES.index(LIVE_FEE)
             live_ref = {"value": float(Vm[-1, j]), "apr": float(Am[-1, j]), "q": float(Qm[-1, j]),
