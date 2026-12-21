@@ -95,6 +95,7 @@ CAP_REL, CAP_MARGIN = 1.0, 0.10
 A_LO, A_HI = 5000.0, 500000.0
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
+CAPTURE_LIVE, CAPTURE_LO, CAPTURE_HI = 0.875, 0.0, 0.99  # space.py's "capture" (lin)
 
 
 def a_bounds(a_prev: float | None) -> tuple[float, float]:
@@ -105,8 +106,9 @@ def a_bounds(a_prev: float | None) -> tuple[float, float]:
 
 
 def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
-    """Live with the hold at 0.1% / 5% (as the v15 searches started) and A at the carried A (no ramp)."""
-    return START_U + f",{(np.log(a_start) - np.log(a_lo)) / (np.log(a_hi) - np.log(a_lo)):.6f}"
+    """Live with the hold at 0.1% / 5% (as the v15 searches started), A at the carried A (no ramp) and the live capture."""
+    return (START_U + f",{(np.log(a_start) - np.log(a_lo)) / (np.log(a_hi) - np.log(a_lo)):.6f}"
+            + f",{(CAPTURE_LIVE - CAPTURE_LO) / (CAPTURE_HI - CAPTURE_LO):.6f}")
 
 
 def search_args(gens: int, a_prev: float | None = None) -> list[str]:
