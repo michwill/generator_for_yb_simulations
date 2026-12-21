@@ -12,6 +12,8 @@ choice on the real half-year from the chain's real state. Objectives (optimize.y
   gwk    per path gm60 less the peg expense - 0.1 x the worst week's TRD, the mean over paths; re-attachment required:
          at most 10% of paths without a day of mean TRD <= 0.25% (~a 5% gap) in the last 90 days, 1 point per 1% beyond
   gmean  the same with 0.3 x the window's mean TRD instead of the worst week
+  nmean  the net yield less 0.3 x the window's mean TRD, the same re-attachment requirement (user, 2026-12-21: crashes
+         like COVID's and Terra's may not be trackable, nor should they be: the average TRD, not the worst)
 
   .venv/bin/python scans/opt_cma/walkforward/yield_exp.py --hosts blade-a3,... [--labs 2021-01,...] [--objs gcap,...]
 Outputs: results/yx-<obj>-<half> (the search), results/walkforward/yield-exp/<obj>-<half>/ (pick and real) and
@@ -36,7 +38,8 @@ sys.path[:0] = [str(OPT), str(HERE), str(OPT.parent / "lib")]
 import walkforward as W  # noqa: E402
 
 OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:0:0:0.05:1",
-        "gwk": "gm60_adj:week:0.1:0.0025:0.1:1:0:0", "gmean": "gm60_adj:mean:0.3:0.0025:0.1:1:0:0"}
+        "gwk": "gm60_adj:week:0.1:0.0025:0.1:1:0:0", "gmean": "gm60_adj:mean:0.3:0.0025:0.1:1:0:0",
+        "nmean": "net:mean:0.3:0.0025:0.1:1:0:0"}
 EXP = W.OUT / "yield-exp"
 
 
@@ -186,8 +189,8 @@ def main() -> None:
     ap.add_argument("--procs", type=int, default=48)
     ap.add_argument("--workers", type=int, default=128)
     ap.add_argument("--real-host", default="blade-a4")
-    ap.add_argument("--labs", default="2021-01,2022-01,2023-01")
-    ap.add_argument("--objs", default=",".join(OBJS))
+    ap.add_argument("--labs", default="2021-01,2021-07,2022-01,2023-01")
+    ap.add_argument("--objs", default="gmean,nmean,ncap")  # 2026-12-21 21:00 UTC: the average TRD (gcap ran on H1 2021)
     ap.add_argument("--gens", type=int, default=80)
     ap.add_argument("--top", type=int, default=6)
     ap.add_argument("--search-ids", default="1-2000")
