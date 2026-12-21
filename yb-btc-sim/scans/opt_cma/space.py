@@ -1,6 +1,6 @@
 """The search space of scans/opt_cma and its objective.
 
-Parameters (PARAMS; DEFAULT_DIMS are searched, every other parameter stays live, the capture included): each maps a
+Parameters (PARAMS; DEFAULT_DIMS are searched, every other parameter stays live): each maps a
 coordinate u in [0, 1] (what CMA-ES moves) to a value on a linear, logarithmic or quadratic scale (sq: finer near the
 lower bound, for the donation). The slow EMA half-life is searched as its ratio to the fast one (>= 1), so slow >= fast
 always holds, as the policy requires.
@@ -100,6 +100,9 @@ PARAMS = {p.name: p for p in [
     Param("detach_rpf", "pool.detach_rpf", 0.0, HOT_MAX_, "lin", 0.0),
     # the base fee itself (optimize.py --fee-mode searched: each candidate at its own fee, the tail cap a penalty)
     Param("fee", "policy_params.0", 0.0015, 0.019, "log", 0.003),   # 15 .. 190 bp
+    # the share of a swapper's edge above the base fee that the fee takes (user, 2026-12-21: searched; arbitrageurs keep
+    # the rest, so a lower capture brings them in sooner, e.g. ahead of a large run-up; at 1 nobody trades)
+    Param("capture", "policy_params.1", 0.0, 0.99, "lin", 0.875),
     # the volatility-gated base fee: the research policy vol_lean (scans/lib/gridscan.VOL_LEAN; evaluate.py runs it when
     # any candidate sets one of its own parameters, policy_params.9 and up). The base fee becomes
     # clamp(fee x (short / ref)^(vol_e / 2), vol_min_fee, 150 bp), short the variance rate of the reports at vol_hl, ref

@@ -10,7 +10,12 @@
 #           releverage fee 180 bp
 # Market: Binance BTC/USDT x USDC/USDT per 12 s slot (the 2026-11-13 finalist inputs, rebuilt by
 # scripts/build_btc_inputs.py), arbitrage and LevAMM in crvUSD, the keeper delivers a report once the stored one is an
-# hour old; arbitrageurs bring the best report in [event - 12 s, event + 3 s]. As sim/weth-live-pyth.toml of yb-llamalend.
+# hour old; arbitrageurs bring the newest report (arb_report_offset 0). As sim/weth-live-pyth.toml of yb-llamalend.
+# Arbitrage (2026-12-21, calibrated on chain): no entry margin (entry_edge_bps 0; was 1.5) and $1.20 of gas a trade
+# (gas_coin0 1.2; was 0). On the live cbBTC pool from 21 Nov to 2 Dec 2026 the two arbitrage bots kept a median 0.08 bp
+# against Binance (0.00 against the report), 98 swaps a day of $32k; this setting gives 107 a day of $36k. With the
+# 1.5 bp margin today's setup falls off the attached state in the first sustained rally (LT 1.01 over 2023-26
+# instead of 1.27-1.36). WBTC and WETH arbitrage is as competitive; tBTC's keeps ~3 bp (not modelled here).
 [run]
 id = "cbbtc-live-pyth-20250324-20261109"
 evaluator = "../curve-fx-sim/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64"
@@ -46,4 +51,4 @@ parameter_names = ["base_fee", "capture", "fallback_fee", "relax_time_s", "fast_
 
 [candidate.defaults]
 policy_params = [0.003, 0.875, 0.02, 90.0, 7200.0, 18000.0, 0.0042, 0.003, 5400.0]
-pool = { donation_apy = 0.0055, adjustment_step_max = 0.006, ma_time = 865, initial_donation_days = 0, donation_frequency = 86400, donation_coins_ratio = 0.5, reserved_profit_fraction = 0.45, donation_shares_max_ratio = 0.1, costs = { entry_edge_bps = 1.5, arb_fee_bps = 0.0, gas_coin0 = 0.0, report_coin0 = 0.0 }, run = { arb_report_offset = 2003, keeper_report = 3, arb_report_rate = 1.0, arb_settle_offset_s = 1, driver_crvusd = 0, yb_releverage_fee = 0.018 } }
+pool = { donation_apy = 0.0055, adjustment_step_max = 0.006, ma_time = 865, initial_donation_days = 0, donation_frequency = 86400, donation_coins_ratio = 0.5, reserved_profit_fraction = 0.45, donation_shares_max_ratio = 0.1, costs = { entry_edge_bps = 0.0, arb_fee_bps = 0.0, gas_coin0 = 1.2, report_coin0 = 0.0 }, run = { arb_report_offset = 0, keeper_report = 3, arb_report_rate = 1.0, arb_settle_offset_s = 1, driver_crvusd = 0, yb_releverage_fee = 0.018 } }

@@ -186,3 +186,39 @@ over price at the end:
 - -2 bp is a knife edge in H1 2021: the scale ends 22% above the price after the May crash, so H2 2021 starts from
   another state and does not trail the Oct-Nov run (worst week 8.5% instead of 25%). The three-year total barely moves.
 - The picks were made under raw Binance and not re-optimised per feed.
+
+## Arbitrage calibrated on chain; Phil's simulator reproduced (2026-12-21)
+
+The chain detached for good from 2023 on, and Phil's engine (github phil-svg/yb-sim) kept today's setup attached over
+the same four years. The difference is the arbitrageur's entry threshold: the base config made him wait for 1.5 bp of
+edge after the pool's fee (`entry_edge_bps`). On chain, the calm-time bots keep about nothing (Nov 21 - Dec 21 2026,
+median edge kept against the report: cbBTC 0.00 bp, WBTC 0.00, WETH 0.01, tBTC 3.1 bp; against Binance with the feed
+basis removed, cbBTC 0.08 bp). From the real cbBTC state of block 26,465,258 to Dec 5, entry 0 with the newest report
+and $1.20 of gas a trade gives 107 trades a day of $36k, as the bots do (98 a day, $32k); the sim pool still earns
+about 13% less per dollar traded (fee/volume 0.329% against 0.379%).
+
+`sim/cbbtc-live-pyth.toml` is now entry_edge_bps 0, arb_report_offset 0, gas_coin0 1.2, and `space.py` gains
+`capture` (policy_params.1, 0 to 0.99, live 0.875), added to the walk-forward's searched set.
+
+Fresh pools, live settings, the new arbitrage, unlimited crvUSD, real tape to Dec 5 2026 (position growth / share of
+the time within 2% of the price): from Jan 2020 1.109 / 1%, Jan 2021 1.623 / 59%, Jan 2022 1.310 / 58%,
+Dec 18 2022 1.192 / 71%, Jan 2023 1.006 / 1%, Feb 2023 1.212 / 75%, Jan 2024 1.188 / 78%, Jan 2025 1.117 / 50%. The
+system is bistable: it stays attached when it starts attached into enough volume, and a start just before a rally
+(Jan 2020, Jan 2023) falls off for good.
+
+Our 1.19 from Dec 18 2022 against Phil's 1.394 is a difference in what is measured:
+
+- On his minute tape with his settings, our harness reproduces his pool: $25.0B volume and $97.5M fees (his $25.0B,
+  $97.6M), the same pool value growth.
+- His "pricePerShare" is the LT contract's per-share price for an unstaked holder, with 61.1% of the supply staked (as
+  on chain). Staked tokens give up their yield (part of them is burned) and the DAO takes
+  f_a = 1 - 0.9 * sqrt(1 - staked) ~ 44% of the gain, so an unstaked share grows about 1.44 times the position in log
+  terms. Our yb_growth_par / yb_apy measure the whole position (nobody staked, no admin fee): 1.1654 at Dec 2025
+  becomes 1.247 per unstaked share, against his 1.2426.
+- The rest is the end date (ours stops at the Dec 5 crash low, his runs to Dec 17) and our smoother per-second tape
+  (1.194 on ours against 1.232 on his).
+- crvUSD limited to 3x scores higher (1.34 on his tape) only through an artefact: once the crvUSD runs out, leverage
+  drifts down to 1.5, and the late-2026 crash then counts as a gain in BTC.
+
+The position measure stays the optimisation basis: the staked share is outside the pool's settings, and it scales
+every setting alike.

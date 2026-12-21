@@ -48,7 +48,7 @@ OUT = RES / f"walkforward{TAG}"
 TAPE_END = 1796500800  # 2026-12-05 20:00, the end of the scans' real tape
 VOTE_S = 7 * 86400
 DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,"
-        "relev_fee,hold_gap,hold_up,A")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
+        "relev_fee,hold_gap,hold_up,A,capture")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
 A_RAMP_S = 7 * 86400  # the ramp to a new year's A, from 1 January
 PATIENCE = 15  # a search ends once its best has not improved for this many generations (at most --gens)
 # the objective (user, 2026-12-19): the holder outcome a:w:k:share:kg:g0 (optimize.py --holder) -- the mean of the worst
