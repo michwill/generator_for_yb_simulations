@@ -222,3 +222,33 @@ Our 1.19 from Dec 18 2022 against Phil's 1.394 is a difference in what is measur
 
 The position measure stays the optimisation basis: the staked share is outside the pool's settings, and it scales
 every setting alike.
+
+## The chain with on-chain arbitrage and the capture searched, 2020 to 2023 (stopped 2026-12-21)
+
+Entry 0, newest report, $1.20 gas; capture searched (H1 2020 0 .. 0.99, then capped at 0.9); otherwise the holder
+objective R as before. Launched 12:24 UTC, restarted from H2 2020 at 13:06 with the cap, stopped 19:24 UTC in the H1
+2024 search. Real tape, APY at fundamental value annualised over each half-year:
+
+| half-year | capture | fee | pick APY | worst week | 60-day windows <= 0 | live APY | live TRD at the end |
+|---|---|---|---|---|---|---|---|
+| H1 2020 | 0.56 | 180 bp | 14.4% | 3.8% | 35% | 21.1% | 1.0% |
+| H2 2020 | 0.68 | 188 bp | 1.7% | 0.0% | 14% | 2.8% | 46.5% |
+| H1 2021 | 0.57 | 153 bp | 3.8% | 0.1% | 0% | 0.2% | 50.0% |
+| H2 2021 | 0.77 | 152 bp | -4.2% | 0.8% | 81% | -0.8% | 57.9% |
+| H1 2022 | 0.77 (kept) | 152 bp | 6.2% | 0.7% | 39% | 0.1% | 21.7% |
+| H2 2022 | 0.03 | 166 bp | 1.7% | 0.0% | 41% | 0.8% | 9.7% |
+| H1 2023 | 0.13 | 189 bp | -8.0% | 0.1% | 59% | 0.4% | 37.2% |
+| H2 2023 | 0.13 (kept) | 189 bp | 2.9% | 0.0% | 39% | -0.9% | 49.2% |
+
+- Compounded +8.8% over four years with the pool on the price at every half-year's end; live +11.5% at fundamental
+  value but 49% TRD at the end of 2023. The picks' gm60 is 0 in seven of eight half-years.
+- User: zero TRD bought with zero yield is not an acceptable compromise; the chain stopped. Next: TRD as a soft limit,
+  optimise gm60 less expenses or the net, first on selected half-years.
+- TRD near zero is real, not a missing-sample artefact: TRD is quadratic in the scale-to-price gap (a 2% gap is a
+  0.01-0.04% TRD); on the H1 2021 F4 paths the median worst-week gap was ~2%, and every path had TRD samples.
+- Capture: F4 slices of each pick (results/walkforward/capture-slice-<half>/slice.txt) show the mean APY rising with
+  the capture in 2020 and H2 2022 (+2.9 pt at 0.99 in H2 2022), peaking near 0.8 in 2021-22 and falling in 2023; the
+  weekly TRD rises with it in every half-year, so R never preferred 0.99. On the real tape the APY is chaotic at
+  about +/-1 pt (a 0.0001 change of the capture moved real H1 2021 from 3.8% to 4.7%); real-tape slices with their
+  noise bands are in results/walkforward/capture-evidence-real-<half>/slice.txt.
+- The fee pinned at 180-190 bp (the range's top) in four of eight half-years.
