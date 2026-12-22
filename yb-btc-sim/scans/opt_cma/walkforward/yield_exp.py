@@ -12,6 +12,8 @@ choice on the real half-year from the chain's real state. Objectives (optimize.y
   gwk    per path gm60 less the peg expense - 0.1 x the worst week's TRD, the mean over paths; re-attachment required:
          at most 10% of paths without a day of mean TRD <= 0.25% (~a 5% gap) in the last 90 days, 1 point per 1% beyond
   gmean  the same with 0.3 x the window's mean TRD instead of the worst week
+  gexit  (G) the worst-35% mean over paths of the exit value: net yield x (1 - TRD at the window's end), what a holder
+         withdrawing at the end gets (user, 2026-12-22, after re-scoring the pick tables)
   nmean  the net yield less 0.3 x the window's mean TRD, the same re-attachment requirement (user, 2026-12-21: crashes
          like COVID's and Terra's may not be trackable, nor should they be: the average TRD, not the worst)
 
@@ -39,7 +41,8 @@ import walkforward as W  # noqa: E402
 
 OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:0:0:0.05:1",
         "gwk": "gm60_adj:week:0.1:0.0025:0.1:1:0:0", "gmean": "gm60_adj:mean:0.3:0.0025:0.1:1:0:0",
-        "nmean": "net:mean:0.3:0.0025:0.1:1:0:0"}
+        "nmean": "net:mean:0.3:0.0025:0.1:1:0:0",
+        "gexit": "exit:none:0:0.0025:0:0:0:0:0.35"}
 EXP = W.OUT / "yield-exp"
 COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
 

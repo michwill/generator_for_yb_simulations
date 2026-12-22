@@ -242,7 +242,7 @@ def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
 
 
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
-                  "yb_trd_max", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
+                  "yb_trd_max", "yb_trd_final", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
                   "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min",
                   "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
@@ -327,16 +327,17 @@ def holder_value(net: np.ndarray, parts: dict, weights: tuple) -> np.ndarray:
 
 
 def parse_yield(spec: str) -> tuple:
-    """--yield-obj base:trd:k:theta:smax:lamr:cap:lam (yield_values)."""
+    """--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share] (yield_values); share: the mean of the worst `share` of
+    paths instead of all (0 or absent: all)."""
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) != 8 or p[0] not in ("gm60_adj", "net") or p[1] not in ("none", "week", "mean"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam, base gm60_adj|net, trd none|week|mean")
-    return (p[0], p[1], *map(float, p[2:]))
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit") or p[1] not in ("none", "week", "mean"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit, trd none|week|mean")
+    return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
-def yield_values(ext: dict, T: np.ndarray, spec: tuple) -> np.ndarray:
+def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = None) -> np.ndarray:
     """A yield-first objective per candidate (user, 2026-12-21: the holder outcome R bought zero TRD with zero yield;
     "optimise gm60 less expenses or just the net, TRD a soft limit"). Per path: the base (gm60_adj: yb_apy_gm60 less
     the peg expense, a path whose 60-day windows include losing ones near 0, a wiped path -100%; net: the APY less the
@@ -344,8 +345,11 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple) -> np.ndarray:
     the excess over smax of the share of paths that never re-attached in the last 90 days (no day with a mean TRD at
     most theta: about a 5% scale-to-price gap at 0.25%; user: "a requirement to have at least one reattachment in the
     3-month window at the end of 9 months"; lamr 0: none); less lam x the excess of the worst-35% mean weekly TRD over
-    cap (cap 0: none). Wiped paths (wipe) count at their total-loss values."""
-    base, trd, k, theta, smax, lamr, cap, lam = spec
+    cap (cap 0: none). Wiped paths (wipe) count at their total-loss values.
+    exit (objective G, user 2026-12-22: "a fairly simple measure, yet effective"): per path what a holder withdrawing at
+    the window's end gets, the net yield times (1 - TRD at the end), annualised over the window (`days`; default the
+    walk-forward window's); with share 0.35, the mean of the worst 35% of paths."""
+    base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
     pr = nz(col("yb_pressure_frac_avg"))
@@ -356,9 +360,17 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple) -> np.ndarray:
         else:
             a = col("yb_apy")
             b = np.where(np.isfinite(a), np.expm1(np.log1p(np.maximum(a, -0.999999)) - 0.2 * pr), np.nan)
+            if base == "exit":
+                yrs = (days if days is not None else days_of("wf")) / 365.0
+                te = np.clip(np.where(np.isfinite(col("yb_trd_final")), col("yb_trd_final"), 0.0), 0.0, 1.0)
+                b = np.expm1(np.log1p(np.maximum(b, -0.999999)) + np.log(np.maximum(1.0 - te, 1e-9)) / yrs)
+                if "wiped" in ext:
+                    b = np.where(ext["wiped"][:, :, 0] > 0, -1.0, b)
         t = (nz(col("yb_trd_max_7d")) if trd == "week" else
              -np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)) if trd == "mean" else 0.0)
-        V = np.nanmean(b - k * t, axis=0)
+        v = b - k * t
+        V = (np.array([lower_mean(v[:, c], share) for c in range(v.shape[1])]) if share > 0
+             else np.nanmean(v, axis=0))
         if lamr > 0:
             V = V - lamr * np.maximum(0.0, np.mean(nz(col("yb_trd_tail90_min")) > theta, axis=0) - smax)
     if cap > 0:
