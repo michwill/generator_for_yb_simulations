@@ -1,0 +1,108 @@
+diff -ruN a/include/pools/twocrypto_fx/twocrypto.hpp b/include/pools/twocrypto_fx/twocrypto.hpp
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-22 01:54:41.487709743 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-22 01:56:31.383424295 +0100
+@@ -158,6 +158,49 @@
+     // or below it to put the profit into catching up.
+     T detach_gap = Traits::ZERO();
+     T detach_rpf = Traits::ZERO();
++    // Research RPF controller (floating only; off at harvest_gap 0), as the on-chain RPFController (Curve, 2026-12-05,
++    // first on the YB WETH pool: baseline 43%, harvest 0.4%, restore 0.2%, 600 s): with the reserve gap
++    // virtual_price / lp_xcp_profit - 1, RPF is 100% once the gap is >= harvest_gap (all new profit reserved for LPs:
++    // the gap stops growing and re-pegs can only spend it) until it is back at <= restore_gap; then the RPF the pool
++    // would have otherwise (configured, dynamic or the driver's). In between the mode holds. A change waits at least
++    // harvest_period_s after the previous one (the contract's min_change_period); it is decided before each profit
++    // booking from the state before that profit, as a keeper calling update() before the trade would.
++    T harvest_gap = Traits::ZERO();
++    T restore_gap = Traits::ZERO();
++    T harvest_period_s = T(600);
++    bool harvest_on_{false};
++    bool harvest_changed_{false};
++    uint64_t harvest_ts_{0};
++    double harvest_s_{0.0};      // seconds spent in the 100% mode between profit bookings (metric)
++    uint64_t harvest_last_ts_{0};
++    uint64_t harvest_first_ts_{0};
++    // The share of the time between the first and the last profit booking spent in the 100% mode (-1: off or none).
++    double harvest_share() const {
++        if constexpr (std::is_floating_point_v<T>) {
++            if (!(harvest_gap > T(0)) || harvest_last_ts_ <= harvest_first_ts_) return -1.0;
++            return harvest_s_ / static_cast<double>(harvest_last_ts_ - harvest_first_ts_);
++        }
++        return -1.0;
++    }
++    void harvest_step(const T& vp_now) {
++        if constexpr (std::is_floating_point_v<T>) {
++            if (!(harvest_gap > T(0))) return;
++            if (harvest_first_ts_ == 0) harvest_first_ts_ = block_timestamp;
++            if (harvest_last_ts_ > 0 && block_timestamp > harvest_last_ts_ && harvest_on_)
++                harvest_s_ += static_cast<double>(block_timestamp - harvest_last_ts_);
++            harvest_last_ts_ = block_timestamp;
++            bool want = harvest_on_;
++            if (vp_now <= lp_xcp_profit * (T(1) + restore_gap)) want = false;
++            else if (vp_now >= lp_xcp_profit * (T(1) + harvest_gap)) want = true;
++            if (want == harvest_on_) return;
++            if (harvest_changed_ && static_cast<double>(block_timestamp) <
++                                        static_cast<double>(harvest_ts_) + static_cast<double>(harvest_period_s))
++                return;  // too soon
++            harvest_on_ = want;
++            harvest_changed_ = true;
++            harvest_ts_ = block_timestamp;
++        }
++    }
+     // trd_detach > 0 (research; the harness sets it from pool.trd_detach and raises trd_detached_ext while the YB
+     // position's TRD is >= trd_detach with price_scale above the oracle): at a decision that is neither hot nor
+     // gap-detached, the driver then sets RPF 0, so all new profit goes to re-pegging. 0 is off.
+@@ -237,6 +280,7 @@
+     // The share of new profit added to the LP-protected floor at reserve level `level`.
+     T effective_rpf(const T& level) const {
+         if constexpr (std::is_floating_point_v<T>) {
++            if (harvest_gap > T(0) && harvest_on_) return Traits::FEE_PRECISION();  // the RPF controller's 100% mode
+             if (rpf_driver_on() && regime_.rpf >= 0.0) return T(regime_.rpf);  // the RPF driver's current setting
+             if (regime_closed() && gate_static_rpf > T(0)) return reserved_profit_fraction;  // a closed gate: no refill
+         }
+@@ -484,6 +528,12 @@
+         RegimeState regime_{};
+         double profit_sum_{0.0};
+         double profit_rpf_sum_{0.0};
++        bool harvest_on_{false};
++        bool harvest_changed_{false};
++        uint64_t harvest_ts_{0};
++        double harvest_s_{0.0};
++        uint64_t harvest_last_ts_{0};
++        uint64_t harvest_first_ts_{0};
+ 
+         typename PolicyModel<T>::MutableSnapshot policy{};
+     };
+@@ -517,6 +567,12 @@
+         snapshot.regime_ = regime_;
+         snapshot.profit_sum_ = profit_sum_;
+         snapshot.profit_rpf_sum_ = profit_rpf_sum_;
++        snapshot.harvest_on_ = harvest_on_;
++        snapshot.harvest_changed_ = harvest_changed_;
++        snapshot.harvest_ts_ = harvest_ts_;
++        snapshot.harvest_s_ = harvest_s_;
++        snapshot.harvest_last_ts_ = harvest_last_ts_;
++        snapshot.harvest_first_ts_ = harvest_first_ts_;
+         snapshot.policy = policy.mutable_snapshot();
+         return snapshot;
+     }
+@@ -549,6 +605,12 @@
+         regime_ = snapshot.regime_;
+         profit_sum_ = snapshot.profit_sum_;
+         profit_rpf_sum_ = snapshot.profit_rpf_sum_;
++        harvest_on_ = snapshot.harvest_on_;
++        harvest_changed_ = snapshot.harvest_changed_;
++        harvest_ts_ = snapshot.harvest_ts_;
++        harvest_s_ = snapshot.harvest_s_;
++        harvest_last_ts_ = snapshot.harvest_last_ts_;
++        harvest_first_ts_ = snapshot.harvest_first_ts_;
+         policy.restore_mutable(snapshot.policy);
+     }
+ 
+@@ -1672,6 +1734,7 @@
+                 T baseline = Traits::max(old_xcp_profit, Traits::PRECISION());
+                 T d_profit = (xcp_profit > baseline) ? (xcp_profit - baseline) : Traits::ZERO();
+                 // Research: dynamic RPF from the reserve level before this profit (the configured RPF without a reserve)
++                harvest_step(old_virtual_price);  // the RPF controller's update(), before this profit (off by default)
+                 const T rpf = effective_rpf(reserve_level_at(old_virtual_price));
+                 if constexpr (std::is_floating_point_v<T>) {
+                     if (d_profit > T(0)) {

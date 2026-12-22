@@ -1,0 +1,151 @@
+diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-22 01:56:31.363848079 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-22 01:56:31.377196338 +0100
+@@ -1380,6 +1380,7 @@
+         result.pool_regime_closed_share = yb_2l_on ? yb->reserve.closed_share() : -1;
+         result.pool_shock_count = pool.shock_count();
+         result.pool_rpf_profit_avg = pool.rpf_profit_avg();
++        result.pool_harvest_share = pool.harvest_share();
+         result.pool_detached_share = yb_2l_on ? yb->reserve.detached_share() : -1;
+         result.yb_trd_avg = yb_2l_on ? yb->trd.avg() : -1;
+         result.yb_trd_signed_avg = yb_2l_on ? yb->trd.signed_avg() : -2;
+diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-22 01:56:31.364008979 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-22 01:56:31.378903050 +0100
+@@ -656,6 +656,7 @@
+     double pool_shock_count{-1.0};          // shocks the research shock gate saw (-1: no shock gate)
+     double pool_rpf_profit_avg{-1.0};       // the RPF applied to new profit, weighted by that profit (-1: none)
+     double pool_detached_share{-1.0};       // share of time the RPF driver counts the pool as detached (-1: off)
++    double pool_harvest_share{-1.0};        // share of time the RPF controller holds RPF at 100% (-1: off)
+     // Temporary redemption discount, 1 - market-marked / fundamental value (harness/yb_trd.hpp): the time average of
+     // log(1 - TRD) (TRD clipped at 0), of TRD clipped and signed, its maximum and its value at the end.
+     double yb_trd_log_avg{1.0};
+diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-22 01:54:41.486990237 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-22 02:08:39.143380241 +0100
+@@ -127,6 +127,7 @@
+     double pool_shock_count{-1.0};
+     double pool_rpf_profit_avg{-1.0};
+     double pool_detached_share{-1.0};
++    double pool_harvest_share{-1.0};
+     double yb_trd_log_avg{1.0};
+     double yb_trd_avg{-1.0};
+     double yb_trd_signed_avg{-2.0};
+@@ -363,6 +364,16 @@
+                 throw std::invalid_argument("the research reserve is floating-point only");
+             }
+         }
++        // The RPF controller (research): on with or without a reserve or the RPF driver (the live pool has neither).
++        if (pool_init.harvest_gap > T(0)) {
++            if constexpr (std::is_floating_point_v<T>) {
++                pool.harvest_gap = pool_init.harvest_gap;
++                pool.restore_gap = pool_init.restore_gap;
++                pool.harvest_period_s = pool_init.harvest_period_s;
++            } else {
++                throw std::invalid_argument("the RPF controller is floating-point only");
++            }
++        }
+ 
+         result.initial_virtual_price = pool.virtual_price;
+         result.initial_lp_xcp_profit = pool.lp_xcp_profit;
+@@ -429,6 +440,7 @@
+         result.pool_regime_closed_share = loop_result.pool_regime_closed_share;
+         result.pool_shock_count = loop_result.pool_shock_count;
+         result.pool_rpf_profit_avg = loop_result.pool_rpf_profit_avg;
++        result.pool_harvest_share = loop_result.pool_harvest_share;
+         result.pool_detached_share = loop_result.pool_detached_share;
+         result.yb_trd_log_avg = loop_result.yb_trd_log_avg;
+         result.yb_trd_avg = loop_result.yb_trd_avg;
+diff -ruN a/cpp/include/pools/pool_config_parse.hpp b/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-22 01:54:41.486191940 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-22 01:56:31.382239099 +0100
+@@ -304,7 +304,7 @@
+             "shock_k", "shock_follow", "shock_hold", "shock_quiet", "gate_static_rpf",
+             "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
+             "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape", "hold_ramp", "hold_ramp_down",
+-            "hold_enable"
++            "hold_enable", "harvest_gap", "restore_gap", "harvest_period_s"
+         },
+         "pool override"
+     );
+@@ -419,6 +419,12 @@
+     if (auto* v = pool.if_contains("reserve_seed")) out_pool.reserve_seed = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("detach_gap")) out_pool.detach_gap = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("detach_rpf")) out_pool.detach_rpf = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("harvest_gap")) out_pool.harvest_gap = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("restore_gap")) out_pool.restore_gap = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("harvest_period_s")) out_pool.harvest_period_s = parse_plain_real<T>(*v);
++    if (!(out_pool.harvest_gap >= T(0) && out_pool.restore_gap >= T(0) && out_pool.harvest_period_s >= T(0) &&
++          (out_pool.harvest_gap == T(0) || out_pool.restore_gap < out_pool.harvest_gap)))
++        throw std::runtime_error("harvest_gap, restore_gap and harvest_period_s must be >= 0, restore_gap < harvest_gap");
+     if (auto* v = pool.if_contains("trd_detach")) out_pool.trd_detach = parse_plain_real<T>(*v);
+     if (!(out_pool.trd_detach >= T(0) && out_pool.trd_detach < T(1))) throw std::runtime_error("trd_detach must be in [0, 1)");
+     if (auto* v = pool.if_contains("hold_gap")) out_pool.hold_gap = parse_plain_real<T>(*v);
+@@ -535,6 +541,9 @@
+         HoldRamp = 1ull << 47,
+         HoldRampDown = 1ull << 48,
+         HoldEnable = 1ull << 49,
++        HarvestGap = 1ull << 50,
++        RestoreGap = 1ull << 51,
++        HarvestPeriodS = 1ull << 52,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -612,6 +621,9 @@
+         if (pool_fields & ReserveSeed) target_pool.reserve_seed = pool.reserve_seed;
+         if (pool_fields & DetachGap) target_pool.detach_gap = pool.detach_gap;
+         if (pool_fields & DetachRpf) target_pool.detach_rpf = pool.detach_rpf;
++        if (pool_fields & HarvestGap) target_pool.harvest_gap = pool.harvest_gap;
++        if (pool_fields & RestoreGap) target_pool.restore_gap = pool.restore_gap;
++        if (pool_fields & HarvestPeriodS) target_pool.harvest_period_s = pool.harvest_period_s;
+ 
+         if (cost_fields & ArbFeeBps) target_costs.arb_fee_bps = costs.arb_fee_bps;
+         if (cost_fields & GasCoin0) target_costs.gas_coin0 = costs.gas_coin0;
+@@ -704,6 +716,9 @@
+     if (has("reserve_seed")) out.pool_fields |= PoolOverride<T>::ReserveSeed;
+     if (has("detach_gap")) out.pool_fields |= PoolOverride<T>::DetachGap;
+     if (has("detach_rpf")) out.pool_fields |= PoolOverride<T>::DetachRpf;
++    if (has("harvest_gap")) out.pool_fields |= PoolOverride<T>::HarvestGap;
++    if (has("restore_gap")) out.pool_fields |= PoolOverride<T>::RestoreGap;
++    if (has("harvest_period_s")) out.pool_fields |= PoolOverride<T>::HarvestPeriodS;
+ 
+     if (auto* costs = pool_entry.if_contains("costs"); costs != nullptr) {
+         const auto& co = costs->as_object();
+diff -ruN a/cpp/include/pools/pool_init.hpp b/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-22 01:54:41.486243450 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-22 01:56:31.380480040 +0100
+@@ -132,6 +132,11 @@
+     // sets detach_rpf, hot or calm.
+     T detach_gap{T(0)};
+     T detach_rpf{T(0)};
++    // The RPF controller (research, off at harvest_gap 0): RPF 100% from a reserve gap vp / lp_xcp_profit - 1 >=
++    // harvest_gap until it is back at <= restore_gap; a change at most every harvest_period_s (twocrypto.hpp).
++    T harvest_gap{T(0)};
++    T restore_gap{T(0)};
++    T harvest_period_s{T(600)};
+     // RPF 0 while the YB position's TRD is >= trd_detach with price_scale above the oracle, unless the driver's regime
+     // is hot (research; needs the driver on; checked on the hourly valuation clock). 0 is off.
+     T trd_detach{T(0)};
+diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-22 01:56:31.364150585 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-22 01:56:31.372181773 +0100
+@@ -233,6 +233,7 @@
+     m["pool_regime_closed_share"] = res.pool_regime_closed_share;
+     m["pool_shock_count"] = res.pool_shock_count;
+     m["pool_rpf_profit_avg"] = res.pool_rpf_profit_avg;
++    m["pool_harvest_share"] = res.pool_harvest_share;
+     m["pool_detached_share"] = res.pool_detached_share;
+     m["yb_trd_log_avg"] = res.yb_trd_log_avg;
+     m["yb_trd_avg"] = res.yb_trd_avg;
+diff -ruN a/cpp/src/main.cpp b/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-22 01:56:31.364314992 +0100
++++ b/cpp/src/main.cpp	2026-12-22 01:56:31.373860300 +0100
+@@ -140,7 +140,7 @@
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",
+     "yb_final_growth", "yb_fee",
+     "yb_releverage_trades",
+-    "yb_levamm_profit_coin0", "yb_touch_fires", "pool_rpf_profit_avg", "pool_detached_share",
++    "yb_levamm_profit_coin0", "yb_touch_fires", "pool_rpf_profit_avg", "pool_detached_share", "pool_harvest_share",
+     "elapsed_ms", "total_notional_coin0", "lp_fee_coin0", "arb_pnl_coin0",
+     "fee_capture_rate", "donations", "donation_coin0_total", "tvl_growth", "pool_nav_vs_hold", "supply_ratio",
+     "early_stop_ts",

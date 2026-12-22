@@ -90,6 +90,18 @@ def policy_of(cands: list[dict]) -> dict | None:
     return None
 
 
+def with_harvest(cands: list[dict]) -> list[dict]:
+    """With a walk-forward spec's "harvest": [harvest_gap, restore_gap, period_s] (user, 2026-12-22), every candidate,
+    live included, runs under the on-chain RPF controller (pool.harvest_gap ...; patches/twocrypto-rpf-harvest.patch:
+    RPF 100% from a reserve gap vp / lp_xcp_profit - 1 >= harvest_gap until <= restore_gap, the candidate's own RPF
+    otherwise). Needs an evaluator built with that patch (the spec's "evaluator")."""
+    h = (GEN.get("wf") or {}).get("harvest") if GEN.get("source") == "wf" else None
+    if not h:
+        return cands
+    keys = {"pool.harvest_gap": float(h[0]), "pool.restore_gap": float(h[1]), "pool.harvest_period_s": float(h[2])}
+    return [{**c, **keys} for c in cands]
+
+
 def padded(cands: list[dict]) -> list[dict]:
     """The candidates with the same keys, as fxopt's mapping axis needs: a policy parameter one of them leaves out at
     the policy's default (vol_lean's own ones: elasticity 0, so report_lean exactly)."""
@@ -201,7 +213,8 @@ def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: in
         elif key == "evaluator":
             line = f'evaluator = "{WRAPPER}"'
         elif key == "metric_fields":
-            line = "metric_fields = [" + ", ".join(f'"{m}"' for m in OPT_METRICS) + "]"
+            extra = ["pool_harvest_share"] if (GEN.get("wf") or {}).get("harvest") and GEN.get("source") == "wf" else []
+            line = "metric_fields = [" + ", ".join(f'"{m}"' for m in OPT_METRICS + extra) + "]"
         elif key == "workers":
             line = f"workers = {workers}"
         elif key == "yb_cash_multiplier" and section == "[session]":
@@ -210,7 +223,7 @@ def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: in
             line = f"batch_size = {max(8, 16 * workers)}"  # keep them busy (8 left 10 evaluators half idle)
         out.append(line)
     cands = "[" + ", ".join("{ " + ", ".join(f'"{k}" = {float(v)!r}' for k, v in c.items()) + " }"
-                            for c in padded(GEN["candidates"])) + "]"
+                            for c in padded(with_harvest(GEN["candidates"]))) + "]"
     out += ["", "[candidate.axes]", f'"{CAND_AXIS}" = {cands}']
     if GEN["fees"]:  # none: every candidate carries its own base fee (optimize.py --fee-mode searched)
         out.append(f'"{FEE_KEY}" = {[float(f) for f in GEN["fees"]]}')
@@ -301,7 +314,7 @@ def run_one(task: tuple[int, int, int]) -> str:
     n, k = len(GEN["candidates"]), max(1, len(GEN["fees"]))
     swap = bool(GEN["fees"]) and sorted([CAND_AXIS, FEE_KEY])[0] != CAND_AXIS  # fxopt orders the axes by name
     grid = lambda a: (np.asarray(a, float).reshape(k, n).T if swap else np.asarray(a, float).reshape(n, k))  # noqa: E731
-    res = {name: grid(m[name]) for name in OPT_METRICS if name in m}
+    res = {name: grid(m[name]) for name in OPT_METRICS + ["pool_harvest_share"] if name in m}
     if GEN["source"] == "wf":  # the reserve the path inherits (optimize.floor_apy: the net floor's endowment)
         import wf_paths
         res["pool_reserve_start"] = np.full((n, k), wf_paths.start_reserve(GEN["wf"], i))
@@ -371,7 +384,8 @@ def main() -> None:
         out_dir = Path(out)
         out_dir.mkdir(parents=True, exist_ok=True)
         JOBS.append({"gen": gen, "out": out_dir, "policy": policy, "file": Path(gen_file),
-                     "wrapper": evaluator_wrapper(Path(policy["evaluator"]) if policy else EVALUATOR),
+                     "wrapper": evaluator_wrapper(Path(policy["evaluator"]) if policy else
+                                                  Path((gen.get("wf") or {}).get("evaluator") or EVALUATOR)),
                      "ids": [i for i in parse_ids(ids) if not (out_dir / f"{i:04d}.npz").exists()]})
     if any(job["gen"]["source"] in ("f4", "genay", "scen") for job in JOBS):
         LIB = Library.load(WIN)  # before forking: the workers share it

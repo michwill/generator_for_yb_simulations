@@ -32,6 +32,10 @@
 #   patches/harness-yb-gap-tail.patch  yb_gap_tail90_avg / yb_lag_tail90_avg / yb_lag_tail90_min: the mean
 #                                      |log(price_scale / price)|, the mean max(0, log(price / price_scale)) and that
 #                                      lag's lowest daily mean over the last 90 days (did the scale ever catch up?)
+#   patches/twocrypto-rpf-harvest.patch, harness-yb-rpf-harvest.patch  pool.harvest_gap / restore_gap /
+#                                      harvest_period_s: the on-chain RPF controller (RPF 100% from a reserve gap
+#                                      vp / lp_xcp_profit - 1 >= harvest_gap until <= restore_gap), pool_harvest_share
+#                                      (off at harvest_gap 0, as before)
 #   patches/harness-yb-debt-ratio.patch  yb_debt_ratio_max: the highest LevAMM debt / collateral value at the LP oracle
 #                                      (hourly and at each fire); at 2x the quadratic's zero-value point is 9/16, where
 #                                      x0 switches root and a detached pool's LevAMM can be drained (user, 2026-12-20)
@@ -43,6 +47,9 @@
 # are copied to build/twocrypto-install and patched; the harness sources to build/curve-fx-arb-harness, patched and
 # built there against that copy.
 #   scripts/build_pressure_evaluator.sh [CURVE_FX_SIM]   (default: ./curve-fx-sim)
+# Optional environment: BUILD_ROOT (default ./build: another tree leaves the evaluators in use alone), POLICIES (default
+# all four), BUILD_SUFFIX (appended to each evaluator's directory, so its wrapper, named after that directory, does not
+# replace a running scan's).
 #   -> build/curve-fx-arb-harness/build/report-lean/arb_evaluator_f64, build/curve-fx-arb-harness/build/rate-lean/...,
 #      build/curve-fx-arb-harness/build/lag-lean/...
 # With the reserve off (the default) the patches only add metrics (yb_pressure_*, yb_trd_*, pool_reserve_*); every
@@ -51,10 +58,13 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 cfs=$(realpath "${1:-$here/curve-fx-sim}")
-src=$here/build/curve-fx-arb-harness
+BUILD_ROOT=${BUILD_ROOT:-$here/build}
+POLICIES=${POLICIES:-report_lean rate_lean lag_lean vol_lean}
+BUILD_SUFFIX=${BUILD_SUFFIX:-}
+src=$BUILD_ROOT/curve-fx-arb-harness
 tc=$cfs/twocrypto-cpp
 [ -d "$tc/_install" ] || { echo "no twocrypto-cpp install at $tc/_install: build twocrypto-cpp first" >&2; exit 1; }
-tci=$here/build/twocrypto-install
+tci=$BUILD_ROOT/twocrypto-install
 rm -rf "$src" "$tci"
 mkdir -p "$src" "$tci"
 rsync -a "$tc/_install/" "$tci/"
@@ -67,6 +77,7 @@ patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-ramp.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-ramp2.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-enable.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-a-ramp.patch"
+patch -d "$tci" -p1 -s < "$here/patches/twocrypto-rpf-harvest.patch"
 cp "$here/policies/"*.hpp "$tci/include/pools/twocrypto_fx/policies/"
 rsync -a --exclude build --exclude .git "$cfs/curve-fx-arb-harness/" "$src/"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"
@@ -86,9 +97,10 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd-tail.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-trd-tail-min.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-gap-tail.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-debt-ratio.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-rpf-harvest.patch"
 build=""
-for pol in report_lean rate_lean lag_lean vol_lean; do
-  dir=$src/build/${pol/_/-}
+for pol in $POLICIES; do
+  dir=$src/build/${pol/_/-}$BUILD_SUFFIX
   build="$build${build:+ && }cmake -S $src -B $dir -DCMAKE_BUILD_TYPE=Release -DCURVE_FX_NATIVE_TUNING=OFF \
     -DCURVE_FX_ENABLE_IPO=OFF -DCMAKE_PREFIX_PATH=$tci -DPOLICY_ID=$pol \
     -DPOLICY_HEADER_PATH=$tci/include/pools/twocrypto_fx/policies/$pol.hpp > $src/build-config-$pol.log \
@@ -99,4 +111,4 @@ if [ -e /etc/NIXOS ]; then
 else
   bash -c "set -euo pipefail; $build"
 fi
-echo "evaluators: $src/build/report-lean/arb_evaluator_f64 $src/build/rate-lean/arb_evaluator_f64 $src/build/lag-lean/arb_evaluator_f64 $src/build/vol-lean/arb_evaluator_f64"
+echo "evaluators:"; for pol in $POLICIES; do echo "  $src/build/${pol/_/-}$BUILD_SUFFIX/arb_evaluator_f64"; done

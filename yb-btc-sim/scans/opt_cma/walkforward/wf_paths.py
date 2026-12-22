@@ -167,7 +167,7 @@ def start_reserve(wf: dict, i: int) -> float:
     """The holders' reserve path i starts with: 1 - lp_xcp_profit / virtual_price of its checkpoint (twocrypto.hpp
     reserve_level(); 0 for a fresh pool). Re-pegs spend virtual_price down towards lp_xcp_profit."""
     state = state_path(wf, i)
-    if not state:
+    if not state or wf.get("reserve_zero"):
         return 0.0
     h = json.loads(Path(state).read_text())["historical_state"]
     vp, lp = float(h["virtual_price"]), float(h["lp_xcp_profit"])
@@ -182,6 +182,10 @@ def carry(wf: dict, i: int, template: Path) -> None:
     if state:
         st = json.loads(Path(state).read_text())
         pool["historical_state"] = st["historical_state"]
+        if wf.get("reserve_zero"):  # no spendable reserve at the start (user, 2026-12-22, to choose the objective: an
+            # inherited reserve flatters whatever spends it): the LP-protected floor at the virtual price, the holders'
+            # value unchanged
+            pool["historical_state"] = {**st["historical_state"], "lp_xcp_profit": st["historical_state"]["virtual_price"]}
         pool["yb_state"] = st["yb_state"]
         m = float(wf.get("cash_topup", 0))
         if m > 0:  # governance keeps the LevAMM's crvUSD allocation ahead of the debt (2026-12-20: the harness only ever

@@ -41,6 +41,13 @@ OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:
         "gwk": "gm60_adj:week:0.1:0.0025:0.1:1:0:0", "gmean": "gm60_adj:mean:0.3:0.0025:0.1:1:0:0",
         "nmean": "net:mean:0.3:0.0025:0.1:1:0:0"}
 EXP = W.OUT / "yield-exp"
+COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
+
+
+def spec(wf: dict) -> dict:
+    """A wf spec under the experiment's conditions (user, 2026-12-22, to choose the objective: every start without a
+    spendable reserve, wf_paths.carry; the on-chain RPF controller on every candidate, evaluate.with_harvest)."""
+    return {**wf, **COND}
 
 
 def log(msg: str) -> None:
@@ -62,7 +69,7 @@ def search(lab: str, obj: str, a) -> str:
     k = [l_ for l_, _ in D].index(lab)
     t = D[k][1]
     a_prev = float(W.candidate(f"wf-fit-{D[k - 1][0]}")[0]["pool.A"]) if k > 0 else None
-    wf = json.loads((W.RES / f"wf-fit-{lab}" / "wf.json").read_text())
+    wf = spec(json.loads((W.RES / f"wf-fit-{lab}" / "wf.json").read_text()))
     (rd / "wf.json").write_text(json.dumps(wf, indent=1))
     sa = W.search_args(a.gens, a_prev)
     for flag in ("--tail-cap-q", "--tail-cap-rel"):  # R's cap relative to live: the objectives carry their own
@@ -114,6 +121,8 @@ def metrics(ext: dict, T: np.ndarray, spec: tuple, holder: tuple, c: int) -> dic
             "trd_mean": float(np.mean(-np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)))),
             "no_reattach": float(np.mean(nz(col("yb_trd_tail90_min")) > spec[3])),
             "wiped": float(np.mean(ext["wiped"][:, c, 0])) if "wiped" in ext else 0.0,
+            "harvest": float(np.nanmean(np.where(col("pool_harvest_share") >= 0, col("pool_harvest_share"), np.nan)))
+            if "pool_harvest_share" in ext and np.any(col("pool_harvest_share") >= 0) else float("nan"),
             "R": float(O.lower_mean(Rp[:, 0], holder[3]))}
 
 
@@ -143,17 +152,17 @@ def pick(lab: str, obj: str, run: str, a) -> dict:
     got = O.evaluate_jobs([(gen, out_d / "eval", parse_ids(a.val_ids), "wf")],
                           Namespace(hosts=a.hosts, procs=a.procs, workers=a.workers, stall=300.0, local=False,
                                     run=f"yx-pick-{obj}-{lab}"), out_d / "logs")[0]
-    A, T, ext = O.summarise(out_d / "eval", got, len(cands), 1, O.days_of("wf"))
+    A, T, ext = O.summarise(out_d / "eval", got, len(cands), 1, O.days_of("wf"), keys=("pool_harvest_share",))
     M = [metrics(ext, T, spec, holder, c) for c in range(len(cands))]
     ch = int(np.argmax([m["objective"] for m in M[:len(best)]]))
     L = [f"{run}: {OBJS[obj]} on {len(got)} pick paths ({a.val_ids})",
          f"{'setting':34s} {'objective':>9s} {'APY':>7s} {'net':>7s} {'gm60 mean':>9s} {'gm60 med':>8s} {'60d<=0':>7s} "
-         f"{'wk tail35':>9s} {'wk mean':>7s} {'TRD mean':>8s} {'no reatt':>8s} {'wiped':>6s} {'R':>8s} | fee  capture"]
+         f"{'wk tail35':>9s} {'wk mean':>7s} {'TRD mean':>8s} {'no reatt':>8s} {'wiped':>6s} {'R':>8s} {'100%RPF':>7s} | fee  capture"]
     for c, (n, m) in enumerate(zip(names, M)):
         L.append(f"{'-> ' if c == ch else '   '}{n[:31]:31s} {m['objective']*100:8.2f}% {m['apy']*100:6.2f}% {m['net']*100:6.2f}% "
                  f"{m['gm60_mean']*100:8.2f}% {m['gm60_med']*100:7.2f}% {m['loss60']*100:6.1f}% {m['wk_tail']*100:8.2f}% "
                  f"{m['wk_mean']*100:6.2f}% {m['trd_mean']*100:7.2f}% {m['no_reattach']*100:7.1f}% {m['wiped']*100:5.1f}% "
-                 f"{m['R']*100:7.2f}% | {cands[c]['policy_params.0']*1e4:.0f} bp {cands[c]['policy_params.1']:.2f}")
+                 f"{m['R']*100:7.2f}% {m['harvest']*100:6.1f}% | {cands[c]['policy_params.0']*1e4:.0f} bp {cands[c]['policy_params.1']:.2f}")
     (out_d / "pick.txt").write_text("\n".join(L) + "\n")
     print("\n".join(L), flush=True)
     (rd / "chosen.json").write_text(json.dumps(best[ch][1]))  # for walkforward.candidate, as the chain's real runs build it
@@ -162,23 +171,27 @@ def pick(lab: str, obj: str, run: str, a) -> dict:
     return res
 
 
-def real(lab: str, obj: str, cand: dict, a) -> dict:
-    """The choice on the real half-year from the chain's real state at `lab` (the pool as R's picks left it)."""
+def real(lab: str, obj: str, cand: dict, a) -> list[dict]:
+    """The choice, the chain's R pick and live on the real half-year from the chain's real state at `lab` (the pool as
+    R's picks left it), under the experiment's conditions."""
     D = W.decisions("2020-01", "2026-07")
     k = [l_ for l_, _ in D].index(lab)
     t, t_end = D[k][1], min(D[k + 1][1] if k + 1 < len(D) else W.TAPE_END, W.TAPE_END)
+    import driver as D_
     wf = {"T0": t, "H": (t_end - t) // 3600, "a_ramp_s": W.A_RAMP_S}
     if k > 0:
         wf.update({"state_file": str(W.OUT / f"wf-real-{D[k - 1][0]}" / "dumps" / f"0000-{t + 60}.json"), **W.CASH})
-    out = W.evaluate(f"{EXP.name}/{obj}-{lab}/real", [cand], wf, [0],
+    r_cand, live = W.candidate(f"wf-fit-{lab}")
+    cands = D_.same_keys([cand, r_cand, live])
+    out = W.evaluate(f"{EXP.name}/{obj}-{lab}/real", cands, spec(wf), [0],
                      Namespace(hosts=a.real_host, procs=1, workers=24, local=False))
-    return real_numbers(out / "0000.npz")
+    return [real_numbers(out / "0000.npz", c) for c in range(3)]
 
 
-def real_numbers(f: Path) -> dict:
+def real_numbers(f: Path, c: int = 0) -> dict:
     z = np.load(f)
-    g = lambda key: float(np.ravel(z[key])[0]) if key in z.files else float("nan")  # noqa: E731
-    return {"apy": g("yb_apy"), "worst_week": g("yb_trd_max_7d"), "trd_max": g("yb_trd_max"), "trd_end": g("yb_trd_final"),
+    g = lambda key: float(np.ravel(z[key])[c]) if key in z.files else float("nan")  # noqa: E731
+    return {"harvest": g("pool_harvest_share"), "reserve0": g("pool_reserve_start"), "apy": g("yb_apy"), "worst_week": g("yb_trd_max_7d"), "trd_max": g("yb_trd_max"), "trd_end": g("yb_trd_final"),
             "trd_mean": -float(np.expm1(min(g("yb_trd_log_avg"), 0.0))), "gm60": g("yb_apy_gm60"),
             "loss60": g("yb_apy_gm60_floor_share"), "worst60": g("yb_apy_gm60_worst")}
 
@@ -196,9 +209,22 @@ def main() -> None:
     ap.add_argument("--search-ids", default="1-2000")
     ap.add_argument("--val-ids", default="6001-10000")
     ap.add_argument("--prefix", default="yx")
+    ap.add_argument("--reserve-zero", action="store_true", help="every start without a spendable reserve")
+    ap.add_argument("--harvest", default="", help="harvest_gap:restore_gap:period_s, the on-chain RPF controller on every "
+                    "candidate (e.g. 0.004:0.002:600, the YB WETH pool's)")
+    ap.add_argument("--evaluator", default="", help="an evaluator built with the RPF controller patch (needed with --harvest)")
     a = ap.parse_args()
     global EXP
     EXP = W.OUT / ("yield-exp" if a.prefix == "yx" else f"yield-exp-{a.prefix}")  # a test run's own outputs
+    if a.reserve_zero:
+        COND["reserve_zero"] = True
+    if a.harvest:
+        if not a.evaluator:
+            raise SystemExit("--harvest needs --evaluator (built with patches/*rpf-harvest.patch)")
+        COND["harvest"] = [float(x) for x in a.harvest.split(":")]
+    if a.evaluator:
+        COND["evaluator"] = a.evaluator
+    log(f"conditions: {COND or 'none'}")
     for lab in a.labs.split(","):
         for obj in a.objs.split(","):
             done_ = (EXP / "summary.txt").read_text().splitlines() if (EXP / "summary.txt").exists() else []
@@ -209,14 +235,13 @@ def main() -> None:
             p = pick(lab, obj, run, a)
             log(f"{run}: the real half-year with {p['name']}")
             cand, _ = W.candidate(run)
-            r = real(lab, obj, cand, a)
-            rr = real_numbers(W.OUT / f"wf-real-{lab}" / "eval" / "0000.npz")
-            rl = real_numbers(W.OUT / f"live-real-{lab}" / "eval" / "0000.npz")
+            r, rr, rl = real(lab, obj, cand, a)
             f = p["forecast"]
             line = (f"{lab} {obj:6s} | forecast: APY {f['apy']:6.2%} net {f['net']:6.2%} gm60 mean {f['gm60_mean']:5.2%} "
                     f"60d<=0 {f['loss60']:5.1%} wk tail {f['wk_tail']:5.1%} no-reattach {f['no_reattach']:5.1%} | "
-                    f"real: APY {r['apy']:6.2%} worst wk {r['worst_week']:5.1%} TRD end {r['trd_end']:6.2%} gm60 {r['gm60']:6.2%} "
-                    f"60d<=0 {r['loss60']:5.1%} | R pick real APY {rr['apy']:6.2%} wk {rr['worst_week']:5.1%} 60d<=0 {rr['loss60']:5.1%}"
+                    f"wiped {f['wiped']:4.1%} | real: APY {r['apy']:6.2%} worst wk {r['worst_week']:5.1%} peak TRD {r['trd_max']:5.1%} "
+                    f"TRD end {r['trd_end']:6.2%} gm60 {r['gm60']:6.2%} 60d<=0 {r['loss60']:5.1%} worst 60d {r['worst60']:6.1%} "
+                    f"at 100% RPF {r['harvest']:5.1%} | R pick real APY {rr['apy']:6.2%} wk {rr['worst_week']:5.1%} 60d<=0 {rr['loss60']:5.1%}"
                     f" | live real APY {rl['apy']:6.2%} wk {rl['worst_week']:5.1%} | fee {cand['policy_params.0']*1e4:.0f} bp "
                     f"capture {cand['policy_params.1']:.2f}")
             with open(EXP / "summary.txt", "a") as fh:
