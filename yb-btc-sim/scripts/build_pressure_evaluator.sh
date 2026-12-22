@@ -36,6 +36,9 @@
 #                                      harvest_period_s: the on-chain RPF controller (RPF 100% from a reserve gap
 #                                      vp / lp_xcp_profit - 1 >= harvest_gap until <= restore_gap), pool_harvest_share
 #                                      (off at harvest_gap 0, as before)
+#   patches/twocrypto-a-ramp-d.patch  the stored D re-solved at the current A whenever an A ramp moves A, so every
+#     quote (get_dy, the arbitrageur's get_p and newton_y, lp_price_at) sees the invariant on-chain views re-solve
+#     while A ramps; before it the quotes read D at the old A, no arbitrage traded during or after a ramp
 #   patches/harness-yb-debt-ratio.patch  yb_debt_ratio_max: the highest LevAMM debt / collateral value at the LP oracle
 #                                      (hourly and at each fire); at 2x the quadratic's zero-value point is 9/16, where
 #                                      x0 switches root and a detached pool's LevAMM can be drained (user, 2026-12-20)
@@ -78,6 +81,7 @@ patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-ramp2.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-hold-enable.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-a-ramp.patch"
 patch -d "$tci" -p1 -s < "$here/patches/twocrypto-rpf-harvest.patch"
+patch -d "$tci" -p1 -s < "$here/patches/twocrypto-a-ramp-d.patch"
 cp "$here/policies/"*.hpp "$tci/include/pools/twocrypto_fx/policies/"
 rsync -a --exclude build --exclude .git "$cfs/curve-fx-arb-harness/" "$src/"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pressure.patch"

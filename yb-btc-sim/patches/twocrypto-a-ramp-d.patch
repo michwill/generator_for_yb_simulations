@@ -1,0 +1,28 @@
+--- a/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-22 23:33:24.942038122 +0100
++++ b/include/pools/twocrypto_fx/twocrypto.hpp	2026-12-22 23:34:01.970394461 +0100
+@@ -249,6 +249,7 @@
+     }
+     void apply_A_ramp() {
+         if (A_ramp_t1 == 0) return;
++        const T A_before = A;
+         if (block_timestamp >= A_ramp_t1) {
+             A = A_ramp_A1;
+         } else if (block_timestamp > A_ramp_t0) {  // vy _A_gamma: (A0 t2 + A1 t0) / t1, times from the ramp's start
+@@ -258,6 +259,17 @@
+             A = A_ramp_A0;
+         }
+         policy.config.A = A;
++        // The stored D on the invariant at the current A, on the current balances, whenever the ramp moves A
++        // (2026-12-22). On chain every operation and every view (TwocryptoView get_dy, calc_token_amount) re-solves D
++        // at the ramping A, while the simulator's quotes (get_dy, the arbitrageur's get_p and newton_y, lp_price_at)
++        // read the stored D: with D left at the old A they priced every trade wrong for the whole ramp, no arbitrage
++        // traded, and after the ramp no operation re-solved it (the G walk-forward's H2 2023: the pool's price drifted
++        // to $32,934 and froze there for six weeks against a $29-31k market). The operations' own re-solve while A
++        // ramps (exchange, add, the fixed-out withdrawal) is then a no-op. On the block the ramp ends D is re-solved at
++        // the final A once; it can lower the virtual price there, as the ramp's last operations would on chain (the
++        // float pool checks vp against vp_preop only; the uint256 cached-vp check skips ramps).
++        if (A != A_before && totalSupply > Traits::ZERO() && D > Traits::ZERO())
++            D = Ops::newton_D(A, gamma, _xp(balances, cached_price_scale), D);
+     }
+     // Profit-weighted RPF (floating only): sums of new profit and of new profit x the RPF applied to it.
+     double profit_sum_{0.0};
