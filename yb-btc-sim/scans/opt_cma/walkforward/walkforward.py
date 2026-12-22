@@ -71,6 +71,20 @@ MIN_GENS = int(os.environ.get("WF_MIN_GENS", "40"))
 # its crvUSD re-levering through the H2 2020 rally and from then on could not re-lever after any rise)
 CASH_TOPUP = float(os.environ.get("WF_CASH_TOPUP", "1000"))  # user: unlimited (evaluate.YB_CASH for fresh pools)
 CASH = {"cash_topup": CASH_TOPUP} if CASH_TOPUP > 0 else {}
+# The objective (user, 2026-12-22, after the comparison of results/walkforward/yield-exp-yz: "switch the chain to G"):
+# WF_OBJECTIVE=gexit searches and picks by G (optimize.yield_values: the worst-35% mean over paths of the exit value, net
+# yield x (1 - TRD at the window's end)), the pick the best of the search's six best distinct settings on the pick
+# paths (as walkforward/yield_exp.py); unset: the holder outcome R and finalists.py, as before.
+YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35"}.get(os.environ.get("WF_OBJECTIVE", ""), "")
+# The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
+# WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
+COND: dict = {}
+if os.environ.get("WF_HARVEST"):
+    COND["harvest"] = [float(x) for x in os.environ["WF_HARVEST"].split(":")]
+    if not os.environ.get("WF_EVALUATOR"):
+        raise SystemExit("WF_HARVEST needs WF_EVALUATOR (an evaluator built with patches/*rpf-harvest.patch)")
+if os.environ.get("WF_EVALUATOR"):
+    COND["evaluator"] = os.environ["WF_EVALUATOR"]
 FLOOR_RESERVE = os.environ.get("WF_FLOOR_RESERVE", "0") == "1"  # off: on H1 2023 it rescues only the frozen settings (notes)
 # the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's
 # settings); the paths are still generated to a year (gen_end), so a shorter fit slices the same paths
@@ -198,7 +212,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
     y = datetime.fromtimestamp(t, timezone.utc).year
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
     if prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
-        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF}
+        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None:
@@ -208,19 +222,67 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
     else:
         cut = t - VOTE_S
         wf = {"cut": cut, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH}
+              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):
         log(f"{run}: search")
-        py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *search_args(a.gens, a_prev), *common], e,
-           rd / "driver.log")
+        sa = search_args(a.gens, a_prev)
+        if YIELD_OBJ:  # G in R's place; R's tail cap (relative to live) dropped, as in the comparison
+            for flag in ("--tail-cap-q", "--tail-cap-rel"):
+                i = sa.index(flag)
+                del sa[i:i + 2]
+            sa += ["--yield-obj", YIELD_OBJ]
+        py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *sa, *common], e, rd / "driver.log")
     log(f"{run}: pick on {a.val_ids}")
+    if YIELD_OBJ:
+        g_pick(run, a)
+        return run
     inc = (["--incumbent-run", f"wf{TAG}-fit-{prev}", "--incumbent-margin", str(INC_MARGIN)]
            if prev is not None and INC_MARGIN >= 0 else [])
     py("finalists.py", ["--run", run, "--ids", a.val_ids, "--min-net", str(MIN_NET), "--tail-cap-rel", str(CAP_REL),
                         "--tol-net", str(TOL_NET), *inc, *common], e, rd / "finalists.log")
     return run
+
+
+def g_pick(run: str, a) -> None:
+    """The pick by the run's own --yield-obj (G): the search's six best distinct settings (yield_exp.distinct_best) and
+    live on the pick paths, the best of the six; its coordinates into chosen.json, the table into pick.txt."""
+    import driver as D_
+    import optimize as O
+    import yield_exp as Y
+    from runner import parse_ids
+    from space import FEE_KEY, LIVE_FEE, run_candidate, run_live
+    rd = RES / run
+    if (rd / "chosen.json").exists():
+        return
+    cfg = json.loads((rd / "config.json").read_text())
+    spec, holder = O.parse_yield(cfg["yield_obj"]), tuple(map(float, cfg["holder"].split(":")))
+    best = Y.distinct_best(rd, 6)
+    live = {**run_live(cfg), **D_.OFF, FEE_KEY: LIVE_FEE}
+    cands = [{**live, **run_candidate(cfg, u)} for _, u, _ in best] + [live]
+    d = rd / "pick"
+    d.mkdir(exist_ok=True)
+    gen = d / "gen.json"
+    gen.write_text(json.dumps({"source": "wf", "candidates": cands, "fees": [], "wf": cfg["wf"]}))
+    O.WF.update(cfg["wf"])
+    got = O.evaluate_jobs([(gen, d / "eval", parse_ids(a.val_ids), "wf")],
+                          Namespace(hosts=a.hosts, procs=a.procs, workers=a.workers, stall=300.0, local=a.local,
+                                    run=f"{run}-pick"), d / "logs")[0]
+    _, T, ext = O.summarise(d / "eval", got, len(cands), 1, O.days_of("wf"), keys=("pool_harvest_share",))
+    M = [Y.metrics(ext, T, spec, holder, c) for c in range(len(cands))]
+    ch = int(np.argmax([m["objective"] for m in M[:len(best)]]))
+    names = [f"{n} (search {v:+.2%})" for n, _, v in best] + ["live"]
+    L = [f"{run}: {cfg['yield_obj']} on {len(got)} pick paths ({a.val_ids})",
+         f"{'setting':34s} {'objective':>9s} {'APY':>7s} {'net':>7s} {'gm60 mean':>9s} {'60d<=0':>7s} {'wk tail35':>9s} "
+         f"{'TRD mean':>8s} {'no reatt':>8s} {'wiped':>6s} {'100%RPF':>7s} | fee  capture"]
+    for c, (n, m) in enumerate(zip(names, M)):
+        L.append(f"{'-> ' if c == ch else '   '}{n[:31]:31s} {m['objective']*100:8.2f}% {m['apy']*100:6.2f}% {m['net']*100:6.2f}% "
+                 f"{m['gm60_mean']*100:8.2f}% {m['loss60']*100:6.1f}% {m['wk_tail']*100:8.2f}% {m['trd_mean']*100:7.2f}% "
+                 f"{m['no_reattach']*100:7.1f}% {m['wiped']*100:5.1f}% {m['harvest']*100:6.1f}% | "
+                 f"{cands[c]['policy_params.0']*1e4:.0f} bp {cands[c]['policy_params.1']:.2f}")
+    (rd / "pick.txt").write_text("\n".join(L) + "\n")
+    (rd / "chosen.json").write_text(json.dumps(best[ch][1]))
 
 
 def real_half(lab: str, t: int, t_end: int, vote: int | None, label: str, cand: dict, state: Path | None,
@@ -229,7 +291,7 @@ def real_half(lab: str, t: int, t_end: int, vote: int | None, label: str, cand: 
     and its state at the next vote (None after the last decision)."""
     end_req = t_end + 60  # past the last event: the end state
     wf = {"T0": t, "H": (t_end - t) // 3600, "dump_ts": ([vote] if vote else []) + [end_req],
-          "dump_dir": str(OUT / f"{label}-real-{lab}" / "dumps"), "a_ramp_s": A_RAMP_S}
+          "dump_dir": str(OUT / f"{label}-real-{lab}" / "dumps"), "a_ramp_s": A_RAMP_S, **COND}
     if state is not None:
         wf["state_file"] = str(state)
         wf.update(CASH)
@@ -244,7 +306,7 @@ def vote_week(lab: str, t_next: int, cand: dict, vote_state: Path, a) -> None:
     after it slices the same path."""
     cut = t_next - VOTE_S
     wf = {"cut": cut, "T0": cut, "H": VOTE_S // 3600, "gen_end": t_next + YEAR_S, "f4": F4_WF, "state_file": str(vote_state),
-          "dump_ts": [t_next], "dump_dir": str(OUT / f"vote-{lab}" / "dumps"), **CASH}
+          "dump_ts": [t_next], "dump_dir": str(OUT / f"vote-{lab}" / "dumps"), **CASH, **COND}
     from runner import parse_ids
     evaluate(f"vote-{lab}", [cand], wf, parse_ids(a.search_ids) + parse_ids(a.val_ids), a)
 
@@ -284,7 +346,8 @@ def main() -> None:
             vote_week(lab, t_next, cand, vote_state, a)
         prev = lab
     log("walk-forward done")
-    report(D)
+    if not YIELD_OBJ:  # the report reads finalists.py's outputs
+        report(D)
 
 
 def report(D: list[tuple[str, int]]) -> None:
