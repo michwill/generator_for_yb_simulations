@@ -252,3 +252,40 @@ objective R as before. Launched 12:24 UTC, restarted from H2 2020 at 13:06 with 
   about +/-1 pt (a 0.0001 change of the capture moved real H1 2021 from 3.8% to 4.7%); real-tape slices with their
   noise bands are in results/walkforward/capture-evidence-real-<half>/slice.txt.
 - The fee pinned at 180-190 bp (the range's top) in four of eight half-years.
+
+## Choosing the objective: zero-reserve starts, the RPF controller (2026-12-22)
+
+Every half-year from the R chain's real state with no spendable reserve (lp_xcp_profit at the virtual price) and the
+on-chain RPF controller on every setting (RPF 100% from a reserve gap of 0.4% until 0.2%, 600 s; the YB WETH pool's,
+patches/*rpf-harvest.patch). Each objective searched on the chain's own F4 v17 continuations (80 generations at most),
+its pick chosen on 4000 fresh paths and run on the real half-year with the chain's R pick and live under the same
+conditions (walkforward/yield_exp.py --prefix yz; results/yz-*, results/walkforward/yield-exp-yz/). Real APY per
+half-year (H1 2021 / H2 2021 / H1 2022 / H1 2023), compounded (indicative: each half-year starts from the R chain's
+state), worst week and TRD at the end (the half-year maxima), forecast total-loss paths (maximum):
+
+| objective | real APY | compounded | worst week | TRD at end | forecast total loss |
+|---|---|---|---|---|---|
+| A gm60 less expenses, soft cap on the worst-35% weekly TRD at 5% | 8.3 / -4.7 / 11.0 / 2.1% | +8.2% | 7.6% | 6.6% | 0.0% |
+| D gm60 less expenses - 0.3 mean TRD, re-attachment required | 37.1 / 12.3 / 43.7 / 8.1% | +54.7% | 29.6% | 22.0% | 2.8% |
+| N net - 0.3 mean TRD, re-attachment required | 43.0 / -3.8 / 47.7 / 3.9% | +45.3% | 25.3% | 22.3% | 3.2% |
+| B net, soft cap as A | 13.1 / 10.7 / 50.6 / -0.4% | +37.0% | 30.9% | 12.9% | 2.8% |
+| **G worst-35% mean of the exit value, net x (1 - TRD at the end)** | **9.6 / 1.2 / 28.5 / 1.3%** | **+20.1%** | **7.9%** | **6.8%** | **0.3%** |
+| R pick (the chain's) | 5.3 / -5.1 / 6.2 / 7.6% | +6.8% | 31.6% | 31.6% | 0.1% |
+| live | 50.3 / 4.3 / 17.0 / 4.2% | +38.2% | 42.9% | 44.5% | 15.8% |
+
+- G (user, 2026-12-22: "a fairly simple measure, yet effective") is the only objective with no losing half-year on the
+  real tape, holders never more than 7.9% below value in a week and only at the H1 2023 end below value at all
+  (6.8%), with at most 0.3% forecast total-loss paths. Real gm60 8.0 / 0 / 22.1 / 0% (2-month windows <= 0: 0 / 34 /
+  0 / 36%): good without targeting it.
+- D, N, B take 2.6-3.2% forecast ruin paths and 10-47% of paths not re-attaching; on the real tape great in H1 2021
+  and H1 2022 (37-51%), then holders 13-22% below value at a half-year's end. B's soft cap stops binding when forecast
+  net yields reach tens of percent (H2 2021: forecast 62% at a 45% tail).
+- Re-scoring the 26 settings per half-year the pick steps scored (rescore.json; metrics E-J): the tail-respecting
+  metrics (A, E hard limits, G) vs the yield-chasing ones (B, F exit mean, H steady, I net - tail, J net / downside),
+  which all converge on the same aggressive settings.
+- H1 2023 from zero reserve: nothing follows the January rally (every pick 7-32% below value at the end); a real
+  chain enters it with a reserve. H2 2021 was a tail draw for F4 (drift at the 93rd percentile, 30-day VR at the
+  88th); over 2017-2026 BTC is close to a random walk at 1-4 weeks and the real half-years sit at F4's 50-59th
+  percentile across nine decisions.
+- Losses in H2 2021 under A and the R pick come on rally days with price_scale 12-20% behind: the pool's virtual price
+  still grew (5% a year), the holders' value fell where the scale moved after re-levering.
