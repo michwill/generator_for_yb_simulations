@@ -371,3 +371,25 @@ results/walkforward-g3.log, real runs results/walkforward-g3/, searches results/
   November 2024 rally and the December 2026 crash. Capture 0.16-0.90; fee up to the 190 bp bound in 2026; the re-lever
   fee 0.8-4.9%, highest in volatile half-years (user: as it should be). Convergence: 9 of 14 searches stopped on
   patience (40-78 generations), 5 reached 80 (user: no restart).
+
+## F4 v18.7 on H2 2026 (test, 2026-12-23)
+
+The -g3 chain's H2 2026 decision redone on F4 v18.7 continuations (synth/f4_frozen/f4_v18_7.py, WF_F4=f4_v18_7): H1
+2026 copied from -g3, the vote week before July and the search on v18.7, the real tape extended to 2026-12-23 19:00
+(SCAN_KLINES=~/data/gena-native-ext-1223, WF_TAPE_END=1798052400); otherwise -g3's settings (WF_TAG=-g3v187).
+
+| H2 2026 to Dec 23 19:00 | APY | worst week | peak TRD | TRD end | scale / pool at the end | forecast G / APY / no re-attach |
+|---|---|---|---|---|---|---|
+| v18.7 pick | -1.3% | 2.8% | 3.5% | 0.0% | 46,483 / 46,632 | -1.0% / 1.3% / 3.5% |
+| v17 pick (-g3) | 4.9% | 3.2% | 9.2% | 1.6% | 53,926 / 47,031 | -7.0% / 1.7% / 15.0% |
+| live settings, -g3 state | 3.3% | 0.1% | 0.8% | 0.0% | 46,924 / 46,950 | |
+
+- The search on v18.7 sees a much milder half-year (the best G -2.8% at the first generation, -1.0% at the end, against
+  -12.5% and -7.1% on v17) and converges cleanly. Its pick is fast and lets declines through at once: EMAs 0.4 / 2.6 h,
+  trend gate 0.35%, rallies held up to 19.6% (hold_up), A 13,356, 106 bp, capture 0.68, RPF 0.50 / 0.64, donation
+  0.08%. v17's pick was slow (EMAs 12 h) with a 190 bp fee and capture 0.16.
+- On the real tape v18.7's pick follows the December crash (peak TRD 3.5%, at value on Dec 23) but loses 1.3% a year over
+  the half-year: its fast settings pay for the July-October rally and chop. v17's pick earns 4.9% and lags the crash
+  (peak 9.2%, 1.6% left on Dec 23). Live's settings do best here (3.3%, at value). One half-year; the forecast missed
+  in opposite directions (v18.7 1.3% forecast against -1.3% real, v17 1.7% against 4.9%).
+- Crash statistics of the two versions side by side: yb_checks README, "v17 against v18.7: crashes that keep going".
