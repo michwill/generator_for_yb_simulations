@@ -113,6 +113,16 @@ START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500
 # 90% of the edge above the base fee is not worth their while; the model has no such cost, so it sees the capture as
 # nearly flat); a search bound, so H1 2020's run (0 .. 0.99, space.py's range) still decodes under its own
 CAPTURE_LIVE, CAPTURE_LO, CAPTURE_HI = 0.875, 0.0, 0.9
+# WF_DROP_DIMS: parameters left out of the search, so held at live's values like every unsearched one, with their start
+# coordinates dropped too (user, 2026-12-23: the policy's step_cap and the pool's adjustment_step_max are both per-touch
+# caps on the same price_scale move, interchangeable in the simulator; on chain many transactions fit in a block, so a
+# per-touch cap does not set the speed and the policy should: WF_DROP_DIMS=step_cap,adj_step_max, live's 0.3% / 0.6%)
+DROP_DIMS = [d for d in os.environ.get("WF_DROP_DIMS", "").split(",") if d]
+if DROP_DIMS:
+    _base = [d for d in DIMS.split(",") if d not in ("A", "capture")]  # START_U's coordinates (A and capture appended)
+    assert len(_base) == len(START_U.split(",")) and all(d in _base for d in DROP_DIMS), DROP_DIMS
+    START_U = ",".join(u for d, u in zip(_base, START_U.split(",")) if d not in DROP_DIMS)
+    DIMS = ",".join(d for d in DIMS.split(",") if d not in DROP_DIMS)
 
 
 def a_bounds(a_prev: float | None) -> tuple[float, float]:
