@@ -334,3 +334,40 @@ share of paths not re-attaching; live run from its own chain state; the first (r
   holds once the simulator arbitrages during ramps. Trace: results/old-trace-g2-2023-07.
 - A moves freely where the pool is at balance (7,435 to 70,503), and the searches keep it low (5,000-9,500) through the
   imbalanced 2023-H1 2024 stretch, where a ramp costs virtual price.
+
+## The G chain with the step caps fixed at live's (2026-12-23)
+
+User (2026-12-23): the policy's step_cap and the pool's adjustment_step_max are per-touch caps on the same price_scale
+move, interchangeable in the simulator; on chain many transactions fit in a block, so neither should set the speed,
+the policy should. -g2 kept one of them near its 0.05% floor in 11 of 14 half-years and could not follow the December
+2026 crash. Chain -g3: as -g2 with WF_DROP_DIMS=step_cap,adj_step_max (2fc606f), both held at live's 0.3% / 0.6%, the
+speed left to the policy (fast / slow EMA half-lives, trend gate). Summary: results/walkforward-g3-summary.txt (log
+results/walkforward-g3.log, real runs results/walkforward-g3/, searches results/wf-g3-fit-*).
+
+| half | APY | worst week | TRD end | gm60 | scale / pool at end | fast / slow EMA, gate | -g2 APY / TRD end |
+|---|---|---|---|---|---|---|---|
+| H1 2020 | 12.3% | 2.8% | 0.0% | 0 | 9,056 / 9,115 | 3.0 / 3.0 h, 2.7% | 15.6% / 0.0% |
+| H2 2020 | 0.8% | 0.0% | 0.0% | 0 | 28,992 / 28,774 | 1.1 / 1.7 h, 0.15% | -0.8% / 0.0% |
+| H1 2021 | 9.7% | 0.7% | 0.0% | 6.3% | 34,608 / 34,730 | 2.7 / 3.3 h, 3.0% | 7.2% / 0.0% |
+| H2 2021 | -0.5% | 0.0% | 0.0% | 0 | 45,946 / 46,101 | 0.3 / 0.4 h, 1.0% | 1.2% / 0.0% |
+| H1 2022 | 28.0% | 4.1% | 0.2% | 23.8% | 18,935 / 19,747 | 0.8 / 15.2 h, 1.6% | 31.8% / 0.2% |
+| H2 2022 | -1.2% | 0.0% | 0.0% | 0 | 16,544 / 16,463 | 0.5 / 0.5 h, 2.9% | -0.3% / 0.0% |
+| H1 2023 | 3.9% | 2.7% | 0.0% | 3.1% | 30,395 / 30,476 | 0.8 / 4.7 h, 1.2% | 2.3% / 2.0% |
+| H2 2023 | -0.1% | 0.7% | 0.0% | 0 | 42,183 / 42,453 | 5.7 / 5.9 h, 1.5% | -0.4% / 0.6% |
+| H1 2024 | 1.2% | 0.4% | 0.0% | 0 | 61,909 / 62,470 | 0.5 / 0.6 h, 1.0% | 0.5% / 0.0% |
+| H2 2024 | 2.8% | 5.9% | 2.7% | 0 | 75,155 / 94,123 | 16.4 / 33.1 h, 1.6% | 1.9% / 0.0% |
+| H1 2025 | 2.5% | 6.0% | 0.0% | 0 | 107,247 / 106,088 | 0.3 / 2.8 h, 0.26% | 4.9% / 2.1% |
+| H2 2025 | 10.2% | 1.7% | 0.0% | 11.8% | 87,328 / 88,295 | 2.0 / 5.4 h, 1.2% | 14.6% / 0.0% |
+| H1 2026 | 4.7% | 1.1% | 0.0% | 0 | 59,009 / 59,071 | 1.4 / 12.0 h, 0.06% | 2.5% / 0.0% |
+| H2 2026 | 4.3% | 1.0% | 6.7% | 0 | 56,867 / 43,598 | 12.2 / 12.3 h, 0.40% | 4.9% / 27.4% |
+
+- Compounded at fundamental value +44.2% (-g2 +48.5%, live +8.7%). Every half-year's end at value except H2 2024
+  (2.7%, 20% behind the November rally) and the tape's end inside the December 2026 crash (6.7%, peak 9.2%; -g2 27.4%,
+  peak 32.2%). gm60 positive in H1 2021, H1 2022, H1 2023 and H2 2025.
+- 2023 no longer falls behind: H1 2023 ends at value (scale $30.4k; -g2 $25.1k) with a better yield (3.9% vs 2.3%)
+  although its forecast was poor (G -17.7%, 31% of paths not re-attaching).
+- The search now slows price_scale with the policy: slow EMAs (12-33 h) in H2 2024 and H2 2026, wide trend gates (2.7-3.0%)
+  in 2020-2021. H2 2024's chop costs nothing (2.8%; -g2's pick at live's caps -2.2%), but the slow EMAs lag the
+  November 2024 rally and the December 2026 crash. Capture 0.16-0.90; fee up to the 190 bp bound in 2026; the re-lever
+  fee 0.8-4.9%, highest in volatile half-years (user: as it should be). Convergence: 9 of 14 searches stopped on
+  patience (40-78 generations), 5 reached 80 (user: no restart).
