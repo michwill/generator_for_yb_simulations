@@ -1,0 +1,44 @@
+2020-01 G: APY  15.61% wk  4.20% peak 19.79% end -0.00% gm60  0.00% 60d<=0  35% re-pegs  6176 scale     9,150 / pool     9,089 | old chain  15.61% end -0.00% | live  21.11% end TRD  1.0%
+2020-07 G: APY  -0.82% wk  0.06% peak  0.63% end  0.00% gm60  0.00% 60d<=0  31% re-pegs 10928 scale    28,845 / pool    28,891 | old chain  -0.95% end 0.00% | live   2.77% end TRD 46.5%
+2021-01 G: APY   7.21% wk  0.05% peak  0.45% end  0.01% gm60  7.65% 60d<=0   0% re-pegs 17601 scale    34,203 / pool    34,572 | old chain   5.09% end -0.01% | live   0.17% end TRD 50.0%
+2021-07 G: APY   1.18% wk  0.10% peak  0.42% end -0.01% gm60  0.00% 60d<=0  38% re-pegs  8091 scale    46,840 / pool    46,314 | old chain   0.60% end -0.01% | live  -0.77% end TRD 57.9%
+2022-01 G: APY  31.77% wk  4.86% peak  6.65% end  0.24% gm60 26.17% 60d<=0   0% re-pegs  1963 scale    18,962 / pool    19,699 | old chain  31.22% end 0.47% | live   0.10% end TRD 21.7%
+2022-07 G: APY  -0.33% wk  0.04% peak  0.37% end -0.01% gm60  0.00% 60d<=0  55% re-pegs  6668 scale    16,568 / pool    16,572 | old chain   0.68% end -0.01% | live   0.83% end TRD  9.7%
+2023-01 G: APY   2.27% wk  3.87% peak  4.51% end  2.00% gm60  0.05% 60d<=0  10% re-pegs  2448 scale    25,135 / pool    30,518 | old chain   0.54% end 4.69% | live   0.43% end TRD 37.2%
+2023-07 G: APY  -0.37% wk  1.87% peak  2.32% end  0.60% gm60  0.00% 60d<=0  41% re-pegs  2061 scale    37,673 / pool    42,284 | old chain   0.96% end 9.88% | live  -0.93% end TRD 49.2%
+2024-01 G: APY   0.54% wk  0.81% peak  1.59% end  0.01% gm60  0.00% 60d<=0  24% re-pegs  6434 scale    61,790 / pool    62,743 | live  -0.64% end TRD 61.1%
+2024-07 G: APY   1.89% wk  1.11% peak  1.86% end  0.00% gm60  0.00% 60d<=0  26% re-pegs  5253 scale    94,564 / pool    94,389 | live  -0.38% end TRD 70.5%
+2025-01 G: APY   4.94% wk  3.07% peak  3.74% end  2.14% gm60  2.20% 60d<=0   0% re-pegs  3674 scale    91,048 / pool   107,092 | live  -0.88% end TRD 72.9%
+2025-07 G: APY  14.57% wk 10.66% peak 11.99% end -0.02% gm60  9.79% 60d<=0   0% re-pegs  1139 scale    87,632 / pool    88,479 | live  -0.80% end TRD 68.4%
+2026-01 G: APY   2.50% wk  1.14% peak  1.65% end -0.00% gm60  0.00% 60d<=0  30% re-pegs  4285 scale    58,900 / pool    58,833 | live  -0.12% end TRD 57.4%
+2026-07 G: APY   4.90% wk  9.19% peak 32.18% end 27.44% gm60  0.00% 60d<=0  53% re-pegs  1578 scale    75,548 / pool    43,379 | live  -2.14% end TRD 45.8%
+compounded over these half-years: G +48.5%, old chain +27.4%, live (fundamental) +8.7%
+wf-g2-fit-2020-01 pick:   -1.41%   1.90%   1.78%     0.27%   35.6%     2.32%    0.10%     0.4%   0.0%   21.9% | 157 bp 0.70
+wf-g2-fit-2020-07 pick:  -12.87%   1.90%   1.74%     0.17%   48.2%    15.23%    1.43%     9.3%   0.4%   22.7% | 96 bp 0.20
+wf-g2-fit-2021-01 pick:   -2.11%   1.35%   1.25%     0.17%   43.6%     1.27%    0.13%     0.6%   0.0%   55.9% | 175 bp 0.61
+wf-g2-fit-2021-07 pick:   -1.32%   4.43%   4.21%     0.74%   31.2%     6.32%    0.28%     0.4%   0.1%   49.7% | 145 bp 0.80
+wf-g2-fit-2022-01 pick:    2.67%  25.04%  24.84%    15.63%    3.3%    19.45%    2.95%    14.8%   0.2%   43.8% | 138 bp 0.86
+wf-g2-fit-2022-07 pick:   -4.95%   1.56%   1.26%     0.12%   47.5%    13.53%    1.08%     4.3%   0.2%   18.2% | 182 bp 0.70
+wf-g2-fit-2023-01 pick:  -12.39%   1.42%   1.29%     0.36%   43.9%    12.39%    1.13%    22.1%   0.0%    0.0% | 72 bp 0.85
+wf-g2-fit-2023-07 pick:  -24.70%   1.42%   1.33%     0.14%   32.6%    19.81%    3.31%    39.0%   0.0%    0.0% | 54 bp 0.88
+wf-g2-fit-2024-01 pick:  -12.18%   1.99%   1.80%     0.28%   38.5%    18.97%    3.45%    29.6%   0.1%    0.0% | 48 bp 0.84
+wf-g2-fit-2024-07 pick:   -2.47%   1.36%   1.19%     0.22%   35.5%     5.08%    0.37%     4.3%   0.0%    1.2% | 182 bp 0.47
+wf-g2-fit-2025-01 pick:   -0.17%   6.35%   6.13%     2.72%    8.7%    11.11%    1.31%     7.5%   0.1%   23.5% | 159 bp 0.71
+wf-g2-fit-2025-07 pick:    1.76%  12.79%  12.39%     4.45%   11.9%    16.04%    2.07%     7.1%   0.1%   84.9% | 189 bp 0.67
+wf-g2-fit-2026-01 pick:   -2.25%   2.30%   2.06%     0.57%   21.9%     6.09%    0.49%     4.7%   0.1%   32.8% | 134 bp 0.34
+wf-g2-fit-2026-07 pick:   -4.13%   1.42%   1.22%     0.36%   43.8%     6.98%    0.64%     8.5%   0.1%    2.7% | 142 bp 0.90
+
+2020-01 A    7435  fee  157 bp  capture 0.70  donation 0.00%  RPF 0.41/0.97  relev fee 2.31%  step max 0.0024
+2020-07 A    5427  fee   96 bp  capture 0.20  donation 0.20%  RPF 0.59/0.97  relev fee 1.27%  step max 0.0260
+2021-01 A    7711  fee  175 bp  capture 0.61  donation 0.66%  RPF 0.47/0.73  relev fee 1.71%  step max 0.0069
+2021-07 A    8173  fee  145 bp  capture 0.80  donation 0.40%  RPF 0.29/0.95  relev fee 3.47%  step max 0.0049
+2022-01 A   32752  fee  138 bp  capture 0.86  donation 0.01%  RPF 0.40/0.88  relev fee 2.02%  step max 0.0088
+2022-07 A   16099  fee  182 bp  capture 0.70  donation 0.64%  RPF 0.36/0.97  relev fee 1.32%  step max 0.0018
+2023-01 A    9530  fee   72 bp  capture 0.85  donation 0.00%  RPF 0.59/0.97  relev fee 1.52%  step max 0.0011
+2023-07 A    5009  fee   54 bp  capture 0.88  donation 0.00%  RPF 0.60/0.97  relev fee 2.69%  step max 0.0005
+2024-01 A    6128  fee   48 bp  capture 0.84  donation 0.36%  RPF 0.60/0.97  relev fee 3.10%  step max 0.0049
+2024-07 A   11654  fee  182 bp  capture 0.47  donation 0.04%  RPF 0.53/0.93  relev fee 1.93%  step max 0.0006
+2025-01 A   21978  fee  159 bp  capture 0.71  donation 0.00%  RPF 0.60/0.60  relev fee 2.09%  step max 0.0044
+2025-07 A   70503  fee  189 bp  capture 0.67  donation 0.25%  RPF 0.38/0.38  relev fee 3.45%  step max 0.0296
+2026-01 A   13474  fee  134 bp  capture 0.34  donation 0.00%  RPF 0.59/0.93  relev fee 0.61%  step max 0.0033
+2026-07 A   13750  fee  142 bp  capture 0.90  donation 0.58%  RPF 0.58/0.97  relev fee 2.42%  step max 0.0005

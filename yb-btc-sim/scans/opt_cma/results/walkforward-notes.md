@@ -289,3 +289,48 @@ state), worst week and TRD at the end (the half-year maxima), forecast total-los
   percentile across nine decisions.
 - Losses in H2 2021 under A and the R pick come on rally days with price_scale 12-20% behind: the pool's virtual price
   still grew (5% a year), the holders' value fell where the scale moved after re-levering.
+
+## The G chain 2020-2026 with the A-ramp fix (2026-12-23)
+
+The chain (walkforward.py, WF_TAG=-g2): objective G (WF_OBJECTIVE=gexit), the on-chain RPF controller, the state
+carried from half-year to half-year (reserve and imbalance included), F4 v17 continuations, 80 generations at most,
+18 blades; the evaluator with patches/twocrypto-a-ramp-d.patch (7653784, build-rampfix). The first G chain
+(results/old-wf-g-rampbug-20261222) froze in H2 2023: during the 7-day A ramp the pool's quotes read D at the old A,
+so on an imbalanced pool no arbitrage traded during or after the ramp. Summary: results/walkforward-g2-summary.txt
+(log results/walkforward-g2.log, real runs results/walkforward-g2/, searches results/wf-g2-fit-*).
+
+Real tape per half-year (H2 2026 to the tape's end, 2026-12-05): APY at fundamental value, the worst week, TRD at the
+end, price_scale against the pool's price at the end, the pick's A and fee, the forecast G (worst-35% exit) and its
+share of paths not re-attaching; live run from its own chain state; the first (ramp-bug) chain:
+
+| half | APY | worst week | TRD end | scale / pool at end | A | fee | forecast G / no re-attach | live APY / TRD end | old chain |
+|---|---|---|---|---|---|---|---|---|---|
+| H1 2020 | 15.6% | 4.2% | 0.0% | 9,150 / 9,089 | 7,435 | 157 bp | -1.4% / 0.4% | 21.1% / 1.0% | 15.6% |
+| H2 2020 | -0.8% | 0.1% | 0.0% | 28,845 / 28,891 | 5,427 | 96 bp | -12.9% / 9.3% | 2.8% / 46.5% | -1.0% |
+| H1 2021 | 7.2% | 0.1% | 0.0% | 34,203 / 34,572 | 7,711 | 175 bp | -2.1% / 0.6% | 0.2% / 50.0% | 5.1% |
+| H2 2021 | 1.2% | 0.1% | 0.0% | 46,840 / 46,314 | 8,173 | 145 bp | -1.3% / 0.4% | -0.8% / 57.9% | 0.6% |
+| H1 2022 | 31.8% | 4.9% | 0.2% | 18,962 / 19,699 | 32,752 | 138 bp | +2.7% / 14.8% | 0.1% / 21.7% | 31.2% |
+| H2 2022 | -0.3% | 0.0% | 0.0% | 16,568 / 16,572 | 16,099 | 182 bp | -5.0% / 4.3% | 0.8% / 9.7% | 0.7% |
+| H1 2023 | 2.3% | 3.9% | 2.0% | 25,135 / 30,518 | 9,530 | 72 bp | -12.4% / 22.1% | 0.4% / 37.2% | 0.5% |
+| H2 2023 | -0.4% | 1.9% | 0.6% | 37,673 / 42,284 | 5,009 | 54 bp | -24.7% / 39.0% | -0.9% / 49.2% | 1.0% (stranded) |
+| H1 2024 | 0.5% | 0.8% | 0.0% | 61,790 / 62,743 | 6,128 | 48 bp | -12.2% / 29.6% | -0.6% / 61.1% | |
+| H2 2024 | 1.9% | 1.1% | 0.0% | 94,564 / 94,389 | 11,654 | 182 bp | -2.5% / 4.3% | -0.4% / 70.5% | |
+| H1 2025 | 4.9% | 3.1% | 2.1% | 91,048 / 107,092 | 21,978 | 159 bp | -0.2% / 7.5% | -0.9% / 72.9% | |
+| H2 2025 | 14.6% | 10.7% | 0.0% | 87,632 / 88,479 | 70,503 | 189 bp | +1.8% / 7.1% | -0.8% / 68.4% | |
+| H1 2026 | 2.5% | 1.1% | 0.0% | 58,900 / 58,833 | 13,474 | 134 bp | -2.3% / 4.7% | -0.1% / 57.4% | |
+| H2 2026 | 4.9% | 9.2% | 27.4% | 75,548 / 43,379 | 13,750 | 142 bp | -4.1% / 8.5% | -2.1% / 45.8% | |
+
+- Compounded at fundamental value +48.5% over the seven years (about 5.8% a year), every half-year's end at value
+  except H1 2023 (2.0%), H1 2025 (2.1%) and the tape's end inside the December 2026 crash (27.4%, peak 32.2%: the
+  H2 2026 pick has adjustment_step_max at its floor, 0.0005, so price_scale stays at $75.5k as the price falls to
+  $43.4k). Live: +8.7% at fundamental value with holders 46-73% below value from H2 2020 on.
+- 2023 recovers. H1 2023 ends behind the rally (scale $25.1k against $30.5k; the old chain $22.3k), the forecasts for
+  H2 2023 and H1 2024 are the worst of the chain (G -24.7% and -12.2%, 30-39% of paths not re-attaching) and the picks
+  defensive (A 5,000-6,100, fees 48-54 bp, no donation). With arbitrage working through the ramp the pool tracks the
+  market in July 2023 while price_scale creeps from $25.1k to $25.9k, re-attaches on the August 17 drop (August 19:
+  scale $26.2k, price $26.1k), stays at value through September and October, falls 5-13% behind in the late-October
+  and December rallies and is back at value by July 2024 (scale $61.8k, price $62.7k). The user's expectation (the
+  real price touching ~$25k soon after the H1 2023 end would allow the re-peg with settings that are not too extreme)
+  holds once the simulator arbitrages during ramps. Trace: results/old-trace-g2-2023-07.
+- A moves freely where the pool is at balance (7,435 to 70,503), and the searches keep it low (5,000-9,500) through the
+  imbalanced 2023-H1 2024 stretch, where a ramp costs virtual price.
