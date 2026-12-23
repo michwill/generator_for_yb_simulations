@@ -3,7 +3,7 @@
 metrics are possible").
 
 For each half-year and objective: the walk-forward chain's own search (its paths, start states, dimensions, A range and
-start point; wf-fit-<half>/wf.json), scored by optimize.py --yield-obj instead of R and without R's tail cap; then the
+start point; wf<WF_TAG>-fit-<half>/wf.json: WF_TAG picks the chain, as for walkforward.py), scored by optimize.py --yield-obj instead of R and without R's tail cap; then the
 search's best distinct settings on the pick paths (with the chain's R pick and live), the objective's choice; then that
 choice on the real half-year from the chain's real state. Objectives (optimize.yield_values):
 
@@ -71,8 +71,8 @@ def search(lab: str, obj: str, a) -> str:
     D = W.decisions("2020-01", "2026-07")
     k = [l_ for l_, _ in D].index(lab)
     t = D[k][1]
-    a_prev = float(W.candidate(f"wf-fit-{D[k - 1][0]}")[0]["pool.A"]) if k > 0 else None
-    wf = spec(json.loads((W.RES / f"wf-fit-{lab}" / "wf.json").read_text()))
+    a_prev = float(W.candidate(f"wf{W.TAG}-fit-{D[k - 1][0]}")[0]["pool.A"]) if k > 0 else None
+    wf = spec(json.loads((W.RES / f"wf{W.TAG}-fit-{lab}" / "wf.json").read_text()))
     (rd / "wf.json").write_text(json.dumps(wf, indent=1))
     sa = W.search_args(a.gens, a_prev)
     for flag in ("--tail-cap-q", "--tail-cap-rel"):  # R's cap relative to live: the objectives carry their own
@@ -145,8 +145,8 @@ def pick(lab: str, obj: str, run: str, a) -> dict:
     best = distinct_best(rd, a.top)
     # as finalists.py builds its candidates (the chain's R pick the same way, from its own run)
     live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
-    rcfg = json.loads((W.RES / f"wf-fit-{lab}" / "config.json").read_text())
-    ru = json.loads((W.RES / f"wf-fit-{lab}" / "chosen.json").read_text())
+    rcfg = json.loads((W.RES / f"wf{W.TAG}-fit-{lab}" / "config.json").read_text())
+    ru = json.loads((W.RES / f"wf{W.TAG}-fit-{lab}" / "chosen.json").read_text())
     names = [f"{n} (search {v:+.2%})" for n, _, v in best] + ["R's pick (the chain)", "live"]
     cands = [{**live, **run_candidate(cfg, u)} for _, u, _ in best] + [{**live, **run_candidate(rcfg, ru)}, live]
     gen = out_d / "gen.json"
@@ -184,7 +184,7 @@ def real(lab: str, obj: str, cand: dict, a) -> list[dict]:
     wf = {"T0": t, "H": (t_end - t) // 3600, "a_ramp_s": W.A_RAMP_S}
     if k > 0:
         wf.update({"state_file": str(W.OUT / f"wf-real-{D[k - 1][0]}" / "dumps" / f"0000-{t + 60}.json"), **W.CASH})
-    r_cand, live = W.candidate(f"wf-fit-{lab}")
+    r_cand, live = W.candidate(f"wf{W.TAG}-fit-{lab}")
     cands = D_.same_keys([cand, r_cand, live])
     out = W.evaluate(f"{EXP.name}/{obj}-{lab}/real", cands, spec(wf), [0],
                      Namespace(hosts=a.real_host, procs=1, workers=24, local=False))
