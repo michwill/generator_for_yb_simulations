@@ -45,7 +45,8 @@ sys.path[:0] = [str(OPT), str(OPT.parent / "lib"), str(HERE)]
 RES = OPT / "results"
 TAG = os.environ.get("WF_TAG", "")  # a test run's own directories (results/walkforward<TAG>, wf<TAG>-fit-<year>)
 OUT = RES / f"walkforward{TAG}"
-TAPE_END = 1796500800  # 2026-12-05 20:00, the end of the scans' real tape
+TAPE_END = int(os.environ.get("WF_TAPE_END", "1796500800"))  # 2026-12-05 20:00, the end of the scans' real tape;
+# WF_TAPE_END with SCAN_KLINES=~/data/gena-native-ext-1223 (to 2026-12-23 20:00): e.g. 1798052400, 19:00
 VOTE_S = 7 * 86400
 DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,"
         "relev_fee,hold_gap,hold_up,A,capture")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
@@ -58,7 +59,8 @@ PATIENCE = 15  # a search ends once its best has not improved for this many gene
 # daily TRD term (k 0): a scale 18% behind showed only 3.5% TRD (H1 2020; results/old-wf-holder-*)
 # the generator: F4 v17 (user, 2026-12-19: the real halving dates (v16), cycle tops and bears at the real spacing and
 # post-halving runs the size of 2020's within reach (v17); the v16 chain is in results/old-wf-v16-lag-20261219)
-F4_WF, F4_YEAR = "f4_v17", "v17"
+F4_WF, F4_YEAR = os.environ.get("WF_F4", "f4_v17"), "v17"  # WF_F4: the continuations' frozen generator
+# (synth/f4_frozen/<name>.py, e.g. f4_v18_7); F4_YEAR is SCAN_F4 for the F4 source, unused by the wf one
 HOLDER = os.environ.get("WF_HOLDER", "1:0.1:0:0.35:0.03:0.2:0.3")  # kg 0.03 (2026-12-19): 0.1 chose live on Gen A 2026
 # (2026-12-19, v17's H2 2020 broke the pure exponential) the lag term linear beyond a lag (7th HOLDER field), the net
 # floor and tail cap soft (kn:kc), and no patience stop before MIN_GENS generations; set from the v17 calibration
