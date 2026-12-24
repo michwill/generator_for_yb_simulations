@@ -471,3 +471,33 @@ the real tape to 2026-12-23 19:00.
   TRD about 25%) and a 17% peak TRD in the real December crash: the regime of D and N in the zero-reserve comparison
   (37-48% in H1 2021 and H1 2022, holders 13-22% below value at other half-years' ends). H2 2026's swing that came back
   suits it; a sustained trend strands a static price_scale. Not to be judged on one half-year.
+
+## All objectives on H1 2026 with F4 v18.9, and the settings (A) of both halves (2026-12-24)
+
+From -g3's 2026-01-01 state (WF_TAG=-g3v189h1: H2 2025 copied from -g3, the vote week and G's search on v18.9, the real
+tape to 2026-07-01; the six others with yield_exp.py from the same vote states). H1 2026 slid from about $88k to $59k.
+
+| H1 2026 | A | fee | capture | rally hold | RPF / storm | APY | worst week | peak TRD | TRD end | gm60 | forecast: no re-attach / wiped |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| G | 31,419 | 64 bp | 0.90 | 19.9% | 0.36 / 0.37 | 10.4% | 1.7% | 2.2% | 0.0% | 9.3% | 6.6% / 0.0% |
+| K (worst 35%) | 60,826 | 27 bp | 0.88 | 10.4% | 0.60 / 0.97 | 22.0% | 3.8% | 4.6% | 0.0% | 17.1% | 24.5% / 0.1% |
+| A | 17,829 | 123 bp | 0.89 | 20.0% | 0.10 / 0.42 | 9.4% | 2.1% | 2.7% | 0.0% | 7.6% | 4.8% / 0.0% |
+| D | 104,870 | 63 bp | 0.85 | 5.1% | 0.30 / 0.30 | 20.6% | 4.1% | 5.1% | 0.0% | 15.9% | 11.6% / 0.4% |
+| G70 | 191,606 | 31 bp | 0.88 | 17.9% | 0.42 / 0.63 | 48.3% | 9.9% | 11.1% | 0.0% | 27.5% | 34.5% / 0.5% |
+| K over all paths | 378,402 | 30 bp | 0.90 | 19.9% | 0.60 / 0.97 | 83.8% | 12.9% | 14.3% | 0.0% | 37.3% | 42.2% / 1.9% |
+| M | 376,891 | 27 bp | 0.89 | 19.7% | 0.56 / 0.69 | 57.9% | 15.1% | 21.1% | 0.0% | 35.2% | 41.7% / 1.8% |
+| live settings | 50,000 | 30 bp | 0.88 | 10% | 0.45 / - | 1.0% | 0.0% | 0.5% | 0.0% | 0 | |
+
+H2 2026's A for comparison: G 13,664, K 14,738, A 14,364, D 96,505, G70 81,692, K over all paths 124,323, M 124,141.
+
+- A rises as the tail loosens, and K over all paths and M sit at the search's bound in both halves (10x the previous
+  half-year's A, one ramp: 382,570 for H1 2026, 124,330 for H2 2026). The gentlest objectives take the most
+  concentrated pools and the largest TRD peaks (14-21%).
+- The lazy setting does not strand in the slide: K over all paths and M re-peg about 1,100-1,200 times, end at value and
+  earn 58-84%. Their forecasts were riskier than in H2 2026 (1.8-1.9% of paths wiped, the worst-35% weekly TRD about
+  34%, 42% not re-attaching); both real half-years fell on their good side (the 81st-96th percentile of their own paths).
+- K (worst 35%) ends at value in both halves with peaks of 4.6-4.9% and A 15-61k, ahead of G (22.0% against 10.4%; 0.3%
+  against 0.0%).
+- Forecast bands (the 17th-83rd percentile of each pick's 4000 paths, 273 days): the real half-year falls in the same
+  part of every band (H2 2026 about the 5th-25th percentile, H1 2026 about the 80th-96th): the market's draw, common to
+  all settings on one tape. The bands are for 273 days and so somewhat narrow for a half-year.
