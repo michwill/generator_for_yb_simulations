@@ -393,3 +393,29 @@ The -g3 chain's H2 2026 decision redone on F4 v18.7 continuations (synth/f4_froz
   (peak 9.2%, 1.6% left on Dec 23). Live's settings do best here (3.3%, at value). One half-year; the forecast missed
   in opposite directions (v18.7 1.3% forecast against -1.3% real, v17 1.7% against 4.9%).
 - Crash statistics of the two versions side by side: yb_checks README, "v17 against v18.7: crashes that keep going".
+
+## Objectives on H2 2026 with F4 v18.9 (2026-12-24)
+
+User (2026-12-24): go with F4 v18.9 and compare metrics on H2 2026, one of them with gm60. New objective K (optimize.py
+base gmexit, a9ca09d): per path the geometric mean of 1 + gm60 less the peg expense and 1 + G's exit APR (the net APR
+times 1 - TRD at the window's end), the mean of the worst 35% of paths. All from -g3's 2026-07-01 state on v18.9
+continuations (synth/f4_frozen/f4_v18_9.py): G as the chain step (WF_TAG=-g3v189), A (gcap), D (gmean) and K
+(gmexit) with yield_exp.py from the same vote states; the real tape to 2026-12-23 19:00.
+
+| H2 2026 to Dec 23 | APY | worst week | peak TRD | TRD end | 60-day windows <= 0 | worst 60 days | forecast APY |
+|---|---|---|---|---|---|---|---|
+| G | 0.0% | 3.1% | 3.8% | 0.0% | 44% | -7.4% | 1.3% |
+| A (gm60, cap on the weekly TRD tail) | -2.1% | 3.8% | 4.6% | 0.5% | 96% | -12.7% | 3.2% |
+| D (gm60 - 0.3 mean TRD, re-attach) | 0.3% | 12.8% | 14.4% | 0.6% | 95% | -10.3% | 7.3% |
+| K (geometric mean of gm60 and G's exit) | 0.3% | 4.2% | 4.9% | 0.0% | 43% | -5.6% | 1.7% |
+| live settings | 3.3% | 0.1% | 0.8% | 0.0% | 55% | -2.3% | |
+
+- No objective beats live's settings on this half-year: every pick earns -2% to 0.3% and ends at value (D after a 14% peak
+  TRD); live earns 3.3% with holders never more than 0.8% below value. The picks share a rally hold of 15-20%
+  (hold_up; live 10%) and RPF / A / fee choices around G's (A 14-15k, 142-153 bp) except D (A 96.5k, 63 bp, capture 0.90).
+- The gm60 objectives A and D have the worst real gm60 profile (95-96% of 60-day windows <= 0, the worst 60 days at
+  -10 to -13%): what they forecast (3-7% APY, gm60 1-2%) is not what the real half-year gave. K behaves like G (43% of
+  windows <= 0, at value at the end) with a slightly better worst 60 days (-5.6% against -7.4%) and 0.3% against 0.0%.
+- v18.9's paths from the June 2026 cut were calmer than the real half-year (forecast APY 1.3-7.3% against -2.1-0.3%;
+  the real fell from $58.6k to $47k with the December crash). One half-year: the earlier comparisons (H1 2021 - H1
+  2023) favoured G; K needs those half-years too before it can replace G.
