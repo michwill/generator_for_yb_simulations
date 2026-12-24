@@ -18,7 +18,11 @@ from pathlib import Path
 
 import numpy as np
 
-F4_DIR = Path(__file__).resolve().parents[2] / "btc_f4_oscillator_simulator"
+# the latest version's directory: btc_f4_oscillator_simulator where it still exists (the cluster), else the repo's
+# btc_f4_oscillator_simulator-v17 (renamed 2026-12-22; v18.x lives in synth/f4_frozen and its own directory)
+F4_DIR = next((d for d in (Path(__file__).resolve().parents[2] / n for n in ("btc_f4_oscillator_simulator",
+                                                                    "btc_f4_oscillator_simulator-v17")) if d.is_dir()),
+              Path(__file__).resolve().parents[2] / "btc_f4_oscillator_simulator")
 sys.path.insert(0, str(F4_DIR))
 from f4_oscillator_generator import F4OscillatorConfig, F4StepOscillatorGenerator  # noqa: E402,F401  (the latest)
 
