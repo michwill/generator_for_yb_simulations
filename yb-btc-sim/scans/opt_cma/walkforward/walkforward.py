@@ -77,7 +77,11 @@ CASH = {"cash_topup": CASH_TOPUP} if CASH_TOPUP > 0 else {}
 # WF_OBJECTIVE=gexit searches and picks by G (optimize.yield_values: the worst-35% mean over paths of the exit value, net
 # yield x (1 - TRD at the window's end)), the pick the best of the search's six best distinct settings on the pick
 # paths (as walkforward/yield_exp.py); unset: the holder outcome R and finalists.py, as before.
-YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35"}.get(os.environ.get("WF_OBJECTIVE", ""), "")
+# also M (mixend: the plain mean of net and gm60_adj over all paths, less the end TRD above 3%; user 2026-12-25: the
+# overnight chain), K (gmexit) and K over all paths (kall), as in yield_exp.py
+YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:0:0.0025:0:0:0:0:0.35",
+             "kall": "gmexit:none:0:0.0025:0:0:0:0:1", "mixend": "mix:end:1:0.0025:0:0:0:0:0"}.get(
+                 os.environ.get("WF_OBJECTIVE", ""), "")
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
 COND: dict = {}
