@@ -445,3 +445,29 @@ states, 273 days; means over paths) and the real tape to 2026-12-23 19:00 (resul
   0.8%. On the earlier real half-years live had large TRD from zero-reserve starts (worst weeks 28.5% in H2 2021 and
   42.9% in H1 2022), so the tail is not a generator artefact in general; it was absent in H2 2026.
 - One real half-year is bumpy: G's pick at 150 / 152.7 (its own) / 160 / 170 bp gives -0.38% / +0.04% / -0.59% / -1.48%.
+
+## Gentler objectives on H2 2026 with F4 v18.9 (2026-12-24)
+
+User (2026-12-24): the penalty over the paths should be less severe. M (optimize.py base mix, trd end; e8771ea): per
+path the plain mean of the net APR and gm60, both less the peg expense, less the end TRD above 3%, the mean over all
+paths; K over all paths (gmexit, share 1); G over the worst 70% (exit, share 0.7). From the same -g3v189 vote states;
+the real tape to 2026-12-23 19:00.
+
+| H2 2026 to Dec 23 | APY | worst week | peak TRD | TRD end | gm60 (60-day windows <= 0) | forecast APY / no re-attach / wiped |
+|---|---|---|---|---|---|---|
+| K over all paths | 30.7% | 16.0% | 17.4% | 3.1% | 3.9% (0.6%) | 22.3% / 43% / 0.5% |
+| M | 30.3% | 16.0% | 17.4% | 2.1% | 3.9% (0.6%) | 21.9% / 46% / 0.4% |
+| G over the worst 70% | 2.4% | 13.6% | 14.8% | 0.0% | 0 (80%) | 8.6% / 17% / 0.0% |
+
+- K over all paths and M find the same setting: A about 124,000, 36-41 bp, capture 0.90, EMAs 0.2-0.3 h, rallies held to
+  20% (hold_up at its bound), the re-lever fee at its 5% bound, RPF 0.60 with a storm RPF of 0.97, no donation; about 200
+  re-pegs in the half-year (live 17,500).
+- The yield is the AMM's, not a fee artefact: with the re-lever fee at 1.8% or 1% the real APY is unchanged (30.7%,
+  31.0%); A at 50,000 gives 20.1%; the rally hold at 10% 29.6%; the base fee at 30 bp 30.5%. A concentrated pool whose
+  price_scale barely moves collects fees as the price swings through it and back ($58.6k -> $85k -> $43k -> $47k) and
+  hardly pays for re-pegs; the storm RPF keeps it alive (live's RPF without it: 5,569 re-pegs, peak TRD 61%, 40.8% at
+  the end, 8.7%). results/old-kall-decomp-2026-07.
+- The cost is the tail its own forecast shows (43-46% of paths not re-attaching, 0.4-0.5% wiped, the worst-35% weekly
+  TRD about 25%) and a 17% peak TRD in the real December crash: the regime of D and N in the zero-reserve comparison
+  (37-48% in H1 2021 and H1 2022, holders 13-22% below value at other half-years' ends). H2 2026's swing that came back
+  suits it; a sustained trend strands a static price_scale. Not to be judged on one half-year.
