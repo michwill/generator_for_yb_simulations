@@ -43,7 +43,11 @@ OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:
         "gwk": "gm60_adj:week:0.1:0.0025:0.1:1:0:0", "gmean": "gm60_adj:mean:0.3:0.0025:0.1:1:0:0",
         "nmean": "net:mean:0.3:0.0025:0.1:1:0:0",
         "gexit": "exit:none:0:0.0025:0:0:0:0:0.35",
-        "gmexit": "gmexit:none:0:0.0025:0:0:0:0:0.35"}  # K (user, 2026-12-24): geometric mean of gm60_adj and G's exit, worst 35%
+        "gmexit": "gmexit:none:0:0.0025:0:0:0:0:0.35",  # K (user, 2026-12-24): geometric mean of gm60_adj and G's exit
+        # the penalty over the paths less severe (user, 2026-12-24): K over all paths, G over the worst 70%, and M (the
+        # plain mean of net and gm60_adj over all paths, less the end TRD above 3%)
+        "kall": "gmexit:none:0:0.0025:0:0:0:0:1", "g70": "exit:none:0:0.0025:0:0:0:0:0.7",
+        "mixend": "mix:end:1:0.0025:0:0:0:0:0"}
 EXP = W.OUT / "yield-exp"
 COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
 
