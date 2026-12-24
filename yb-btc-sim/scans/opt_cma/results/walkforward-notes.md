@@ -501,3 +501,28 @@ H2 2026's A for comparison: G 13,664, K 14,738, A 14,364, D 96,505, G70 81,692, 
 - Forecast bands (the 17th-83rd percentile of each pick's 4000 paths, 273 days): the real half-year falls in the same
   part of every band (H2 2026 about the 5th-25th percentile, H1 2026 about the 80th-96th): the market's draw, common to
   all settings on one tape. The bands are for 273 days and so somewhat narrow for a half-year.
+
+## A capped at 100,000, H1 and H2 2026 with F4 v18.9 (2026-12-24)
+
+User (2026-12-24): a sensible upper limit on A is 100,000 (walkforward.py WF_A_HI, 5d15922). The objectives whose pick
+had gone above it, rerun from the same vote states (yield_exp prefixes h1?c, g9?c):
+
+| | A | APY | worst week | peak TRD | TRD end | gm60 | forecast APY / weekly tail / no re-attach / wiped |
+|---|---|---|---|---|---|---|---|
+| H1 2026 D | 104,870 | 20.6% | 4.1% | 5.1% | 0.0% | 15.9% | 11.3% / 17.0% / 11.6% / 0.4% |
+| H1 2026 D, A <= 100k | 51,603 | 16.2% | 1.5% | 2.3% | 0.0% | 13.3% | 8.0% / 11.1% / 9.9% / 0.0% |
+| H1 2026 G70 | 191,606 | 48.3% | 9.9% | 11.1% | 0.0% | 27.5% | 29.9% / 26.0% / 34.5% / 0.5% |
+| H1 2026 G70, A <= 100k | 97,121 | 36.8% | 5.9% | 6.9% | 0.0% | 25.8% | 21.7% / 20.6% / 27.9% / 0.3% |
+| H1 2026 K over all paths | 378,402 | 83.8% | 12.9% | 14.3% | 0.0% | 37.3% | 38.6% / 34.8% / 42.2% / 1.9% |
+| H1 2026 K over all paths, A <= 100k | 99,901 | 38.1% | 8.5% | 9.6% | 0.0% | 25.4% | 23.9% / 22.3% / 33.7% / 0.4% |
+| H1 2026 M | 376,891 | 57.9% | 15.1% | 21.1% | 0.0% | 35.2% | 38.5% / 34.0% / 41.7% / 1.8% |
+| H1 2026 M, A <= 100k | 99,058 | 37.5% | 7.9% | 8.9% | 0.0% | 23.5% | 23.6% / 21.7% / 34.7% / 0.3% |
+| H2 2026 K over all paths | 124,323 | 30.7% | 16.0% | 17.4% | 3.1% | 3.9% | 22.3% / 25.0% / 43.1% / 0.5% |
+| H2 2026 K over all paths, A <= 100k | 99,884 | 28.5% | 14.9% | 16.2% | 2.7% | 4.6% | 20.2% / 23.1% / 44.7% / 0.4% |
+| H2 2026 M | 124,141 | 30.3% | 16.0% | 17.4% | 2.1% | 3.9% | 21.9% / 24.3% / 46.0% / 0.4% |
+| H2 2026 M, A <= 100k | 99,924 | 30.2% | 14.9% | 16.2% | 0.5% | 4.5% | 19.6% / 22.3% / 44.0% / 0.3% |
+
+- The gentle objectives still take A at the cap (K over all paths, M and G70 at 97-100k); D settles at 51.6k.
+- In H1 2026 the cap halves the extreme cases (K over all paths 83.8% -> 38.1%, M 57.9% -> 37.5%) and the TRD peaks
+  (14-21% -> 9-10%); the forecast wipes fall from 1.8-1.9% to 0.3-0.4%. In H2 2026 (A was 124k) it changes little: the
+  same 28-30% with a 16% peak; the near-static price_scale, not A alone, carries the swing.
