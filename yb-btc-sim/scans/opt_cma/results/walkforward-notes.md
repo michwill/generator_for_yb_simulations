@@ -419,3 +419,29 @@ continuations (synth/f4_frozen/f4_v18_9.py): G as the chain step (WF_TAG=-g3v189
 - v18.9's paths from the June 2026 cut were calmer than the real half-year (forecast APY 1.3-7.3% against -2.1-0.3%;
   the real fell from $58.6k to $47k with the December crash). One half-year: the earlier comparisons (H1 2021 - H1
   2023) favoured G; K needs those half-years too before it can replace G.
+
+## The base fee on generated paths and on the real tape, H2 2026 (2026-12-24)
+
+User (2026-12-24): the searches converge to a high base fee while gm60 is better with a low one; live's settings came
+from fitting gm60, and their TRD on the real tape is surprisingly small; are the generated paths' statistics different
+there? Only the base fee varied, everything else fixed, from the same states: 500 of the v18.9 search paths (the vote
+states, 273 days; means over paths) and the real tape to 2026-12-23 19:00 (results/old-fee-sweep{,-live}-2026-07-v189).
+
+| fee | G's pick: paths APY / gm60 / worst week, G | G's pick: real APY | live's settings: paths APY / gm60 / worst week / end TRD, G | live's settings: real APY / peak TRD |
+|---|---|---|---|---|
+| 30 bp | 0.43% / 0.04% / 1.24%, -1.64% | -2.38% | 0.88% / 0.27% / 2.86% / 1.36%, -4.90% | 3.33% / 0.77% |
+| 45 bp | 0.55% / 0.06% / 1.16%, -1.28% | -2.70% | 0.07% / 0.02% / 1.42% / 0.86%, -3.45% | 0.74% / 0.46% |
+| 60 bp | 0.66% / 0.06% / 1.20%, -1.18% | -2.65% | -0.16% / 0.01% / 1.11% / 0.73%, -2.85% | 0.09% / 0.37% |
+| 80 bp | 0.89% / 0.09% / 1.27%, -0.98% | -1.54% | -0.30% / 0.01% / 0.45% / 0.14%, -1.60% | -0.19% / 0.17% |
+| 105 bp | 1.03% / 0.10% / 1.44%, -1.00% | -1.52% | -0.47% / 0.00% / 0.48% / 0.12%, -1.78% | -0.37% / 0.16% |
+| 140 bp | 1.25% / 0.12% / 1.53%, -0.86% | -1.54% | -0.59% / 0.00% / 0.34% / 0.12%, -1.95% | -0.02% / 0.11% |
+| 190 bp | 1.38% / 0.10% / 1.69%, -0.99% | -1.18% | -0.79% / 0.00% / 0.20% / 0.03%, -2.03% | 0.74% / 0.11% |
+
+- The generated paths and the real tape agree on the fee's direction for each setting: with G's other settings a
+  higher fee pays on both; with live's a low one does on both (live + 30 bp: the best APY and gm60 of either sweep on
+  the paths, 0.88% / 0.27%; 3.33% on the real tape). The paths do not undervalue live's kind of setting on yield.
+- What keeps the searches away from it is the TRD in the paths' tail: live + 30 bp has a worst week of 2.9% and an end
+  TRD of 1.4% on average there (its G -4.90%, the worst of both sweeps), while on this real half-year its peak TRD was
+  0.8%. On the earlier real half-years live had large TRD from zero-reserve starts (worst weeks 28.5% in H2 2021 and
+  42.9% in H1 2022), so the tail is not a generator artefact in general; it was absent in H2 2026.
+- One real half-year is bumpy: G's pick at 150 / 152.7 (its own) / 160 / 170 bp gives -0.38% / +0.04% / -0.59% / -1.48%.
