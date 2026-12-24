@@ -332,8 +332,8 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit") or p[1] not in ("none", "week", "mean"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit, trd none|week|mean")
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit") or p[1] not in ("none", "week", "mean"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit, trd none|week|mean")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -348,16 +348,23 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     cap (cap 0: none). Wiped paths (wipe) count at their total-loss values.
     exit (objective G, user 2026-12-22: "a fairly simple measure, yet effective"): per path what a holder withdrawing at
     the window's end gets, the net yield times (1 - TRD at the end), annualised over the window (`days`; default the
-    walk-forward window's); with share 0.35, the mean of the worst 35% of paths."""
+    walk-forward window's); with share 0.35, the mean of the worst 35% of paths.
+    gmexit (objective K, user 2026-12-24: "a geometric mean of gm60 and average apr similar to what's in G ... neg peg
+    expense APR and with attachment-at-the-end rule"): per path the geometric mean of 1 + gm60_adj and 1 + exit, less 1
+    (a wiped path -100%); with share 0.35, as G, the mean of the worst 35% of paths."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
     pr = nz(col("yb_pressure_frac_avg"))
     with np.errstate(invalid="ignore"):
-        if base == "gm60_adj":
+        if base in ("gm60_adj", "gmexit"):
             g = col("yb_apy_gm60")
             b = np.where(g >= 0, np.expm1(np.log1p(np.where(g >= 0, g, 0.0)) - 0.2 * pr), -1.0)
-        else:
+        if base == "gmexit":  # with G's exit, by the geometric mean
+            gadj = b
+            b = yield_values(ext, T, ("exit", "none", 0.0, theta, 0.0, 0.0, 0.0, 0.0, -1.0), days)
+            b = np.expm1(0.5 * (np.log1p(np.maximum(gadj, -1.0)) + np.log1p(np.maximum(b, -1.0))))
+        elif base != "gm60_adj":
             a = col("yb_apy")
             b = np.where(np.isfinite(a), np.expm1(np.log1p(np.maximum(a, -0.999999)) - 0.2 * pr), np.nan)
             if base == "exit":
@@ -369,6 +376,8 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
         t = (nz(col("yb_trd_max_7d")) if trd == "week" else
              -np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)) if trd == "mean" else 0.0)
         v = b - k * t
+        if share < 0:  # the per-path values (gmexit's inner call)
+            return v
         V = (np.array([lower_mean(v[:, c], share) for c in range(v.shape[1])]) if share > 0
              else np.nanmean(v, axis=0))
         if lamr > 0:

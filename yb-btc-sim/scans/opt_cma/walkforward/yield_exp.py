@@ -42,7 +42,8 @@ import walkforward as W  # noqa: E402
 OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:0:0:0.05:1",
         "gwk": "gm60_adj:week:0.1:0.0025:0.1:1:0:0", "gmean": "gm60_adj:mean:0.3:0.0025:0.1:1:0:0",
         "nmean": "net:mean:0.3:0.0025:0.1:1:0:0",
-        "gexit": "exit:none:0:0.0025:0:0:0:0:0.35"}
+        "gexit": "exit:none:0:0.0025:0:0:0:0:0.35",
+        "gmexit": "gmexit:none:0:0.0025:0:0:0:0:0.35"}  # K (user, 2026-12-24): geometric mean of gm60_adj and G's exit, worst 35%
 EXP = W.OUT / "yield-exp"
 COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
 
