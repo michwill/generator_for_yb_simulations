@@ -108,7 +108,7 @@ MIN_NET, NET_MARGIN = 0.01, 0.0025
 # same reason (2026-12-19: the 2020-01 search's best sat on the cap and every near-best broke it on fresh paths; at a
 # 0.95 margin still, the search's best went from 0.948 x live's on its 2000 paths to 1.017 x on the 4000 fresh ones)
 CAP_REL, CAP_MARGIN = 1.0, 0.10
-A_LO, A_HI = 5000.0, 500000.0
+A_LO, A_HI = 5000.0, float(os.environ.get("WF_A_HI", "500000"))  # WF_A_HI: a lower cap on A (user, 2026-12-24: 100,000)
 START_U = ("0.700000,0.000000,0.317394,0.654313,0.473197,0.302765,0.273003,0.500000,0.305865,0.519798,0.437618,"
            "0.606912,0.682606,0.223607,0.210526")  # live with the hold at 0.1% / 5%, as the v15 searches started
 # the capture searched up to 0.9 from H2 2020 on (user, 2026-12-21: arbitrage traders say a pool that keeps more than
