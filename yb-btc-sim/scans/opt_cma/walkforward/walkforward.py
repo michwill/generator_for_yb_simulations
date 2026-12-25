@@ -84,7 +84,10 @@ YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              # M's yield part less the floored exponential re-attach penalty (user, 2026-12-25; tau 10%, T90 10% costs 50 points)
              "mixt90": "mix:t90f:0.5:0.10:0:0:0:0:0",
              # the same flat near zero (e^x - 1 - x): small residual TRDs nearly free, a stranding still 50 points at 10%
-             "mixt90q": "mix:t90q:0.5:0.10:0:0:0:0:0"}.get(
+             "mixt90q": "mix:t90q:0.5:0.10:0:0:0:0:0",
+             # the same per path, saturating smoothly at 75 points (k 1.5 at T90 10%; user 2026-12-25 "smoothen it")
+             "mixt90s": "mix:t90s:1.5:0.10:0.75:0:0:0:0",
+             "mixt90a": "mix:t90a:0.5:0.10:0:0:0:0:0"}.get(
                  os.environ.get("WF_OBJECTIVE", ""), "")
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).

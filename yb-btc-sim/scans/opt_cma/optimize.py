@@ -337,8 +337,8 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, trd none|week|mean|end|t90f|t90q")
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, trd none|week|mean|end|t90f|t90q|t90a|t90s")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -367,7 +367,16 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     wiped path -100%.
     trd t90q (2026-12-25): the same with e^x - 1 - x (x = T90 / tau) in place of e^x - 1, flat near zero: under t90f a
     path ending 2% off value lost 6 points and the H1 2020 search squeezed out the yield with the risk (forecast APY
-    about 0%); here 2% costs 1.5 points, 10% still k."""
+    about 0%); here 2% costs 1.5 points, 10% still k.
+    trd t90a (user, 2026-12-25: "process the average of TRDs rather than average some exp-containing function of TRDs"):
+    the same flat function applied once to the mean T90 over paths (a wiped path T90 = 1), after averaging the yield
+    part: the expected detachment with a convex cost; no path can dominate (t90q charged the ~4% of paths stranded
+    17% or more as total losses, 3-4 points against a 1-2% yield, and the H2 2020 search chose to earn nothing).
+    trd t90s (user, 2026-12-25: "we'd prefer to smoothen it"): per path the flat f = k (e^x - 1 - x) / (e^0.1/tau - 1 -
+    0.1/tau), x = T90 / tau, saturating smoothly at C = smax: C (1 - e^(-f / C)), floored at -100%. Screened on the M
+    chain's windows (results/offline-t90-*.txt): at k 1.5, tau 10%, C 75% (2% costs 4 points, 5% 25, 10% 65, 17%+ ~75)
+    it takes the at-value finalist in H1 2021, live in H2 2023, and a yield-earning setting over a do-nothing one in
+    H2 2020; t90a (on the mean) retreated to live in H1 2021, the floor at 100% (t90q) chose to earn nothing in H2 2020."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -403,11 +412,19 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
         elif trd == "t90q":
             x = np.minimum(nz(col("yb_trd_tail90_min")), 1.0) / theta
             t = (np.expm1(x) - x) / (np.expm1(0.10 / theta) - 0.10 / theta)
-        v = b - k * t
-        if trd in ("t90f", "t90q"):
+        if trd == "t90s":  # k: the flat penalty at a T90 of 10%; theta: tau; smax: the saturation C
+            x = np.minimum(nz(col("yb_trd_tail90_min")), 1.0) / theta
+            f = k * (np.expm1(x) - x) / (np.expm1(0.10 / theta) - 0.10 / theta)
+            v = b - smax * -np.expm1(-f / smax)
+        else:
+            v = b - k * t
+        if trd in ("t90f", "t90q", "t90s"):
             v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
+        if trd == "t90a":  # the yield part averaged over paths, the flat penalty on the mean T90
+            tm = np.nanmean(np.minimum(nz(col("yb_trd_tail90_min")), 1.0), axis=0) / theta
+            return np.nanmean(b, axis=0) - k * (np.expm1(tm) - tm) / (np.expm1(0.10 / theta) - 0.10 / theta)
         if share < 0:  # the per-path values (gmexit's inner call)
             return v
         V = (np.array([lower_mean(v[:, c], share) for c in range(v.shape[1])]) if share > 0

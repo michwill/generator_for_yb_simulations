@@ -1,0 +1,63 @@
+per path flat, saturating C 50%, X 100%      05052124540040  sum log market +1.909  ended >5% detached  7   +36%   +3%  +77%  +70%  +31%  +22%   -1%   -6%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 50%, X 150%      05052124540040  sum log market +1.909  ended >5% detached  7   +36%   +3%  +77%  +70%  +31%  +22%   -1%   -6%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 50%, X 200%      05052124540040  sum log market +1.909  ended >5% detached  7   +36%   +3%  +77%  +70%  +31%  +22%   -1%   -6%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 50%, X 300%      25052125540040  sum log market +1.779  ended >5% detached  8   +17%   +3%  +77%  +70%  +31%  +22%   -1%   -5%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 75%, X 100%      25052124540040  sum log market +1.761  ended >5% detached  8   +17%   +3%  +77%  +70%  +31%  +22%   -1%   -6%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 75%, X 150%      2505212L540040  sum log market +1.828  ended >5% detached  7   +17%   +3%  +77%  +70%  +31%  +22%   -1%   +0%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 75%, X 200%      2505212L540040  sum log market +1.828  ended >5% detached  7   +17%   +3%  +77%  +70%  +31%  +22%   -1%   +0%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 75%, X 300%      2355212L540040  sum log market +1.840  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +22%   -1%   +0%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 100%, X 100%     2355212LL40040  sum log market +1.850  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +22%   -1%   +0%  -19%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 100%, X 150%     2355212LL40040  sum log market +1.850  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +22%   -1%   +0%  -19%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 100%, X 200%     2355212LL40040  sum log market +1.850  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +22%   -1%   +0%  -19%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 100%, X 300%     2355212L540040  sum log market +1.840  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +22%   -1%   +0%  -20%  -22%   -8%  +17%  +36%  +20%
+saturating C 50% X 100%      -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.015 -0.010 -0.009 -0.011 -0.014 -0.008
+saturating C 50% X 150%      -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.016 -0.011 -0.010 -0.012 -0.014 -0.009
+saturating C 50% X 200%      -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.016 -0.012 -0.011 -0.012 -0.015 -0.009
+saturating C 50% X 300%      -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.017 -0.012 -0.012 -0.013 -0.015 -0.010
+saturating C 75% X 100%      -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.027 -0.022 -0.023 -0.021 -0.025 -0.021
+saturating C 75% X 150%      -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.024 -0.024 -0.023 -0.026 -0.022
+saturating C 75% X 200%      -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.029 -0.025 -0.025 -0.023 -0.027 -0.023
+saturating C 75% X 300%      -> M #3     (net  3.06%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.030 -0.026 -0.026 -0.024 -0.028 -0.025
+saturating C 100% X 100%     -> mq #3    (net -0.99%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.037 -0.033 -0.034 -0.030 -0.034 -0.032
+saturating C 100% X 150%     -> mq #3    (net -0.99%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.039 -0.035 -0.036 -0.032 -0.036 -0.034
+saturating C 100% X 200%     -> mq #3    (net -0.99%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.041 -0.036 -0.038 -0.033 -0.037 -0.036
+saturating C 100% X 300%     -> mq #3    (net -0.99%)  scores -0.028 -0.029 -0.028 -0.028 -0.028 -0.028 -0.042 -0.038 -0.040 -0.034 -0.038 -0.038
+choice per half-year (0-5 finalist, L live) | real market-value change per half-year, 2020-01 ... 2026-07
+chain's pick (as run)                        05452122105030  sum log market +1.391  ended >5% detached  8   +36%   +3%  +10%  +70%  +31%  +22%   -1%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+M rescored (fixed code)                      05452122105030  sum log market +1.391  ended >5% detached  8   +36%   +3%  +10%  +70%  +31%  +22%   -1%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+best in hindsight                            422134LLLLL414  sum log market +2.140  ended >5% detached  6   +38%   +4%  +89%  +70%  +35%  +22%   +0%   +0%  -19%  -22%   -8%  +17%  +36%  +20%
+live                                         LLLLLLLLLLLLLL  sum log market -0.214  ended >5% detached  8    +9%  -37%  +21%  +41%  -39%   +7%   +0%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+per path flat, floored, X 50% (current chain 2355222LL3350L  sum log market +1.831  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +21%   -1%   +0%  -19%  -22%   -8%  +17%  +36%  +18%
+average T90, flat, X  25%                    15LL2114LLLLLL  sum log market +1.262  ended >5% detached  7   +29%   +3%  +21%  +41%  +31%  +22%   -2%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+average T90, flat, X  50%                    L5LL2114LLLLLL  sum log market +1.090  ended >5% detached  7    +9%   +3%  +21%  +41%  +31%  +22%   -2%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+average T90, flat, X 100%                    L3LL412LLLLLLL  sum log market +1.174  ended >5% detached  6    +9%   +4%  +21%  +41%  +32%  +22%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+choice per half-year (0-5 finalist, L live) | real market-value change per half-year, 2020-01 ... 2026-07
+chain's pick (as run)                        05452122105030  sum log market +1.391  ended >5% detached  8   +36%   +3%  +10%  +70%  +31%  +22%   -1%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+M rescored (fixed code)                      05452122105030  sum log market +1.391  ended >5% detached  8   +36%   +3%  +10%  +70%  +31%  +22%   -1%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+best in hindsight                            422134LLLLL414  sum log market +2.140  ended >5% detached  6   +38%   +4%  +89%  +70%  +35%  +22%   +0%   +0%  -19%  -22%   -8%  +17%  +36%  +20%
+live                                         LLLLLLLLLLLLLL  sum log market -0.214  ended >5% detached  8    +9%  -37%  +21%  +41%  -39%   +7%   +0%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+per path flat, floored, X 50% (current chain 2355222LL3350L  sum log market +1.831  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +21%   -1%   +0%  -19%  -22%   -8%  +17%  +36%  +18%
+per path flat, saturating C 20%, X  50%      15052112540030  sum log market +1.811  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -2%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 20%, X 100%      15152112540030  sum log market +1.700  ended >5% detached  7   +29%   +3%  +59%  +70%  +31%  +22%   -2%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 30%, X  50%      15052112540030  sum log market +1.811  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -2%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 30%, X 100%      15052122540030  sum log market +1.814  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -1%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 50%, X  50%      15052124540030  sum log market +1.861  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -1%   -6%  -20%  -22%   -8%  +17%  +36%  +20%
+per path flat, saturating C 50%, X 100%      05052124540040  sum log market +1.909  ended >5% detached  7   +36%   +3%  +77%  +70%  +31%  +22%   -1%   -6%  -20%  -22%   -8%  +17%  +36%  +20%
+              net      Y T90 mean T90>=17%
+mq #0      -0.99% -0.52%    0.00%     0.0%
+mq #1      -1.01% -0.53%    0.02%     0.1%
+mq #2      -0.97% -0.51%    0.02%     0.1%
+mq #3      -0.99% -0.52%    0.00%     0.0%
+mq #4      -1.01% -0.53%    0.00%     0.0%
+mq #5      -1.00% -0.52%    0.00%     0.0%
+M #0        3.19%  1.18%    2.23%     4.5%
+M #1        4.53%  1.75%    2.55%     4.8%
+M #2        4.68%  2.00%    2.41%     5.0%
+M #3        3.06%  1.13%    1.95%     3.9%
+M #4        3.03%  1.09%    2.07%     4.2%
+M #5        4.92%  2.16%    2.48%     5.1%
+per path floored (current)   -> mq #3    (net -0.99%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.036 -0.032 -0.033 -0.029 -0.033 -0.031
+average T90                  -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.027 -0.028 -0.028 -0.028 -0.007 -0.007 -0.002 -0.003 -0.005 -0.002
+saturating C 20%             -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 +0.001 +0.006 +0.008 +0.002 +0.001 +0.010
+saturating C 30%             -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.004 +0.001 +0.003 -0.002 -0.004 +0.004
+saturating C 50%             -> M #5     (net  4.92%)  scores -0.028 -0.028 -0.028 -0.028 -0.028 -0.028 -0.013 -0.008 -0.008 -0.010 -0.012 -0.006
