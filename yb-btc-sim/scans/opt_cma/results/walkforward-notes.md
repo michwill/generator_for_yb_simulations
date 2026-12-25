@@ -546,8 +546,8 @@ expm1(log1p(APY) - 0.2 x pressure), as in the objectives. The APYs quoted in the
 | live | 0.98% | 0.43% | 0.09% | 3.33% | 0.67% | 0.14% |
 
 - Negligible (under 0.1% a year) for every pick except the gentle objectives. M uncapped in H1 2026 is the outlier:
-  debt above the pool's crvUSD by 35% of the value on average (debt ratio up to 0.53, the wipe line 0.56), 10.8% a
-  year, a fifth of its APY; with A <= 100k 0.03%. In H2 2026 K over all paths and M pay 1.4-1.6% (5% of APY), capped
+  debt above the pool's crvUSD by 35% of the value on average, 10.8% a year, a fifth of its APY (its debt ratio
+  reached 0.53, but so did G's and live's in March 2020: 0.53 is where big falls take it, not a near-wipe); with A <= 100k 0.03%. In H2 2026 K over all paths and M pay 1.4-1.6% (5% of APY), capped
   M 0.5%.
 - Forecast (mean over the pick paths that were not wiped): G and A 0.02-0.04%, K 0.05-0.20%, D and G70 0.07-0.50%,
   K over all paths and M 0.5-1.2% (capped 0.25-0.54%), live 0.25-0.38%.
