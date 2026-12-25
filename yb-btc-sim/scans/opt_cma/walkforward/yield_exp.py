@@ -51,7 +51,10 @@ OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:
         # 2026-12-25, on the hardest half-years from -g3's states: the saturating per-path re-attach penalty, the
         # stranding-probability constraint and the user's multiplicative metric (optimize.yield_values t90s/pcon/umul)
         "mixt90s": "mix:t90s:1.5:0.10:0.75:0:0:0:0", "mixpcon": "mix:pcon:3:0.10:0:0:0:0:0",
-        "mixumul": "mix:umul:0:0.03:0.02:0:0:0:0"}
+        "mixumul": "mix:umul:0:0.03:0.02:0:0:0:0",
+        # user, 2026-12-25: max mean gm60_adj, the 16.7th percentile of net APY >= 1% and the 83.3rd percentile of T90
+        # <= 5%, 3 points per point of violation (optimize.yield_values qcon)
+        "gq": "gm60_adj:qcon:3:0.05:0.01:0:0:0:0"}
 EXP = W.OUT / "yield-exp"
 COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
 

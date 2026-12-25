@@ -337,9 +337,9 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul"):
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon"):
         raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, "
-                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul")
+                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -383,7 +383,13 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     smax x the mean of max(D - 3%, 0), P = the mean over paths of a sigmoid((D - 5%) / 1%), D = max(T90, the end TRD):
     maximise the yield with at most theta of the paths detached by 5% or more at the end or through the last 90 days.
     trd umul (user, 2026-12-25): per path s = (T90 / theta)^2; Y >= r: Y (1 - s); Y < r: Y - s r (r = smax, the
-    regularisation); floored at -100%: the penalty scales with the path's own yield."""
+    regularisation); floored at -100%: the penalty scales with the path's own yield.
+    trd qcon (user, 2026-12-25: "maximize mean gm60 while keeping the low limit of the APR confidence interval bigger
+    than something while keeping the high limit of the T90 detachment metric confidence interval smaller than
+    something"): with base gm60_adj, the mean over paths less k x max(0, smax - the 16.7th percentile of the net APY)
+    less k x max(0, the 83.3rd percentile of T90 - theta) (soft constraints, so infeasible settings still rank); T90
+    alone (user: max(T90, end TRD) throws T90 away - its window is months 6-9 of the 273-day forecast, after the
+    half-year); a wiped path has gm60 and net -100%, T90 100%."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -429,6 +435,16 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
+        if trd == "qcon":  # mean gm60_adj with soft quantile constraints on the net APY (low) and T90 (high)
+            a_ = col("yb_apy")
+            net = np.where(np.isfinite(a_), np.expm1(np.log1p(np.maximum(a_, -0.999999)) - 0.2 * pr), np.nan)
+            t9 = np.minimum(nz(col("yb_trd_tail90_min")), 1.0)
+            if "wiped" in ext:
+                wp = ext["wiped"][:, :, 0] > 0
+                net, t9 = np.where(wp, -1.0, net), np.where(wp, 1.0, t9)
+            lo = np.nanpercentile(net, 100.0 / 6.0, axis=0)
+            hi = np.nanpercentile(t9, 500.0 / 6.0, axis=0)
+            return np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - k * np.maximum(0.0, hi - theta)
         if trd == "pcon":  # the stranding probability as a smooth constraint
             D = np.maximum(np.minimum(nz(col("yb_trd_tail90_min")), 1.0), np.minimum(nz(col("yb_trd_final")), 1.0))
             if "wiped" in ext:
