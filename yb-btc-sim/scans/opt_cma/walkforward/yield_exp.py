@@ -47,7 +47,11 @@ OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:
         # the penalty over the paths less severe (user, 2026-12-24): K over all paths, G over the worst 70%, and M (the
         # plain mean of net and gm60_adj over all paths, less the end TRD above 3%)
         "kall": "gmexit:none:0:0.0025:0:0:0:0:1", "g70": "exit:none:0:0.0025:0:0:0:0:0.7",
-        "mixend": "mix:end:1:0.0025:0:0:0:0:0"}
+        "mixend": "mix:end:1:0.0025:0:0:0:0:0",
+        # 2026-12-25, on the hardest half-years from -g3's states: the saturating per-path re-attach penalty, the
+        # stranding-probability constraint and the user's multiplicative metric (optimize.yield_values t90s/pcon/umul)
+        "mixt90s": "mix:t90s:1.5:0.10:0.75:0:0:0:0", "mixpcon": "mix:pcon:3:0.10:0:0:0:0:0",
+        "mixumul": "mix:umul:0:0.03:0.02:0:0:0:0"}
 EXP = W.OUT / "yield-exp"
 COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
 

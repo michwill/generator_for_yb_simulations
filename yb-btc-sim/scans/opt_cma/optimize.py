@@ -337,8 +337,9 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, trd none|week|mean|end|t90f|t90q|t90a|t90s")
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, "
+                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -376,7 +377,13 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     0.1/tau), x = T90 / tau, saturating smoothly at C = smax: C (1 - e^(-f / C)), floored at -100%. Screened on the M
     chain's windows (results/offline-t90-*.txt): at k 1.5, tau 10%, C 75% (2% costs 4 points, 5% 25, 10% 65, 17%+ ~75)
     it takes the at-value finalist in H1 2021, live in H2 2023, and a yield-earning setting over a do-nothing one in
-    H2 2020; t90a (on the mean) retreated to live in H1 2021, the floor at 100% (t90q) chose to earn nothing in H2 2020."""
+    H2 2020; t90a (on the mean) retreated to live in H1 2021, the floor at 100% (t90q) chose to earn nothing in H2 2020.
+    trd pcon (2026-12-25: the yield-vs-stranding frontier is convex - each extra unit of risk buys more yield - so any
+    penalty lands at one end; a constraint reaches the middle): the mean yield part less k x max(0, P - theta) less
+    smax x the mean of max(D - 3%, 0), P = the mean over paths of a sigmoid((D - 5%) / 1%), D = max(T90, the end TRD):
+    maximise the yield with at most theta of the paths detached by 5% or more at the end or through the last 90 days.
+    trd umul (user, 2026-12-25): per path s = (T90 / theta)^2; Y >= r: Y (1 - s); Y < r: Y - s r (r = smax, the
+    regularisation); floored at -100%: the penalty scales with the path's own yield."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -422,6 +429,19 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
+        if trd == "pcon":  # the stranding probability as a smooth constraint
+            D = np.maximum(np.minimum(nz(col("yb_trd_tail90_min")), 1.0), np.minimum(nz(col("yb_trd_final")), 1.0))
+            if "wiped" in ext:
+                D = np.where(ext["wiped"][:, :, 0] > 0, 1.0, D)
+            P = np.nanmean(1.0 / (1.0 + np.exp(-(D - 0.05) / 0.01)), axis=0)
+            return (np.nanmean(b, axis=0) - k * np.maximum(0.0, P - theta)
+                    - smax * np.nanmean(np.maximum(D - 0.03, 0.0), axis=0))
+        if trd == "umul":  # the user's multiplicative penalty, per path, floored at -100%
+            sd = (np.minimum(nz(col("yb_trd_tail90_min")), 1.0) / theta) ** 2
+            m = np.maximum(np.maximum(b - smax, 0.0) * (1.0 - sd) + np.minimum(b, smax) - sd * smax, -1.0)
+            if "wiped" in ext:
+                m = np.where(ext["wiped"][:, :, 0] > 0, -1.0, m)
+            return np.nanmean(m, axis=0)
         if trd == "t90a":  # the yield part averaged over paths, the flat penalty on the mean T90
             tm = np.nanmean(np.minimum(nz(col("yb_trd_tail90_min")), 1.0), axis=0) / theta
             return np.nanmean(b, axis=0) - k * (np.expm1(tm) - tm) / (np.expm1(0.10 / theta) - 0.10 / theta)
