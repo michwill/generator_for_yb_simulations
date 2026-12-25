@@ -551,3 +551,38 @@ expm1(log1p(APY) - 0.2 x pressure), as in the objectives. The APYs quoted in the
   M 0.5%.
 - Forecast (mean over the pick paths that were not wiped): G and A 0.02-0.04%, K 0.05-0.20%, D and G70 0.07-0.50%,
   K over all paths and M 0.5-1.2% (capped 0.25-0.54%), live 0.25-0.38%.
+
+## M chain on F4 v18.9, A <= 100k (-m189), 2020 to Dec 23 2026 (2026-12-25)
+
+User (2026-12-25): run M only overnight on v18.9, A capped at 100,000; step caps at live's, the RPF controller, the
+A-ramp-fixed evaluator, the real tape to 2026-12-23. Per half-year: results/walkforward-m189-summary.txt
+(walkforward/chain_summary_m.py). Stopped at 03:40 UTC on Dec 25 in H2 2021 and restarted with the scoring fix (d57d621)
+and the net floor as a penalty (WF_HOLDER_SOFT=1:1); the hard-floor H2 2021 search is in
+results/old-wf-m189-fit-2021-07-hardfloor.
+
+| half-year | APY at value | peak TRD | end TRD | scale / price at end | A | G (-g3) APY | live end TRD |
+|---|---|---|---|---|---|---|---|
+| H1 2020 | 85.2% | 52.1% | 0.2% | 1.03 | 99,872 | 12.3% | 1.0% |
+| H2 2020 | 5.6% | 0.4% | 0.0% | 1.01 | 77,975 | 0.8% | 46.5% |
+| H1 2021 | 162.7% | 58.4% | 31.8% | 1.52 | 99,374 | 9.7% | 50.0% |
+| H2 2021 | 36.5% | 56.8% | 1.0% | 0.94 | 99,989 | -0.5% | 57.9% |
+| H1 2022 | 75.1% | 12.4% | 2.1% | 0.91 | 99,997 | 28.0% | 21.7% |
+| H2 2022 | 42.8% | 11.1% | 0.6% | 0.95 | 99,423 | -1.2% | 9.7% |
+| H1 2023 | -3.7% | 3.6% | 0.0% | 1.00 | 41,954 | 3.9% | 37.2% |
+| H2 2023 | 10.9% | 18.1% | 15.3% | 0.70 | 99,975 | -0.1% | 49.2% |
+| H1 2024 | -4.4% | 37.9% | 30.3% | 0.49 | 54,631 | 1.2% | 61.1% |
+| H2 2024 | 3.2% | 51.8% | 46.6% | 0.33 | 53,602 | 2.8% | 70.5% |
+| H1 2025 | 6.9% | 54.1% | 52.6% | 0.31 | 99,545 | 2.5% | 72.9% |
+| H2 2025 | 0.9% | 58.1% | 44.6% | 0.39 | 99,569 | 10.2% | 68.4% |
+| H1 2026 | 2.7% | 48.9% | 25.5% | 0.58 | 99,519 | 4.7% | 57.4% |
+| H2 2026 | 4.5% | 43.9% | 12.7% | 0.73 | 99,182 | 4.3% | 47.6% |
+
+- Compounded at fundamental value: M +362.5%, G +44.2%, live +7.7%; at market value at the end (x (1 - end TRD))
+  M about +304%, G about +35%, live about -44%. All of M's lead is 2020-2022.
+- Detached at a half-year's end in 2 of the 7 half-years it began attached (H1 2021, H2 2023); its forecasts gave
+  8-52% of paths never re-attaching (33% on average over those 7). H1 2021 recovered with the rally (H2 2021); the
+  H2 2023 rally stranding was permanent: price_scale near $30,000 from late 2023 while BTC rose to $100,000, TRD
+  30-53% through 2024-2025, closing to 12.7% only as BTC fell in late 2026. Every search after it found no way back.
+- User (2026-12-25): the settings were too risky all along; it worked by luck in 2021, the detach probability was
+  real. Next: a smooth penalty on not re-attaching (T90 = the lowest daily TRD of the last 90 days), screened offline
+  by re-ranking already-simulated candidates (walkforward/offline_t90.py, results/offline-t90-2026.txt).
