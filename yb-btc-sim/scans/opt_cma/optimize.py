@@ -337,8 +337,8 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, trd none|week|mean|end|t90f")
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, trd none|week|mean|end|t90f|t90q")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -364,7 +364,10 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     windows, results/offline-t90-m189.txt): per path less lam (e^(T90 / tau) - 1), T90 the lowest daily mean TRD of the
     window's last 90 days (did it re-attach near the end?), tau = theta, lam set so a T90 of 10% costs k; each path
     floored at -100% (no path worse than a total loss: one path in 4,000 near 100% no longer dominates the mean); a
-    wiped path -100%."""
+    wiped path -100%.
+    trd t90q (2026-12-25): the same with e^x - 1 - x (x = T90 / tau) in place of e^x - 1, flat near zero: under t90f a
+    path ending 2% off value lost 6 points and the H1 2020 search squeezed out the yield with the risk (forecast APY
+    about 0%); here 2% costs 1.5 points, 10% still k."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -397,8 +400,11 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
              np.maximum(0.0, np.minimum(nz(col("yb_trd_final")), 1.0) - 0.03) if trd == "end" else 0.0)
         if trd == "t90f":  # k: the cost of a T90 of 10%; theta: tau
             t = np.expm1(np.minimum(nz(col("yb_trd_tail90_min")), 1.0) / theta) / np.expm1(0.10 / theta)
+        elif trd == "t90q":
+            x = np.minimum(nz(col("yb_trd_tail90_min")), 1.0) / theta
+            t = (np.expm1(x) - x) / (np.expm1(0.10 / theta) - 0.10 / theta)
         v = b - k * t
-        if trd == "t90f":
+        if trd in ("t90f", "t90q"):
             v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
