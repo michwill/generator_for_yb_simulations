@@ -1,0 +1,47 @@
+2020-01: start TRD  0.0%; real market change per candidate +35.7% +29.4% +17.0% +25.4% +37.9% +23.6%  +9.0%  (last = live; chain's pick #0)
+2020-07: start TRD  0.2%; real market change per candidate  +3.7%  +2.4%  +3.9%  +3.6%  +2.5%  +3.0% -36.8%  (last = live; chain's pick #5)
+2021-01: start TRD  0.0%; real market change per candidate +77.3% +58.7% +88.6% +19.1% +10.0% +78.4% +20.7%  (last = live; chain's pick #4)
+2021-07: start TRD 31.8%; real market change per candidate +70.3% +70.3% +69.7% +70.2% +70.0% +69.9% +41.1%  (last = live; chain's pick #5)
+2022-01: start TRD  1.0%; real market change per candidate +32.0% +31.7% +30.5% +35.0% +31.7% +32.5% -39.4%  (last = live; chain's pick #2)
+2022-07: start TRD  2.1%; real market change per candidate +21.4% +21.6% +21.3% +21.2% +21.7% +21.2%  +6.5%  (last = live; chain's pick #1)
+2023-01: start TRD  0.6%; real market change per candidate  -1.3%  -1.6%  -1.3%  -2.0%  -1.4%  -1.2%  +0.2%  (last = live; chain's pick #2)
+2023-07: start TRD  0.0%; real market change per candidate  -7.6% -12.8% -10.7% -11.8%  -6.4%  -4.7%  +0.0%  (last = live; chain's pick #2)
+2024-01: start TRD 15.3%; real market change per candidate -19.8% -19.6% -19.8% -19.8% -19.6% -20.1% -19.2%  (last = live; chain's pick #1)
+2024-07: start TRD 30.3%; real market change per candidate -22.1% -22.0% -22.0% -22.1% -22.1% -22.0% -21.5%  (last = live; chain's pick #0)
+2025-01: start TRD 46.6%; real market change per candidate  -8.3%  -8.3%  -8.3%  -8.3%  -8.3%  -8.3%  -7.7%  (last = live; chain's pick #5)
+2025-07: start TRD 52.6%; real market change per candidate +17.3% +17.3% +17.3% +17.3% +17.3% +17.3% +16.3%  (last = live; chain's pick #0)
+2026-01: start TRD 44.6%; real market change per candidate +36.4% +36.4% +36.4% +36.4% +36.4% +36.4% +33.0%  (last = live; chain's pick #3)
+2026-07: start TRD 25.5%; real market change per candidate +19.6% +19.6% +19.6% +19.6% +19.6% +19.6% +17.6%  (last = live; chain's pick #0)
+
+choice per half-year (0-5 finalist, L live) | real market-value change per half-year, 2020-01 ... 2026-07
+chain's pick (as run)        05452122105030  sum log market +1.391  ended >5% detached  8   +36%   +3%  +10%  +70%  +31%  +22%   -1%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+M rescored (fixed code)      05452122105030  sum log market +1.391  ended >5% detached  8   +36%   +3%  +10%  +70%  +31%  +22%   -1%  -11%  -20%  -22%   -8%  +17%  +36%  +20%
+best in hindsight            422134LLLLL414  sum log market +2.140  ended >5% detached  6   +38%   +4%  +89%  +70%  +35%  +22%   +0%   +0%  -19%  -22%   -8%  +17%  +36%  +20%
+live                         LLLLLLLLLLLLLL  sum log market -0.214  ended >5% detached  8    +9%  -37%  +21%  +41%  -39%   +7%   +0%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau  5% X 10%          L4LL0L25LLLLLL  sum log market +0.986  ended >5% detached  7    +9%   +2%  +21%  +41%  +32%   +7%   -1%   -5%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau  5% X 25%          L4LL0L25LLLLLL  sum log market +0.986  ended >5% detached  7    +9%   +2%  +21%  +41%  +32%   +7%   -1%   -5%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau  5% X 50%          L4LL0L2LLLLLLL  sum log market +1.034  ended >5% detached  6    +9%   +2%  +21%  +41%  +32%   +7%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau 10% X 10%          L4L52125LLLLLL  sum log market +1.292  ended >5% detached  7    +9%   +2%  +21%  +70%  +31%  +22%   -1%   -5%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau 10% X 25%          L4L4012LLLLLLL  sum log market +1.353  ended >5% detached  6    +9%   +2%  +21%  +70%  +32%  +22%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau 10% X 50%          L4LL022LLLLLLL  sum log market +1.165  ended >5% detached  6    +9%   +2%  +21%  +41%  +32%  +21%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau 20% X 10%          22552121LLLLLL  sum log market +1.679  ended >5% detached  8   +17%   +4%  +78%  +70%  +31%  +22%   -1%  -13%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau 20% X 25%          23L52124LLLLLL  sum log market +1.356  ended >5% detached  8   +17%   +4%  +21%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+path  tau 20% X 50%          L4L4212LLLLLLL  sum log market +1.341  ended >5% detached  6    +9%   +2%  +21%  +70%  +31%  +22%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau  5% X 10%          21452324LLLLLL  sum log market +1.248  ended >5% detached  9   +17%   +2%  +10%  +70%  +31%  +21%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau  5% X 25%          23552224LLLLLL  sum log market +1.744  ended >5% detached  8   +17%   +4%  +78%  +70%  +31%  +21%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau  5% X 50%          2355222LLLLLLL  sum log market +1.811  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +21%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau 10% X 10%          25452124LLLLLL  sum log market +1.257  ended >5% detached  9   +17%   +3%  +10%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau 10% X 25%          23552124LLLLLL  sum log market +1.746  ended >5% detached  8   +17%   +4%  +78%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau 10% X 50%          2355222LLLLLLL  sum log market +1.811  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +21%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau 20% X 10%          15052121LLLLLL  sum log market +1.764  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -1%  -13%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau 20% X 25%          23452124LLLLLL  sum log market +1.263  ended >5% detached  9   +17%   +4%  +10%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+floor tau 20% X 50%          2355212LLLLLLL  sum log market +1.813  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +22%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau  5% X 10%          15052112LLLLLL  sum log market +1.784  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -2%  -11%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau  5% X 25%          25552124LLLLLL  sum log market +1.740  ended >5% detached  8   +17%   +3%  +78%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau  5% X 50%          25L52124LLLLLL  sum log market +1.350  ended >5% detached  8   +17%   +3%  +21%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau 10% X 10%          15052122LLLLLL  sum log market +1.787  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -1%  -11%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau 10% X 25%          25552124LLLLLL  sum log market +1.740  ended >5% detached  8   +17%   +3%  +78%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau 10% X 50%          23L52124LLLLLL  sum log market +1.356  ended >5% detached  8   +17%   +4%  +21%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau 20% X 10%          15052122LLLLLL  sum log market +1.787  ended >5% detached  7   +29%   +3%  +77%  +70%  +31%  +22%   -1%  -11%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau 20% X 25%          25552124LLLLLL  sum log market +1.740  ended >5% detached  8   +17%   +3%  +78%  +70%  +31%  +22%   -1%   -6%  -19%  -22%   -8%  +16%  +33%  +18%
+avg   tau 20% X 50%          2355212LLLLLLL  sum log market +1.813  ended >5% detached  7   +17%   +4%  +78%  +70%  +31%  +22%   -1%   +0%  -19%  -22%   -8%  +16%  +33%  +18%

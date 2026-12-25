@@ -586,3 +586,32 @@ results/old-wf-m189-fit-2021-07-hardfloor.
 - User (2026-12-25): the settings were too risky all along; it worked by luck in 2021, the detach probability was
   real. Next: a smooth penalty on not re-attaching (T90 = the lowest daily TRD of the last 90 days), screened offline
   by re-ranking already-simulated candidates (walkforward/offline_t90.py, results/offline-t90-2026.txt).
+
+## The re-attach penalty screened on the M chain's windows (2026-12-25)
+
+User: a smooth penalty on not re-attaching (T90 = the lowest daily TRD of the window's last 90 days), worried that a
+1-in-4,000 path near 100% dominates a per-path average. Each M-chain half-year's 7 candidates (the pick step's 6
+finalists + live, all from M's state, forecasts on the 4,000 pick paths) also run on the real tape
+(walkforward/real_finalists.py -> walkforward-m189/fin-real-<lab>; the chosen picks reproduce the chain exactly);
+each variant chooses on the forecasts alone (walkforward/offline_t90_m.py, results/offline-t90-m189.txt). Y = (net +
+gm60_adj) / 2 per path (wiped -100%); penalty lam (e^(T90/tau) - 1), lam set so T90 = 10% costs X. Score: the sum over
+the 14 half-years of log(1 + the real market-value change) of the choice (one step from M's state each, not a chain).
+
+| choice | sum log market | H1 2021 | H2 2023 |
+|---|---|---|---|
+| the chain's pick (M) | +1.39 | +10% (detached 32%) | -11% (detached 15%) |
+| best in hindsight | +2.14 | +89% | 0% (live) |
+| live every time | -0.21 | +21% | 0% |
+| per path, tau 5% | +0.99 to +1.03 | live +21% | -5% or live 0% |
+| per path, tau 10%, X 25% | +1.35 | live +21% | live 0% |
+| per path floored at -100%, tau 5-10%, X 50% | **+1.81** | **+78% (at value)** | **live 0%** |
+| per path floored, tau 10%, X 25% | +1.75 | +78% | -6% (detached 11%) |
+| after averaging, tau 20%, X 50% | +1.81 | +78% | live 0% |
+| after averaging, other settings | +1.35 to +1.79 | mostly +77-78% | -6% to -11% |
+
+- H1 2021: four of the six finalists ended at value (+59% to +89% in market value); M chose one of the two that
+  stranded. T90 sees the difference on the forecasts; M's end-TRD term does not.
+- H2 2023: all six finalists ended 9-17% detached; only the stronger penalties (X 50%) choose live and avoid it.
+- Raw per path at tau 5% is tail-dominated (the user's worry): it chooses live in the good windows too.
+- Floored per path at X 50%: a path still about 17% or more below value in its last 90 days counts as wiped.
+- 2024-2026 start from M's stranded state, where every candidate does the same; they don't discriminate.
