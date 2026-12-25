@@ -203,7 +203,7 @@ def summarise(out: Path, ids: list[int], n: int, k: int, days: float, keys: tupl
         A.append(trd_adj(m, days))
         t7 = m["yb_trd_max_7d"]
         T.append(np.where(t7 >= 0, t7, np.nan))
-        for key in (*SECONDARY_KEYS, *keys):
+        for key in (*SECONDARY_KEYS, "status", *keys):
             extra.setdefault(key, []).append(m[key] if key in m else np.full(A[-1].shape, np.nan))
     A, T = np.array(A), np.array(T)
     ext = {key: np.array(v) for key, v in extra.items()}
@@ -230,6 +230,11 @@ def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
         w |= np.asarray(ext["yb_debt_ratio_max"], float) >= 0.56
     if "yb_apy" in ext:
         w |= np.asarray(ext["yb_apy"], float) >= 10.0
+    # a run the evaluator rejects (status 1, its metrics NaN), 2026-12-25: from the M chain's stranded 2021-07 state 90
+    # of 2,000 paths stop at once with "nonpositive initial external YB equity" (the position wiped in the vote week);
+    # nanmean dropped them, flattering every candidate: a total loss like the rest
+    if "status" in ext:
+        w |= np.asarray(ext["status"], float) > 0
     ext["wiped"] = w.astype(float)
     if not w.any():
         return
@@ -384,8 +389,10 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
                     b = np.where(ext["wiped"][:, :, 0] > 0, -1.0, b)
         t = (nz(col("yb_trd_max_7d")) if trd == "week" else
              -np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)) if trd == "mean" else
-             np.maximum(0.0, nz(col("yb_trd_final")) - 0.03) if trd == "end" else 0.0)
+             np.maximum(0.0, np.minimum(nz(col("yb_trd_final")), 1.0) - 0.03) if trd == "end" else 0.0)
         v = b - k * t
+        if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
+            v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
         if share < 0:  # the per-path values (gmexit's inner call)
             return v
         V = (np.array([lower_mean(v[:, c], share) for c in range(v.shape[1])]) if share > 0
