@@ -615,3 +615,33 @@ the 14 half-years of log(1 + the real market-value change) of the choice (one st
 - Raw per path at tau 5% is tail-dominated (the user's worry): it chooses live in the good windows too.
 - Floored per path at X 50%: a path still about 17% or more below value in its last 90 days counts as wiped.
 - 2024-2026 start from M's stranded state, where every candidate does the same; they don't discriminate.
+
+## Hard half-years from -g3's states: three objectives on H1 2021 and H2 2023 (2026-12-25)
+
+User: test other metrics on the most challenging half-years. Each from G's (-g3) real state at the decision (at value),
+F4 v18.9, A <= 100k, net floor soft; yield_exp prefixes y21s/u/g and y23s/u/g (results/hard-halves-2021-2023.txt).
+Objectives: saturating per-path T90 penalty (mixt90s), the user's multiplicative metric (mixumul: s = (T90/3%)^2,
+floored), the user's gm60 with quantile constraints (gq: max mean gm60_adj, q16.7(net APY) >= 1%, q83.3(T90) <= 5%).
+The stranding-probability constraint on max(T90, end TRD) was stopped (user: that throws T90 away).
+
+| H1 2021, real | APY | gm60 | peak TRD | end TRD | A | fee | capture | EMAs | storm RPF |
+|---|---|---|---|---|---|---|---|---|---|
+| gm60 + quantiles | **93.4%** | 62.6% | **5.8%** | **0.2%** | 99,998 | 151 bp | 0.48 | 0.6 / 6.8 h | 0.63 |
+| saturating per-path | 155.0% | 108.3% | 59.0% | 33.0% | 99,462 | 116 bp | 0.39 | 0.2 / 2.3 h | 0.97 |
+| multiplicative | 55.7% | 33.9% | 8.7% | 0.0% | 50,757 | 134 bp | 0.61 | 16 / 163 h | 0.96 |
+| G (reference) | 8.9% | 2.9% | 2.4% | 0.0% | 30,054 | 154 bp | 0.90 | 3.7 / 25 h | 0.87 |
+
+| H2 2023, real | APY | gm60 | peak TRD | end TRD | A | fee |
+|---|---|---|---|---|---|---|
+| gm60 + quantiles | 4.7% | 5.0% | 8.4% | 6.0% (scale 24% below the price) | 24,844 | 30 bp |
+| saturating per-path | -0.3% | 0.0% | 0.1% | 0.0% | 5,000 | 37 bp |
+| multiplicative | 1.0% | 0.0% | 0.4% | 0.0% | 56,769 | 37 bp |
+| G (reference) | -0.4% | 0.0% | 0.1% | 0.0% | 27,724 | 25 bp |
+| M chain (its own state) | 10.9% | 11.7% | 18.1% | 15.3% | | |
+
+- gm60 + quantiles, H1 2021: forecast APY 15.9% [7.4, 34.8] -> 93.4% (98th percentile), peak 22.7% [5.1, 53.2] ->
+  5.8% (18th): it took the yield through the May crash and ended at value; the saturating pick at the same A stranded.
+- gm60 + quantiles, H2 2023: forecast APY 9.1% [5.5, 14.8] -> 4.7% (11th), P(T90 >= 5%) 17.1% (at its limit). Held
+  through Q1 2024 on the real tape (walkforward-g3v189y23/y23g-9m-real): scale $31,958 vs $42,206 on Jan 1 (0.76),
+  $32,756 vs $70,919 by April (0.46, TRD 27%); real T90 over Jan-Mar 3.3%. The rally stranding again, milder at the
+  half-year's end; the other objectives did nothing in H2 2023 and ended at value.
