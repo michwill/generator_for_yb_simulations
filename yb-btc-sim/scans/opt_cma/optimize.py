@@ -337,8 +337,8 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, trd none|week|mean|end")
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, trd none|week|mean|end|t90f")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -359,7 +359,12 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     (a wiped path -100%); with share 0.35, as G, the mean of the worst 35% of paths.
     mix (objective M, user 2026-12-24: "some sort of normal average ... of apr and gm60", the penalty over the paths
     less severe): per path the plain mean of net and gm60_adj (a wiped path -100%); trd end: less k x the TRD at the
-    window's end above 3% (a soft penalty on detaching at the end only)."""
+    window's end above 3% (a soft penalty on detaching at the end only).
+    trd t90f (user, 2026-12-25: "smooth penalization of TRD rather than a hard limit"; screened offline on the M chain's
+    windows, results/offline-t90-m189.txt): per path less lam (e^(T90 / tau) - 1), T90 the lowest daily mean TRD of the
+    window's last 90 days (did it re-attach near the end?), tau = theta, lam set so a T90 of 10% costs k; each path
+    floored at -100% (no path worse than a total loss: one path in 4,000 near 100% no longer dominates the mean); a
+    wiped path -100%."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -390,7 +395,11 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
         t = (nz(col("yb_trd_max_7d")) if trd == "week" else
              -np.expm1(np.minimum(col("yb_trd_log_avg"), 0.0)) if trd == "mean" else
              np.maximum(0.0, np.minimum(nz(col("yb_trd_final")), 1.0) - 0.03) if trd == "end" else 0.0)
+        if trd == "t90f":  # k: the cost of a T90 of 10%; theta: tau
+            t = np.expm1(np.minimum(nz(col("yb_trd_tail90_min")), 1.0) / theta) / np.expm1(0.10 / theta)
         v = b - k * t
+        if trd == "t90f":
+            v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
         if share < 0:  # the per-path values (gmexit's inner call)

@@ -80,7 +80,9 @@ CASH = {"cash_topup": CASH_TOPUP} if CASH_TOPUP > 0 else {}
 # also M (mixend: the plain mean of net and gm60_adj over all paths, less the end TRD above 3%; user 2026-12-25: the
 # overnight chain), K (gmexit) and K over all paths (kall), as in yield_exp.py
 YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:0:0.0025:0:0:0:0:0.35",
-             "kall": "gmexit:none:0:0.0025:0:0:0:0:1", "mixend": "mix:end:1:0.0025:0:0:0:0:0"}.get(
+             "kall": "gmexit:none:0:0.0025:0:0:0:0:1", "mixend": "mix:end:1:0.0025:0:0:0:0:0",
+             # M's yield part less the floored exponential re-attach penalty (user, 2026-12-25; tau 10%, T90 10% costs 50 points)
+             "mixt90": "mix:t90f:0.5:0.10:0:0:0:0:0"}.get(
                  os.environ.get("WF_OBJECTIVE", ""), "")
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
