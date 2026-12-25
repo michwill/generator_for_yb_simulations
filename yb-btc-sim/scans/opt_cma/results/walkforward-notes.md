@@ -526,3 +526,28 @@ had gone above it, rerun from the same vote states (yield_exp prefixes h1?c, g9?
 - In H1 2026 the cap halves the extreme cases (K over all paths 83.8% -> 38.1%, M 57.9% -> 37.5%) and the TRD peaks
   (14-21% -> 9-10%); the forecast wipes fall from 1.8-1.9% to 0.3-0.4%. In H2 2026 (A was 124k) it changes little: the
   same 28-30% with a 16% peak; the near-static price_scale, not A alone, carries the swing.
+
+## Peg expense against APY, H1 and H2 2026 (v18.9 picks, 2026-12-25)
+
+Peg expense = 0.2 x the time-average pressure (max(debt - crvUSD in the pool, 0) / fundamental value), net =
+expm1(log1p(APY) - 0.2 x pressure), as in the objectives. The APYs quoted in the sections above are before it.
+
+| | H1 real APY | pressure | peg expense | H2 real APY | pressure | peg expense |
+|---|---|---|---|---|---|---|
+| G | 10.38% | 0.13% | 0.03% | 0.04% | 0.05% | 0.01% |
+| K (worst 35%) | 22.00% | 0.07% | 0.02% | 0.28% | 0.08% | 0.02% |
+| A | 9.36% | 0.11% | 0.02% | -2.05% | 0.09% | 0.02% |
+| D | 20.60% | 0.28% | 0.07% | 0.33% | 0.13% | 0.03% |
+| G70 | 48.31% | 0.12% | 0.04% | 2.44% | 0.14% | 0.03% |
+| K over all paths | 83.85% | 1.03% | 0.38% | 30.66% | 6.05% | 1.57% |
+| K over all paths, A <= 100k | 38.05% | 0.15% | 0.04% | 28.52% | 5.51% | 1.41% |
+| M | 57.86% | 35.29% | 10.76% | 30.33% | 5.61% | 1.45% |
+| M, A <= 100k | 37.45% | 0.10% | 0.03% | 30.23% | 1.99% | 0.52% |
+| live | 0.98% | 0.43% | 0.09% | 3.33% | 0.67% | 0.14% |
+
+- Negligible (under 0.1% a year) for every pick except the gentle objectives. M uncapped in H1 2026 is the outlier:
+  debt above the pool's crvUSD by 35% of the value on average (debt ratio up to 0.53, the wipe line 0.56), 10.8% a
+  year, a fifth of its APY; with A <= 100k 0.03%. In H2 2026 K over all paths and M pay 1.4-1.6% (5% of APY), capped
+  M 0.5%.
+- Forecast (mean over the pick paths that were not wiped): G and A 0.02-0.04%, K 0.05-0.20%, D and G70 0.07-0.50%,
+  K over all paths and M 0.5-1.2% (capped 0.25-0.54%), live 0.25-0.38%.
