@@ -54,7 +54,9 @@ OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:
         "mixumul": "mix:umul:0:0.03:0.02:0:0:0:0",
         # user, 2026-12-25: max mean gm60_adj, the 16.7th percentile of net APY >= 1% and the 83.3rd percentile of T90
         # <= 5%, 3 points per point of violation (optimize.yield_values qcon)
-        "gq": "gm60_adj:qcon:3:0.05:0.01:0:0:0:0"}
+        "gq": "gm60_adj:qcon:3:0.05:0.01:0:0:0:0",
+        # the same with the T90 bar at 3% (user, 2026-12-25, after H2 2023's gq pick was left 24% behind the rally)
+        "gq3": "gm60_adj:qcon:3:0.03:0.01:0:0:0:0"}
 EXP = W.OUT / "yield-exp"
 COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
 
