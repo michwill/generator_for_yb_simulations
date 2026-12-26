@@ -713,3 +713,17 @@ User: run H2 2023 (where the gq3 chain stranded) with lower T90 bars, and find w
   17% detached, RPF 0.77 left no profit for re-pegs): 4.8%, end TRD 16.1% (scale 0.68), 41% by April 2024. Its forecast
   sat at the limit (q83(G90) 5.6%, 17% of paths >= 5%), and on the held-out paths live scored higher than every finalist
   (+0.8% against -6.3% to +0.1%; search +2.7% to +3.3%).
+- G90 with the override searched catch-up only (gap 2-10%, RPF 0-0.3; 7982c33; q23c, 50 gens): the pick, A 82,554,
+  50 bp, capture 0.85, EMAs 0.55 / 0.69 h, trend gate 0.06%, RPF 0.25 / 0.44, override gap 5.35% with RPF 0.24.
+  Real H2 2023: 6.0% (the best of all H2 2023 picks), gm60 5.3%, peak 2.4%, end 0.0%, scale on the price throughout
+  ($34,352 vs $34,545 on Nov 1, $42,608 vs $42,272 on Jan 1); held to April 2024 it kept closest to the Feb-Mar rally
+  (scale $61,271 vs $70,868 on Mar 31, 0.87; others 0.41-0.71), 9 months 7.1%, end TRD 4.1%, T90 0. Forecast: APY
+  7.2% [4.4, 11.5], gm60 5.8% [1.7, 9.7], G90 P >= 5% 14.8%.
+
+| H2 2023 from the gq3 chain's state | real APY | end TRD | scale/price Jan 1 | scale/price Mar 31, 2024 |
+|---|---|---|---|---|
+| chain's pick, T90 3% | 3.9% | 3.8% | 0.79 | 0.46 |
+| T90 2% | 4.6% | 0.0% | 1.01 | 0.71 |
+| T90 1% | 4.5% | 5.3% | 0.82 | 0.51 |
+| G90 5%, override searched freely | 4.8% | 16.1% | 0.68 | 0.41 |
+| **G90 5%, override catch-up only** | **6.0%** | **0.0%** | **1.01** | **0.87** |
