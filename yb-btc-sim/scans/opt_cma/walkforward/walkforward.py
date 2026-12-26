@@ -93,7 +93,9 @@ YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              "mixumul": "mix:umul:0:0.03:0.02:0:0:0:0",
              # the user's gm60 objective (optimize.yield_values qcon): max mean gm60_adj, q16.7(net APY) >= 1%,
              # q83.3(T90) <= 5% (gq) or 3% (gq3; user 2026-12-26: the chain to run)
-             "gq": "gm60_adj:qcon:3:0.05:0.01:0:0:0:0", "gq3": "gm60_adj:qcon:3:0.03:0.01:0:0:0:0"}.get(
+             "gq": "gm60_adj:qcon:3:0.05:0.01:0:0:0:0", "gq3": "gm60_adj:qcon:3:0.03:0.01:0:0:0:0",
+             # G90 in place of T90 (needs the gap-min evaluator; user 2026-12-26: the chain with the catch-up override)
+             "gg5": "gm60_adj:qcong:3:0.05:0.01:0:0:0:0"}.get(
                  os.environ.get("WF_OBJECTIVE", ""), "")
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
