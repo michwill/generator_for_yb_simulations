@@ -337,9 +337,9 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong"):
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong", "qcongp"):
         raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, "
-                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon|qcong")
+                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon|qcong|qcongp")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -392,7 +392,10 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     half-year); a wiped path has gm60 and net -100%, T90 100%.
     trd qcong (user, 2026-12-26: "instead of TRD90 something more symmetric over the same 90 days"): qcon with G90 in
     place of T90, the lowest daily mean of |log(price_scale / price)| over the last 90 days (yb_gap_tail90_min,
-    patches/harness-yb-gap-tail-min.patch); a wiped path G90 100%."""
+    patches/harness-yb-gap-tail-min.patch); a wiped path G90 100%.
+    trd qcongp (user, 2026-12-26: the G90 chain's H1 2020 pick reached an 87.5% peak TRD in March, "the reason is the
+    peak TRD"): qcong less k x max(0, the 90th percentile of the peak TRD - cap) (cap: the spec's cap field, e.g. 0.40);
+    a wiped or failed path's peak 100%."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -438,11 +441,11 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
-        if trd in ("qcon", "qcong"):  # mean gm60_adj, soft quantile constraints on the net APY (low) and T90 / G90 (high)
+        if trd in ("qcon", "qcong", "qcongp"):  # mean gm60_adj, soft quantile constraints: net APY (low), T90 / G90 (high)
             a_ = col("yb_apy")
             net = np.where(np.isfinite(a_), np.expm1(np.log1p(np.maximum(a_, -0.999999)) - 0.2 * pr), np.nan)
             t9 = np.minimum(nz(col("yb_trd_tail90_min")), 1.0)
-            if trd == "qcong":  # G90: requires an evaluator with the gap-min patch (-2 otherwise: fail loudly)
+            if trd in ("qcong", "qcongp"):  # G90: requires an evaluator with the gap-min patch (-2 otherwise: fail loudly)
                 g9 = col("yb_gap_tail90_min")
                 if not np.any(g9 >= 0):
                     raise SystemExit("qcong needs yb_gap_tail90_min (an evaluator built with harness-yb-gap-tail-min.patch)")
@@ -452,7 +455,14 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
                 net, t9 = np.where(wp, -1.0, net), np.where(wp, 1.0, t9)
             lo = np.nanpercentile(net, 100.0 / 6.0, axis=0)
             hi = np.nanpercentile(t9, 500.0 / 6.0, axis=0)
-            return np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - k * np.maximum(0.0, hi - theta)
+            V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - k * np.maximum(0.0, hi - theta)
+            if trd == "qcongp":  # the peak TRD's 90th percentile above cap
+                pk = col("yb_trd_max")
+                pk = np.where(np.isfinite(pk), pk, 1.0)
+                if "wiped" in ext:
+                    pk = np.where(ext["wiped"][:, :, 0] > 0, 1.0, pk)
+                V = V - k * np.maximum(0.0, np.nanpercentile(np.minimum(np.maximum(pk, 0.0), 1.0), 90.0, axis=0) - cap)
+            return V
         if trd == "pcon":  # the stranding probability as a smooth constraint
             D = np.maximum(np.minimum(nz(col("yb_trd_tail90_min")), 1.0), np.minimum(nz(col("yb_trd_final")), 1.0))
             if "wiped" in ext:

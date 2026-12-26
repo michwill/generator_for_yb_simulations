@@ -97,7 +97,9 @@ YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              # G90 in place of T90 (needs the gap-min evaluator; user 2026-12-26: the chain with the catch-up override)
              "gg5": "gm60_adj:qcong:3:0.05:0.01:0:0:0:0",
              # the G90 bar at 3% (user 2026-12-26: "5% seems too much", after the gg5 chain's H1 2020 ended 13% behind)
-             "gg3": "gm60_adj:qcong:3:0.03:0.01:0:0:0:0"}.get(
+             "gg3": "gm60_adj:qcong:3:0.03:0.01:0:0:0:0",
+             # with the peak TRD's 90th percentile at most 40% (user 2026-12-26), for the chains with re-decisions
+             "gg3p": "gm60_adj:qcongp:3:0.03:0.01:0:0.40:0:0"}.get(
                  os.environ.get("WF_OBJECTIVE", ""), "")
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
@@ -112,6 +114,20 @@ FLOOR_RESERVE = os.environ.get("WF_FLOOR_RESERVE", "0") == "1"  # off: on H1 202
 # the fit's horizon from the decision (user idea, 2026-12-19: with v17's timing, e.g. 9 months for a half-year's
 # settings); the paths are still generated to a year (gen_end), so a shorter fit slices the same paths
 FIT_S = int(float(os.environ.get("WF_FIT_DAYS", "365")) * 86400)
+# WF_INTERVENE=gap:days:max:delay_days (user, 2026-12-26: "if we happen to detach - change via a ramp over 7 days after an
+# 8 days delay (a vote + calculation), and find a parameter using continuations starting from before-delay time ... the
+# run should end at the same half-a-year, plus 3 months for T90 / G90"): within a half-year, once the real pool's scale
+# is at least `gap` off the price at the daily snapshot `days` days in a row (not in a segment's first 7 days, while
+# its A ramp runs, nor in the half-year's last 15), the current settings run `delay_days` more days on continuations
+# from that day's real state; a search from each path's state then (A ramping 7 days from the current A, the rest
+# switched), its windows to the half-year's end + 90 days; the pick takes over on the real tape from that day to the
+# half-year's end; at most `max` times a half-year. Off unless set. WF_INTERVENE_FROM: only from that decision on.
+INTERVENE = os.environ.get("WF_INTERVENE", "")
+if INTERVENE:
+    _g, _d, _m, _dl = INTERVENE.split(":")
+    INT_GAP, INT_DAYS, INT_MAX, INT_DELAY_S = float(_g), int(_d), int(_m), int(float(_dl) * 86400)
+INT_FROM = os.environ.get("WF_INTERVENE_FROM", "")
+INT_START_S, INT_END_S, INT_TAIL_S = 7 * 86400, 15 * 86400, 90 * 86400
 # the first decision's paths: "year" (fresh F4 paths of the calendar year, the methodology so far) or "cont"
 # (continuations from the vote a week before it, a fresh pool on each, over FIT_S like every later decision; user,
 # 2026-12-20: the whole chain on the 9-month window, the first decision included)
@@ -244,9 +260,11 @@ def evaluate(tag: str, cands: list[dict], wf: dict, ids: list[int], a) -> Path:
     return out
 
 
-def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) -> str:
+def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, mid: dict | None = None) -> str:
     """The fit at decision `lab` (time t), one year forward: on fresh F4 paths of t's calendar year (the first
-    decision, a 1 January) or on continuations from the vote, each path from its own state at t."""
+    decision, a 1 January) or on continuations from the vote, each path from its own state at t. mid (a re-decision
+    within a half-year): {"cut": the detection day, "t_end": the half-year's end}: continuations cut at the detection,
+    each path from its state at t after the delay run (vote-<lab>), windows to t_end + 90 days."""
     run = f"wf{TAG}-fit-{lab}"
     rd = RES / run
     if (rd / "chosen.json").exists():
@@ -256,7 +274,12 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None) 
         (["--local"] if a.local else [])
     y = datetime.fromtimestamp(t, timezone.utc).year
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
-    if prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
+    if mid is not None:
+        wf = {"cut": mid["cut"], "T0": t, "H": (mid["t_end"] + INT_TAIL_S - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
+              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND}
+        (rd / "wf.json").write_text(json.dumps(wf, indent=1))
+        src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
+    elif prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
         wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
@@ -356,6 +379,49 @@ def vote_week(lab: str, t_next: int, cand: dict, vote_state: Path, a) -> None:
     evaluate(f"vote-{lab}", [cand], wf, parse_ids(a.search_ids) + parse_ids(a.val_ids), a)
 
 
+def delay_run(tag: str, t_cut: int, t_dec: int, cand: dict, state: Path, a) -> None:
+    """The current settings from the real state at t_cut to t_dec on each continuation path cut at t_cut (the vote and
+    calculation delay of a re-decision); each path's state at t_dec into vote-<tag>."""
+    wf = {"cut": t_cut, "T0": t_cut, "H": (t_dec - t_cut) // 3600, "gen_end": t_dec + YEAR_S, "f4": F4_WF,
+          "state_file": str(state), "dump_ts": [t_dec], "dump_dir": str(OUT / f"vote-{tag}" / "dumps"), **CASH, **COND}
+    from runner import parse_ids
+    evaluate(f"vote-{tag}", [cand], wf, parse_ids(a.search_ids) + parse_ids(a.val_ids), a)
+
+
+def monitor(tag: str, t0: int, t_end: int, cand: dict, state: Path | None, a) -> list[tuple[int, float, Path]]:
+    """The real tape from t0 to t_end with these settings and a state snapshot at every day boundary: (time, the
+    scale's gap |price_scale / price - 1|, the snapshot) per day."""
+    days = list(range(t0 + 86400, t_end, 86400))
+    wf = {"T0": t0, "H": (t_end - t0) // 3600, "dump_ts": days, "dump_dir": str(OUT / f"mon-{tag}" / "dumps"),
+          "a_ramp_s": A_RAMP_S, **COND}
+    if state is not None:
+        wf["state_file"] = str(state)
+        wf.update(CASH)
+    evaluate(f"mon-{tag}", [cand], wf, [0], a)
+    out = []
+    for ts in days:
+        f = OUT / f"mon-{tag}" / "dumps" / f"0000-{ts}.json"
+        if f.exists():
+            h = json.loads(f.read_text())["historical_state"]
+            out.append((ts, abs(float(h["price_scale"]) / float(h["last_prices"]) - 1.0), f))
+    return out
+
+
+def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int) -> tuple[int, Path] | None:
+    """The first day on which the gap has been at least INT_GAP INT_DAYS snapshots in a row, counted from INT_START_S
+    after t0 and at most INT_END_S before t_end."""
+    run = 0
+    for ts, gap, f in days:
+        if ts < t0 + INT_START_S:
+            continue
+        if ts > t_end - INT_END_S:
+            return None
+        run = run + 1 if gap >= INT_GAP else 0
+        if run >= INT_DAYS:
+            return ts, f
+    return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--hosts", default="")
@@ -383,8 +449,27 @@ def main() -> None:
         t_next = D[k + 1][1] if k + 1 < len(D) else None
         t_end = min(t_next or TAPE_END, TAPE_END)
         vote = t_next - VOTE_S if t_next else None
-        log(f"{lab}: the real tape to {datetime.fromtimestamp(t_end, timezone.utc):%Y-%m-%d} with {run}'s pick")
-        state, vote_state = real_half(lab, t, t_end, vote, "wf", cand, state, a)
+        seg_t0, seg_state, seg_cand, nint = t, state, cand, 0
+        day = lambda x: datetime.fromtimestamp(x, timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
+        while INTERVENE and (not INT_FROM or lab >= INT_FROM) and nint < INT_MAX:
+            hit = trigger(monitor(f"{lab}-i{nint}", seg_t0, t_end, seg_cand, seg_state, a), seg_t0, t_end)
+            if hit is None:
+                break
+            t_d, st_d = hit
+            t_s = t_d + INT_DELAY_S
+            lab_m = f"{lab}-m{nint + 1}"
+            log(f"{lab}: the scale {INT_GAP:.0%}+ off the price {INT_DAYS} days in a row by {day(t_d)}: re-deciding "
+                f"({lab_m}), the switch on {day(t_s)}")
+            delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
+            st_s, _ = real_half(f"{lab}-s{nint}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
+            run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]), mid={"cut": t_d, "t_end": t_end})
+            seg_cand, _ = candidate(run_m)
+            seg_t0, seg_state, nint = t_s, st_s, nint + 1
+        cand = seg_cand
+        a_prev = float(cand["pool.A"])
+        log(f"{lab}: the real tape to {datetime.fromtimestamp(t_end, timezone.utc):%Y-%m-%d} with {run}'s pick"
+            + (f" (from {day(seg_t0)} {lab}-m{nint}'s, after {nint} re-decision{'s' if nint > 1 else ''})" if nint else ""))
+        state, vote_state = real_half(lab, seg_t0, t_end, vote, "wf", cand, seg_state, a)
         state_live, _ = real_half(lab, t, t_end, None, "live", live, state_live, a)
         if t_next:
             log(f"{lab}: the vote week before {D[k + 1][0]} on the continuation paths")
