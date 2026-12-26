@@ -79,7 +79,7 @@ CASH = {"cash_topup": CASH_TOPUP} if CASH_TOPUP > 0 else {}
 # paths (as walkforward/yield_exp.py); unset: the holder outcome R and finalists.py, as before.
 # also M (mixend: the plain mean of net and gm60_adj over all paths, less the end TRD above 3%; user 2026-12-25: the
 # overnight chain), K (gmexit) and K over all paths (kall), as in yield_exp.py
-YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:0:0.0025:0:0:0:0:0.35",
+OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:0:0.0025:0:0:0:0:0.35",
              "kall": "gmexit:none:0:0.0025:0:0:0:0:1", "mixend": "mix:end:1:0.0025:0:0:0:0:0",
              # M's yield part less the floored exponential re-attach penalty (user, 2026-12-25; tau 10%, T90 10% costs 50 points)
              "mixt90": "mix:t90f:0.5:0.10:0:0:0:0:0",
@@ -99,8 +99,13 @@ YIELD_OBJ = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              # the G90 bar at 3% (user 2026-12-26: "5% seems too much", after the gg5 chain's H1 2020 ended 13% behind)
              "gg3": "gm60_adj:qcong:3:0.03:0.01:0:0:0:0",
              # with the peak TRD's 90th percentile at most 40% (user 2026-12-26), for the chains with re-decisions
-             "gg3p": "gm60_adj:qcongp:3:0.03:0.01:0:0.40:0:0"}.get(
-                 os.environ.get("WF_OBJECTIVE", ""), "")
+             "gg3p": "gm60_adj:qcongp:3:0.03:0.01:0:0.40:0:0",
+             # G90 at 5% with the peak limit (user 2026-12-26: with re-decisions as a safety net the half-yearly pick
+             # may take more risk, like the settings that detached now and then)
+             "gg5p": "gm60_adj:qcongp:3:0.05:0.01:0:0.40:0:0"}
+YIELD_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE", ""), "")
+# WF_OBJECTIVE_MID: the re-decisions' own objective (default: WF_OBJECTIVE's), e.g. gg3p (stricter, to get back on the price)
+MID_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_MID", ""), YIELD_OBJ)
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
 COND: dict = {}
@@ -300,7 +305,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
             for flag in ("--tail-cap-q", "--tail-cap-rel"):
                 i = sa.index(flag)
                 del sa[i:i + 2]
-            sa += ["--yield-obj", YIELD_OBJ]
+            sa += ["--yield-obj", MID_OBJ if mid is not None else YIELD_OBJ]
         py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *sa, *common], e, rd / "driver.log")
     log(f"{run}: pick on {a.val_ids}")
     if YIELD_OBJ:
