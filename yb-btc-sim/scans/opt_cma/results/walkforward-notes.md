@@ -645,3 +645,20 @@ The stranding-probability constraint on max(T90, end TRD) was stopped (user: tha
   through Q1 2024 on the real tape (walkforward-g3v189y23/y23g-9m-real): scale $31,958 vs $42,206 on Jan 1 (0.76),
   $32,756 vs $70,919 by April (0.46, TRD 27%); real T90 over Jan-Mar 3.3%. The rally stranding again, milder at the
   half-year's end; the other objectives did nothing in H2 2023 and ended at value.
+
+## The gm60 objective with the T90 bar at 3% (gq3) on H1 2021 and H2 2023 (2026-12-26)
+
+User: what if the T90 bar is 3% instead of 5%? Same start states (-g3's), prefixes y21h / y23h, 9 blades each, 80 gens.
+
+| | real APY | gm60 | worst week | peak TRD | end TRD | A | fee | capture | EMAs | gate | RPF calm/storm |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| H1 2021, 5% bar | 93.4% | 62.6% | 1.2% | 5.8% | 0.2% | 99,998 | 151 bp | 0.48 | 0.6 / 6.8 h | 0.05% | 0.42 / 0.63 |
+| H1 2021, 3% bar | 67.0% | 44.0% | 3.0% | 9.8% | 0.0% | 98,480 | 183 bp | 0.45 | 0.2 / 3.7 h | 0.26% | 0.41 / 0.57 |
+| H2 2023, 5% bar | 4.7% | 5.0% | 7.3% | 8.4% | 6.0% (scale 0.76) | 24,844 | 30 bp | 0.85 | 20.8 / 61.4 h | 1.53% | 0.50 / 0.96 |
+| **H2 2023, 3% bar** | **5.6%** | 5.4% | 0.5% | **1.1%** | **0.0% (scale 1.00)** | 55,571 | 19 bp | 0.82 | 0.6 / 0.9 h | 0.08% | 0.34 / 0.74 |
+
+- H2 2023 with the 3% bar tracked the late-October and December rallies (scale $34,447 vs $34,589 on Nov 1, $42,973 vs
+  $43,036 on Dec 15) and ended attached; held into 2024 it kept up until February and was left behind by the Feb-Mar
+  rally to $71,000 (scale $46,219 on Mar 31, 0.65; the 5% pick 0.46). Forecast: APY 10.1% [5.9, 16.5] -> 5.6% (15th
+  percentile), gm60 8.3% [4.3, 13.5] -> 5.4% (24th), peak 12.5% [5.0, 28.3] -> 1.1% (0th); q83(T90) 3.41%.
+- H1 2021 with the 3% bar: still A near 100,000, less yield than with 5% (67% against 93%), still at value at the end.
