@@ -705,3 +705,11 @@ User: run H2 2023 (where the gq3 chain stranded) with lower T90 bars, and find w
   under the 3% bar at the 83rd percentile, so the tail it trims is invisible to the objective, and only the yield counts.
   On the real tape the catch-up override was decisive (attached through Q1 2024, and more yield): the forecasts
   underrate the H2 2023-type rally.
+- G90 (yb_gap_tail90_min: the lowest daily mean of |log(price_scale / price)| over the last 90 days; harness patch
+  046e473, evaluator build-gapmin, bit-identical otherwise; real H2 2023 picks to April 2024: stranded 14.5% / 10.7%,
+  kept-up 0.24%, where T90 read 1.6% / 1.8% / 0.0%). H2 2023 search with it (gg5: q83(G90) <= 5%) and the override
+  searched (q23g): the pick (A 83,005, 83 bp, capture 0.87, EMAs 0.5 / 5.3 h, RPF 0.33 / 0.55) took the override the
+  LP-protecting way again, gap 16.6% with RPF 0.77. Real: the scale froze at $28,602-28,865 from November 2023 (once
+  17% detached, RPF 0.77 left no profit for re-pegs): 4.8%, end TRD 16.1% (scale 0.68), 41% by April 2024. Its forecast
+  sat at the limit (q83(G90) 5.6%, 17% of paths >= 5%), and on the held-out paths live scored higher than every finalist
+  (+0.8% against -6.3% to +0.1%; search +2.7% to +3.3%).
