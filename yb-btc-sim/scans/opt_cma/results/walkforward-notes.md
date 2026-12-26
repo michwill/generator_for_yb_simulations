@@ -727,3 +727,17 @@ User: run H2 2023 (where the gq3 chain stranded) with lower T90 bars, and find w
 | T90 1% | 4.5% | 5.3% | 0.82 | 0.51 |
 | G90 5%, override searched freely | 4.8% | 16.1% | 0.68 | 0.41 |
 | **G90 5%, override catch-up only** | **6.0%** | **0.0%** | **1.01** | **0.87** |
+
+## Chains with G90 and the catch-up-only override, stopped in H2 2020 (2026-12-26)
+
+- -gc189 (G90 at 5%, override gap 2-10% with RPF 0-0.3; 5d90869): H1 2020 pick A 99,986, 125 bp, capture 0.90, EMAs
+  0.2 / 1.0 h, RPF 0.30 / 0.57, override 9.1% -> RPF 0.25 (barely under the calm 0.30). Real H1 2020: 17.1%, gm60
+  15.2%, peak 55.4%, end 3.9%, scale 0.82 of the price at the vote and 0.87 at the end (13% behind). H2 2020's search
+  from there saturated near -282% (83-88% of paths stranded). Stopped (user: 5% too loose).
+- -gd189 (G90 at 3%, the override's RPF = detach_frac (0-0.5) x the calm RPF; 68ccff7): the H1 2020 search used the
+  override hard (gap 2-3%, RPF 0.02-0.06) at A near 100,000. Pick A 99,776, 122 bp, capture 0.51, EMAs 0.6 / 2.2 h,
+  RPF 0.60 / 0.97, override 2.6% -> RPF 0.07. Real H1 2020: attached at the vote (0.999) and the end (0.986), but 1.3%
+  APY, gm60 0, worst week 41.4%, peak TRD 87.5%, max debt ratio 54.8% (the wipe line 56%), peg pressure 18.1%: catching
+  up downward through the March crash realised the losses. Its forecast (walkforward/pick_bands_h1_2020.py): peak TRD
+  19.3% [6.7, 42.5], 90th 50.6%, 95th 62.5%, 99th 107.8% (real at the 98th); 10.4% of paths >= 50%, 2.2% >= 80%, 1.2%
+  wiped. The objective had no limit on peak TRD. Stopped (user: "not workable ... the reason is the peak TRD").
