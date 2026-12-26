@@ -62,7 +62,9 @@ def candidates(run: str, at: str = "best") -> tuple[list[str], list[dict]]:
     own = {D.DON: p.get(D.DON, 0.0), FEE_KEY: fee}
     name = (f"calm RPF {p[D.RPF]:.2f} / storm {p['pool.hot_rpf']:.2f}, hot at {p['pool.regime_hot']:.2f}x, "
             f"{fee * 1e4:.1f} bp ({run} {'pick' if at == 'chosen' else at})")
-    cand = {**base, **D.OFF, **D.drv(p[D.RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **D.windows(base), **own)}
+    cand = {**base, **D.OFF, **D.drv(p[D.RPF], p["pool.hot_rpf"], p["pool.regime_hot"], **D.windows(base), **own),
+            # the detach override when searched (WF_ADD_DIMS, 2026-12-26): D.OFF switched it off for the real runs
+            **{k: base[k] for k in ("pool.detach_gap", "pool.detach_rpf") if k in base}}
     live = {**run_live(cfg), **D.OFF, FEE_KEY: LIVE_FEE}
     return [name, "live (RPF 0.45, 30 bp)"], [cand, live]
 
