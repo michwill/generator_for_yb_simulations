@@ -662,3 +662,20 @@ User: what if the T90 bar is 3% instead of 5%? Same start states (-g3's), prefix
   rally to $71,000 (scale $46,219 on Mar 31, 0.65; the 5% pick 0.46). Forecast: APY 10.1% [5.9, 16.5] -> 5.6% (15th
   percentile), gm60 8.3% [4.3, 13.5] -> 5.4% (24th), peak 12.5% [5.0, 28.3] -> 1.1% (0th); q83(T90) 3.41%.
 - H1 2021 with the 3% bar: still A near 100,000, less yield than with 5% (67% against 93%), still at value at the end.
+
+## The gm60 objective chain, T90 bar 3% (-gq3189), 2020 to Dec 23 2026 (2026-12-26)
+
+User: run the gm60 objective with the 3% bar as a full chain (gq3: max mean gm60_adj, q16.7(net APY) >= 1%,
+q83.3(T90) <= 3%), F4 v18.9, A <= 100k, the net floor soft, else as -m189. Per half-year with M and G:
+results/walkforward-gq3189-summary.txt (walkforward/chain_compare.py).
+
+- Totals: at fundamental value +127.0% (M +360.4%, G +43.6%); at market value at the end +125.8% (M +301.7% with 12.7%
+  TRD at the end, G +33.9%).
+- 2020-2022 went well: H1 2020 13.2% (a 57% March peak, back by April), H2 2020 -1.7% (a catch-up setting that kept up
+  with the 3x rally), H1 2021 28.8% at value where M stranded 32%, H2 2021 8.5% but left behind by November's rally
+  (scale 0.74, recovered in H1 2022), H1 2022 77.8%, H2 2022 23.6%.
+- H2 2023 stranded again (3.9%, scale 0.79 at the end; the single-half-year test from G's state had ended at value) and
+  stayed behind through the 2024-2025 rally (scale 0.60 / 0.45 / 0.42 / 0.62, end TRD 10-22%, yields 0-2%, searches
+  at A ~5,500) until BTC fell back in 2026 (H1 2026 18.0% at value, H2 2026 23.0%).
+- Against M: shallower (peak TRD at most 29% after 2020, M's 52-58%) and it recovered, but the same rally strandings,
+  and M's 2020-2021 yields keep it ahead in total market value.
