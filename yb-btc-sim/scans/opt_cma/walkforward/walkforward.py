@@ -151,10 +151,20 @@ def a_bounds(a_prev: float | None) -> tuple[float, float]:
     return max(A_LO, a_prev / 10), min(A_HI, a_prev * 10)
 
 
+# WF_ADD_DIMS: parameters added to the search after A and capture, name:start (the start in [0, 1] coordinates), e.g.
+# detach_gap:0.1,detach_rpf:0.206 (user, 2026-12-26: the detach override, which kept the H2 2023 1% pick attached through
+# the Feb-Mar 2024 rally on the real tape: while |price_oracle / price_scale - 1| >= detach_gap, RPF = detach_rpf)
+ADD_DIMS = [tuple(x.split(":")) for x in os.environ.get("WF_ADD_DIMS", "").split(",") if x]
+if ADD_DIMS:
+    DIMS = DIMS + "," + ",".join(d for d, _ in ADD_DIMS)
+
+
 def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
-    """Live with the hold at 0.1% / 5% (as the v15 searches started), A at the carried A (no ramp) and the live capture."""
+    """Live with the hold at 0.1% / 5% (as the v15 searches started), A at the carried A (no ramp) and the live capture;
+    then WF_ADD_DIMS's starts."""
     return (START_U + f",{(np.log(a_start) - np.log(a_lo)) / (np.log(a_hi) - np.log(a_lo)):.6f}"
-            + f",{(CAPTURE_LIVE - CAPTURE_LO) / (CAPTURE_HI - CAPTURE_LO):.6f}")
+            + f",{(CAPTURE_LIVE - CAPTURE_LO) / (CAPTURE_HI - CAPTURE_LO):.6f}"
+            + "".join(f",{float(u):.6f}" for _, u in ADD_DIMS))
 
 
 def search_args(gens: int, a_prev: float | None = None) -> list[str]:
