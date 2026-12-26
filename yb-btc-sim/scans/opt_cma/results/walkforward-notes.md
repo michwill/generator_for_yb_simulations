@@ -696,3 +696,12 @@ User: run H2 2023 (where the gq3 chain stranded) with lower T90 bars, and find w
   not a walk-forward dimension so far; walkforward-gq3189/detach23-*): the 1% pick with gap 2-5% stays attached through
   H2 2023 and through the Feb-Mar 2024 rally to $71,000 (end TRD 0.0% in April); gap 5%, rpf 0.2: H2 2023 5.2% (as
   picked 4.5%), gm60 4.5%, peak 1.9%; to April 6.5%. The chain's 3% pick (A 18,265) only with gap 2%, rpf 0, at 1.5%.
+- The detach override searched (q23d, WF_ADD_DIMS, 3% bar): the search used it the other way, gap 20% with RPF 0.76
+  (LPs keep the profit when far detached), not to catch up. (Its first real run had the override off: pps_trace
+  .candidates reset it through D.OFF; fixed 6507764.) With it: real H2 2023 5.3%, end 5.2%; to April end 27.7%.
+- Why, on the 4,000 pick paths (walkforward-gq3189/q23d-forecast-override): the catch-up override (gap 5%, RPF 0.2)
+  shrinks the stranding tail a little (1% pick: P(T90 >= 5%) 10.2% -> 8.4%, q83 1.30% -> 0.32%) and costs yield
+  (APY 8.6% -> 7.1%, gm60 6.8% -> 5.1%); the search's 20% / 0.76 adds 0.6 points of yield. Every candidate is already
+  under the 3% bar at the 83rd percentile, so the tail it trims is invisible to the objective, and only the yield counts.
+  On the real tape the catch-up override was decisive (attached through Q1 2024, and more yield): the forecasts
+  underrate the H2 2023-type rally.
