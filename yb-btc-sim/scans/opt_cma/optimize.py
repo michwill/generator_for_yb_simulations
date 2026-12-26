@@ -248,7 +248,7 @@ def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
 
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
                   "yb_trd_max", "yb_trd_final", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
-                  "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min",
+                  "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min",
                   "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
@@ -337,9 +337,9 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon"):
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong"):
         raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, "
-                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon")
+                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon|qcong")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -389,7 +389,10 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     something"): with base gm60_adj, the mean over paths less k x max(0, smax - the 16.7th percentile of the net APY)
     less k x max(0, the 83.3rd percentile of T90 - theta) (soft constraints, so infeasible settings still rank); T90
     alone (user: max(T90, end TRD) throws T90 away - its window is months 6-9 of the 273-day forecast, after the
-    half-year); a wiped path has gm60 and net -100%, T90 100%."""
+    half-year); a wiped path has gm60 and net -100%, T90 100%.
+    trd qcong (user, 2026-12-26: "instead of TRD90 something more symmetric over the same 90 days"): qcon with G90 in
+    place of T90, the lowest daily mean of |log(price_scale / price)| over the last 90 days (yb_gap_tail90_min,
+    patches/harness-yb-gap-tail-min.patch); a wiped path G90 100%."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -435,10 +438,15 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
-        if trd == "qcon":  # mean gm60_adj with soft quantile constraints on the net APY (low) and T90 (high)
+        if trd in ("qcon", "qcong"):  # mean gm60_adj, soft quantile constraints on the net APY (low) and T90 / G90 (high)
             a_ = col("yb_apy")
             net = np.where(np.isfinite(a_), np.expm1(np.log1p(np.maximum(a_, -0.999999)) - 0.2 * pr), np.nan)
             t9 = np.minimum(nz(col("yb_trd_tail90_min")), 1.0)
+            if trd == "qcong":  # G90: requires an evaluator with the gap-min patch (-2 otherwise: fail loudly)
+                g9 = col("yb_gap_tail90_min")
+                if not np.any(g9 >= 0):
+                    raise SystemExit("qcong needs yb_gap_tail90_min (an evaluator built with harness-yb-gap-tail-min.patch)")
+                t9 = np.minimum(nz(g9), 1.0)
             if "wiped" in ext:
                 wp = ext["wiped"][:, :, 0] > 0
                 net, t9 = np.where(wp, -1.0, net), np.where(wp, 1.0, t9)

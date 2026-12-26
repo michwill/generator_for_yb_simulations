@@ -58,7 +58,10 @@ OBJS = {"gcap": "gm60_adj:none:0:0.0025:0:0:0.05:1", "ncap": "net:none:0:0.0025:
         # the same with the T90 bar at 3% (user, 2026-12-25, after H2 2023's gq pick was left 24% behind the rally)
         "gq3": "gm60_adj:qcon:3:0.03:0.01:0:0:0:0",
         # lower bars (user, 2026-12-26, after the gq3 chain stranded in H2 2023: "run that year with lower T90")
-        "gq2": "gm60_adj:qcon:3:0.02:0.01:0:0:0:0", "gq1": "gm60_adj:qcon:3:0.01:0.01:0:0:0:0"}
+        "gq2": "gm60_adj:qcon:3:0.02:0.01:0:0:0:0", "gq1": "gm60_adj:qcon:3:0.01:0.01:0:0:0:0",
+        # G90 in place of T90 (user, 2026-12-26): the scale within 5% of the price on at least one day of months 6-9 on
+        # all but a sixth of the paths (needs the gap-min evaluator)
+        "gg5": "gm60_adj:qcong:3:0.05:0.01:0:0:0:0"}
 EXP = W.OUT / "yield-exp"
 COND: dict = {}  # the experiment's conditions, put into every wf spec (main: --reserve-zero, --harvest, --evaluator)
 
