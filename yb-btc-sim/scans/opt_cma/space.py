@@ -128,7 +128,9 @@ def use_bounds(spec: str) -> None:
     for item in filter(None, (spec or "").split(",")):
         name, rng = item.split("=")
         lo, hi = map(float, rng.split(":"))
-        if not lo <= PARAMS[name].live <= hi and name != "slow_ratio":
+        # the detach override may be searched in a range that excludes live's "off" (2026-12-26: catch-up only,
+        # detach_gap 2-10% and detach_rpf 0-0.3: it must lower RPF, never raise it, while the scale is detached)
+        if not lo <= PARAMS[name].live <= hi and name not in ("slow_ratio", "detach_gap", "detach_rpf"):
             raise ValueError(f"{name}: the live value {PARAMS[name].live} is outside {lo}..{hi}")
         PARAMS[name] = replace(PARAMS[name], lo=lo, hi=hi)
 # the base-fee sweep: 30 bp x 2^(k/3), 23.8 .. 190 bp (below the 2% fallback fee); 30 bp, the live fee, is on it

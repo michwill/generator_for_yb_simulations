@@ -169,7 +169,9 @@ def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
 
 def search_args(gens: int, a_prev: float | None = None) -> list[str]:
     lo, hi = a_bounds(a_prev)
-    return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds", f"rpf=0.1:0.6,A={lo:g}:{hi:g},capture={CAPTURE_LO:g}:{CAPTURE_HI:g}", "--fixed", "hold_enable=1",
+    extra = os.environ.get("WF_EXTRA_BOUNDS", "")  # e.g. detach_gap=0.02:0.1,detach_rpf=0:0.3 (the catch-up-only override)
+    return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds",
+            f"rpf=0.1:0.6,A={lo:g}:{hi:g},capture={CAPTURE_LO:g}:{CAPTURE_HI:g}" + (f",{extra}" if extra else ""), "--fixed", "hold_enable=1",
             "--sigma0", "0.2", "--popsize", "16", "--generations", str(gens), "--patience", str(PATIENCE),
             "--mask-q", "65", "--mask-stat", "geocvar", "--fee-mode", "searched", "--holder", HOLDER,
             *(["--holder-soft", HOLDER_SOFT] if HOLDER_SOFT else []), *(["--min-gens", str(MIN_GENS)] if MIN_GENS else []),
