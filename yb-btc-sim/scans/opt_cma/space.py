@@ -98,6 +98,9 @@ PARAMS = {p.name: p for p in [
     Param("hot_rpf", "pool.hot_rpf", 0.0, HOT_MAX_, "lin", 0.0),
     Param("detach_gap", "pool.detach_gap", 0.0, 0.5, "lin", 0.0),
     Param("detach_rpf", "pool.detach_rpf", 0.0, HOT_MAX_, "lin", 0.0),
+    # the override's RPF as a share of the calm RPF (user, 2026-12-26: catch-up only, tied to the calm RPF; an absolute
+    # cap let a pick with calm RPF 0.30 set 0.25, freeing almost nothing): detach_rpf = detach_frac x calm, 0 .. 0.5
+    Param("detach_frac", "pool.detach_rpf", 0.0, 0.5, "lin", 0.0),
     # the base fee itself (optimize.py --fee-mode searched: each candidate at its own fee, the tail cap a penalty)
     Param("fee", "policy_params.0", 0.0015, 0.019, "log", 0.003),   # 15 .. 190 bp
     # the share of a swapper's edge above the base fee that the fee takes (user, 2026-12-21: searched; arbitrageurs keep
@@ -130,7 +133,7 @@ def use_bounds(spec: str) -> None:
         lo, hi = map(float, rng.split(":"))
         # the detach override may be searched in a range that excludes live's "off" (2026-12-26: catch-up only,
         # detach_gap 2-10% and detach_rpf 0-0.3: it must lower RPF, never raise it, while the scale is detached)
-        if not lo <= PARAMS[name].live <= hi and name not in ("slow_ratio", "detach_gap", "detach_rpf"):
+        if not lo <= PARAMS[name].live <= hi and name not in ("slow_ratio", "detach_gap", "detach_rpf", "detach_frac"):
             raise ValueError(f"{name}: the live value {PARAMS[name].live} is outside {lo}..{hi}")
         PARAMS[name] = replace(PARAMS[name], lo=lo, hi=hi)
 # the base-fee sweep: 30 bp x 2^(k/3), 23.8 .. 190 bp (below the 2% fallback fee); 30 bp, the live fee, is on it
@@ -145,9 +148,11 @@ def candidate(dims: list[str], u) -> dict:
     vals = {d: PARAMS[d].value(x) for d, x in zip(dims, u)}
     out = {}
     for d, v in vals.items():
-        if d == "slow_ratio":
+        if d in ("slow_ratio", "detach_frac"):
             continue
         out[PARAMS[d].key] = v
+    if "detach_frac" in vals:  # the override's RPF relative to the calm RPF
+        out[PARAMS["detach_frac"].key] = vals["detach_frac"] * vals.get("rpf", PARAMS["rpf"].live)
     if any(d in vals for d in DRIVER_DIMS):  # every driver key, the unsearched ones at their live values
         calm = vals.get("rpf", PARAMS["rpf"].live)
         out[PARAMS["hot_gap"].key] = min(HOT_MAX, calm + vals.get("hot_gap", PARAMS["hot_gap"].live))
