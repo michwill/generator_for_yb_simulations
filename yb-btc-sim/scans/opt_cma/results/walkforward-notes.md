@@ -679,3 +679,20 @@ results/walkforward-gq3189-summary.txt (walkforward/chain_compare.py).
   at A ~5,500) until BTC fell back in 2026 (H1 2026 18.0% at value, H2 2026 23.0%).
 - Against M: shallower (peak TRD at most 29% after 2020, M's 52-58%) and it recovered, but the same rally strandings,
   and M's 2020-2021 yields keep it ahead in total market value.
+
+## H2 2023 from the gq3 chain's state: lower T90 bars, swaps, and the detach override (2026-12-26)
+
+User: run H2 2023 (where the gq3 chain stranded) with lower T90 bars, and find what decides it.
+- Bars (yield_exp q23b 2%, q23a 1%): the 2% pick kept up (4.6%, end 0.0%, scale 1.01; held to Apr 2024: 0.71), the 1%
+  pick stranded like the chain's 3% (4.5%, end 5.3%, scale 0.82; 0.51 by April). Their forecasts were alike (17.5% of
+  paths not re-attached; the 1% pick even had the lowest forecast upside lag, lag_tail90_min P>=5% 17.7% vs 24.6%):
+  no forecast metric tried separates them.
+- Swaps on the real tape (stranded chain 3% pick vs the 2% pick, one group at a time; walkforward-gq3189/swap23-*):
+  the trend gate, averages, capture, A, re-lever fee and donation don't decide it; giving the 2% pick the chain pick's
+  storm-detector settings (end 10.2%), holds (8.4%), calm/storm RPF (4.7%) or fee (2.8%) breaks it: the profit
+  reserved for LPs (RPF, raised by the storm detector in a volatile rally) and the fee earned decide whether there is
+  profit to pay for re-pegs.
+- The detach override (pool.detach_gap / detach_rpf: while |price_oracle / price_scale - 1| >= gap, RPF = detach_rpf;
+  not a walk-forward dimension so far; walkforward-gq3189/detach23-*): the 1% pick with gap 2-5% stays attached through
+  H2 2023 and through the Feb-Mar 2024 rally to $71,000 (end TRD 0.0% in April); gap 5%, rpf 0.2: H2 2023 5.2% (as
+  picked 4.5%), gm60 4.5%, peak 1.9%; to April 6.5%. The chain's 3% pick (A 18,265) only with gap 2%, rpf 0, at 1.5%.
