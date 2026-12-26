@@ -198,6 +198,24 @@ def genay_log(seed: int) -> np.ndarray:
     return S - S[0]
 
 
+_FIELD_CACHE: dict = {}
+
+
+def _evaluator_has(field: str) -> bool:
+    """Whether the evaluator this job runs knows a metric field (2026-12-26: yb_gap_tail90_min exists only in evaluators
+    built with patches/harness-yb-gap-tail-min.patch; the others reject a request for it)."""
+    ev = str((GEN.get("wf") or {}).get("evaluator") or EVALUATOR)
+    if (ev, field) not in _FIELD_CACHE:
+        try:
+            _FIELD_CACHE[(ev, field)] = field.encode() in Path(ev).read_bytes()
+        except OSError:
+            _FIELD_CACHE[(ev, field)] = False
+    return _FIELD_CACHE[(ev, field)]
+
+
+OPTIONAL_METRICS = ("yb_gap_tail90_min",)
+
+
 def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: int) -> str:
     """The live fxopt config on this path's inputs, with the optimizer's metrics and the candidates x fees as axes."""
     out, section = [], ""
@@ -214,7 +232,8 @@ def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: in
             line = f'evaluator = "{WRAPPER}"'
         elif key == "metric_fields":
             extra = ["pool_harvest_share"] if (GEN.get("wf") or {}).get("harvest") and GEN.get("source") == "wf" else []
-            line = "metric_fields = [" + ", ".join(f'"{m}"' for m in OPT_METRICS + extra) + "]"
+            fields = [m for m in OPT_METRICS + extra if m not in OPTIONAL_METRICS or _evaluator_has(m)]
+            line = "metric_fields = [" + ", ".join(f'"{m}"' for m in fields) + "]"
         elif key == "workers":
             line = f"workers = {workers}"
         elif key == "yb_cash_multiplier" and section == "[session]":
