@@ -132,6 +132,11 @@ if INTERVENE:
     _g, _d, _m, _dl = INTERVENE.split(":")
     INT_GAP, INT_DAYS, INT_MAX, INT_DELAY_S = float(_g), int(_d), int(_m), int(float(_dl) * 86400)
 INT_FROM = os.environ.get("WF_INTERVENE_FROM", "")
+# WF_REATTACH=gap (user, 2026-12-27: "reoptimization again upon reattachment"): after a catch-up re-decision, once the
+# scale is within `gap` of the price `days` snapshots in a row (after its A ramp, not in the half-year's last 15 days),
+# re-decide again with the regular objective (WF_OBJECTIVE) from that attached state, the same delay and ramp; then
+# watch for detachment again. Each counts towards WF_INTERVENE's `max`. Off unless set.
+REATT = float(os.environ.get("WF_REATTACH", "0") or 0)
 INT_START_S, INT_END_S, INT_TAIL_S = 7 * 86400, 15 * 86400, 90 * 86400
 # the first decision's paths: "year" (fresh F4 paths of the calendar year, the methodology so far) or "cont"
 # (continuations from the vote a week before it, a fresh pool on each, over FIT_S like every later decision; user,
@@ -305,7 +310,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
             for flag in ("--tail-cap-q", "--tail-cap-rel"):
                 i = sa.index(flag)
                 del sa[i:i + 2]
-            sa += ["--yield-obj", MID_OBJ if mid is not None else YIELD_OBJ]
+            sa += ["--yield-obj", mid.get("obj", MID_OBJ) if mid is not None else YIELD_OBJ]
         py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *sa, *common], e, rd / "driver.log")
     log(f"{run}: pick on {a.val_ids}")
     if YIELD_OBJ:
@@ -412,16 +417,16 @@ def monitor(tag: str, t0: int, t_end: int, cand: dict, state: Path | None, a) ->
     return out
 
 
-def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int) -> tuple[int, Path] | None:
-    """The first day on which the gap has been at least INT_GAP INT_DAYS snapshots in a row, counted from INT_START_S
-    after t0 and at most INT_END_S before t_end."""
+def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, attach: bool = False) -> tuple[int, Path] | None:
+    """The first day on which the gap has been at least INT_GAP (attach: at most REATT) INT_DAYS snapshots in a row,
+    counted from INT_START_S after t0 and at most INT_END_S before t_end."""
     run = 0
     for ts, gap, f in days:
         if ts < t0 + INT_START_S:
             continue
         if ts > t_end - INT_END_S:
             return None
-        run = run + 1 if gap >= INT_GAP else 0
+        run = run + 1 if (gap <= REATT if attach else gap >= INT_GAP) else 0
         if run >= INT_DAYS:
             return ts, f
     return None
@@ -454,22 +459,30 @@ def main() -> None:
         t_next = D[k + 1][1] if k + 1 < len(D) else None
         t_end = min(t_next or TAPE_END, TAPE_END)
         vote = t_next - VOTE_S if t_next else None
-        seg_t0, seg_state, seg_cand, nint = t, state, cand, 0
+        seg_t0, seg_state, seg_cand, nint, catchup = t, state, cand, 0, False
         day = lambda x: datetime.fromtimestamp(x, timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
         while INTERVENE and (not INT_FROM or lab >= INT_FROM) and nint < INT_MAX:
-            hit = trigger(monitor(f"{lab}-i{nint}", seg_t0, t_end, seg_cand, seg_state, a), seg_t0, t_end)
+            attach = catchup and REATT > 0  # after a catch-up pick: watch for re-attachment instead
+            if catchup and not attach:
+                break
+            hit = trigger(monitor(f"{lab}-i{nint}", seg_t0, t_end, seg_cand, seg_state, a), seg_t0, t_end, attach)
             if hit is None:
                 break
             t_d, st_d = hit
             t_s = t_d + INT_DELAY_S
             lab_m = f"{lab}-m{nint + 1}"
-            log(f"{lab}: the scale {INT_GAP:.0%}+ off the price {INT_DAYS} days in a row by {day(t_d)}: re-deciding "
-                f"({lab_m}), the switch on {day(t_s)}")
+            if attach:
+                log(f"{lab}: the scale within {REATT:.0%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
+                    f"re-deciding on the regular objective ({lab_m}), the switch on {day(t_s)}")
+            else:
+                log(f"{lab}: the scale {INT_GAP:.0%}+ off the price {INT_DAYS} days in a row by {day(t_d)}: re-deciding "
+                    f"({lab_m}), the switch on {day(t_s)}")
             delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
             st_s, _ = real_half(f"{lab}-s{nint}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
-            run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]), mid={"cut": t_d, "t_end": t_end})
+            run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
+                        mid={"cut": t_d, "t_end": t_end, "obj": YIELD_OBJ if attach else MID_OBJ})
             seg_cand, _ = candidate(run_m)
-            seg_t0, seg_state, nint = t_s, st_s, nint + 1
+            seg_t0, seg_state, nint, catchup = t_s, st_s, nint + 1, not attach
         cand = seg_cand
         a_prev = float(cand["pool.A"])
         log(f"{lab}: the real tape to {datetime.fromtimestamp(t_end, timezone.utc):%Y-%m-%d} with {run}'s pick"
