@@ -401,7 +401,10 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     83rd percentile fell inside the stranded group and measured how deep, not how likely): qcongp with the G90 quantile
     term replaced by lam x the share of paths not caught up in the last 90 days (G90 above theta), smoothed per path as
     1 / (1 + exp(-(G90 - theta) / w)), w the share field (0: 0.5%); a wiped or failed path not caught up. The net floor
-    and the peak limit as in qcongp (k)."""
+    and the peak limit as in qcongp (k). The lamr field, if above 0, is a free level: lam x max(0, share - lamr) (user,
+    2026-12-27: strict only when detached; from an attached state "the less strict setting" - at lamr 1/6 the same
+    strictness as qcongp's G90 quantile at 83.3%, in probability units; at lam 2 and no free level the A 5,000 corner,
+    with no yield, won the H1 2020 decision, since even good settings left ~16% of its F4 paths not caught up)."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -463,7 +466,7 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             if trd == "pcongp":  # the smoothed share of paths not caught up in the last 90 days
                 w = share if share > 0 else 0.005
                 P = np.nanmean(1.0 / (1.0 + np.exp(-np.clip((t9 - theta) / w, -60.0, 60.0))), axis=0)
-                V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - lam * P
+                V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - lam * np.maximum(0.0, P - lamr)
             else:
                 hi = np.nanpercentile(t9, 500.0 / 6.0, axis=0)
                 V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - k * np.maximum(0.0, hi - theta)

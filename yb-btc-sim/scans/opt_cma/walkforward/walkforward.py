@@ -106,10 +106,16 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              # the probability of not catching up penalised (user 2026-12-27: "should really be penalized"): 2 points of
              # gm60 per point of the share of paths with G90 above 5% (regular) / 3% (re-decisions); net floor, peak limit
              "pg5p": "gm60_adj:pcongp:3:0.05:0.01:0:0.40:2:0.005",
-             "pg3p": "gm60_adj:pcongp:3:0.03:0.01:0:0.40:2:0.005"}
+             "pg3p": "gm60_adj:pcongp:3:0.03:0.01:0:0.40:2:0.005",
+             # from an attached state: 2 x the share above 1/6 (user 2026-12-27: strict only when detached)
+             "pg5a": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005"}
 YIELD_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE", ""), "")
 # WF_OBJECTIVE_MID: the re-decisions' own objective (default: WF_OBJECTIVE's), e.g. gg3p (stricter, to get back on the price)
 MID_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_MID", ""), YIELD_OBJ)
+# WF_DETACHED_OBJ=1 (user, 2026-12-27: "make the penalty more strict only if we are in detached mode"): a regular
+# decision whose real pool is at least INT_GAP off the price at its vote uses WF_OBJECTIVE_MID too (re-decisions already
+# go by their trigger: catch-up and other-side ones detached, re-attachment ones attached)
+DET_OBJ = os.environ.get("WF_DETACHED_OBJ", "0") == "1"
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
 COND: dict = {}
@@ -274,7 +280,8 @@ def evaluate(tag: str, cands: list[dict], wf: dict, ids: list[int], a) -> Path:
     return out
 
 
-def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, mid: dict | None = None) -> str:
+def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, mid: dict | None = None,
+        obj: str | None = None) -> str:
     """The fit at decision `lab` (time t), one year forward: on fresh F4 paths of t's calendar year (the first
     decision, a 1 January) or on continuations from the vote, each path from its own state at t. mid (a re-decision
     within a half-year): {"cut": the detection day, "t_end": the half-year's end}: continuations cut at the detection,
@@ -314,7 +321,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
             for flag in ("--tail-cap-q", "--tail-cap-rel"):
                 i = sa.index(flag)
                 del sa[i:i + 2]
-            sa += ["--yield-obj", mid.get("obj", MID_OBJ) if mid is not None else YIELD_OBJ]
+            sa += ["--yield-obj", obj or (mid.get("obj", MID_OBJ) if mid is not None else YIELD_OBJ)]
         py("optimize.py", ["--run", run, *src, "--ids", a.search_ids, *sa, *common], e, rd / "driver.log")
     log(f"{run}: pick on {a.val_ids}")
     if YIELD_OBJ:
@@ -463,10 +470,17 @@ def main() -> None:
         return report(D)
     OUT.mkdir(parents=True, exist_ok=True)
     env = {"SCAN_END": "1205", "SCAN_ORACLE": "binance"}
-    state = state_live = None
+    state = state_live = vote_state = None
     prev = a_prev = None
     for k, (lab, t) in enumerate(D):
-        run = fit(lab, t, a, env, prev, a_prev)
+        obj = None
+        if DET_OBJ and INTERVENE and vote_state is not None:
+            h = json.loads(Path(vote_state).read_text())["historical_state"]
+            g = float(h["price_scale"]) / float(h["last_prices"]) - 1.0
+            if abs(g) >= INT_GAP:
+                obj = MID_OBJ
+                log(f"{lab}: the real scale {g:+.1%} off the price at the vote: the detached objective")
+        run = fit(lab, t, a, env, prev, a_prev, obj=obj)
         cand, live = candidate(run)
         a_prev = float(cand["pool.A"])
         t_next = D[k + 1][1] if k + 1 < len(D) else None
