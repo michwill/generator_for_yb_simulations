@@ -110,10 +110,15 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              # from an attached state: 2 x the share above 1/6 (user 2026-12-27: strict only when detached)
              "pg5a": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005",
              # detached, the peak limit as a probability too: 2 x the share above 10% of paths with a peak TRD of 40%+
-             "pg3d": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:2:0.005"}
+             "pg3d": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:2:0.005",
+             # pg5a and "stay attached for at least 60 days" (user 2026-12-27): 2 x the share above 10% of paths on which
+             # the re-decision trigger fires within 60 days of the switch (an evaluator with harness-yb-detach-day.patch)
+             "pg5s": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005:60:2:0.10"}
 YIELD_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE", ""), "")
 # WF_OBJECTIVE_MID: the re-decisions' own objective (default: WF_OBJECTIVE's), e.g. gg3p (stricter, to get back on the price)
 MID_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_MID", ""), YIELD_OBJ)
+# WF_OBJECTIVE_REATT: the re-attachment re-decisions' own objective (default: WF_OBJECTIVE's), e.g. pg5s
+REATT_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_REATT", ""), YIELD_OBJ)
 # WF_DETACHED_OBJ=1 (user, 2026-12-27: "make the penalty more strict only if we are in detached mode"): a regular
 # decision whose real pool is at least INT_GAP off the price at its vote uses WF_OBJECTIVE_MID too (re-decisions already
 # go by their trigger: catch-up and other-side ones detached, re-attachment ones attached)
@@ -510,7 +515,7 @@ def main() -> None:
             delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
             st_s, _ = real_half(f"{lab}-s{nint}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
             run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
-                        mid={"cut": t_d, "t_end": t_end, "obj": YIELD_OBJ if kind == "attach" else MID_OBJ})
+                        mid={"cut": t_d, "t_end": t_end, "obj": REATT_OBJ if kind == "attach" else MID_OBJ})
             seg_cand, _ = candidate(run_m)
             seg_t0, seg_state, nint, side = t_s, st_s, nint + 1, 0 if kind == "attach" else sg
         cand = seg_cand

@@ -42,6 +42,10 @@
 #   patches/harness-yb-debt-ratio.patch  yb_debt_ratio_max: the highest LevAMM debt / collateral value at the LP oracle
 #   patches/harness-yb-gap-tail-min.patch  yb_gap_tail90_min: the lowest daily mean of |log(price_scale / price)| over
 #                                      the run's last 90 days (user 2026-12-26: T90 in price terms, the same on either side)
+#   patches/harness-yb-detach-day.patch  yb_detach_day / yb_detached_share: the walk-forward's re-decision trigger counted
+#                                      on the run - days to the first 3 day boundaries in a row with the scale 5%+ off the
+#                                      price (from day 7), and the share of day boundaries off (user 2026-12-27: "stay
+#                                      attached for at least X")
 #                                      (hourly and at each fire); at 2x the quadratic's zero-value point is 9/16, where
 #                                      x0 switches root and a detached pool's LevAMM can be drained (user, 2026-12-20)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
@@ -105,6 +109,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-gap-tail.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-debt-ratio.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-rpf-harvest.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-gap-tail-min.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-detach-day.patch"
 build=""
 for pol in $POLICIES; do
   dir=$src/build/${pol/_/-}$BUILD_SUFFIX

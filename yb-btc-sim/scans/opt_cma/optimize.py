@@ -249,7 +249,7 @@ def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
                   "yb_trd_max", "yb_trd_final", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
                   "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min",
-                  "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
+                  "yb_detach_day", "yb_detached_share", "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 
@@ -332,15 +332,20 @@ def holder_value(net: np.ndarray, parts: dict, weights: tuple) -> np.ndarray:
 
 
 def parse_yield(spec: str) -> tuple:
-    """--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share] (yield_values); share: the mean of the worst `share` of
-    paths instead of all (0 or absent: all)."""
+    """--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share[:X:lamd:pfree]] (yield_values); share: the mean of the worst
+    `share` of paths instead of all (0 or absent: all). X:lamd:pfree (trd pcongp / pcongd only; user, 2026-12-27: "stay
+    attached for at least X"): less lamd x max(0, the share of paths on which the walk-forward's re-decision trigger -
+    the scale 5%+ off the price at 3 day boundaries in a row, from day 7 - fires within X days of the window's start,
+    less pfree) (yb_detach_day: harness-yb-detach-day.patch)."""
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong", "qcongp", "pcongp", "pcongd"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, "
+    if len(p) not in (8, 9, 12) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong", "qcongp", "pcongp", "pcongd"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share[:X:lamd:pfree]], base gm60_adj|net|exit|gmexit|mix, "
                          "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon|qcong|qcongp|pcongp|pcongd")
-    return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
+    if len(p) == 12 and p[1] not in ("pcongp", "pcongd"):
+        raise SystemExit("--yield-obj: X:lamd:pfree only with trd pcongp / pcongd")
+    return (p[0], p[1], *map(float, p[2:]), *([] if len(p) != 8 else [0.0]))
 
 
 def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = None) -> np.ndarray:
@@ -408,7 +413,8 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     trd pcongd (user, 2026-12-27, for detached states): pcongp with the peak limit as a probability too - lam x
     max(0, the smoothed share (1% wide) of paths whose peak TRD reached cap - 10%); on -gs189's crash re-decision (2020-03-
     15) 13% of the forecast paths were wiped, so the peak's 90th percentile was 100% for every candidate."""
-    base, trd, k, theta, smax, lamr, cap, lam, share = spec
+    base, trd, k, theta, smax, lamr, cap, lam, share = spec[:9]
+    stay_x, stay_lam, stay_free = (tuple(spec[9:12]) + (0.0, 0.0, 0.0))[:3]
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
     pr = nz(col("yb_pressure_frac_avg"))
@@ -473,6 +479,14 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             else:
                 hi = np.nanpercentile(t9, 500.0 / 6.0, axis=0)
                 V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - k * np.maximum(0.0, hi - theta)
+            if stay_x > 0 and stay_lam > 0:  # the re-decision trigger within stay_x days, smoothed over ~3 days
+                dd = col("yb_detach_day")
+                if not np.any(np.isfinite(dd) & (dd >= -1)):
+                    raise SystemExit("X:lamd:pfree needs yb_detach_day (an evaluator built with harness-yb-detach-day.patch)")
+                hit = np.where(np.isfinite(dd) & (dd >= 0), 1.0 / (1.0 + np.exp(-np.clip((stay_x - dd) / 3.0, -60.0, 60.0))), 0.0)
+                if "wiped" in ext:
+                    hit = np.where(ext["wiped"][:, :, 0] > 0, 1.0, hit)
+                V = V - stay_lam * np.maximum(0.0, np.nanmean(hit, axis=0) - stay_free)
             if trd == "pcongd":  # the smoothed share of paths whose peak TRD reached cap, above 10%
                 pk = col("yb_trd_max")
                 pk = np.where(np.isfinite(pk), pk, 1.0)

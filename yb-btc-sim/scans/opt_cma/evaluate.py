@@ -61,7 +61,8 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                # the research reserve and RPF driver (patches/twocrypto-reserve.patch; -1 while off)
                "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "yb_releverage_trades", "yb_debt_ratio_max", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
                "pool_regime_closed_share", "pool_detached_share",
-               "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
+               "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min",
+               "yb_detach_day", "yb_detached_share"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
 CAND_AXIS = "opt.candidate"
 # the LevAMM's spare crvUSD as a multiple of a fresh pool's debt ([session] yb_cash_multiplier; the live config's 3): it
 # pays every re-lever up and the debt interest and only deleveraging refills it, so a rally above ~2x ran it dry and
@@ -213,7 +214,7 @@ def _evaluator_has(field: str) -> bool:
     return _FIELD_CACHE[(ev, field)]
 
 
-OPTIONAL_METRICS = ("yb_gap_tail90_min",)
+OPTIONAL_METRICS = ("yb_gap_tail90_min", "yb_detach_day", "yb_detached_share")  # the last two: harness-yb-detach-day.patch
 
 
 def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: int) -> str:

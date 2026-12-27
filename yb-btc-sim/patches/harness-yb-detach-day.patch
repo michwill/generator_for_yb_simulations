@@ -1,0 +1,118 @@
+diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-27 14:39:24.180059054 +0000
++++ b/cpp/include/harness/event_loop.hpp	2026-12-27 14:39:24.248837650 +0000
+@@ -1397,6 +1397,8 @@
+         result.yb_lag_tail90_avg = yb_2l_on ? yb->trd.lag_tail() : -2;
+         result.yb_lag_tail90_min = yb_2l_on ? yb->trd.lag_min() : -2;
+         result.yb_gap_tail90_min = yb_2l_on ? yb->trd.gap_min() : -2;
++        result.yb_detach_day = yb_2l_on ? yb->trd.detach_day() : -2;
++        result.yb_detached_share = yb_2l_on ? yb->trd.detached_share() : -2;
+         result.yb_debt_ratio_max = yb_2l_on ? yb->debt_ratio_max : -1;
+         result.yb_releverage_fee = yb_2l_on ? yb->actor.state().fee : T(0);
+         result.yb_releverage_apy =
+diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-27 14:39:24.146859766 +0000
++++ b/cpp/include/harness/metrics.hpp	2026-12-27 14:39:24.248265177 +0000
+@@ -671,6 +671,8 @@
+     double yb_lag_tail90_avg{-2.0};  // the mean max(0, log(price / price_scale)) over them: the scale trailing a rise
+     double yb_lag_tail90_min{-2.0};  // the lowest daily mean of that lag over them: did the scale ever catch up?
+     double yb_gap_tail90_min{-2.0};  // the lowest daily mean of |log(price_scale / price)| over them, either side
++    double yb_detach_day{-2.0};      // days to the first 3 day boundaries in a row with the scale 5%+ off (from day 7)
++    double yb_detached_share{-2.0};  // the share of day boundaries (from day 7) with the scale 5%+ off the price
+     double yb_debt_ratio_max{-1.0};  // the highest debt / collateral value at the LP oracle (9/16 at 2x: zero value)
+     double yb_price_scale_hourly_qv{-1.0};
+     double yb_releverage_final_growth{-1.0};
+diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-27 14:39:24.166041255 +0000
++++ b/cpp/include/harness/runner.hpp	2026-12-27 14:39:24.248485455 +0000
+@@ -140,6 +140,8 @@
+     double yb_lag_tail90_avg{-2.0};
+     double yb_lag_tail90_min{-2.0};
+     double yb_gap_tail90_min{-2.0};
++    double yb_detach_day{-2.0};
++    double yb_detached_share{-2.0};
+     double yb_debt_ratio_max{-1.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     std::array<double,3> policy_price_counters{-1,-1,-1};
+@@ -456,6 +458,8 @@
+         result.yb_lag_tail90_avg = loop_result.yb_lag_tail90_avg;
+         result.yb_lag_tail90_min = loop_result.yb_lag_tail90_min;
+         result.yb_gap_tail90_min = loop_result.yb_gap_tail90_min;
++        result.yb_detach_day = loop_result.yb_detach_day;
++        result.yb_detached_share = loop_result.yb_detached_share;
+         result.yb_debt_ratio_max = loop_result.yb_debt_ratio_max;
+         result.yb_price_scale_hourly_qv = loop_result.yb_price_scale_hourly_qv;
+ #ifdef TWOCRYPTO_POLICY_HEADER
+diff -ruN a/cpp/include/harness/yb_trd.hpp b/cpp/include/harness/yb_trd.hpp
+--- a/cpp/include/harness/yb_trd.hpp	2026-12-27 14:39:24.133865116 +0000
++++ b/cpp/include/harness/yb_trd.hpp	2026-12-27 14:39:24.248123065 +0000
+@@ -65,6 +65,7 @@
+     bool gap_have{false};
+     void gap_sample(uint64_t ts, double scale, double price) {
+         if (!(scale > 0) || !(price > 0) || !std::isfinite(scale) || !std::isfinite(price)) return;
++        detach_day_sample(ts, scale, price);
+         if (gap_have && ts > gap_ts && ts > tail_start) {
+             const double d = static_cast<double>(ts - std::max(gap_ts, tail_start));
+             gap_s += gap_last * d;
+@@ -136,6 +137,37 @@
+         if (gapd_day_dt >= 43200.0) m = m < 0 ? gapd_day_s / gapd_day_dt : std::min(m, gapd_day_s / gapd_day_dt);
+         return m;
+     }
++    // the walk-forward's re-decision trigger, counted on the run (harness-yb-detach-day.patch, user 2026-12-27: lean the
++    // re-attachment decisions to settings that "stay attached for at least X"): at each day boundary from the run's start
++    // (the first hourly sample at or after it), the scale off the price, |price_scale / price - 1| >= 5%; from day 7 on
++    // (a segment's A ramp) the day completing the first 3 such days in a row (days from the start; -1: none in the run)
++    // and the share of those days off (-1: none counted); walkforward.py's trigger() on the real tape does the same
++    uint64_t dd_next{0}, dd_last{0};
++    int dd_k{0}, dd_run{0}, dd_first{-1}, dd_n{0}, dd_off{0};
++    bool dd_have{false};
++    void detach_day_sample(uint64_t ts, double scale, double price) {
++        if (!dd_have) {
++            dd_next = ts + 86400ULL;
++            dd_last = ts;
++            dd_have = true;
++            return;
++        }
++        if (ts < dd_last) return;
++        dd_last = ts;
++        while (ts >= dd_next) {
++            ++dd_k;
++            if (dd_k >= 7) {
++                const bool off = std::abs(scale / price - 1.0) >= 0.05;
++                ++dd_n;
++                dd_off += off ? 1 : 0;
++                dd_run = off ? dd_run + 1 : 0;
++                if (dd_run >= 3 && dd_first < 0) dd_first = dd_k;
++            }
++            dd_next += 86400ULL;
++        }
++    }
++    double detach_day() const { return dd_first; }
++    double detached_share() const { return dd_n > 0 ? static_cast<double>(dd_off) / dd_n : -1.0; }
+     double lag_min() const {
+         double m = lag_min_day;
+         if (lag_day_dt >= 43200.0) m = m < 0 ? lag_day_s / lag_day_dt : std::min(m, lag_day_s / lag_day_dt);
+diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-27 14:39:24.195373432 +0000
++++ b/cpp/src/evaluator_core.cpp	2026-12-27 14:39:24.249039704 +0000
+@@ -247,6 +247,8 @@
+     m["yb_lag_tail90_avg"] = res.yb_lag_tail90_avg;
+     m["yb_lag_tail90_min"] = res.yb_lag_tail90_min;
+     m["yb_gap_tail90_min"] = res.yb_gap_tail90_min;
++    m["yb_detach_day"] = res.yb_detach_day;
++    m["yb_detached_share"] = res.yb_detached_share;
+     m["yb_debt_ratio_max"] = res.yb_debt_ratio_max;
+     m["yb_price_scale_hourly_qv"] = res.yb_price_scale_hourly_qv;
+     m["policy_target_calls"] = res.policy_price_counters[0];
+diff -ruN a/cpp/src/main.cpp b/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-27 14:39:24.209118902 +0000
++++ b/cpp/src/main.cpp	2026-12-27 14:39:24.249248099 +0000
+@@ -134,7 +134,7 @@
+     "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
+     "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+     "yb_pressure_time_share", "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share",
+-    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min", "yb_debt_ratio_max",
++    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min", "yb_detach_day", "yb_detached_share", "yb_debt_ratio_max",
+ 
+     "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",
