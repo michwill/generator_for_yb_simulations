@@ -102,7 +102,11 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              "gg3p": "gm60_adj:qcongp:3:0.03:0.01:0:0.40:0:0",
              # G90 at 5% with the peak limit (user 2026-12-26: with re-decisions as a safety net the half-yearly pick
              # may take more risk, like the settings that detached now and then)
-             "gg5p": "gm60_adj:qcongp:3:0.05:0.01:0:0.40:0:0"}
+             "gg5p": "gm60_adj:qcongp:3:0.05:0.01:0:0.40:0:0",
+             # the probability of not catching up penalised (user 2026-12-27: "should really be penalized"): 2 points of
+             # gm60 per point of the share of paths with G90 above 5% (regular) / 3% (re-decisions); net floor, peak limit
+             "pg5p": "gm60_adj:pcongp:3:0.05:0.01:0:0.40:2:0.005",
+             "pg3p": "gm60_adj:pcongp:3:0.03:0.01:0:0.40:2:0.005"}
 YIELD_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE", ""), "")
 # WF_OBJECTIVE_MID: the re-decisions' own objective (default: WF_OBJECTIVE's), e.g. gg3p (stricter, to get back on the price)
 MID_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_MID", ""), YIELD_OBJ)
