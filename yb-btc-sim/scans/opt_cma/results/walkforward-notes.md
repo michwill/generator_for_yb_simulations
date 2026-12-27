@@ -741,3 +741,36 @@ User: run H2 2023 (where the gq3 chain stranded) with lower T90 bars, and find w
   up downward through the March crash realised the losses. Its forecast (walkforward/pick_bands_h1_2020.py): peak TRD
   19.3% [6.7, 42.5], 90th 50.6%, 95th 62.5%, 99th 107.8% (real at the 98th); 10.4% of paths >= 50%, 2.2% >= 80%, 1.2%
   wiped. The objective had no limit on peak TRD. Stopped (user: "not workable ... the reason is the peak TRD").
+
+## Re-decisions within a half-year (-gi189, -gr189), stopped in H1 2020 (2026-12-26/27)
+
+User design (06438f5, d5b4b6c, afe26aa): when the real pool is 5%+ off the price at the daily snapshot 3 days in a row
+(after a segment's 7-day A ramp, not in the half-year's last 15 days), re-decide: the current settings run an 8-day
+delay (vote + calculation) on continuations cut at that day; a search from each path's state then, A ramping 7 days,
+windows to the half-year's end + 90 days for G90; the pick takes over on the real tape. After a catch-up re-decision:
+re-attachment (within 2%, 3 days) re-decides on the regular objective; 5%+ off on the other side re-decides as a
+catch-up again. At most 4 a half-year (WF_INTERVENE=0.05:3:4:8, WF_REATTACH=0.02). Objectives: regular gg5p (gm60, G90
+at q83.3 <= 5%, peak TRD q90 <= 40%), catch-up gg3p (G90 3%). keep_compare.py: a re-decision against keeping the
+settings it replaced.
+
+-gr189, H1 2020 (the regular pick A 23,336, 55 bp, RPF 0.47, reused from -gi189):
+
+| segment (2020) | settings | real APY | peak TRD | end TRD |
+|---|---|---|---|---|
+| Jan 1 - Mar 19 | regular pick | 22.1% | 49.4% (Mar 13) | 14.6% |
+| Mar 19 - Apr 21 | m1 catch-up (cut Mar 11; A 63,104, 77 bp, RPF 0.44) | 56.4% | 16.5% | 0.0% |
+| Apr 21 - May 8 | m2 re-attachment (cut Apr 13; A 20,194, 107 bp, RPF 0.59) | 7.7% | 7.5% | 7.5% |
+| from May 8 | m3 catch-up (cut Apr 30, scale 20% below) | stopped in its search | | |
+
+- m1 (catch-up, from 6.9% above): the trigger was the Mar 9 drop, before the crash; the pick took over at 44% above
+  the price, re-attached by Mar 27. Keeping the regular pick over Mar 19 - Apr 21: 15.6% APY (also re-attached).
+- m2 (re-attachment, regular objective): the forecast-safest finalist (G90 q83.3 1.7%, peak q90 39%; keeping m1:
+  peak q90 55.7%, 3.2% wiped) froze in the late-April rally: the scale 6,946 -> 7,100 while BTC rose 30% (0.713 on May
+  8). Keeping m1 would have tracked within 1%. RPF 0.59 sat at the walk-forward's 0.6 cap: low A with most profit
+  locked starves the profit-paid re-peg; G90 sees only July-September, so a stranding inside the window cost it little.
+- m3 (catch-up from ~21% below on the forecast paths, 29% on the real tape): the outcome bimodal - ~70% of paths caught
+  up fully, ~28% (26-34% by candidate) never within 1% in July-September, most 10%+ off. G90's 83rd percentile fell
+  inside the stranded group (~20%), so the objective (-56%) measured how deep, not how likely: the search drifted to
+  A 100k, fee 190 bp and RPF 0.10 (all limits) for noisy gains, at 3-5% APY.
+- Stopped for pcongp (a2f7be5): the smoothed share of paths not caught up (G90 > 5% regular, > 3% re-decisions),
+  2 points of gm60 per point of probability, net floor and peak limit kept; chain -gp189 from scratch.
