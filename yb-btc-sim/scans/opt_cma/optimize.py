@@ -337,9 +337,9 @@ def parse_yield(spec: str) -> tuple:
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong", "qcongp", "pcongp"):
+    if len(p) not in (8, 9) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong", "qcongp", "pcongp", "pcongd"):
         raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share], base gm60_adj|net|exit|gmexit|mix, "
-                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon|qcong|qcongp|pcongp")
+                         "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon|qcong|qcongp|pcongp|pcongd")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) == 9 else [0.0]))
 
 
@@ -404,7 +404,10 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     and the peak limit as in qcongp (k). The lamr field, if above 0, is a free level: lam x max(0, share - lamr) (user,
     2026-12-27: strict only when detached; from an attached state "the less strict setting" - at lamr 1/6 the same
     strictness as qcongp's G90 quantile at 83.3%, in probability units; at lam 2 and no free level the A 5,000 corner,
-    with no yield, won the H1 2020 decision, since even good settings left ~16% of its F4 paths not caught up)."""
+    with no yield, won the H1 2020 decision, since even good settings left ~16% of its F4 paths not caught up).
+    trd pcongd (user, 2026-12-27, for detached states): pcongp with the peak limit as a probability too - lam x
+    max(0, the smoothed share (1% wide) of paths whose peak TRD reached cap - 10%); on -gs189's crash re-decision (2020-03-
+    15) 13% of the forecast paths were wiped, so the peak's 90th percentile was 100% for every candidate."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
     nz = lambda x: np.where(np.isfinite(x) & (x >= 0), x, 0.0)  # noqa: E731
@@ -450,11 +453,11 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             v = np.maximum(v, -1.0)
         if base == "mix" and "wiped" in ext:  # a wiped path is -100%, with no end-TRD penalty on top (2026-12-25: its
             v = np.where(ext["wiped"][:, :, 0] > 0, -1.0, v)  # raw end TRD reached 2,535%, a value of -26)
-        if trd in ("qcon", "qcong", "qcongp", "pcongp"):  # mean gm60_adj, soft constraints: net APY (low), T90 / G90 (high)
+        if trd in ("qcon", "qcong", "qcongp", "pcongp", "pcongd"):  # mean gm60_adj, soft constraints: net APY (low), T90 / G90 (high)
             a_ = col("yb_apy")
             net = np.where(np.isfinite(a_), np.expm1(np.log1p(np.maximum(a_, -0.999999)) - 0.2 * pr), np.nan)
             t9 = np.minimum(nz(col("yb_trd_tail90_min")), 1.0)
-            if trd in ("qcong", "qcongp", "pcongp"):  # G90: needs an evaluator with the gap-min patch (-2 otherwise: fail loudly)
+            if trd in ("qcong", "qcongp", "pcongp", "pcongd"):  # G90: needs an evaluator with the gap-min patch (-2 otherwise: fail loudly)
                 g9 = col("yb_gap_tail90_min")
                 if not np.any(g9 >= 0):
                     raise SystemExit("qcong needs yb_gap_tail90_min (an evaluator built with harness-yb-gap-tail-min.patch)")
@@ -463,14 +466,21 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
                 wp = ext["wiped"][:, :, 0] > 0
                 net, t9 = np.where(wp, -1.0, net), np.where(wp, 1.0, t9)
             lo = np.nanpercentile(net, 100.0 / 6.0, axis=0)
-            if trd == "pcongp":  # the smoothed share of paths not caught up in the last 90 days
+            if trd in ("pcongp", "pcongd"):  # the smoothed share of paths not caught up in the last 90 days
                 w = share if share > 0 else 0.005
                 P = np.nanmean(1.0 / (1.0 + np.exp(-np.clip((t9 - theta) / w, -60.0, 60.0))), axis=0)
                 V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - lam * np.maximum(0.0, P - lamr)
             else:
                 hi = np.nanpercentile(t9, 500.0 / 6.0, axis=0)
                 V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - k * np.maximum(0.0, hi - theta)
-            if trd in ("qcongp", "pcongp"):  # the peak TRD's 90th percentile above cap
+            if trd == "pcongd":  # the smoothed share of paths whose peak TRD reached cap, above 10%
+                pk = col("yb_trd_max")
+                pk = np.where(np.isfinite(pk), pk, 1.0)
+                if "wiped" in ext:
+                    pk = np.where(ext["wiped"][:, :, 0] > 0, 1.0, pk)
+                Pp = np.nanmean(1.0 / (1.0 + np.exp(-np.clip((pk - cap) / 0.01, -60.0, 60.0))), axis=0)
+                V = V - lam * np.maximum(0.0, Pp - 0.10)
+            elif trd in ("qcongp", "pcongp"):  # the peak TRD's 90th percentile above cap
                 pk = col("yb_trd_max")
                 pk = np.where(np.isfinite(pk), pk, 1.0)
                 if "wiped" in ext:

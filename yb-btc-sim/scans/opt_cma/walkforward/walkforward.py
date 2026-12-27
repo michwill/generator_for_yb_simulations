@@ -108,7 +108,9 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              "pg5p": "gm60_adj:pcongp:3:0.05:0.01:0:0.40:2:0.005",
              "pg3p": "gm60_adj:pcongp:3:0.03:0.01:0:0.40:2:0.005",
              # from an attached state: 2 x the share above 1/6 (user 2026-12-27: strict only when detached)
-             "pg5a": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005"}
+             "pg5a": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005",
+             # detached, the peak limit as a probability too: 2 x the share above 10% of paths with a peak TRD of 40%+
+             "pg3d": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:2:0.005"}
 YIELD_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE", ""), "")
 # WF_OBJECTIVE_MID: the re-decisions' own objective (default: WF_OBJECTIVE's), e.g. gg3p (stricter, to get back on the price)
 MID_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_MID", ""), YIELD_OBJ)
