@@ -218,8 +218,17 @@ def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
             + "".join(f",{float(u):.6f}" for _, u in ADD_DIMS))
 
 
-def search_args(gens: int, a_prev: float | None = None) -> list[str]:
+# WF_CATCHUP_A_FLOOR=1 (user, 2026-12-28: "catch up cannot ramp A down"): a decision made with the detached objective
+# (catch-up / other-side re-decisions, and regular decisions detached at the vote) searches A only from the carried A up;
+# both of -gs189's large losses were such decisions ramping A 100k -> 10k under a 10-25% gap (Jul 2023 -3.9%, Mar 2024
+# -9.5%; Mar-Jun 2024 with A held: -0.7% vs -7.3%, re-attached a month later)
+CATCHUP_A_FLOOR = os.environ.get("WF_CATCHUP_A_FLOOR", "0") == "1"
+
+
+def search_args(gens: int, a_prev: float | None = None, a_floor: bool = False) -> list[str]:
     lo, hi = a_bounds(a_prev)
+    if a_floor and a_prev is not None:
+        lo = max(lo, min(a_prev, hi))
     extra = os.environ.get("WF_EXTRA_BOUNDS", "")  # e.g. detach_gap=0.02:0.1,detach_rpf=0:0.3 (the catch-up-only override)
     return ["--objective", "gm60_adj", "--dims", DIMS, "--bounds",
             f"rpf=0.1:0.6,A={lo:g}:{hi:g},capture={CAPTURE_LO:g}:{CAPTURE_HI:g}" + (f",{extra}" if extra else ""), "--fixed", "hold_enable=1",
@@ -328,7 +337,8 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):
         log(f"{run}: search")
-        sa = search_args(a.gens, a_prev)
+        detached = (obj or (mid.get("obj", MID_OBJ) if mid is not None else YIELD_OBJ)) == MID_OBJ and MID_OBJ != YIELD_OBJ
+        sa = search_args(a.gens, a_prev, a_floor=CATCHUP_A_FLOOR and detached)
         if YIELD_OBJ:  # G in R's place; R's tail cap (relative to live) dropped, as in the comparison
             for flag in ("--tail-cap-q", "--tail-cap-rel"):
                 i = sa.index(flag)
