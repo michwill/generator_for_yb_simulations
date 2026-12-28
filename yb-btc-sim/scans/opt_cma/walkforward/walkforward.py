@@ -109,6 +109,9 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              "pg3p": "gm60_adj:pcongp:3:0.03:0.01:0:0.40:2:0.005",
              # from an attached state: 2 x the share above 1/6 (user 2026-12-27: strict only when detached)
              "pg5a": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005",
+             # attached, a lower free level (user 2026-12-28, if the A floor alone isn't enough: with no low-A ramp to
+             # repair a detachment quickly, pay more to avoid one): 2 x max(0, P(G90 > 5%) - 10%)
+             "pg5b": "gm60_adj:pcongp:3:0.05:0.01:0.10:0.40:2:0.005",
              # detached, the peak limit as a probability too: 2 x the share above 10% of paths with a peak TRD of 40%+
              "pg3d": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:2:0.005",
              # pg5a and "stay attached for at least 60 days" (user 2026-12-27): 2 x the share above 10% of paths on which
