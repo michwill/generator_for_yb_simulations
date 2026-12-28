@@ -774,3 +774,26 @@ settings it replaced.
   A 100k, fee 190 bp and RPF 0.10 (all limits) for noisy gains, at 3-5% APY.
 - Stopped for pcongp (a2f7be5): the smoothed share of paths not caught up (G90 > 5% regular, > 3% re-decisions),
   2 points of gm60 per point of probability, net floor and peak limit kept; chain -gp189 from scratch.
+
+## Chain -gs189: re-decisions within half-years, the not-caught-up penalty strict only when detached (2026-12-27/28)
+
+Code 2ddd67c .. 5e197ec (resumed once from the H1 2020 April switch with the cap raised to 8 and the detached peak limit
+as a probability). Regular decisions and re-attachment re-decisions on pg5a (gm60 less 2 x max(0, P(G90 > 5%) - 1/6),
+net floor, peak q90 <= 40%); catch-up / other-side re-decisions and regular decisions 5%+ off at the vote on pg3d (2 x
+P(G90 > 3%), the peak limit as 2 x max(0, P(peak >= 40%) - 10%)); triggers 5% off for 3 days / back within 2% for 3
+days, 8-day delay, 7-day A ramp; F4 v18.9, A <= 100k. Full table: walkforward-gs189-summary.txt (walkforward/
+chain_total.py).
+
+- 2020 - 2026-12-23 (2549 days): earning +165% (15.0%/yr) at fundamental value, peg expense 3.7% (0.53%/yr), net
+  +156% (14.4%/yr). Live's settings on their own chain: +7.8% at fundamental value, stranded from Q4 2020 (end TRD
+  47-73% every half-year after). Every half-year ended attached or close (largest end gaps: +16% end 2022 after FTX,
+  -13% mid-2023 after the ETF-filing rally, -8% at the 2026 tape end).
+- Strong: H1 2020 +12.5% (crash fees, 6 re-decisions), H1 2021 +9.4%, H2 2021 +13.9%, H1 2022 +27.5% (LUNA months at
+  197% / 103% annualised, on the price), H1 2026 +11.7%. Q4 2023 (+44%) followed within +-2% by the Aug 2023
+  re-attachment pick (A 50.8k); H2 2024 (+75% to $100k) by one pick at calm RPF 0.21.
+- Weak: 2023 net +2.1%/yr, 2024 -1.5%/yr. The two large losses were detached decisions ramping A 100k -> 10k under a
+  10-25% gap (Jul 2023 -3.9%, Mar 2024 -9.5%; replayed with A held: Mar-Jun 2024 -0.7% vs -7.3%). Attached picks at
+  calm RPF 0.5-0.6 kept freezing in rallies (Sep 2021, Jun 2023, Apr 2026); a calm-RPF cap fixed H1 2024 in replay
+  (never detached) but not June-Dec 2023 (A 80-100k lagged ~30% whatever the RPF; A 50.8k followed).
+- Next: chain A (WF_CATCHUP_A_FLOOR=1, WF_MID_FIT_DAYS=273, WF_DETACHED_SIDE=1, cap 99), tested first on 2023 - H1
+  2024 from -gs189's end-2022 state (-gf23, code copy yb-dd); possibly chain B (the same, A <= 50k).
