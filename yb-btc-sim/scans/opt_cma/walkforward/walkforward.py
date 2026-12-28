@@ -155,6 +155,10 @@ INT_FROM = os.environ.get("WF_INTERVENE_FROM", "")
 # watch for detachment again. Each counts towards WF_INTERVENE's `max`. Off unless set.
 REATT = float(os.environ.get("WF_REATTACH", "0") or 0)
 INT_START_S, INT_END_S, INT_TAIL_S = 7 * 86400, 15 * 86400, 90 * 86400
+# WF_MID_FIT_DAYS (user, 2026-12-28: "in early starts lookahead is 9 months but later they are smaller ... they should be
+# always 9 month lookaheads"): a re-decision's windows run this many days from its switch (e.g. 273, as the regular
+# decisions: G90 over months 6-9) instead of to the half-year's end + 90 days (a June re-decision saw ~3.5 months)
+MID_FIT_S = int(float(os.environ.get("WF_MID_FIT_DAYS", "0")) * 86400)
 # the first decision's paths: "year" (fresh F4 paths of the calendar year, the methodology so far) or "cont"
 # (continuations from the vote a week before it, a fresh pool on each, over FIT_S like every later decision; user,
 # 2026-12-20: the whole chain on the 9-month window, the first decision included)
@@ -303,7 +307,8 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     y = datetime.fromtimestamp(t, timezone.utc).year
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
     if mid is not None:
-        wf = {"cut": mid["cut"], "T0": t, "H": (mid["t_end"] + INT_TAIL_S - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
+        h_end = t + MID_FIT_S if MID_FIT_S else mid["t_end"] + INT_TAIL_S
+        wf = {"cut": mid["cut"], "T0": t, "H": (h_end - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
               "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
