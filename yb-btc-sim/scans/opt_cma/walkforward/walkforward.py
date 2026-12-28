@@ -127,6 +127,7 @@ DET_OBJ = os.environ.get("WF_DETACHED_OBJ", "0") == "1"
 # side, so a re-attachment re-decision follows once the pool is back on the price (without it the half-year started in
 # normal mode: the catch-up settings stayed until the next detachment - Jan and Jul 2023 in -gs189)
 DET_SIDE = os.environ.get("WF_DETACHED_SIDE", "0") == "1"
+DET_SIDE_FROM = os.environ.get("WF_DETACHED_SIDE_FROM", "")  # only from this decision on (a run replaying a cached chain)
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
 COND: dict = {}
@@ -505,7 +506,7 @@ def main() -> None:
             g = float(h["price_scale"]) / float(h["last_prices"]) - 1.0
             if abs(g) >= INT_GAP:
                 obj = MID_OBJ
-                side0 = (1 if g > 0 else -1) if DET_SIDE and REATT else 0
+                side0 = (1 if g > 0 else -1) if DET_SIDE and REATT and (not DET_SIDE_FROM or lab >= DET_SIDE_FROM) else 0
                 log(f"{lab}: the real scale {g:+.1%} off the price at the vote: the detached objective"
                     + (" (the half-year starts in catch-up mode)" if side0 else ""))
         run = fit(lab, t, a, env, prev, a_prev, obj=obj)
