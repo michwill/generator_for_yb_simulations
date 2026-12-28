@@ -123,6 +123,10 @@ REATT_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_REATT", ""), YIELD_OBJ)
 # decision whose real pool is at least INT_GAP off the price at its vote uses WF_OBJECTIVE_MID too (re-decisions already
 # go by their trigger: catch-up and other-side ones detached, re-attachment ones attached)
 DET_OBJ = os.environ.get("WF_DETACHED_OBJ", "0") == "1"
+# WF_DETACHED_SIDE=1: such a regular decision (detached at the vote) starts its half-year in catch-up mode on the vote's
+# side, so a re-attachment re-decision follows once the pool is back on the price (without it the half-year started in
+# normal mode: the catch-up settings stayed until the next detachment - Jan and Jul 2023 in -gs189)
+DET_SIDE = os.environ.get("WF_DETACHED_SIDE", "0") == "1"
 # The on-chain RPF controller on every run (WF_HARVEST=harvest_gap:restore_gap:period_s, e.g. 0.004:0.002:600, the YB
 # WETH pool's) and the evaluator built with its patch (WF_EVALUATOR); put into every wf spec (evaluate.with_harvest).
 COND: dict = {}
@@ -495,20 +499,22 @@ def main() -> None:
     state = state_live = vote_state = None
     prev = a_prev = None
     for k, (lab, t) in enumerate(D):
-        obj = None
+        obj, side0 = None, 0
         if DET_OBJ and INTERVENE and vote_state is not None:
             h = json.loads(Path(vote_state).read_text())["historical_state"]
             g = float(h["price_scale"]) / float(h["last_prices"]) - 1.0
             if abs(g) >= INT_GAP:
                 obj = MID_OBJ
-                log(f"{lab}: the real scale {g:+.1%} off the price at the vote: the detached objective")
+                side0 = (1 if g > 0 else -1) if DET_SIDE and REATT else 0
+                log(f"{lab}: the real scale {g:+.1%} off the price at the vote: the detached objective"
+                    + (" (the half-year starts in catch-up mode)" if side0 else ""))
         run = fit(lab, t, a, env, prev, a_prev, obj=obj)
         cand, live = candidate(run)
         a_prev = float(cand["pool.A"])
         t_next = D[k + 1][1] if k + 1 < len(D) else None
         t_end = min(t_next or TAPE_END, TAPE_END)
         vote = t_next - VOTE_S if t_next else None
-        seg_t0, seg_state, seg_cand, nint, side = t, state, cand, 0, 0
+        seg_t0, seg_state, seg_cand, nint, side = t, state, cand, 0, side0
         day = lambda x: datetime.fromtimestamp(x, timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
         while INTERVENE and (not INT_FROM or lab >= INT_FROM) and nint < INT_MAX:
             if side and not REATT:  # without WF_REATTACH a catch-up pick holds to the half-year's end
