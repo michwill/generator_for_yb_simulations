@@ -861,3 +861,15 @@ RPF 0.38/0.46) stayed attached to Nov 16. The forced re-decision (cut Nov 16, sw
 RPF 0.35/0.56) then lagged the December breakout: -15% by Dec 22, -32% by Jan 2 2021; the catch-up was held at A >=
 53k by the floor while the price does not return to the scale's ~$19.5k until mid-2022 (-gs189's A 5k tracked Q4
 2020). Stopped (user: a fail); rerun with the attached free level at 10% (pg5b) as -gb189.
+
+## The storm RPF decides whether a pool follows a sharp move (March 2020 in -gs189 / -ga189 / -gb189)
+
+On the March 12-13 2020 crash the three chains' picks: -ga189 (A 39.5k, 74 bp, RPF 0.38 / storm 0.81) moved the scale
+$7,909 -> $5,467 within the day (scale/price 1.130, then 0.915 on Mar 14; hourly peak TRD 10.4%, redemption -0.4%);
+-gs189 (A 18.5k, 177 bp, 0.59 / 0.95) 1.574, peak TRD 34.8%; -gb189 (A 63.9k, 142 bp, 0.48 / 0.97) 1.468, peak TRD
+42.4%. All three reached a debt ratio ~0.53 (the wipe line 0.56). Not a stored cushion: the headroom above the LP floor
+on Mar 12 was 0.078% (-ga189) vs 0.331% (-gb189); the crash itself raised the virtual price 2-4% in two days in all
+three (walkforward/chain_headroom.py). -ga189 spent that crash income on re-pegs (headroom -> ~0), -gb189's storm RPF
+0.97 locked it into the floor. A storm RPF near 1 bets on reversal ("bank the fees, don't chase"): it froze the pool
+in March 2020, June 2023 (0.97) and early 2024 (0.81); chasing also earned more here (+12.2% vs +10.4% by Mar 31).
+Candidate knob: cap the storm RPF (~0.85).
