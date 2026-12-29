@@ -167,6 +167,14 @@ INT_START_S, INT_END_S, INT_TAIL_S = 7 * 86400, 15 * 86400, 90 * 86400
 # always 9 month lookaheads"): a re-decision's windows run this many days from its switch (e.g. 273, as the regular
 # decisions: G90 over months 6-9) instead of to the half-year's end + 90 days (a June re-decision saw ~3.5 months)
 MID_FIT_S = int(float(os.environ.get("WF_MID_FIT_DAYS", "0")) * 86400)
+# WF_EVENT_FROM=<decision>, e.g. 2023-01 (user, 2026-12-28: "instead of forced decisions every half a year - forced
+# re-decisions if there were no re-decisions for 6 months"): from that decision on the chain is event-driven to the
+# tape's end - the triggers re-decide as before (detach / re-attach / the other side), and a decision is forced when
+# WF_FORCE_DAYS (default 182) pass without a switch (its switch exactly then, its cut INT_DELAY_S before; the attached
+# objective, or the detached one if the scale is INT_GAP+ off at the cut, then in catch-up mode); no half-year
+# boundaries, so no end-of-half-year dead zone either (only the tape's end). Needs WF_MID_FIT_DAYS (else FIT_S).
+EVENT_FROM = os.environ.get("WF_EVENT_FROM", "")
+FORCE_S = int(float(os.environ.get("WF_FORCE_DAYS", "182")) * 86400)
 # the first decision's paths: "year" (fresh F4 paths of the calendar year, the methodology so far) or "cont"
 # (continuations from the vote a week before it, a fresh pool on each, over FIT_S like every later decision; user,
 # 2026-12-20: the whole chain on the 9-month window, the first decision included)
@@ -482,6 +490,50 @@ def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, side: int 
     return None
 
 
+def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, env: dict) -> None:
+    """The event-driven chain from decision `lab` (time t, its pick `cand`, the pool's state there) to TAPE_END: monitor
+    the segment in force, re-decide on the first trigger or when FORCE_S passes without a switch, carry the pool."""
+    day = lambda x: datetime.fromtimestamp(x, timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
+    seg_t0, seg_state, seg_cand, n, last_sw = t, state, cand, 0, t
+    while True:
+        days = monitor(f"{lab}-i{n}", seg_t0, TAPE_END, seg_cand, seg_state, a)
+        hit = trigger(days, seg_t0, TAPE_END, side) if (not side or REATT) else None
+        t_force = last_sw + FORCE_S - INT_DELAY_S
+        forced = None
+        if t_force <= TAPE_END - INT_END_S and (hit is None or hit[0] > t_force):
+            forced = next(((ts, g, f) for ts, g, f in days if ts == t_force), None)
+        if hit is None and forced is None:
+            break
+        n += 1
+        lab_m = f"{lab}-m{n}"
+        if forced is not None:
+            t_d, g, st_d = forced
+            det = abs(g) >= INT_GAP
+            obj, new_side = (MID_OBJ, 1 if g > 0 else -1) if det else (YIELD_OBJ, 0)
+            t_s = t_d + INT_DELAY_S
+            log(f"{lab}: no switch for {FORCE_S // 86400} days by {day(t_s)}, the scale {g:+.1%} off at the cut {day(t_d)}: "
+                f"a forced re-decision ({lab_m}) on the {'detached' if det else 'attached'} objective, the switch on {day(t_s)}")
+        else:
+            t_d, st_d, kind, sg = hit
+            t_s = t_d + INT_DELAY_S
+            obj, new_side = (REATT_OBJ, 0) if kind == "attach" else (MID_OBJ, sg)
+            if kind == "attach":
+                log(f"{lab}: the scale within {REATT:.0%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
+                    f"re-deciding on the regular objective ({lab_m}), the switch on {day(t_s)}")
+            else:
+                log(f"{lab}: the scale {INT_GAP:.0%}+ {'above' if sg > 0 else 'below'} the price {INT_DAYS} days in a row by "
+                    f"{day(t_d)}{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding "
+                    f"({lab_m}), the switch on {day(t_s)}")
+        delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
+        st_s, _ = real_half(f"{lab}-s{n - 1}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
+        run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
+                    mid={"cut": t_d, "t_end": t_s + FIT_S - INT_TAIL_S, "obj": obj})
+        seg_cand, _ = candidate(run_m)
+        seg_t0, seg_state, side, last_sw = t_s, st_s, new_side, t_s
+    log(f"{lab}: the real tape to {day(TAPE_END)} with {lab}-m{n}'s pick (from {day(seg_t0)}; {n} re-decisions since {day(t)})")
+    real_half(lab, seg_t0, TAPE_END, None, "wf", seg_cand, seg_state, a)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--hosts", default="")
@@ -515,6 +567,16 @@ def main() -> None:
         run = fit(lab, t, a, env, prev, a_prev, obj=obj)
         cand, live = candidate(run)
         a_prev = float(cand["pool.A"])
+        if EVENT_FROM and lab >= EVENT_FROM:  # event-driven from here to the tape's end; live's chain half-yearly
+            if obj is None or not side0:
+                side0 = 0
+            log(f"{lab}: event-driven from here (forced re-decisions after {FORCE_S // 86400} days without a switch)")
+            event_chain(lab, t, cand, state, side0, a, env)
+            for j in range(k, len(D)):
+                lj, tj = D[j]
+                tn = min(D[j + 1][1] if j + 1 < len(D) else TAPE_END, TAPE_END)
+                state_live, _ = real_half(lj, tj, tn, None, "live", live, state_live, a)
+            break
         t_next = D[k + 1][1] if k + 1 < len(D) else None
         t_end = min(t_next or TAPE_END, TAPE_END)
         vote = t_next - VOTE_S if t_next else None
