@@ -4,10 +4,12 @@ both in BTC, the segment and its settings; plus a check of the daily fundamental
 import json, sys
 from pathlib import Path
 import numpy as np
-R = Path.home() / "generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results"
 tag = sys.argv[1]
+# argv[3]: the results folder (default the main tree's); argv[4]: the first half-year to include (default all)
+R = Path(sys.argv[3]) if len(sys.argv) > 3 else Path.home() / "generator_for_yb_simulations/yb-btc-sim/scans/opt_cma/results"
+FIRST = sys.argv[4] if len(sys.argv) > 4 else ""
 OUT = R / f"walkforward{tag}"
-sys.path[:0] = [str(R.parent)]
+sys.path[:0] = [str(R.parent)]  # the tree the results come from (its space.py)
 from space import run_candidate, use_bounds
 labs = [f"{y}-{m}" for y in range(2020, 2027) for m in ("01", "07")]
 def row(f):
@@ -21,6 +23,8 @@ def row(f):
     return ps, p, ef / ps, em / p
 rows, segs_out, checks = [], [], []
 for lab in labs:
+    if FIRST and lab < FIRST:
+        continue
     fin = OUT / f"wf-real-{lab}"
     if not (fin / "eval" / "0000.npz").exists():
         continue
