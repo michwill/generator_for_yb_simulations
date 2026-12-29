@@ -52,7 +52,7 @@ def main() -> None:
     K = ("yb_apy", "yb_apy_gm60", "yb_trd_max", "yb_trd_final", "yb_pressure_frac_avg", "yb_debt_ratio_max")
     out = [f"{lab}: re-decision m{m} (from {W.datetime.fromtimestamp(t_s, W.timezone.utc):%Y-%m-%d}) against keeping "
            f"{run_old}'s settings", "", "real tape, the switch to the half-year's end (APY annualised over it):"]
-    out.append(f"{'':28s}" + "".join(f"{k.replace('yb_', ''):>14s}" for k in K))
+    out.append(f"{'':28s}" + "".join(f"{k.replace('yb_', '')[:13]:>14s}" for k in K))
     fin = W.OUT / f"wf-real-{lab}" / "eval" / "0000.npz"
     seg = W.OUT / f"wf-real-{lab}-s{m}" / "eval" / "0000.npz"  # a later re-decision ended m's segment early
     for name, f in ((f"m{m}'s pick (the chain)", seg if seg.exists() else fin), (f"keeping m{m - 1}'s", W.OUT / f"keep-real-{lab}-m{m}" / "eval" / "0000.npz")):
@@ -61,8 +61,15 @@ def main() -> None:
             continue
         z = np.load(f)
         out.append(f"{name:28s}" + "".join(f"{float(np.ravel(z[k])[0]):14.2%}" if k in z.files else f"{'n/a':>14s}" for k in K))
-    if seg.exists():
-        out.append("(m's segment ended at a later re-decision; the comparison is then over different spans)")
+    nxt_fit = W.RES / f"wf{W.TAG}-fit-{lab}-m{m + 1}" / "config.json"
+    if seg.exists() and nxt_fit.exists():  # m's segment ended at the next re-decision's switch: the same span kept
+        t_n = int(json.loads(nxt_fit.read_text())["wf"]["T0"])
+        W.real_half(f"{lab}-m{m}-seg", t_s, t_n, None, "keep", old, st, a)
+        z = np.load(W.OUT / f"keep-real-{lab}-m{m}-seg" / "eval" / "0000.npz")
+        out.append(f"{f'keeping m{m - 1}s, to m{m + 1} switch':28s}"
+                   + "".join(f"{float(np.ravel(z[k])[0]):14.2%}" if k in z.files else f"{'n/a':>14s}" for k in K))
+        out.append(f"(the chain's m{m} row is to m{m + 1}'s switch on "
+                   f"{W.datetime.fromtimestamp(t_n, W.timezone.utc):%Y-%m-%d}; the 'keeping' row above it to the half-year's end)")
 
     # (2) the forecast: the previous settings on the re-decision's pick paths, the pick step's scoring
     spec, holder = O.parse_yield(cfg["yield_obj"]), tuple(map(float, cfg["holder"].split(":")))
