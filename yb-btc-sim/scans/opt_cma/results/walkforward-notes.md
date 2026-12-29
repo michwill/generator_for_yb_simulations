@@ -827,3 +827,26 @@ pg3d). -gs189's H2 2022 replayed from its cache. Value per unit in BTC from the 
   donation (6% maximum twice): a cap on the donation in detached decisions is the next knob if needed.
 - Next: -ge23, the same years event-driven (forced re-decisions only after 182 days without a switch) with the attached
   objective's free level at 10% (pg5b).
+
+## Event-driven test -ge23: the same years, forced re-decisions only after 182 days, attached free level 10% (2026-12-29)
+
+Code copy yb-dd2 (38e4c4c): from 2023-01 no half-yearly decisions - re-decisions on the triggers, plus a forced one
+after 182 days without a switch (WF_EVENT_FROM, WF_FORCE_DAYS); attached objective pg5b (2 x max(0, P(G90 > 5%) -
+10%)); otherwise as -gf23. The Jan 1 2023 decision copied from -gf23 (identical). 7 re-decisions (1 forced).
+
+| from 2023-01-01 | -gs189 | -gf23 (chain A) | -ge23 (event-driven, 10%) |
+|---|---|---|---|
+| fundamental / redemption, Jul 1 2024 | -2.78% / -2.87% | **+8.86% / +8.86%** | +5.61% / +5.57% |
+| TRD max / mean (daily, Jan 2023 - Jun 2024) | 11.3% / 1.24% | 9.5% / 0.83% | 9.8% / **0.80%** |
+| days 5%+ off the price | 29.4% | 18.6% | **16.7%** |
+| H1 2024 TRD max / days off | 11.3% / 18.8% | 4.0% / 8.3% | **1.6% / 3.8%** |
+
+- H1 2023 the same path (the triggers on the same days); the June 2023 re-attachment (pg5b) picked a more mobile
+  A 99.7k, 74 bp, RPF 0.27/0.41 and stayed within +-2.2% from Jun 4 to Dec 3 (no trigger, 182 days) but earned less
+  than -gf23's settings (+1.7% vs +2.7% over that span).
+- The forced re-decision (switch Dec 3 2023): A 97.2k, 64 bp, calm RPF 0.11, storm 0.51 - followed the Feb-Mar 2024 run
+  (0.992 on Mar 12, where -gf23 was 0.879 and -gs189 0.730); first trigger only May 6 2024; catch-up (donation 5.2%)
+  and a re-attachment on May 31 at A 31.8k (a ramp down while attached).
+- Steadier, a little less TRD, ~3.3 points less yield than -gf23 over the 18 months: the shortfall spread over the
+  quiet stretches (lower fees and locking). Both changes at once (the free level and the schedule).
+- Charts: ge23-price-scale.png, ge23-pps-redemption.png (-gf23 overlaid), trd-3way.png.

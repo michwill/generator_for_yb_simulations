@@ -2,7 +2,7 @@
 redeeming that day would take; daily snapshots, so intraday peaks are missed), for a chain and optionally a reference
 chain over the same span, with the chain's settings switches and catch-up segments marked.
 
-  python plot_trd.py gf23_daily.json out.png [gs189_daily.json]"""
+  python plot_trd.py gf23_daily.json out.png [reference_daily.json ...]"""
 import json
 import sys
 from datetime import datetime, timezone
@@ -34,12 +34,12 @@ def main():
             ax.axvspan(dt(s["t0"]), dt(s["t1"]), color=SHADE, lw=0, zorder=0)
         ax.axvline(dt(s["t0"]), color=TEXT2 if s["name"] == s["lab"] else LINE, lw=1.0 if s["name"] == s["lab"] else 0.7,
                    ls="--", zorder=1)
-    if len(sys.argv) > 3:
-        rd = json.load(open(sys.argv[3]))
+    for k, fref in enumerate(sys.argv[3:]):  # reference chains: the first orange, the next grey
+        rd = json.load(open(fref))
         RR = np.array([r for r in rd["rows"] if R[0, 0] <= r[0] <= R[-1, 0]])
         rt = 100 * (1 - RR[:, 4] / RR[:, 3])
-        ax.plot([dt(t) for t in RR[:, 0]], rt, color=TEXT2, lw=1.3, alpha=0.85, zorder=2,
-                label=f"walk-forward{rd['tag']} (max {rt.max():.1f}%, mean {np.clip(rt, 0, None).mean():.2f}%)")
+        ax.plot([dt(t) for t in RR[:, 0]], rt, color=ORANGE if k == 0 and len(sys.argv) > 4 else TEXT2, lw=1.3, alpha=0.85,
+                zorder=2, label=f"walk-forward{rd['tag']} (max {rt.max():.1f}%, mean {np.clip(rt, 0, None).mean():.2f}%)")
     ax.plot(x, trd, color=BLUE, lw=1.6, zorder=3,
             label=f"walk-forward{d['tag']} (max {trd.max():.1f}%, mean {np.clip(trd, 0, None).mean():.2f}%)")
     ax.axhline(0, color=TEXT2, lw=0.6)
