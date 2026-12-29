@@ -50,7 +50,7 @@ TAPE_END = int(os.environ.get("WF_TAPE_END", "1796500800"))  # 2026-12-05 20:00,
 VOTE_S = 7 * 86400
 DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,"
         "relev_fee,hold_gap,hold_up,A,capture")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
-A_RAMP_S = 7 * 86400  # the ramp to a new year's A, from 1 January
+A_RAMP_S = int(float(os.environ.get("WF_A_RAMP_DAYS", "7")) * 86400)  # the ramp to a new A (twocrypto-ng: >= 1 day); 7 days by default
 PATIENCE = 15  # a search ends once its best has not improved for this many generations (at most --gens)
 # the objective (user, 2026-12-19): the holder outcome a:w:k:share:kg:g0 (optimize.py --holder) -- the mean of the worst
 # 35% of paths of net - 1 x mean TRD - 0.1 x worst week - 0.1 x (exp(L / 0.2) - 1), L the lowest daily-mean lag of the
@@ -162,7 +162,9 @@ INT_FROM = os.environ.get("WF_INTERVENE_FROM", "")
 # re-decide again with the regular objective (WF_OBJECTIVE) from that attached state, the same delay and ramp; then
 # watch for detachment again. Each counts towards WF_INTERVENE's `max`. Off unless set.
 REATT = float(os.environ.get("WF_REATTACH", "0") or 0)
-INT_START_S, INT_END_S, INT_TAIL_S = 7 * 86400, 15 * 86400, 90 * 86400
+# no trigger in a segment's first INT_START_S (its A ramp; WF_INT_START_DAYS, default the A ramp's length, at least 3 days)
+INT_START_S = int(float(os.environ.get("WF_INT_START_DAYS", str(max(A_RAMP_S / 86400, 3)))) * 86400)
+INT_END_S, INT_TAIL_S = 15 * 86400, 90 * 86400
 # WF_MID_FIT_DAYS (user, 2026-12-28: "in early starts lookahead is 9 months but later they are smaller ... they should be
 # always 9 month lookaheads"): a re-decision's windows run this many days from its switch (e.g. 273, as the regular
 # decisions: G90 over months 6-9) instead of to the half-year's end + 90 days (a June re-decision saw ~3.5 months)
