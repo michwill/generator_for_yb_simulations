@@ -797,3 +797,33 @@ chain_total.py).
   (never detached) but not June-Dec 2023 (A 80-100k lagged ~30% whatever the RPF; A 50.8k followed).
 - Next: chain A (WF_CATCHUP_A_FLOOR=1, WF_MID_FIT_DAYS=273, WF_DETACHED_SIDE=1, cap 99), tested first on 2023 - H1
   2024 from -gs189's end-2022 state (-gf23, code copy yb-dd); possibly chain B (the same, A <= 50k).
+
+## Chain-A test -gf23: 2023 - H1 2024 from -gs189's end-2022 state (2026-12-28/29)
+
+Code copy yb-dd (a990c66 + ee5b154 + e216e74): WF_CATCHUP_A_FLOOR=1 (detached decisions never lower A),
+WF_MID_FIT_DAYS=273 (every re-decision looks 9 months ahead), WF_DETACHED_SIDE=1 (a regular decision detached at the
+vote starts in catch-up mode, so a re-attachment decision follows), no re-decision cap; otherwise as -gs189 (pg5a /
+pg3d). -gs189's H2 2022 replayed from its cache. Value per unit in BTC from the same 2023-01-01 state
+(walkforward/chain_compare_dates.py):
+
+| end of | -gs189 fundamental / redemption / scale:price | -gf23 fundamental / redemption / scale:price |
+|---|---|---|
+| H1 2023 | +3.70% / -0.71% / 0.866 | +1.66% / +1.66% / 1.004 |
+| H2 2023 | +2.12% / +2.12% / 1.003 | +4.08% / +4.08% / 1.001 |
+| H1 2024 | -2.78% / -2.87% / 0.979 | **+8.86% / +8.86% / 1.003** |
+
+- H1 2023: April's catch-up put the donation at its 6% maximum (A pinned at 99.6k) and re-attached by May 25 (-gs189
+  Jun 8) at ~2.5 points of fundamental value; the June re-attachment (switch Jun 4, 9-month window: A 96.8k, 94 bp,
+  RPF 0.38/0.54) followed the ETF rally (max -3.2% vs -gs189's -13.6%), so H2 2023 started attached.
+- H2 2023: the July pick (A 99.6k, 83 bp, RPF 0.29/0.47) tracked the whole Q4 2023 rally within 1% at A ~100k from an
+  attached start (correcting "A 80-100k lagged ~30%": those replays started from the June freeze). Only the Dec 5-6
+  spike lagged, closed by itself on Dec 12.
+- H1 2024: the January pick (A 98.4k, 89 bp, RPF 0.49/0.59; -gs189's had storm RPF 0.81) followed to Feb 28, lagged the
+  Feb 29 - Mar 14 spike by 5-12% (-gs189 16-27%); the catch-up (A held, RPF 0.15/0.16, donation 5.8%) was back on the
+  price by Mar 17 as BTC fell back; the re-attachment pick (A 98.8k, 129 bp, RPF 0.37/0.38) held to Jul 1. +4.6% vs
+  -4.8%; 2 re-decisions vs 4.
+- Hypothesis from the picks: the storm RPF (locking in volatile regimes) is what freezes a pool in a sharp rally
+  (-gs189's June 2023 pick 0.97, the January 2024 one 0.81), not the calm RPF. Catch-ups under the A floor lean on the
+  donation (6% maximum twice): a cap on the donation in detached decisions is the next knob if needed.
+- Next: -ge23, the same years event-driven (forced re-decisions only after 182 days without a switch) with the attached
+  objective's free level at 10% (pg5b).
