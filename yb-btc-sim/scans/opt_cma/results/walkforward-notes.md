@@ -850,3 +850,14 @@ after 182 days without a switch (WF_EVENT_FROM, WF_FORCE_DAYS); attached objecti
 - Steadier, a little less TRD, ~3.3 points less yield than -gf23 over the 18 months: the shortfall spread over the
   quiet stretches (lower fees and locking). Both changes at once (the free level and the schedule).
 - Charts: ge23-price-scale.png, ge23-pps-redemption.png (-gf23 overlaid), trd-3way.png.
+
+## Full chain -ga189 (chain A + event-driven, free level 1/6): stopped in Dec 2020 (2026-12-29)
+
+From 2020-01 event-driven (WF_EVENT_FROM, forced re-decisions after 182 days), A floor, 273-day windows, re-attachment
+follow-up, pg5a / pg3d. To Nov 16 2020 it led -gs189 by +1.1 points (value per unit in BTC, both from the same start;
+walkforward/chain_compare_ga.py): the March 2020 crash met the Feb re-attachment pick (A 39.5k, 74 bp, RPF 0.38/0.81)
+with the scale 13% above the price (-gs189: 57%), redemption -0.4% vs -19%, no catch-down needed; the May pick (A 59k,
+RPF 0.38/0.46) stayed attached to Nov 16. The forced re-decision (cut Nov 16, switch Nov 24; attached, A 53k, 151 bp,
+RPF 0.35/0.56) then lagged the December breakout: -15% by Dec 22, -32% by Jan 2 2021; the catch-up was held at A >=
+53k by the floor while the price does not return to the scale's ~$19.5k until mid-2022 (-gs189's A 5k tracked Q4
+2020). Stopped (user: a fail); rerun with the attached free level at 10% (pg5b) as -gb189.
