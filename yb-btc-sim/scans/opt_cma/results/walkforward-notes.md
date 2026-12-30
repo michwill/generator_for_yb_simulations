@@ -935,3 +935,18 @@ stop-growth evaluator; ranked by the decision's objective and its stop version (
   the following catch-up spends (the full window keeps the pick's own settings after detaching; base stop ends there);
   with the A floor that cost depends on the A picked now. Candidate: charge each path's stop state (e.g. the TRD at
   the stop, which re-pegging realises and which grows with A), or a 1-day switch for the delay part.
+
+## Max pain for re-attachment scoring (user idea, 2026-12-30)
+
+patches/harness-yb-pain.patch (evaluator build-pain, code copy yb-dd4): on each forecast path the chain runs with fixed
+policies - after each detachment trigger (+ 8-day delay) the catch-up at 6% donation, RPF 0.10 calm and storm,
+hold_up 1% (A, fee and the rest kept) until back within 2% (+ delay), then the settings again. Validated on the real
+tape (walkforward/pain_validate.py, the Mar 16 2023 re-attachment settings): pain off - 33 metrics identical; pain on
+- the switches on the trigger rule's days (catch-up Apr 2, back Jun 18, catch-up Nov 3 2023 that never ends in the
+runaway Q4 2023 - 2026 rally); the first catch-up -1.98% (the chain's real Apr 2023 catch-up -2.13%).
+Re-scoring four re-attachments (results/rerank-pain-gb189.txt vs rerank-a-gb189.txt): the high-A picks stay first.
+Pain costs the picks 1.5-2 points of net 9-month yield (Oct 2022 5.42 -> 3.67%, Mar 2023 4.37 -> 2.48%, Jun 2023 4.61
+-> 3.05%; 0.6-0.85 catch-ups per path over 9 months, ~30 days in pain) and lowers their not-caught-up share (the
+pain chase brings them back: 9.2 -> 5.9%, 11.9 -> 8.4%), while A 30-50k earns ~0-1% with or without it; Mar 2023 even
+flips from A 70k ahead (-1.67 vs -3.08) to the pick ahead (-2.67 vs -3.87). F4's detachment rate decides it: 2% of
+paths detach within a month in 2023 vs 9 and 22 days on the real tape.
