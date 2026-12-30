@@ -182,6 +182,11 @@ MID_FIT_S = int(float(os.environ.get("WF_MID_FIT_DAYS", "0")) * 86400)
 # boundaries, so no end-of-half-year dead zone either (only the tape's end). Needs WF_MID_FIT_DAYS (else FIT_S).
 EVENT_FROM = os.environ.get("WF_EVENT_FROM", "")
 FORCE_S = int(float(os.environ.get("WF_FORCE_DAYS", "182")) * 86400)
+# WF_PAIN=donation:rpf:hold_up (user, 2026-12-30: "reattachments looking still at 9 months, however charging maxpain for
+# detachments on F4 paths"): every decision on regular settings (side 0) is scored with max pain on its continuations -
+# after each detachment trigger (+ the delay) the catch-up at these settings (A kept) until back within 2% (+ the
+# delay), then its settings again (harness-yb-pain.patch; WF_EVALUATOR built with it), e.g. 0.06:0.10:0.01
+PAIN = [float(x) for x in os.environ["WF_PAIN"].split(":")] if os.environ.get("WF_PAIN") else None
 # the first decision's paths: "year" (fresh F4 paths of the calendar year, the methodology so far) or "cont"
 # (continuations from the vote a week before it, a fresh pool on each, over FIT_S like every later decision; user,
 # 2026-12-20: the whole chain on the 9-month window, the first decision included)
@@ -342,8 +347,10 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
     spec_obj = obj or (mid.get("obj", MID_OBJ) if mid is not None else YIELD_OBJ)
     sd = int(mid.get("side", 0)) if mid is not None else side
-    STOP = {"stop": [2 if sd else 1, sd, INT_DELAY_S / 86400 if INTERVENE else 8.0, FORCE_S / 86400]} \
-        if spec_obj and spec_obj.startswith("stop:") else {}
+    stop = [2 if sd else 1, sd, INT_DELAY_S / 86400 if INTERVENE else 8.0, FORCE_S / 86400]
+    STOP = {"stop": stop} if spec_obj and spec_obj.startswith("stop:") else {}
+    if PAIN and not sd:  # max pain on the regular settings' continuations (needs stop mode 1 in the harness)
+        STOP = {"stop": stop, "pain": PAIN}
     if mid is not None:
         h_end = t + MID_FIT_S if MID_FIT_S else mid["t_end"] + INT_TAIL_S
         wf = {"cut": mid["cut"], "T0": t, "H": (h_end - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
