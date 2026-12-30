@@ -926,3 +926,12 @@ stop-growth evaluator; ranked by the decision's objective and its stop version (
   caught up no more often (13%). Jan 2022 (volatile): A 70k ~ the pick. The real Mar 2023 lag was the delay: the
   rally (Mar 13-18, $20.4k -> $27.4k) came between the cut (Mar 8) and the switch (Mar 16) on the catch-up settings;
   the re-attachment pick took over a pool already 6.7% behind.
+- Does F4 detach less than reality? (walkforward/detach_calib.py: the picks of six -gb189 attached decisions on their
+  pick paths vs the real trigger day). 2021-22 (Oct 5 2021, Jan 19 and Mar 7 2022): F4 median day 14-16, ~80% within
+  30 days; real 9-12 days (F4's P by then 28-41%) - a little faster than forecast. 2023: F4 2% within 30 days, 34-40%
+  within 182 (Mar 16, Jun 4) - real 9 and 22 days (F4's P by then 0% and 1%); Oct 9 2022: real 100 days (26%). Three
+  of six real detachments came on day 9, the earliest the trigger allows (day 7 + 3 snapshots): the move came during
+  the 8-day delay or the A ramp week, which the forecast (attached at the switch) never sees. Neither metric sees what
+  the following catch-up spends (the full window keeps the pick's own settings after detaching; base stop ends there);
+  with the A floor that cost depends on the A picked now. Candidate: charge each path's stop state (e.g. the TRD at
+  the stop, which re-pegging realises and which grows with A), or a 1-day switch for the delay part.
