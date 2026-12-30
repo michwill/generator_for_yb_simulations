@@ -885,3 +885,21 @@ trigger (-gb189 May 2021 16.6%, Oct 2021 15.0%, Dec 2021 15.1%, Jan 2022 10.3%, 
 with the walk-forward's 5% trigger a hold_up above it all but guarantees a detachment in any calm rally. In hot regimes
 the hold is released, which is where the storm RPF matters (the crashes). Candidate knob, ahead of the storm-RPF cap:
 cap hold_up below the trigger (~3-4%). walkforward/pick_holds.py lists the picks' hold and driver settings.
+
+## The stop objective on -gb189's hard decisions (2026-12-30)
+
+walkforward/rerank_stop.py: each decision's 10 best distinct search settings, the pick, the pick without donation,
+without donation at RPF 0.3 / 0.5, and the settings before (hold), re-run on 2,000 of its pick paths with the
+stop-growth evaluator; ranked by the decision's objective and its stop version (results/rerank-stop-gb189.txt).
+- Catch-ups 2021 (m9 Aug 4, m11 Oct 22): the ranking flips - hold 14th -> 1st, no donation at RPF 0.3 13th -> 2nd, the
+  chain's chase (RPF 0.10, donation 0-1.45%) 2nd -> 7th / 4th -> 13th. Over its own ~50-80 day life the chase earns
+  0.5-1.7%/yr and loses on 1 path in 6 (q16.7 -2.7 / -4.4%/yr): the net floor over the life charges it 11-16 points
+  (walkforward/rerank_terms.py); holding earns 6-10%/yr; its extra not-caught-up penalty is 4-16 points.
+- Catch-ups 2023 (m23 Jan 25, m25 Apr 2): no change - the 6% donation chase stays first. Waiting leaves 46-60% of the
+  paths not caught up vs ~31% (2 points per 1%, no free level when detached: 60-120 points) and a peak-TRD term; the
+  chase's own-life yield is -11.5%/yr. In 2023 the not-caught-up penalty drives the donation, not the yield horizon.
+- Re-attachments (m10, m16, m24, m26): the same top picks (at most an adjacent swap). Lives ~28-33 days in 2021-22
+  (every path triggers within a month), ~155-160 days in 2023.
+- Real tape (walkforward/hold_vs_chase.py, from the day after the switch): Oct 23 - Dec 15 2021 hold +2.45% vs the
+  chase +1.49% (end gap -4.8% vs -3.3%); Aug 5 - Oct 5 2021 hold +1.00% vs -0.14% but it ends 23.6% below the price
+  vs 13.1% (redemption -3.0% vs -0.7%): the state handed to the next decision is worse.
