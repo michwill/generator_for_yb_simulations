@@ -967,3 +967,12 @@ of starting -gt23 from -gs189's high-A state).
   A 6k back within 2% by Jan 30, fundamental -1.65%; 10k Feb 2, -1.65%; 20k Feb 14, -1.45%; 40k Feb 12, -0.79%; 60k (no
   ramp) Feb 12, -0.35%. Below ~10k A no longer matters; the 10x ramp-down bought re-attachment two weeks early for ~1.3
   points - and the Feb 10-13 dip brought even the unramped pool back by Feb 12.
+- -gt23's losses Jan 2 - Apr 29 2023 (fundamental -6.75%; -gs189 +3.17%, -ge23 +1.43%, -gf23 +2.28%), by segment
+  (walkforward/replay_seg.py: each segment re-run as chosen, with A held at the carried A, and with no donation; points):
+  Jan 1-18, A 96.4k -> 60k with the pool 17% above: -1.78% (ramp -1.34, donation -0.09, rest -0.36); Jan 18-31, 60k ->
+  6k from 6-10% below: -1.60% (ramp -1.47); Jan 31 - Mar 16, 6k -> 18.7k attached: +0.52% (ramp +1.27, donation -0.26,
+  rest -0.49); Mar 16 - Apr 30, 18.7k -> 5k from 15-20% below: -4.17% (ramp -3.30, donation -1.07, rest +0.21).
+  Ramp-downs while off the price ~6.1 points (growing with the gap), the ramp-up while attached +1.3, donations ~1.4.
+  Held A the Mar-Apr catch-up would have stayed 15-20% behind to May-June: the ramp bought 1-2 months for 3.3 points.
+  With or without the A floor the cost of catching up lands somewhere (ramps, 6% donations, or months stranded); ramps
+  are cheap while attached - keep A low, or lower it while still on the price.
