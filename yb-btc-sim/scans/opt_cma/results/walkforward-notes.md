@@ -916,3 +916,13 @@ stop-growth evaluator; ranked by the decision's objective and its stop version (
   the price above the scale on ~100% - runaway rallies (the price ~1.5-1.6x the scale). The paths that come back do so
   early (median day 20-28) and stay. Hold: 54.5-55.5% runaway, chase 34.2-34.5%: the chase rescues the middle band of
   ~20% of paths, at ~3% of value. The real tape was a come-back path both times (after ~6 and ~8 weeks).
+- Why attached decisions keep A high (walkforward/rerank_a.py, results/rerank-a-gb189.txt; the re-attachments of Oct 9
+  2022, Mar 16 and Jun 4 2023, the pick with A alone replaced): from an attached start F4 has few runaways at A ~100k
+  (1.5-2.2% of paths; P(G90 > 5%) 9-12%, mostly partial lags). Lower A is far easier to keep - P(G90) 5-7% at 70k,
+  3.5-4.4% at 50k, 1.3-2.1% at 30k, ~0.2% at 15k; peak TRD q90 25-28% -> 17-20% -> 10-13% -> 0.5-2% - but the yield
+  goes with it: net over 9 months 4.4-5.4% at ~100k, 2.4-3.0% at 70k, 1.0-1.4% at 50k, ~0% at 30k, slightly negative
+  at 15k. With the first 10% free, high A pays 0-4 points for its risk and keeps 4-5 points of yield. The searches'
+  own re-tuned low-A settings (A 30-38k) either earn little or, tuned to earn (Jun 2023: 54 bp, net 4.45%), are
+  caught up no more often (13%). Jan 2022 (volatile): A 70k ~ the pick. The real Mar 2023 lag was the delay: the
+  rally (Mar 13-18, $20.4k -> $27.4k) came between the cut (Mar 8) and the switch (Mar 16) on the catch-up settings;
+  the re-attachment pick took over a pool already 6.7% behind.
