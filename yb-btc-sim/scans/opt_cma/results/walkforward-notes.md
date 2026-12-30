@@ -976,3 +976,18 @@ of starting -gt23 from -gs189's high-A state).
   Held A the Mar-Apr catch-up would have stayed 15-20% behind to May-June: the ramp bought 1-2 months for 3.3 points.
   With or without the A floor the cost of catching up lands somewhere (ramps, 6% donations, or months stranded); ramps
   are cheap while attached - keep A low, or lower it while still on the price.
+
+## F4 v18.9 calibration on prices alone (2026-12-30)
+
+walkforward/f4_calib.py: at each cut, 200 continuations conditioned as the walk-forward conditions them, and the real
+path; the real value's percentile among them (calibrated: mean 50%, 10% / 10% outside 10-90%).
+- 87 monthly cuts 2019-01 - 2026-03, 9-month windows (results/f4-calib-v18.9-monthly.txt): nearly calibrated on average
+  - fast moves a little rare (1-day 5%+ moves 1.14x, 3-day 10%+ rises 1.18x, falls 1.24x the forecast count; mean
+  percentiles 61-66%), volatility a little low (63%, 14% above the 90th), F4's daily returns too fat-tailed (kurtosis
+  4.7 vs real 3.0: fewer, bigger jumps). Strongly regime-dependent: too calm in the post-bear recoveries (2019 cuts:
+  vol 87%, counts ~80%; 2023: 1-day moves 77%, 30-day rise 79%) and in 2022, too violent in 2024-2025 (14-45%).
+- The chains' 37 real re-attachment cuts 2020-2026, 90-day windows (results/f4-calib-v18.9-reattach90.txt): calibrated
+  except the early-2023 ones - Jan 15, Jan 27, Jan 30, Mar 6, Mar 8 2023 all at the 94-100th percentile for the
+  largest 3- and 14-day rise, the rise from a running low, 3-day 10% rallies, 1-day 5% moves and volatility (F4 gave
+  ~0-5% to what followed) - and Jan / Feb 2020 (85-100th). Where the chains' 2023 detachments came from: F4 carries a
+  calm post-bear state forward and misses the recovery's rallies; 2024-25 cuts sit at the 10-30th.
