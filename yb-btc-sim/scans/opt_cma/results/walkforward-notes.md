@@ -950,3 +950,15 @@ Pain costs the picks 1.5-2 points of net 9-month yield (Oct 2022 5.42 -> 3.67%, 
 pain chase brings them back: 9.2 -> 5.9%, 11.9 -> 8.4%), while A 30-50k earns ~0-1% with or without it; Mar 2023 even
 flips from A 70k ahead (-1.67 vs -3.08) to the pick ahead (-2.67 vs -3.87). F4's detachment rate decides it: 2% of
 paths detach within a month in 2023 vs 9 and 22 days on the real tape.
+
+## Why -gt23's Jan 2023 pick lagged the January rally that -gs189's followed (2026-12-30)
+
+walkforward/replay_jan23.py: January 2023 on the real tape from the same state (-gs189's end 2022), -gt23's pick (A 60k,
+188 bp, RPF 0.10 / 0.24, trend gate 0.0028, donation 0.9%) with -gs189's settings swapped in one or more at a time.
+Both started with ~no headroom (vp / lp_xcp_profit - 1 ~0.02-0.06%). Gap on Jan 26 / fundamental over January: the
+pick -11.4% / -1.66%; with -gs189's A -13.4%, RPF -14.1%, trend gate -9.0%, A + RPF -14.2%, donation 3.23% -2.8% /
+-2.49%; A + RPF + trend gate +0.4% / +0.62%; -gs189's pick -1.1% / -0.06%, at A 60k +0.2% / -1.71%, with donation 0.9%
+-1.1% / +0.37%. High storm RPF (0.91) with a low trend gate (0.0012) follows as a pair: the storm keeps the jump's
+fee income as headroom (-gs189's rose to 0.2-0.36% after Jan 13) and the low gate spends it on re-pegs as the trend
+shows; A is not the reason. The ramp 96.4k -> 60k while 17% above the price cost ~1.7 points in January (a one-off
+of starting -gt23 from -gs189's high-A state).
