@@ -962,3 +962,8 @@ pick -11.4% / -1.66%; with -gs189's A -13.4%, RPF -14.1%, trend gate -9.0%, A + 
 fee income as headroom (-gs189's rose to 0.2-0.36% after Jan 13) and the low gate spends it on re-pegs as the trend
 shows; A is not the reason. The ramp 96.4k -> 60k while 17% above the price cost ~1.7 points in January (a one-off
 of starting -gt23 from -gs189's high-A state).
+- How much cheaper is a lower A to catch up with? (walkforward/replay_a.py: -gt23's Jan 18 2023 catch-up - A 6.0k, 24 bp,
+  RPF 0.10 / 0.40, donation 1.2%, from 6% below - re-run to Mar 8 with A alone replaced, ramped from the pool's 60k):
+  A 6k back within 2% by Jan 30, fundamental -1.65%; 10k Feb 2, -1.65%; 20k Feb 14, -1.45%; 40k Feb 12, -0.79%; 60k (no
+  ramp) Feb 12, -0.35%. Below ~10k A no longer matters; the 10x ramp-down bought re-attachment two weeks early for ~1.3
+  points - and the Feb 10-13 dip brought even the unramped pool back by Feb 12.
