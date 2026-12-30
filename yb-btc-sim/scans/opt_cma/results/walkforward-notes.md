@@ -903,3 +903,11 @@ stop-growth evaluator; ranked by the decision's objective and its stop version (
 - Real tape (walkforward/hold_vs_chase.py, from the day after the switch): Oct 23 - Dec 15 2021 hold +2.45% vs the
   chase +1.49% (end gap -4.8% vs -3.3%); Aug 5 - Oct 5 2021 hold +1.00% vs -0.14% but it ends 23.6% below the price
   vs 13.1% (redemption -3.0% vs -0.7%): the state handed to the next decision is worse.
+- How "caught up" is measured (walkforward/caught_up.py on the same runs): G90 > 3% (the lowest daily-mean gap in months
+  6-9, under the catch-up settings kept the whole window) vs the trigger (the price back within 2% for 3 days, or 5%
+  past the scale, within 182 days). They agree: only 2-8% of paths reach the price and drift off again by months 6-9.
+  Jan 25 2023: chase 31.5% not caught up / 65.5% reached (38.9% within 30 days); hold 60.3% / 45.5% (27.4%). Apr 2
+  2023 alike. Oct 22 2021: chase 8.3% / 87.6%, hold 16.4% / 79.7%. In 2023 F4 has the price never coming back within 6
+  months on ~half the paths unless the pool chases; at 2 points per 1% the 20-30 point difference outweighs the
+  chase's cost (~3% of value over its life in the forecast, ~2% each on the real tape, where both came back by
+  themselves, Mar 8 and May 27).
