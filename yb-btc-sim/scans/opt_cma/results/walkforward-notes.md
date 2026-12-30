@@ -991,3 +991,24 @@ path; the real value's percentile among them (calibrated: mean 50%, 10% / 10% ou
   largest 3- and 14-day rise, the rise from a running low, 3-day 10% rallies, 1-day 5% moves and volatility (F4 gave
   ~0-5% to what followed) - and Jan / Feb 2020 (85-100th). Where the chains' 2023 detachments came from: F4 carries a
   calm post-bear state forward and misses the recovery's rallies; 2024-25 cuts sit at the 10-30th.
+
+## Test -gt23: -gs189's rules + event-driven, 9-month searches, 1-day switch, no A floor, A <= 60k (2026-12-30)
+
+Code copy yb-dd4 (3e2f845, walkforward/launch_gt23.sh), 2023 - H1 2024 from -gs189's end-2022 state; 9 re-decisions.
+Jan 2 2023 - Jun 30 2024 (walkforward/chain_compare_23.py; same start for all four):
+
+| chain | fundamental | redemption | largest gap | days 5%+ off | mean / max TRD |
+|---|---|---|---|---|---|
+| -gt23 | -10.01% | -4.11% | 24.2% | 20.5% | 0.43% / 6.2% |
+| -gs189 | -2.82% | +3.19% | 28.8% | 29.5% | 1.23% / 11.3% |
+| -ge23 | +5.60% | +12.15% | 22.2% | 16.5% | 0.79% / 9.8% |
+| -gf23 | +8.85% | +15.60% | 21.8% | 18.2% | 0.81% / 9.5% |
+
+- Decisions: Jan 1 A 60k (cap), RPF 0.10 / 0.24, lagged the Jan rally (trend gate 0.0028; replay_jan23.py); Jan 18
+  catch-up A 6.0k back by Jan 30; Jan 31 A 18.7k lagged the Mar 13-18 rally (trend gate 0.0100); Mar 16 catch-up A 5k
+  back by Apr 29; Apr 30 A 6.3k, RPF 0.60 / 0.97 held 182 days; Oct 29 A 22.5k followed the Q4 2023 rally, detached Jan
+  15 2024 (+12%, the post-ETF drop); Jan 16 catch-up A 59.9k back Feb 1; Feb 2 A 56.6k detached Feb 12; Feb 13 catch-up
+  A 5.75k back Mar 20 (-4.4 points); Mar 21 A 55k, RPF 0.33 / 0.92 to Jul.
+- ~6 points went to the early-2023 ramp-downs (replay_seg.py), ~4.4 to the Feb-Mar 2024 one; the low-A stretches
+  (6-22k) stayed attached through H2 2023 incl. Q4 but earned ~nothing. Lowest TRD, worst value: not for the full
+  chain as is. The A-floor variants from -gs189's state (-gf23, -ge23) did best here - attached at ~100k when Q4 came.
