@@ -253,7 +253,8 @@ if ADD_DIMS:
 
 def start_u(a_lo: float, a_hi: float, a_start: float) -> str:
     """Live with the hold at 0.1% / 5% (as the v15 searches started), A at the carried A (no ramp) and the live capture;
-    then WF_ADD_DIMS's starts."""
+    then WF_ADD_DIMS's starts. A carried from outside the range (WF_A_HI below it) starts at the nearest bound."""
+    a_start = min(max(a_start, a_lo), a_hi)
     return (START_U + f",{(np.log(a_start) - np.log(a_lo)) / (np.log(a_hi) - np.log(a_lo)):.6f}"
             + f",{(CAPTURE_LIVE - CAPTURE_LO) / (CAPTURE_HI - CAPTURE_LO):.6f}"
             + "".join(f",{float(u):.6f}" for _, u in ADD_DIMS))
