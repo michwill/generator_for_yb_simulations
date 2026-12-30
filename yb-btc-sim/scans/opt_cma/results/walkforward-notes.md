@@ -873,3 +873,15 @@ three (walkforward/chain_headroom.py). -ga189 spent that crash income on re-pegs
 0.97 locked it into the floor. A storm RPF near 1 bets on reversal ("bank the fees, don't chase"): it froze the pool
 in March 2020, June 2023 (0.97) and early 2024 (0.81); chasing also earned more here (+12.2% vs +10.4% by Mar 31).
 Candidate knob: cap the storm RPF (~0.85).
+
+## hold_up decides whether an attached pick follows a calm rally (2026-12-30)
+
+The hold-and-release driver holds upward re-pegs until the oracle is hold_up above the scale (unless the regime is hot).
+Picks with hold_up ~1% followed their rallies (-gb189 Nov 2020: Q1 2021 $19k -> $63k within 1.3%; -gs189 Jan 2021; -gs189
+Jul 2024: +75% to $100k within 0.5%); picks with hold_up 10-17.5% lagged every calm rally of 5%+ and fired the 5%
+trigger (-gb189 May 2021 16.6%, Oct 2021 15.0%, Dec 2021 15.1%, Jan 2022 10.3%, Mar 2022 17.5% - the last at RPF
+0.10 / 0.10; -gs189 Sep 2021 10.1%). Exception: -ga189's Nov 2020 pick (hold_up 1.1%) lagged with very slow price EMAs
+(16.7 h / 82 h half-lives). The searches like a high hold_up (holding re-pegs saves money in F4's choppy paths), but
+with the walk-forward's 5% trigger a hold_up above it all but guarantees a detachment in any calm rally. In hot regimes
+the hold is released, which is where the storm RPF matters (the crashes). Candidate knob, ahead of the storm-RPF cap:
+cap hold_up below the trigger (~3-4%). walkforward/pick_holds.py lists the picks' hold and driver settings.
