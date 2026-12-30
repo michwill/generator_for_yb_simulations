@@ -249,7 +249,7 @@ def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
                   "yb_trd_max", "yb_trd_final", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
                   "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min",
-                  "yb_detach_day", "yb_detached_share", "yb_stop_day", "yb_stop_growth", "yb_stop_kind", "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
+                  "yb_detach_day", "yb_detached_share", "yb_stop_day", "yb_stop_growth", "yb_stop_kind", "yb_pain_episodes", "yb_pain_days", "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 

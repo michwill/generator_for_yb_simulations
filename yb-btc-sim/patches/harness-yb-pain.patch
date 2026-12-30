@@ -1,0 +1,296 @@
+diff -ruN b/cpp/include/harness/event_loop.hpp c/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-30 09:16:02.055794798 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-30 10:35:08.857781208 +0100
+@@ -240,6 +240,7 @@
+         yb->trd.st_side = cfg.stop_side;
+         yb->trd.st_delay = cfg.stop_delay_days;
+         yb->trd.st_max = cfg.stop_max_days;
++        yb->trd.pn_on = cfg.stop_mode == 1 && cfg.pain_donation_apy >= 0;  // harness-yb-pain.patch
+     }
+     auto donation_growth_since_start = [&](uint64_t ts) -> F {
+         const F elapsed_s = ts > result.t_start
+@@ -524,6 +525,26 @@
+         );
+         if (yb) {
+             yb->trd.gap_sample(ts, static_cast<double>(pool.cached_price_scale), static_cast<double>(cex_price));
++            if constexpr (std::is_floating_point_v<T>) {
++                if (yb->trd.pn_on && yb->trd.pn_state != yb->trd.pn_applied) {  // max pain (harness-yb-pain.patch)
++                    if (yb->trd.pn_state == 1) {
++                        yb->trd.pn_sv_rpf = static_cast<double>(pool.reserved_profit_fraction);
++                        yb->trd.pn_sv_hot = static_cast<double>(pool.hot_rpf);
++                        yb->trd.pn_sv_hold = static_cast<double>(pool.hold_up);
++                        pool.reserved_profit_fraction = static_cast<T>(cfg.pain_rpf);
++                        pool.hot_rpf = static_cast<T>(cfg.pain_rpf);
++                        if (cfg.pain_hold_up >= 0) pool.hold_up = static_cast<T>(cfg.pain_hold_up);
++                        yb->actor.override_rate(static_cast<T>(cfg.pain_donation_apy), ts);
++                    } else {
++                        pool.reserved_profit_fraction = static_cast<T>(yb->trd.pn_sv_rpf);
++                        pool.hot_rpf = static_cast<T>(yb->trd.pn_sv_hot);
++                        pool.hold_up = static_cast<T>(yb->trd.pn_sv_hold);
++                        yb->actor.restore_rate(ts);
++                    }
++                    yb->trd.pn_applied = yb->trd.pn_state;
++                    invalidate_edge_inputs();
++                }
++            }
+         }
+ 
+         tw.sample_imbalance(
+@@ -1407,6 +1428,8 @@
+         result.yb_stop_day = yb_2l_on ? yb->trd.stop_day() : -2;
+         result.yb_stop_growth = yb_2l_on ? yb->trd.stop_growth() : -2;
+         result.yb_stop_kind = yb_2l_on ? yb->trd.stop_kind() : -2;
++        result.yb_pain_episodes = yb_2l_on && yb->trd.pn_on ? yb->trd.pn_episodes : -2;
++        result.yb_pain_days = yb_2l_on && yb->trd.pn_on ? yb->trd.pn_days : -2;
+         result.yb_debt_ratio_max = yb_2l_on ? yb->debt_ratio_max : -1;
+         result.yb_releverage_fee = yb_2l_on ? yb->actor.state().fee : T(0);
+         result.yb_releverage_apy =
+diff -ruN b/cpp/include/harness/metrics.hpp c/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-30 09:16:02.055913103 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-30 10:35:08.857918043 +0100
+@@ -676,6 +676,8 @@
+     double yb_stop_day{-2.0};        // the settings' life on the path in days, to the walk-forward's next re-decision
+     double yb_stop_growth{-2.0};     // the fundamental growth factor over that life (yb_apy's growth)
+     double yb_stop_kind{-2.0};       // 1 a trigger, 2 the forced limit, 0 the run ended first
++    double yb_pain_episodes{-2.0};   // max pain: the catch-ups entered on the path (harness-yb-pain.patch)
++    double yb_pain_days{-2.0};       // max pain: the day boundaries spent in them
+     double yb_debt_ratio_max{-1.0};  // the highest debt / collateral value at the LP oracle (9/16 at 2x: zero value)
+     double yb_price_scale_hourly_qv{-1.0};
+     double yb_releverage_final_growth{-1.0};
+diff -ruN b/cpp/include/harness/run_config.hpp c/cpp/include/harness/run_config.hpp
+--- a/cpp/include/harness/run_config.hpp	2026-12-30 09:16:02.056289814 +0100
++++ b/cpp/include/harness/run_config.hpp	2026-12-30 10:35:08.858365320 +0100
+@@ -80,6 +80,9 @@
+     // the settings' life on each path (harness-yb-stop-growth.patch): the trigger mode (0 off, 1 regular, 2 catch-up),
+     // the catch-up's side (+1: the scale above the price), the vote's delay and the forced re-decision, in days
+     double stop_mode{0}, stop_side{0}, stop_delay_days{8}, stop_max_days{182};
++    // max pain (harness-yb-pain.patch): the catch-up's donation rate (below 0: off), RPF and storm RPF, hold_up (below 0:
++    // kept)
++    double pain_donation_apy{-1}, pain_rpf{0.10}, pain_hold_up{-1};
+     // Optional crvUSD aggregator history (strictly increasing Unix seconds, prices): at each event the LP oracle
+     // reads the last price observed strictly before the event. Empty keeps the initial state's constant price.
+     std::vector<uint64_t> yb_aggregator_ts;
+diff -ruN b/cpp/include/harness/runner.hpp c/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-30 09:16:02.056212779 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-30 10:35:08.858281082 +0100
+@@ -145,6 +145,8 @@
+     double yb_stop_day{-2.0};
+     double yb_stop_growth{-2.0};
+     double yb_stop_kind{-2.0};
++    double yb_pain_episodes{-2.0};
++    double yb_pain_days{-2.0};
+     double yb_debt_ratio_max{-1.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     std::array<double,3> policy_price_counters{-1,-1,-1};
+@@ -400,6 +402,9 @@
+         cfg_carry.stop_side = static_cast<double>(pool_init.stop_side);
+         cfg_carry.stop_delay_days = static_cast<double>(pool_init.stop_delay_days);
+         cfg_carry.stop_max_days = static_cast<double>(pool_init.stop_max_days);
++        cfg_carry.pain_donation_apy = static_cast<double>(pool_init.pain_donation_apy);  // harness-yb-pain.patch
++        cfg_carry.pain_rpf = static_cast<double>(pool_init.pain_rpf);
++        cfg_carry.pain_hold_up = static_cast<double>(pool_init.pain_hold_up);
+         auto loop_result = run_event_loop(
+             pool, events, costs, dcfg, icfg, ucfg, cfg_carry,
+             candles,
+@@ -470,6 +475,8 @@
+         result.yb_stop_day = loop_result.yb_stop_day;
+         result.yb_stop_growth = loop_result.yb_stop_growth;
+         result.yb_stop_kind = loop_result.yb_stop_kind;
++        result.yb_pain_episodes = loop_result.yb_pain_episodes;
++        result.yb_pain_days = loop_result.yb_pain_days;
+         result.yb_debt_ratio_max = loop_result.yb_debt_ratio_max;
+         result.yb_price_scale_hourly_qv = loop_result.yb_price_scale_hourly_qv;
+ #ifdef TWOCRYPTO_POLICY_HEADER
+diff -ruN b/cpp/include/harness/yb_2l.hpp c/cpp/include/harness/yb_2l.hpp
+--- a/cpp/include/harness/yb_2l.hpp	2026-12-30 09:14:37.202623884 +0100
++++ b/cpp/include/harness/yb_2l.hpp	2026-12-30 10:35:08.857066440 +0100
+@@ -181,6 +181,29 @@
+         rate_hot_ = hot_target_donation_apy * T(2) / T(365ULL * 86400ULL);
+     }
+ 
++    // Max pain (harness-yb-pain.patch): the donation rate (the debt's interest, which the LT donates) overridden from
++    // now - the debt accrued to now at the old rate first - and both regime rates with it; restore_rate puts them back.
++    void override_rate(const T& donation_apy, uint64_t timestamp) {
++        if (!enabled_) return;
++        advance_debt(timestamp);
++        sv_rate_ = state_.rate;
++        sv_calm_ = rate_calm_;
++        sv_hot_ = rate_hot_;
++        const T r = donation_apy * T(2) / T(365ULL * 86400ULL);
++        state_.rate = r;
++        if (rate_hot_ >= T(0)) {
++            rate_calm_ = r;
++            rate_hot_ = r;
++        }
++    }
++    void restore_rate(uint64_t timestamp) {
++        if (!enabled_) return;
++        advance_debt(timestamp);
++        state_.rate = sv_rate_;
++        rate_calm_ = sv_calm_;
++        rate_hot_ = sv_hot_;
++    }
++
+     // Before each decision: on a regime change, accrue the debt to now at the old rate, then switch.
+     template <typename Pool>
+     void apply_regime_rate(const Pool& pool, uint64_t timestamp) {
+@@ -511,6 +534,7 @@
+     bool enabled_{false};
+     T rate_calm_{T(-1)};  // per second, the fresh rate (with the storm rate on)
+     T rate_hot_{T(-1)};   // per second while hot; below 0: off
++    T sv_rate_{T(0)}, sv_calm_{T(-1)}, sv_hot_{T(-1)};  // the rates before a max-pain override (harness-yb-pain.patch)
+ 
+     template <typename Pool>
+     std::optional<AddLegResult> add_liquidity_to_mint(
+diff -ruN b/cpp/include/harness/yb_trd.hpp c/cpp/include/harness/yb_trd.hpp
+--- a/cpp/include/harness/yb_trd.hpp	2026-12-30 09:16:02.055210552 +0100
++++ b/cpp/include/harness/yb_trd.hpp	2026-12-30 10:35:08.856733117 +0100
+@@ -156,6 +156,7 @@
+         dd_last = ts;
+         while (ts >= dd_next) {
+             ++dd_k;
++            pain_day_step(scale / price - 1.0);
+             if (dd_k >= 7) {
+                 const bool off = std::abs(scale / price - 1.0) >= 0.05;
+                 ++dd_n;
+@@ -210,6 +211,49 @@
+         }
+     }
+     double stop_day() const { return st_mode == 0 ? -2.0 : st_day; }
++    // max pain (harness-yb-pain.patch; user, 2026-12-30: "on reattachment use a metric where every detachment is scored
++    // as if it was paying max rate + min rpf ... it'd prefer to go more conservative"): with pool.pain_donation_apy >= 0
++    // the walk-forward's chain runs on the path with fixed policies - the settings until the detachment trigger (the
++    // scale 5%+ off the price 3 day boundaries in a row, from day 7 of the segment) plus stop_delay_days, then the
++    // catch-up at the pain settings (the donation rate pain_donation_apy, RPF and storm RPF pain_rpf, hold_up
++    // pain_hold_up if >= 0; A, the fee and the rest kept: the A floor) until back within 2% 3 day boundaries in a row
++    // (from day 7 of it) plus the delay, then the settings again; 5%+ off the other way 3 in a row: a new catch-up
++    // (the same settings, the other side). The event loop applies the switches (pn_state vs pn_applied).
++    bool pn_on{false};
++    int pn_state{0}, pn_applied{0}, pn_seg{0}, pn_pending{-1}, pn_side{0}, pn_off{0}, pn_in{0}, pn_flip{0};
++    int pn_episodes{0}, pn_days{0};
++    double pn_sv_rpf{0}, pn_sv_hot{0}, pn_sv_hold{0};
++    void pain_day_step(double g) {
++        if (!pn_on) return;
++        if (pn_state == 1) ++pn_days;
++        if (pn_pending >= 0) {
++            if (dd_k < pn_pending) return;
++            pn_state = 1 - pn_state;
++            pn_seg = dd_k;
++            pn_pending = -1;
++            pn_off = pn_in = pn_flip = 0;
++            if (pn_state == 1) ++pn_episodes;
++        }
++        if (dd_k < pn_seg + 7) return;
++        const int delay = static_cast<int>(st_delay + 0.5);
++        if (pn_state == 0) {
++            pn_off = std::abs(g) >= 0.05 ? pn_off + 1 : 0;
++            if (pn_off >= 3) {
++                pn_pending = dd_k + delay;
++                pn_side = g > 0 ? 1 : -1;
++            }
++        } else {
++            pn_in = std::abs(g) <= 0.02 ? pn_in + 1 : 0;
++            pn_flip = pn_side * g <= -0.05 ? pn_flip + 1 : 0;
++            if (pn_in >= 3) {
++                pn_pending = dd_k + delay;
++            } else if (pn_flip >= 3) {
++                pn_side = -pn_side;
++                pn_seg = dd_k + delay;
++                pn_in = pn_flip = 0;
++            }
++        }
++    }
+     double stop_growth() const { return st_mode == 0 ? -2.0 : st_g0 > 0 ? st_g / st_g0 : -1.0; }
+     double stop_kind() const { return st_mode == 0 ? -2.0 : st_done ? st_kind : 0; }
+     double detached_share() const { return dd_n > 0 ? static_cast<double>(dd_off) / dd_n : -1.0; }
+diff -ruN b/cpp/include/pools/pool_config_parse.hpp c/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-30 09:16:02.057358210 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-30 10:35:08.859516977 +0100
+@@ -305,7 +305,7 @@
+             "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
+             "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape", "hold_ramp", "hold_ramp_down",
+             "hold_enable", "harvest_gap", "restore_gap", "harvest_period_s",
+-            "stop_mode", "stop_side", "stop_delay_days", "stop_max_days"
++            "stop_mode", "stop_side", "stop_delay_days", "stop_max_days", "pain_donation_apy", "pain_rpf", "pain_hold_up"
+         },
+         "pool override"
+     );
+@@ -438,6 +438,9 @@
+     if (auto* v = pool.if_contains("stop_side")) out_pool.stop_side = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("stop_delay_days")) out_pool.stop_delay_days = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("stop_max_days")) out_pool.stop_max_days = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("pain_donation_apy")) out_pool.pain_donation_apy = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("pain_rpf")) out_pool.pain_rpf = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("pain_hold_up")) out_pool.pain_hold_up = parse_plain_real<T>(*v);
+     if (!(out_pool.stop_mode == T(0) || out_pool.stop_mode == T(1) || out_pool.stop_mode == T(2)))
+         throw std::runtime_error("stop_mode must be 0, 1 or 2");
+     if (auto* v = pool.if_contains("yb_state")) {
+@@ -555,6 +558,9 @@
+         StopSide = 1ull << 54,
+         StopDelayDays = 1ull << 55,
+         StopMaxDays = 1ull << 56,
++        PainDonationApy = 1ull << 57,
++        PainRpf = 1ull << 58,
++        PainHoldUp = 1ull << 59,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -639,6 +645,9 @@
+         if (pool_fields & StopSide) target_pool.stop_side = pool.stop_side;
+         if (pool_fields & StopDelayDays) target_pool.stop_delay_days = pool.stop_delay_days;
+         if (pool_fields & StopMaxDays) target_pool.stop_max_days = pool.stop_max_days;
++        if (pool_fields & PainDonationApy) target_pool.pain_donation_apy = pool.pain_donation_apy;
++        if (pool_fields & PainRpf) target_pool.pain_rpf = pool.pain_rpf;
++        if (pool_fields & PainHoldUp) target_pool.pain_hold_up = pool.pain_hold_up;
+ 
+         if (cost_fields & ArbFeeBps) target_costs.arb_fee_bps = costs.arb_fee_bps;
+         if (cost_fields & GasCoin0) target_costs.gas_coin0 = costs.gas_coin0;
+@@ -738,6 +747,9 @@
+     if (has("stop_side")) out.pool_fields |= PoolOverride<T>::StopSide;
+     if (has("stop_delay_days")) out.pool_fields |= PoolOverride<T>::StopDelayDays;
+     if (has("stop_max_days")) out.pool_fields |= PoolOverride<T>::StopMaxDays;
++    if (has("pain_donation_apy")) out.pool_fields |= PoolOverride<T>::PainDonationApy;
++    if (has("pain_rpf")) out.pool_fields |= PoolOverride<T>::PainRpf;
++    if (has("pain_hold_up")) out.pool_fields |= PoolOverride<T>::PainHoldUp;
+ 
+     if (auto* costs = pool_entry.if_contains("costs"); costs != nullptr) {
+         const auto& co = costs->as_object();
+diff -ruN b/cpp/include/pools/pool_init.hpp c/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-30 09:16:02.056627372 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-30 10:35:08.858756601 +0100
+@@ -160,6 +160,11 @@
+     T stop_side{T(0)};
+     T stop_delay_days{T(8)};
+     T stop_max_days{T(182)};
++    // Max pain (harness-yb-pain.patch, with stop_mode 1): after each detachment on the path the catch-up at this donation
++    // rate (below 0: off), RPF and storm RPF, and hold_up (below 0: kept), until back on the price.
++    T pain_donation_apy{T(-1)};
++    T pain_rpf{T(0.10)};
++    T pain_hold_up{T(-1)};
+     // Research state carry (harness-yb-state-carry.patch, the yearly walk-forward): a LevAMM checkpoint to start from
+     // with historical_state (its fee and donation rate replaced by the run's own), as written by state_dump; and the
+     // times to write the full checkpoint (pool, compiled policy, LevAMM) at, to state_dump_path-<ts>.json (one run).
+diff -ruN b/cpp/src/evaluator_core.cpp c/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-30 09:16:02.056379021 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-30 10:35:08.858479632 +0100
+@@ -252,6 +252,8 @@
+     m["yb_stop_day"] = res.yb_stop_day;
+     m["yb_stop_growth"] = res.yb_stop_growth;
+     m["yb_stop_kind"] = res.yb_stop_kind;
++    m["yb_pain_episodes"] = res.yb_pain_episodes;
++    m["yb_pain_days"] = res.yb_pain_days;
+     m["yb_debt_ratio_max"] = res.yb_debt_ratio_max;
+     m["yb_price_scale_hourly_qv"] = res.yb_price_scale_hourly_qv;
+     m["policy_target_calls"] = res.policy_price_counters[0];
+diff -ruN b/cpp/src/main.cpp c/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-30 09:16:02.056528225 +0100
++++ b/cpp/src/main.cpp	2026-12-30 10:35:08.858657634 +0100
+@@ -134,7 +134,7 @@
+     "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
+     "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+     "yb_pressure_time_share", "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share",
+-    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min", "yb_detach_day", "yb_detached_share", "yb_stop_day", "yb_stop_growth", "yb_stop_kind", "yb_debt_ratio_max",
++    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min", "yb_detach_day", "yb_detached_share", "yb_stop_day", "yb_stop_growth", "yb_stop_kind", "yb_pain_episodes", "yb_pain_days", "yb_debt_ratio_max",
+ 
+     "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",

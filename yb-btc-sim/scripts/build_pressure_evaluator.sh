@@ -52,6 +52,12 @@
 #                                      other way 3 days in a row; from day 7) plus pool.stop_delay_days, at most
 #                                      pool.stop_max_days - and the fundamental growth over it (user 2026-12-30: "APR in the
 #                                      metric over time till the next re-decision"); metrics only, off at stop_mode 0
+#   patches/harness-yb-pain.patch  max pain (with stop_mode 1 and pool.pain_donation_apy >= 0): the walk-forward's chain
+#                                      on each path with fixed policies - after each detachment (trigger + delay) the
+#                                      catch-up at pain_donation_apy, RPF and storm RPF pain_rpf, hold_up pain_hold_up (A
+#                                      kept) until back within 2% (+ delay), then the settings again (user 2026-12-30:
+#                                      "every detachment scored as if it was paying max rate + min rpf"); yb_pain_episodes
+#                                      / yb_pain_days; off by default
 #                                      (hourly and at each fire); at 2x the quadratic's zero-value point is 9/16, where
 #                                      x0 switches root and a detached pool's LevAMM can be drained (user, 2026-12-20)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
@@ -117,6 +123,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-rpf-harvest.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-gap-tail-min.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-detach-day.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-stop-growth.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-pain.patch"
 build=""
 for pol in $POLICIES; do
   dir=$src/build/${pol/_/-}$BUILD_SUFFIX

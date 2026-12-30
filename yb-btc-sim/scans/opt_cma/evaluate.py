@@ -63,7 +63,8 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                "pool_regime_closed_share", "pool_detached_share",
                "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min",
                "yb_detach_day", "yb_detached_share",  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
-               "yb_stop_day", "yb_stop_growth", "yb_stop_kind"]  # the settings' own life (harness-yb-stop-growth.patch)
+               "yb_stop_day", "yb_stop_growth", "yb_stop_kind",  # the settings' own life (harness-yb-stop-growth.patch)
+               "yb_pain_episodes", "yb_pain_days"]  # max pain (harness-yb-pain.patch)
 CAND_AXIS = "opt.candidate"
 # the LevAMM's spare crvUSD as a multiple of a fresh pool's debt ([session] yb_cash_multiplier; the live config's 3): it
 # pays every re-lever up and the debt interest and only deleveraging refills it, so a rally above ~2x ran it dry and
@@ -116,6 +117,12 @@ def with_stop(cands: list[dict]) -> list[dict]:
         return cands
     keys = {"pool.stop_mode": float(s[0]), "pool.stop_side": float(s[1]), "pool.stop_delay_days": float(s[2]),
             "pool.stop_max_days": float(s[3])}
+    # max pain (user, 2026-12-30: "every detachment scored as if it was paying max rate + min rpf"): the spec's "pain":
+    # [donation_apy, rpf, hold_up] - after each detachment on the path the catch-up at these (A kept) until back on
+    # the price, then the settings again (harness-yb-pain.patch; regular settings, stop mode 1, only)
+    p = (GEN.get("wf") or {}).get("pain")
+    if p and float(s[0]) == 1:
+        keys.update({"pool.pain_donation_apy": float(p[0]), "pool.pain_rpf": float(p[1]), "pool.pain_hold_up": float(p[2])})
     return [{**c, **keys} for c in cands]
 
 
@@ -231,7 +238,8 @@ def _evaluator_has(field: str) -> bool:
 
 
 OPTIONAL_METRICS = ("yb_gap_tail90_min", "yb_detach_day", "yb_detached_share",  # the two: harness-yb-detach-day.patch
-                    "yb_stop_day", "yb_stop_growth", "yb_stop_kind")  # harness-yb-stop-growth.patch
+                    "yb_stop_day", "yb_stop_growth", "yb_stop_kind",  # harness-yb-stop-growth.patch
+                    "yb_pain_episodes", "yb_pain_days")  # harness-yb-pain.patch
 
 
 def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: int) -> str:
