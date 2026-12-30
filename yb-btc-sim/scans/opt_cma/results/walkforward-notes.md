@@ -911,3 +911,8 @@ stop-growth evaluator; ranked by the decision's objective and its stop version (
   months on ~half the paths unless the pool chases; at 2 points per 1% the 20-30 point difference outweighs the
   chase's cost (~3% of value over its life in the forecast, ~2% each on the real tape, where both came back by
   themselves, Mar 8 and May 27).
+- The not-caught-up paths never come back at all (walkforward/never_back.py, Jan 25 and Apr 2 2023): a median 100% of
+  days 5%+ off from day 7, 87-91% of them off every single day, the closest gap in months 6-9 a median 40-48% (log),
+  the price above the scale on ~100% - runaway rallies (the price ~1.5-1.6x the scale). The paths that come back do so
+  early (median day 20-28) and stay. Hold: 54.5-55.5% runaway, chase 34.2-34.5%: the chase rescues the middle band of
+  ~20% of paths, at ~3% of value. The real tape was a come-back path both times (after ~6 and ~8 weeks).
