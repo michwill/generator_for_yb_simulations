@@ -187,17 +187,17 @@ FORCE_S = int(float(os.environ.get("WF_FORCE_DAYS", "182")) * 86400)
 # after each detachment trigger (+ the delay) the catch-up at these settings (A kept) until back within 2% (+ the
 # delay), then its settings again (harness-yb-pain.patch; WF_EVALUATOR built with it), e.g. 0.06:0.10:0.01
 PAIN = [float(x) for x in os.environ["WF_PAIN"].split(":")] if os.environ.get("WF_PAIN") else None
-# WF_DELAY_FROM=lab:days (user, 2026-12-30: "1 day for decision instead of 7" - a manager account switches the settings
-# a day after the trigger, without a vote): from decision lab on, the cut-to-switch delay is `days` (WF_INTERVENE's
-# before it, so a replayed cached chain keeps its switches; the A ramp unchanged)
+# WF_DELAY_FROM=YYYY-MM-DD:days (user, 2026-12-30: "1 day for decision instead of 7" - a manager account switches the
+# settings a day after the trigger, without a vote): for cuts from that date on, the cut-to-switch delay is `days`
+# (WF_INTERVENE's before it, so a replayed cached chain keeps its switches; the A ramp unchanged)
 DELAY_FROM = os.environ.get("WF_DELAY_FROM", "")
 
 
-def delay_s(lab: str) -> int:
-    """The cut-to-switch delay of a re-decision labelled lab (e.g. 2023-01-m3)."""
+def delay_s(ts: int) -> int:
+    """The cut-to-switch delay of a re-decision cut at ts."""
     if DELAY_FROM:
         f, dd = DELAY_FROM.split(":")
-        if lab >= f:
+        if ts >= int(datetime.fromisoformat(f).replace(tzinfo=timezone.utc).timestamp()):
             return int(float(dd) * 86400)
     return INT_DELAY_S
 # the first decision's paths: "year" (fresh F4 paths of the calendar year, the methodology so far) or "cont"
@@ -360,7 +360,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
     spec_obj = obj or (mid.get("obj", MID_OBJ) if mid is not None else YIELD_OBJ)
     sd = int(mid.get("side", 0)) if mid is not None else side
-    stop = [2 if sd else 1, sd, delay_s(lab) / 86400 if INTERVENE else 8.0, FORCE_S / 86400]
+    stop = [2 if sd else 1, sd, delay_s(mid["cut"] if mid is not None else t) / 86400 if INTERVENE else 8.0, FORCE_S / 86400]
     STOP = {"stop": stop} if spec_obj and spec_obj.startswith("stop:") else {}
     if PAIN and not sd:  # max pain on the regular settings' continuations (needs stop mode 1 in the harness)
         STOP = {"stop": stop, "pain": PAIN}
@@ -533,7 +533,7 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
     while True:
         days = monitor(f"{lab}-i{n}", seg_t0, TAPE_END, seg_cand, seg_state, a)
         hit = trigger(days, seg_t0, TAPE_END, side) if (not side or REATT) else None
-        t_force = last_sw + FORCE_S - delay_s(lab)
+        t_force = last_sw + FORCE_S - delay_s(last_sw + FORCE_S)
         forced = None
         if t_force <= TAPE_END - INT_END_S and (hit is None or hit[0] > t_force):
             forced = next(((ts, g, f) for ts, g, f in days if ts == t_force), None)
@@ -545,12 +545,12 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
             t_d, g, st_d = forced
             det = abs(g) >= INT_GAP
             obj, new_side = (MID_OBJ, 1 if g > 0 else -1) if det else (YIELD_OBJ, 0)
-            t_s = t_d + delay_s(lab)
+            t_s = t_d + delay_s(t_d)
             log(f"{lab}: no switch for {FORCE_S // 86400} days by {day(t_s)}, the scale {g:+.1%} off at the cut {day(t_d)}: "
                 f"a forced re-decision ({lab_m}) on the {'detached' if det else 'attached'} objective, the switch on {day(t_s)}")
         else:
             t_d, st_d, kind, sg = hit
-            t_s = t_d + delay_s(lab)
+            t_s = t_d + delay_s(t_d)
             obj, new_side = (REATT_OBJ, 0) if kind == "attach" else (MID_OBJ, sg)
             if kind == "attach":
                 log(f"{lab}: the scale within {REATT:.0%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
@@ -624,7 +624,7 @@ def main() -> None:
             if hit is None:
                 break
             t_d, st_d, kind, sg = hit
-            t_s = t_d + delay_s(lab)
+            t_s = t_d + delay_s(t_d)
             lab_m = f"{lab}-m{nint + 1}"
             where = "above" if sg > 0 else "below"
             if kind == "attach":
