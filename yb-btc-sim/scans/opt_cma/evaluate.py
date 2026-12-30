@@ -62,7 +62,8 @@ OPT_METRICS = ["yb_apy", "yb_apy_par", "yb_par_valid", "yb_trd_log_avg", "yb_pre
                "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "yb_releverage_trades", "yb_debt_ratio_max", "pool_rpf_eff_avg", "pool_rpf_profit_avg",
                "pool_regime_closed_share", "pool_detached_share",
                "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min",
-               "yb_detach_day", "yb_detached_share"]  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
+               "yb_detach_day", "yb_detached_share",  # the mean TRD over the last 90 days (patches/harness-yb-trd-tail.patch)
+               "yb_stop_day", "yb_stop_growth", "yb_stop_kind"]  # the settings' own life (harness-yb-stop-growth.patch)
 CAND_AXIS = "opt.candidate"
 # the LevAMM's spare crvUSD as a multiple of a fresh pool's debt ([session] yb_cash_multiplier; the live config's 3): it
 # pays every re-lever up and the debt interest and only deleveraging refills it, so a rally above ~2x ran it dry and
@@ -100,6 +101,21 @@ def with_harvest(cands: list[dict]) -> list[dict]:
     if not h:
         return cands
     keys = {"pool.harvest_gap": float(h[0]), "pool.restore_gap": float(h[1]), "pool.harvest_period_s": float(h[2])}
+    return [{**c, **keys} for c in cands]
+
+
+def with_stop(cands: list[dict]) -> list[dict]:
+    """With a walk-forward spec's "stop": [mode, side, delay_days, max_days] (user, 2026-12-30: "what if the APR in the
+    metric is over time till the next re-decision in the F4 continuation"), every candidate, live included, measures
+    its own life on each path - to the walk-forward's next re-decision trigger for the decision's mode (1: regular
+    settings, 2: catch-up settings on that side) plus the vote's delay, at most max_days - and its fundamental growth
+    over it (yb_stop_day / yb_stop_growth / yb_stop_kind; patches/harness-yb-stop-growth.patch, metrics only; needs
+    the spec's "evaluator" built with it)."""
+    s = (GEN.get("wf") or {}).get("stop") if GEN.get("source") == "wf" else None
+    if not s:
+        return cands
+    keys = {"pool.stop_mode": float(s[0]), "pool.stop_side": float(s[1]), "pool.stop_delay_days": float(s[2]),
+            "pool.stop_max_days": float(s[3])}
     return [{**c, **keys} for c in cands]
 
 
@@ -214,7 +230,8 @@ def _evaluator_has(field: str) -> bool:
     return _FIELD_CACHE[(ev, field)]
 
 
-OPTIONAL_METRICS = ("yb_gap_tail90_min", "yb_detach_day", "yb_detached_share")  # the last two: harness-yb-detach-day.patch
+OPTIONAL_METRICS = ("yb_gap_tail90_min", "yb_detach_day", "yb_detached_share",  # the two: harness-yb-detach-day.patch
+                    "yb_stop_day", "yb_stop_growth", "yb_stop_kind")  # harness-yb-stop-growth.patch
 
 
 def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: int) -> str:
@@ -243,7 +260,7 @@ def config(win, tape: Path, feed: Path, template: Path, run_id: str, workers: in
             line = f"batch_size = {max(8, 16 * workers)}"  # keep them busy (8 left 10 evaluators half idle)
         out.append(line)
     cands = "[" + ", ".join("{ " + ", ".join(f'"{k}" = {float(v)!r}' for k, v in c.items()) + " }"
-                            for c in padded(with_harvest(GEN["candidates"]))) + "]"
+                            for c in padded(with_stop(with_harvest(GEN["candidates"])))) + "]"
     out += ["", "[candidate.axes]", f'"{CAND_AXIS}" = {cands}']
     if GEN["fees"]:  # none: every candidate carries its own base fee (optimize.py --fee-mode searched)
         out.append(f'"{FEE_KEY}" = {[float(f) for f in GEN["fees"]]}')

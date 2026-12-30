@@ -146,7 +146,22 @@ def metrics(ext: dict, T: np.ndarray, spec: tuple, holder: tuple, c: int) -> dic
             "wiped": float(np.mean(ext["wiped"][:, c, 0])) if "wiped" in ext else 0.0,
             "harvest": float(np.nanmean(np.where(col("pool_harvest_share") >= 0, col("pool_harvest_share"), np.nan)))
             if "pool_harvest_share" in ext and np.any(col("pool_harvest_share") >= 0) else float("nan"),
-            "R": float(O.lower_mean(Rp[:, 0], holder[3]))}
+            "R": float(O.lower_mean(Rp[:, 0], holder[3])), **stop_life(ext, c, pr)}
+
+
+def stop_life(ext: dict, c: int, pr: np.ndarray) -> dict:
+    """The settings' own life on the pick paths (harness-yb-stop-growth.patch; empty without it): the mean days to the
+    next re-decision, the share of paths where a trigger ends it, and the yield over it pooled as optimize's base stop
+    (365 x sum(growth - 1 - peg) / sum(days))."""
+    if "yb_stop_day" not in ext:
+        return {}
+    d, g, k = (ext[key][:, c, 0].astype(float) for key in ("yb_stop_day", "yb_stop_growth", "yb_stop_kind"))
+    ok = np.isfinite(d) & (d > 0) & np.isfinite(g) & (g > 0)
+    if not ok.any():
+        return {}
+    r = g - 1.0 - 0.2 * pr * d / 365.0
+    return {"life_days": float(np.mean(d[ok])), "life_trig": float(np.mean(k[ok] == 1)),
+            "life_apy": float(365.0 * np.sum(r[ok]) / np.sum(d[ok]))}
 
 
 def pick(lab: str, obj: str, run: str, a) -> dict:

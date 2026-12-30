@@ -249,7 +249,7 @@ def wipe(A: np.ndarray, T: np.ndarray, ext: dict) -> None:
 SECONDARY_KEYS = ("yb_apy", "yb_apy_gm60", "yb_apy_gm60_floor_share", "yb_apy_gm60_worst", "yb_external_growth_eth",
                   "yb_trd_max", "yb_trd_final", "n_rebalances", "yb_pressure_frac_avg", "yb_trd_tail90_avg",
                   "yb_trd_tail90_min", "yb_trd_log_avg", "yb_trd_max_7d", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min",
-                  "yb_detach_day", "yb_detached_share", "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
+                  "yb_detach_day", "yb_detached_share", "yb_stop_day", "yb_stop_growth", "yb_stop_kind", "pool_reserve_final", "pool_reserve_start", "yb_releverage_trades", "yb_debt_ratio_max")
 TAIL_TRD = 0.05  # a path "ends detached" when its mean TRD over the last 90 days is at least this (--floor-adapt)
 
 
@@ -336,15 +336,17 @@ def parse_yield(spec: str) -> tuple:
     `share` of paths instead of all (0 or absent: all). X:lamd:pfree (trd pcongp / pcongd only; user, 2026-12-27: "stay
     attached for at least X"): less lamd x max(0, the share of paths on which the walk-forward's re-decision trigger -
     the scale 5%+ off the price at 3 day boundaries in a row, from day 7 - fires within X days of the window's start,
-    less pfree) (yb_detach_day: harness-yb-detach-day.patch)."""
+    less pfree) (yb_detach_day: harness-yb-detach-day.patch). Base stop (trd pcongp / pcongd only): yield_values."""
     if not spec:
         return ()
     p = spec.split(":")
-    if len(p) not in (8, 9, 12) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong", "qcongp", "pcongp", "pcongd"):
-        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share[:X:lamd:pfree]], base gm60_adj|net|exit|gmexit|mix, "
+    if len(p) not in (8, 9, 12) or p[0] not in ("gm60_adj", "net", "exit", "gmexit", "mix", "stop") or p[1] not in ("none", "week", "mean", "end", "t90f", "t90q", "t90a", "t90s", "pcon", "umul", "qcon", "qcong", "qcongp", "pcongp", "pcongd"):
+        raise SystemExit("--yield-obj base:trd:k:theta:smax:lamr:cap:lam[:share[:X:lamd:pfree]], base gm60_adj|net|exit|gmexit|mix|stop, "
                          "trd none|week|mean|end|t90f|t90q|t90a|t90s|pcon|umul|qcon|qcong|qcongp|pcongp|pcongd")
     if len(p) == 12 and p[1] not in ("pcongp", "pcongd"):
         raise SystemExit("--yield-obj: X:lamd:pfree only with trd pcongp / pcongd")
+    if p[0] == "stop" and p[1] not in ("pcongp", "pcongd"):
+        raise SystemExit("--yield-obj: base stop only with trd pcongp / pcongd")
     return (p[0], p[1], *map(float, p[2:]), *([] if len(p) != 8 else [0.0]))
 
 
@@ -412,7 +414,17 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
     with no yield, won the H1 2020 decision, since even good settings left ~16% of its F4 paths not caught up).
     trd pcongd (user, 2026-12-27, for detached states): pcongp with the peak limit as a probability too - lam x
     max(0, the smoothed share (1% wide) of paths whose peak TRD reached cap - 10%); on -gs189's crash re-decision (2020-03-
-    15) 13% of the forecast paths were wiped, so the peak's 90th percentile was 100% for every candidate."""
+    15) 13% of the forecast paths were wiped, so the peak's 90th percentile was 100% for every candidate.
+    Base stop (user, 2026-12-30: "the APR measured in the metrics is only good until the next re-decision, since we
+    will change things anyway - what if the APR in the metric is over time till the next re-decision in the F4
+    continuation?"): the yield terms over the settings' own life on each path - to the walk-forward's next re-decision
+    on that path (its trigger for the decision's mode plus the vote's delay, at most the forced re-decision; the run's
+    end if neither comes first; yb_stop_day / yb_stop_growth, harness-yb-stop-growth.patch, the wf spec's "stop"):
+    per path r = growth - 1 less the peg expense over the life (0.2 x the pressure x days / 365); the mean yield term
+    pooled over paths, 365 x sum(r) / sum(days) (each life a renewal cycle: a path whose settings live 10 days weighs
+    10 days, so short lives are neither dropped nor wildly annualised); the net floor's per-path APY over the life
+    annualised over at least 60 days (as gm60's windows). A wiped path: r = -1. The penalties (not caught up in the last
+    90 days, the peak TRD) stay on the whole window: a pick must not hand a stranded pool to the next decision."""
     base, trd, k, theta, smax, lamr, cap, lam, share = spec[:9]
     stay_x, stay_lam, stay_free = (tuple(spec[9:12]) + (0.0, 0.0, 0.0))[:3]
     col = lambda key: ext[key][:, :, 0].astype(float)  # noqa: E731
@@ -430,6 +442,22 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             a = col("yb_apy")
             net = np.where(np.isfinite(a), np.expm1(np.log1p(np.maximum(a, -0.999999)) - 0.2 * pr), np.nan)
             b = 0.5 * (net + b)
+            if "wiped" in ext:
+                b = np.where(ext["wiped"][:, :, 0] > 0, -1.0, b)
+        elif base == "stop":  # the settings' own life on each path (the docstring)
+            sd, sgr = col("yb_stop_day"), col("yb_stop_growth")
+            if not np.any(np.isfinite(sd) & (sd >= 0)):
+                raise SystemExit("base stop needs yb_stop_day (an evaluator built with harness-yb-stop-growth.patch and "
+                                 "the wf spec's \"stop\")")
+            dd = np.where(np.isfinite(sd) & (sd > 0), sd, np.nan)
+            r = np.where(np.isfinite(sgr) & (sgr > 0), sgr - 1.0, np.nan) - 0.2 * pr * dd / 365.0
+            if "wiped" in ext:
+                wp = ext["wiped"][:, :, 0] > 0
+                r = np.where(wp, -1.0, r)
+                dd = np.where(wp & ~np.isfinite(dd), days if days is not None else days_of("wf"), dd)
+            ok = np.isfinite(r) & np.isfinite(dd)
+            stop_pooled = 365.0 * np.sum(np.where(ok, r, 0.0), axis=0) / np.maximum(np.sum(np.where(ok, dd, 0.0), axis=0), 1e-9)
+            b = np.where(ok, np.expm1(np.log1p(np.maximum(r, -0.999999)) * 365.0 / np.maximum(dd, 60.0)), np.nan)
             if "wiped" in ext:
                 b = np.where(ext["wiped"][:, :, 0] > 0, -1.0, b)
         elif base != "gm60_adj":
@@ -462,6 +490,8 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
         if trd in ("qcon", "qcong", "qcongp", "pcongp", "pcongd"):  # mean gm60_adj, soft constraints: net APY (low), T90 / G90 (high)
             a_ = col("yb_apy")
             net = np.where(np.isfinite(a_), np.expm1(np.log1p(np.maximum(a_, -0.999999)) - 0.2 * pr), np.nan)
+            if base == "stop":  # the net floor over the settings' life too
+                net = b
             t9 = np.minimum(nz(col("yb_trd_tail90_min")), 1.0)
             if trd in ("qcong", "qcongp", "pcongp", "pcongd"):  # G90: needs an evaluator with the gap-min patch (-2 otherwise: fail loudly)
                 g9 = col("yb_gap_tail90_min")
@@ -475,7 +505,7 @@ def yield_values(ext: dict, T: np.ndarray, spec: tuple, days: float | None = Non
             if trd in ("pcongp", "pcongd"):  # the smoothed share of paths not caught up in the last 90 days
                 w = share if share > 0 else 0.005
                 P = np.nanmean(1.0 / (1.0 + np.exp(-np.clip((t9 - theta) / w, -60.0, 60.0))), axis=0)
-                V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - lam * np.maximum(0.0, P - lamr)
+                V = (stop_pooled if base == "stop" else np.nanmean(b, axis=0)) - k * np.maximum(0.0, smax - lo) - lam * np.maximum(0.0, P - lamr)
             else:
                 hi = np.nanpercentile(t9, 500.0 / 6.0, axis=0)
                 V = np.nanmean(b, axis=0) - k * np.maximum(0.0, smax - lo) - k * np.maximum(0.0, hi - theta)

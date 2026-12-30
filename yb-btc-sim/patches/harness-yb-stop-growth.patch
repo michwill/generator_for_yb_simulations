@@ -1,0 +1,253 @@
+diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-30 09:14:37.208940013 +0100
++++ b/cpp/include/harness/event_loop.hpp	2026-12-30 09:16:02.055794798 +0100
+@@ -236,6 +236,10 @@
+     if constexpr (EnableYb) {
+         yb.emplace();
+         yb->trd.tail_start = result.t_end > 90ULL * 86400ULL ? result.t_end - 90ULL * 86400ULL : 0;  // the last 90 days
++        yb->trd.st_mode = static_cast<int>(cfg.stop_mode);  // harness-yb-stop-growth.patch
++        yb->trd.st_side = cfg.stop_side;
++        yb->trd.st_delay = cfg.stop_delay_days;
++        yb->trd.st_max = cfg.stop_max_days;
+     }
+     auto donation_growth_since_start = [&](uint64_t ts) -> F {
+         const F elapsed_s = ts > result.t_start
+@@ -1146,6 +1150,7 @@
+         if (hourly_due && initialized) {
+             yb->price_scale_variation.sample(ts, static_cast<F>(pool.cached_price_scale));
+             yb->apy_gm.sample(ts, growth_now);
++            yb->trd.stop_growth_sample(ts, static_cast<double>(growth_now));
+             if (yb->apy_par_tracker.valid()) yb->apy_par_gm.sample(ts, yb->apy_par_tracker.growth());
+             if (yb->external_equity.growth > 0) yb->market_gm60.sample(ts, static_cast<F>(yb->external_equity.growth));
+         }
+@@ -1399,6 +1404,9 @@
+         result.yb_gap_tail90_min = yb_2l_on ? yb->trd.gap_min() : -2;
+         result.yb_detach_day = yb_2l_on ? yb->trd.detach_day() : -2;
+         result.yb_detached_share = yb_2l_on ? yb->trd.detached_share() : -2;
++        result.yb_stop_day = yb_2l_on ? yb->trd.stop_day() : -2;
++        result.yb_stop_growth = yb_2l_on ? yb->trd.stop_growth() : -2;
++        result.yb_stop_kind = yb_2l_on ? yb->trd.stop_kind() : -2;
+         result.yb_debt_ratio_max = yb_2l_on ? yb->debt_ratio_max : -1;
+         result.yb_releverage_fee = yb_2l_on ? yb->actor.state().fee : T(0);
+         result.yb_releverage_apy =
+diff -ruN a/cpp/include/harness/metrics.hpp b/cpp/include/harness/metrics.hpp
+--- a/cpp/include/harness/metrics.hpp	2026-12-30 09:14:37.209227147 +0100
++++ b/cpp/include/harness/metrics.hpp	2026-12-30 09:16:02.055913103 +0100
+@@ -673,6 +673,9 @@
+     double yb_gap_tail90_min{-2.0};  // the lowest daily mean of |log(price_scale / price)| over them, either side
+     double yb_detach_day{-2.0};      // days to the first 3 day boundaries in a row with the scale 5%+ off (from day 7)
+     double yb_detached_share{-2.0};  // the share of day boundaries (from day 7) with the scale 5%+ off the price
++    double yb_stop_day{-2.0};        // the settings' life on the path in days, to the walk-forward's next re-decision
++    double yb_stop_growth{-2.0};     // the fundamental growth factor over that life (yb_apy's growth)
++    double yb_stop_kind{-2.0};       // 1 a trigger, 2 the forced limit, 0 the run ended first
+     double yb_debt_ratio_max{-1.0};  // the highest debt / collateral value at the LP oracle (9/16 at 2x: zero value)
+     double yb_price_scale_hourly_qv{-1.0};
+     double yb_releverage_final_growth{-1.0};
+diff -ruN a/cpp/include/harness/run_config.hpp b/cpp/include/harness/run_config.hpp
+--- a/cpp/include/harness/run_config.hpp	2026-12-30 09:14:37.192784043 +0100
++++ b/cpp/include/harness/run_config.hpp	2026-12-30 09:16:02.056289814 +0100
+@@ -77,6 +77,9 @@
+     std::optional<YbInitialState<T>> yb_carry_state;
+     std::vector<uint64_t> state_dump_ts;
+     std::string state_dump_path;
++    // the settings' life on each path (harness-yb-stop-growth.patch): the trigger mode (0 off, 1 regular, 2 catch-up),
++    // the catch-up's side (+1: the scale above the price), the vote's delay and the forced re-decision, in days
++    double stop_mode{0}, stop_side{0}, stop_delay_days{8}, stop_max_days{182};
+     // Optional crvUSD aggregator history (strictly increasing Unix seconds, prices): at each event the LP oracle
+     // reads the last price observed strictly before the event. Empty keeps the initial state's constant price.
+     std::vector<uint64_t> yb_aggregator_ts;
+diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-30 09:14:37.209425760 +0100
++++ b/cpp/include/harness/runner.hpp	2026-12-30 09:16:02.056212779 +0100
+@@ -142,6 +142,9 @@
+     double yb_gap_tail90_min{-2.0};
+     double yb_detach_day{-2.0};
+     double yb_detached_share{-2.0};
++    double yb_stop_day{-2.0};
++    double yb_stop_growth{-2.0};
++    double yb_stop_kind{-2.0};
+     double yb_debt_ratio_max{-1.0};
+     double yb_price_scale_hourly_qv{-1.0};
+     std::array<double,3> policy_price_counters{-1,-1,-1};
+@@ -393,6 +396,10 @@
+         }
+         cfg_carry.state_dump_ts = pool_init.state_dump_ts;
+         cfg_carry.state_dump_path = pool_init.state_dump_path;
++        cfg_carry.stop_mode = static_cast<double>(pool_init.stop_mode);  // harness-yb-stop-growth.patch
++        cfg_carry.stop_side = static_cast<double>(pool_init.stop_side);
++        cfg_carry.stop_delay_days = static_cast<double>(pool_init.stop_delay_days);
++        cfg_carry.stop_max_days = static_cast<double>(pool_init.stop_max_days);
+         auto loop_result = run_event_loop(
+             pool, events, costs, dcfg, icfg, ucfg, cfg_carry,
+             candles,
+@@ -460,6 +467,9 @@
+         result.yb_gap_tail90_min = loop_result.yb_gap_tail90_min;
+         result.yb_detach_day = loop_result.yb_detach_day;
+         result.yb_detached_share = loop_result.yb_detached_share;
++        result.yb_stop_day = loop_result.yb_stop_day;
++        result.yb_stop_growth = loop_result.yb_stop_growth;
++        result.yb_stop_kind = loop_result.yb_stop_kind;
+         result.yb_debt_ratio_max = loop_result.yb_debt_ratio_max;
+         result.yb_price_scale_hourly_qv = loop_result.yb_price_scale_hourly_qv;
+ #ifdef TWOCRYPTO_POLICY_HEADER
+diff -ruN a/cpp/include/harness/yb_trd.hpp b/cpp/include/harness/yb_trd.hpp
+--- a/cpp/include/harness/yb_trd.hpp	2026-12-30 09:14:37.209594477 +0100
++++ b/cpp/include/harness/yb_trd.hpp	2026-12-30 09:16:02.055210552 +0100
+@@ -162,11 +162,56 @@
+                 dd_off += off ? 1 : 0;
+                 dd_run = off ? dd_run + 1 : 0;
+                 if (dd_run >= 3 && dd_first < 0) dd_first = dd_k;
++                stop_day_check(scale / price - 1.0);
+             }
+             dd_next += 86400ULL;
+         }
+     }
+     double detach_day() const { return dd_first; }
++    // the settings' own life on the path (harness-yb-stop-growth.patch; user, 2026-12-30: "what if the APR in the metric
++    // is over time till the next re-decision in the F4 continuation"): the walk-forward's trigger for the decision's
++    // mode on the same day boundaries as detach_day (from day 7): stop_mode 1 (regular settings) the scale 5%+ off the
++    // price 3 days in a row; stop_mode 2 (catch-up settings, the pool detached on side stop_side: +1 the scale above the
++    // price) within 2% 3 days in a row ("attach") or 5%+ off on the other side 3 days in a row ("flip"); the settings
++    // then run stop_delay_days more (the vote, cut to switch); stop_max_days at most (the forced re-decision). The
++    // fundamental growth (yb_apy's) over that life: yb_stop_growth; its length in days: yb_stop_day; yb_stop_kind 1 a
++    // trigger, 2 the forced limit, 0 the run ended first (censored). stop_mode 0 (default): all -2.
++    int st_mode{0};
++    double st_side{0}, st_delay{8}, st_max{182}, st_trig{-1};
++    int st_in{0}, st_flip{0}, st_off{0};
++    void stop_day_check(double g) {
++        if (st_mode == 0 || st_trig >= 0) return;
++        if (st_mode == 1) {
++            st_off = std::abs(g) >= 0.05 ? st_off + 1 : 0;
++            if (st_off >= 3) st_trig = dd_k;
++        } else {
++            st_in = std::abs(g) <= 0.02 ? st_in + 1 : 0;
++            st_flip = st_side * g <= -0.05 ? st_flip + 1 : 0;
++            if (st_in >= 3 || st_flip >= 3) st_trig = dd_k;
++        }
++    }
++    uint64_t st_t0{0};
++    double st_g0{-1}, st_g{-1}, st_day{-1};
++    int st_kind{0};
++    bool st_done{false};
++    void stop_growth_sample(uint64_t ts, double growth) {
++        if (st_mode == 0 || st_done || !(growth > 0) || !std::isfinite(growth)) return;
++        if (st_g0 < 0) {
++            st_g0 = growth;
++            st_t0 = ts;
++        }
++        if (ts < st_t0) return;
++        st_g = growth;
++        st_day = static_cast<double>(ts - st_t0) / 86400.0;
++        const bool trig = st_trig >= 0 && st_trig + st_delay < st_max;
++        if (st_day >= (trig ? st_trig + st_delay : st_max)) {
++            st_done = true;
++            st_kind = trig ? 1 : 2;
++        }
++    }
++    double stop_day() const { return st_mode == 0 ? -2.0 : st_day; }
++    double stop_growth() const { return st_mode == 0 ? -2.0 : st_g0 > 0 ? st_g / st_g0 : -1.0; }
++    double stop_kind() const { return st_mode == 0 ? -2.0 : st_done ? st_kind : 0; }
+     double detached_share() const { return dd_n > 0 ? static_cast<double>(dd_off) / dd_n : -1.0; }
+     double lag_min() const {
+         double m = lag_min_day;
+diff -ruN a/cpp/include/pools/pool_config_parse.hpp b/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-30 09:14:37.205006703 +0100
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-30 09:16:02.057358210 +0100
+@@ -304,7 +304,8 @@
+             "shock_k", "shock_follow", "shock_hold", "shock_quiet", "gate_static_rpf",
+             "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
+             "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape", "hold_ramp", "hold_ramp_down",
+-            "hold_enable", "harvest_gap", "restore_gap", "harvest_period_s"
++            "hold_enable", "harvest_gap", "restore_gap", "harvest_period_s",
++            "stop_mode", "stop_side", "stop_delay_days", "stop_max_days"
+         },
+         "pool override"
+     );
+@@ -433,6 +434,12 @@
+     if (auto* v = pool.if_contains("hold_ramp")) out_pool.hold_ramp = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_ramp_down")) out_pool.hold_ramp_down = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("hold_enable")) out_pool.hold_enable = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("stop_mode")) out_pool.stop_mode = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("stop_side")) out_pool.stop_side = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("stop_delay_days")) out_pool.stop_delay_days = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("stop_max_days")) out_pool.stop_max_days = parse_plain_real<T>(*v);
++    if (!(out_pool.stop_mode == T(0) || out_pool.stop_mode == T(1) || out_pool.stop_mode == T(2)))
++        throw std::runtime_error("stop_mode must be 0, 1 or 2");
+     if (auto* v = pool.if_contains("yb_state")) {
+         harness::parse_yb_initial_state<T>(*v);  // validated here, parsed again by the run
+         out_pool.yb_state_json = boost::json::serialize(*v);
+@@ -544,6 +551,10 @@
+         HarvestGap = 1ull << 50,
+         RestoreGap = 1ull << 51,
+         HarvestPeriodS = 1ull << 52,
++        StopMode = 1ull << 53,
++        StopSide = 1ull << 54,
++        StopDelayDays = 1ull << 55,
++        StopMaxDays = 1ull << 56,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -624,6 +635,10 @@
+         if (pool_fields & HarvestGap) target_pool.harvest_gap = pool.harvest_gap;
+         if (pool_fields & RestoreGap) target_pool.restore_gap = pool.restore_gap;
+         if (pool_fields & HarvestPeriodS) target_pool.harvest_period_s = pool.harvest_period_s;
++        if (pool_fields & StopMode) target_pool.stop_mode = pool.stop_mode;
++        if (pool_fields & StopSide) target_pool.stop_side = pool.stop_side;
++        if (pool_fields & StopDelayDays) target_pool.stop_delay_days = pool.stop_delay_days;
++        if (pool_fields & StopMaxDays) target_pool.stop_max_days = pool.stop_max_days;
+ 
+         if (cost_fields & ArbFeeBps) target_costs.arb_fee_bps = costs.arb_fee_bps;
+         if (cost_fields & GasCoin0) target_costs.gas_coin0 = costs.gas_coin0;
+@@ -719,6 +734,10 @@
+     if (has("harvest_gap")) out.pool_fields |= PoolOverride<T>::HarvestGap;
+     if (has("restore_gap")) out.pool_fields |= PoolOverride<T>::RestoreGap;
+     if (has("harvest_period_s")) out.pool_fields |= PoolOverride<T>::HarvestPeriodS;
++    if (has("stop_mode")) out.pool_fields |= PoolOverride<T>::StopMode;
++    if (has("stop_side")) out.pool_fields |= PoolOverride<T>::StopSide;
++    if (has("stop_delay_days")) out.pool_fields |= PoolOverride<T>::StopDelayDays;
++    if (has("stop_max_days")) out.pool_fields |= PoolOverride<T>::StopMaxDays;
+ 
+     if (auto* costs = pool_entry.if_contains("costs"); costs != nullptr) {
+         const auto& co = costs->as_object();
+diff -ruN a/cpp/include/pools/pool_init.hpp b/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-30 09:14:37.205185569 +0100
++++ b/cpp/include/pools/pool_init.hpp	2026-12-30 09:16:02.056627372 +0100
+@@ -153,6 +153,13 @@
+     T hold_ramp_down{T(0)};
+     // The hold on even at hold_gap 0 (released at once on any dip); on if hold_enable > 0 or hold_gap > 0 (research).
+     T hold_enable{T(0)};
++    // The settings' life on each path (harness-yb-stop-growth.patch, metrics only): the walk-forward's trigger mode
++    // (0 off, 1 regular settings, 2 catch-up settings), the catch-up's side (+1: the scale above the price), the vote's
++    // delay and the forced re-decision, in days.
++    T stop_mode{T(0)};
++    T stop_side{T(0)};
++    T stop_delay_days{T(8)};
++    T stop_max_days{T(182)};
+     // Research state carry (harness-yb-state-carry.patch, the yearly walk-forward): a LevAMM checkpoint to start from
+     // with historical_state (its fee and donation rate replaced by the run's own), as written by state_dump; and the
+     // times to write the full checkpoint (pool, compiled policy, LevAMM) at, to state_dump_path-<ts>.json (one run).
+diff -ruN a/cpp/src/evaluator_core.cpp b/cpp/src/evaluator_core.cpp
+--- a/cpp/src/evaluator_core.cpp	2026-12-30 09:14:37.209745614 +0100
++++ b/cpp/src/evaluator_core.cpp	2026-12-30 09:16:02.056379021 +0100
+@@ -249,6 +249,9 @@
+     m["yb_gap_tail90_min"] = res.yb_gap_tail90_min;
+     m["yb_detach_day"] = res.yb_detach_day;
+     m["yb_detached_share"] = res.yb_detached_share;
++    m["yb_stop_day"] = res.yb_stop_day;
++    m["yb_stop_growth"] = res.yb_stop_growth;
++    m["yb_stop_kind"] = res.yb_stop_kind;
+     m["yb_debt_ratio_max"] = res.yb_debt_ratio_max;
+     m["yb_price_scale_hourly_qv"] = res.yb_price_scale_hourly_qv;
+     m["policy_target_calls"] = res.policy_price_counters[0];
+diff -ruN a/cpp/src/main.cpp b/cpp/src/main.cpp
+--- a/cpp/src/main.cpp	2026-12-30 09:14:37.209974136 +0100
++++ b/cpp/src/main.cpp	2026-12-30 09:16:02.056528225 +0100
+@@ -134,7 +134,7 @@
+     "yb_external_max_drawdown_hourly", "yb_exposure_return", "yb_exposure_rms",
+     "yb_pressure_frac_avg", "yb_pressure_frac_max", "yb_pressure_signed_frac_avg", "yb_pressure_usd_avg",
+     "yb_pressure_time_share", "pool_reserve_avg", "pool_reserve_min", "pool_reserve_final", "pool_reserve_low_share",
+-    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min", "yb_detach_day", "yb_detached_share", "yb_debt_ratio_max",
++    "pool_rpf_eff_avg", "pool_regime_closed_share", "pool_shock_count", "yb_trd_log_avg", "yb_trd_avg", "yb_trd_signed_avg", "yb_trd_max", "yb_trd_max_7d", "yb_trd_final", "yb_trd_tail90_avg", "yb_trd_tail90_min", "yb_gap_tail90_avg", "yb_lag_tail90_avg", "yb_lag_tail90_min", "yb_gap_tail90_min", "yb_detach_day", "yb_detached_share", "yb_stop_day", "yb_stop_growth", "yb_stop_kind", "yb_debt_ratio_max",
+ 
+     "policy_target_calls", "policy_actuator_holds", "policy_gate_rejections",
+     "arb_offered_report_trades", "arb_withheld_report_trades", "oracle_refreshes",

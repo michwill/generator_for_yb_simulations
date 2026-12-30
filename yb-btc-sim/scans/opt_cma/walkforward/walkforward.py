@@ -116,7 +116,12 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              "pg3d": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:2:0.005",
              # pg5a and "stay attached for at least 60 days" (user 2026-12-27): 2 x the share above 10% of paths on which
              # the re-decision trigger fires within 60 days of the switch (an evaluator with harness-yb-detach-day.patch)
-             "pg5s": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005:60:2:0.10"}
+             "pg5s": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005:60:2:0.10",
+             # pg5b / pg3d with the yield terms over the settings' own life on each path, to its next re-decision
+             # (user, 2026-12-30; optimize.yield_values base stop; needs WF_EVALUATOR built with
+             # harness-yb-stop-growth.patch - fit() puts the decision's mode, side, delay and forced limit in the spec)
+             "pg5b-stop": "stop:pcongp:3:0.05:0.01:0.10:0.40:2:0.005",
+             "pg3d-stop": "stop:pcongd:3:0.03:0.01:0:0.40:2:0.005"}
 YIELD_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE", ""), "")
 # WF_OBJECTIVE_MID: the re-decisions' own objective (default: WF_OBJECTIVE's), e.g. gg3p (stricter, to get back on the price)
 MID_OBJ = OBJ_SPECS.get(os.environ.get("WF_OBJECTIVE_MID", ""), YIELD_OBJ)
@@ -319,11 +324,13 @@ def evaluate(tag: str, cands: list[dict], wf: dict, ids: list[int], a) -> Path:
 
 
 def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, mid: dict | None = None,
-        obj: str | None = None) -> str:
+        obj: str | None = None, side: int = 0) -> str:
     """The fit at decision `lab` (time t), one year forward: on fresh F4 paths of t's calendar year (the first
     decision, a 1 January) or on continuations from the vote, each path from its own state at t. mid (a re-decision
     within a half-year): {"cut": the detection day, "t_end": the half-year's end}: continuations cut at the detection,
-    each path from its state at t after the delay run (vote-<lab>), windows to t_end + 90 days."""
+    each path from its state at t after the delay run (vote-<lab>), windows to t_end + 90 days. side (mid["side"] in a
+    re-decision): the catch-up side the settings start on (0: regular settings), for an objective with base stop -
+    the spec's "stop": [mode, side, delay days, forced limit days] (evaluate.with_stop)."""
     run = f"wf{TAG}-fit-{lab}"
     rd = RES / run
     if (rd / "chosen.json").exists():
@@ -333,14 +340,18 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
         (["--local"] if a.local else [])
     y = datetime.fromtimestamp(t, timezone.utc).year
     e = {**env, "SCAN_WINDOW": f"y{y}", "SCAN_F4": F4_YEAR}
+    spec_obj = obj or (mid.get("obj", MID_OBJ) if mid is not None else YIELD_OBJ)
+    sd = int(mid.get("side", 0)) if mid is not None else side
+    STOP = {"stop": [2 if sd else 1, sd, INT_DELAY_S / 86400 if INTERVENE else 8.0, FORCE_S / 86400]} \
+        if spec_obj and spec_obj.startswith("stop:") else {}
     if mid is not None:
         h_end = t + MID_FIT_S if MID_FIT_S else mid["t_end"] + INT_TAIL_S
         wf = {"cut": mid["cut"], "T0": t, "H": (h_end - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND}
+              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
-        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND}
+        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND, **STOP}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None:
@@ -350,7 +361,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     else:
         cut = t - VOTE_S
         wf = {"cut": cut, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND}
+              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):
@@ -409,7 +420,9 @@ def g_pick(run: str, a) -> None:
         L.append(f"{'-> ' if c == ch else '   '}{n[:31]:31s} {m['objective']*100:8.2f}% {m['apy']*100:6.2f}% {m['net']*100:6.2f}% "
                  f"{m['gm60_mean']*100:8.2f}% {m['loss60']*100:6.1f}% {m['wk_tail']*100:8.2f}% {m['trd_mean']*100:7.2f}% "
                  f"{m['no_reattach']*100:7.1f}% {m['wiped']*100:5.1f}% {m['harvest']*100:6.1f}% | "
-                 f"{cands[c]['policy_params.0']*1e4:.0f} bp {cands[c]['policy_params.1']:.2f}")
+                 f"{cands[c]['policy_params.0']*1e4:.0f} bp {cands[c]['policy_params.1']:.2f}"
+                 + (f" | life {m['life_days']:.0f} d, ended by a trigger {m['life_trig']:.0%}, yield over it "
+                    f"{m['life_apy']*100:.2f}%" if "life_days" in m else ""))
     (rd / "pick.txt").write_text("\n".join(L) + "\n")
     (rd / "chosen.json").write_text(json.dumps(best[ch][1]))
 
@@ -529,7 +542,7 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
         delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
         st_s, _ = real_half(f"{lab}-s{n - 1}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
         run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
-                    mid={"cut": t_d, "t_end": t_s + FIT_S - INT_TAIL_S, "obj": obj})
+                    mid={"cut": t_d, "t_end": t_s + FIT_S - INT_TAIL_S, "obj": obj, "side": new_side})
         seg_cand, _ = candidate(run_m)
         seg_t0, seg_state, side, last_sw = t_s, st_s, new_side, t_s
     log(f"{lab}: the real tape to {day(TAPE_END)} with {lab}-m{n}'s pick (from {day(seg_t0)}; {n} re-decisions since {day(t)})")
@@ -566,7 +579,7 @@ def main() -> None:
                 side0 = (1 if g > 0 else -1) if DET_SIDE and REATT and (not DET_SIDE_FROM or lab >= DET_SIDE_FROM) else 0
                 log(f"{lab}: the real scale {g:+.1%} off the price at the vote: the detached objective"
                     + (" (the half-year starts in catch-up mode)" if side0 else ""))
-        run = fit(lab, t, a, env, prev, a_prev, obj=obj)
+        run = fit(lab, t, a, env, prev, a_prev, obj=obj, side=side0)
         cand, live = candidate(run)
         a_prev = float(cand["pool.A"])
         if EVENT_FROM and lab >= EVENT_FROM:  # event-driven from here to the tape's end; live's chain half-yearly
@@ -604,7 +617,8 @@ def main() -> None:
             delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
             st_s, _ = real_half(f"{lab}-s{nint}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
             run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
-                        mid={"cut": t_d, "t_end": t_end, "obj": REATT_OBJ if kind == "attach" else MID_OBJ})
+                        mid={"cut": t_d, "t_end": t_end, "obj": REATT_OBJ if kind == "attach" else MID_OBJ,
+                             "side": 0 if kind == "attach" else sg})
             seg_cand, _ = candidate(run_m)
             seg_t0, seg_state, nint, side = t_s, st_s, nint + 1, 0 if kind == "attach" else sg
         cand = seg_cand

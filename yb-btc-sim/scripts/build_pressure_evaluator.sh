@@ -46,6 +46,12 @@
 #                                      on the run - days to the first 3 day boundaries in a row with the scale 5%+ off the
 #                                      price (from day 7), and the share of day boundaries off (user 2026-12-27: "stay
 #                                      attached for at least X")
+#   patches/harness-yb-stop-growth.patch  yb_stop_day / yb_stop_growth / yb_stop_kind: the settings' own life on the
+#                                      path - to the walk-forward's next re-decision (pool.stop_mode 1: the scale 5%+ off
+#                                      3 days in a row; 2: catch-up on side pool.stop_side, back within 2% or 5%+ off the
+#                                      other way 3 days in a row; from day 7) plus pool.stop_delay_days, at most
+#                                      pool.stop_max_days - and the fundamental growth over it (user 2026-12-30: "APR in the
+#                                      metric over time till the next re-decision"); metrics only, off at stop_mode 0
 #                                      (hourly and at each fire); at 2x the quadratic's zero-value point is 9/16, where
 #                                      x0 switches root and a detached pool's LevAMM can be drained (user, 2026-12-20)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
@@ -110,6 +116,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-debt-ratio.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-rpf-harvest.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-gap-tail-min.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-detach-day.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-stop-growth.patch"
 build=""
 for pol in $POLICIES; do
   dir=$src/build/${pol/_/-}$BUILD_SUFFIX
