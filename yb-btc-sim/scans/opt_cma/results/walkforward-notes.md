@@ -1116,3 +1116,7 @@ objective if back within the re-attach band, else the detached one on its side),
 first, then forced every 91 days). Code copy yb-dd6, build-tail, launch_gx23.sh.
 The day-5 re-check replays at the chains' own weight 2 (all three still chasing at generation 61: -gv23 Mar 19 2023
 6.0%, -gk23 Nov 1 2023 2.3%, -gj23 Feb 21 2024 6.0%) - a re-check changes the answer only with the lighter weight.
+- Day-5 re-check replays done (results/recheck-rc{v,k,j}-23.log), at the chains' weight 2: the same catch-up again
+  (-gv23 Mar 19 2023: 6.00% vs 5.78%; -gk23 Nov 1 2023: 2.20% vs 1.57%; -gj23 Feb 21 2024: 5.98% vs 6.00%), back on the
+  same day (Jun 14 2023; May 2 vs May 3 2024; -gk23 not by Dec 31 2023), fundamental within 0.5 points (-0.36, -0.13,
+  +0.25 at the end). With weight 2 a re-check changes nothing; -gx23 tests it with weight 0.5.

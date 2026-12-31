@@ -1,0 +1,24 @@
+17:32 re-check -rcv: walkforward-gv23 2023-01-i4 day 5, real tape to 2023-06-30
+17:32 2023-01-i4-rc5: re-check of mon-2023-01-i4 (switch 2023-03-14 06:00) 5 days in: cut 2023-03-19 06:00 (BTC 27,101, scale 21,882, -19.3%), switch 2023-03-20 06:00; the detached objective on side -1, A floor 99,126
+17:35 wf-rcv-fit-2023-01-i4-rc5: search
+19:39 wf-rcv-fit-2023-01-i4-rc5: pick on 6001-10000
+/home/michwill/generator_for_yb_simulations/yb-dd4/scans/opt_cma/optimize.py:287: RuntimeWarning: divide by zero encountered in log1p
+  net = np.expm1(np.log1p(col("yb_apy")) - 0.2 * nz(pr))
+19:42 2023-01-i4-rc5: original catch-up: A 99,126, fee 63 bp, RPF 0.13 / 0.13, donation 5.78%
+19:42 2023-01-i4-rc5: re-check pick: A 99,137, fee 48 bp, RPF 0.10 / 0.10, donation 6.00%
+19:42 2023-01-i4-rc5: from the switch 2023-03-20 06:00, value per unit (fundamental) and gap: original held | re-check pick
+19:42   2023-03-27 BTC   27,954 |  -0.07%  -20.9% |  -0.25%  -19.9%
+19:42   2023-04-03 BTC   28,024 |  -0.32%  -20.4% |  -0.37%  -20.6%
+19:42   2023-04-10 BTC   28,345 |  -0.46%  -21.0% |  -0.64%  -21.0%
+19:42   2023-04-17 BTC   30,348 |  -0.63%  -25.8% |  -0.67%  -25.7%
+19:42   2023-04-24 BTC   27,519 |  -1.07%  -17.6% |  -1.18%  -17.5%
+19:42   2023-05-01 BTC   29,346 |  -1.21%  -21.9% |  -1.30%  -21.9%
+19:42   2023-05-08 BTC   28,576 |  -1.32%  -19.4% |  -1.65%  -18.9%
+19:42   2023-05-15 BTC   27,002 |  -1.81%  -13.6% |  -2.04%  -13.2%
+19:42   2023-05-22 BTC   26,819 |  -2.02%  -12.2% |  -2.23%  -11.8%
+19:42   2023-05-29 BTC   27,991 |  -2.32%  -15.2% |  -2.52%  -15.0%
+19:42   2023-06-05 BTC   27,209 |  -2.50%  -11.9% |  -2.73%  -11.5%
+19:42   2023-06-12 BTC   25,917 |  -2.84%   -5.0% |  -3.17%   -4.0%
+19:42   2023-06-19 BTC   26,423 |  -2.89%   -0.5% |  -3.36%   +0.2%
+19:42   2023-06-26 BTC   30,395 |  -3.31%   +0.3% |  -3.67%   -7.3%
+19:42 2023-01-i4-rc5: first within 2%: original 2023-06-14 21:00, re-check pick 2023-06-14 21:00

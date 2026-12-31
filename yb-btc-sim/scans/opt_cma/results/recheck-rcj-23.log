@@ -1,0 +1,31 @@
+17:32 re-check -rcj: walkforward-gj23 2024-01-i1 day 5, real tape to 2024-06-30
+17:32 2024-01-i1-rc5: re-check of mon-2024-01-i1 (switch 2024-02-16 00:00) 5 days in: cut 2024-02-21 00:00 (BTC 51,796, scale 46,637, -10.0%), switch 2024-02-22 00:00; the detached objective on side -1, A floor 59,542
+17:35 wf-rcj-fit-2024-01-i1-rc5: search
+19:36 wf-rcj-fit-2024-01-i1-rc5: pick on 6001-10000
+/home/michwill/generator_for_yb_simulations/yb-dd4/scans/opt_cma/space.py:246: RuntimeWarning: divide by zero encountered in log1p
+  v = np.expm1(np.log1p(m["yb_apy_par"]) + m["yb_trd_log_avg"] * 365 / days - rate * m["yb_pressure_frac_avg"])
+/home/michwill/generator_for_yb_simulations/yb-dd4/scans/opt_cma/optimize.py:287: RuntimeWarning: divide by zero encountered in log1p
+  net = np.expm1(np.log1p(col("yb_apy")) - 0.2 * nz(pr))
+19:39 2024-01-i1-rc5: original catch-up: A 59,542, fee 57 bp, RPF 0.10 / 0.10, donation 6.00%
+19:39 2024-01-i1-rc5: re-check pick: A 59,659, fee 53 bp, RPF 0.10 / 0.10, donation 5.98%
+19:39 2024-01-i1-rc5: from the switch 2024-02-22 00:00, value per unit (fundamental) and gap: original held | re-check pick
+19:39   2024-02-26 BTC   51,672 |  -0.34%   -8.9% |  -0.01%   -9.3%
+19:39   2024-03-04 BTC   62,873 |  -0.06%  -23.8% |  -0.09%  -23.8%
+19:39   2024-03-11 BTC   68,589 |  -0.36%  -28.9% |  -0.42%  -28.9%
+19:39   2024-03-18 BTC   68,478 |  -0.56%  -28.0% |  -0.70%  -27.4%
+19:39   2024-03-25 BTC   67,221 |  -0.99%  -25.3% |  -0.91%  -25.1%
+19:39   2024-04-01 BTC   70,958 |  -0.97%  -28.8% |  -1.09%  -28.6%
+19:39   2024-04-08 BTC   69,253 |  -1.40%  -26.2% |  -1.40%  -25.9%
+19:39   2024-04-15 BTC   65,537 |  -2.06%  -20.3% |  -2.04%  -20.2%
+19:39   2024-04-22 BTC   64,829 |  -2.41%  -17.5% |  -2.40%  -17.4%
+19:39   2024-04-29 BTC   63,133 |  -2.75%  -14.3% |  -2.39%  -14.4%
+19:39   2024-05-06 BTC   63,864 |  -3.19%   +0.2% |  -3.22%   -0.0%
+19:39   2024-05-13 BTC   61,298 |  -3.19%   -0.5% |  -3.09%   -0.1%
+19:39   2024-05-20 BTC   66,103 |  -3.52%   +0.4% |  -3.03%   +0.3%
+19:39   2024-05-27 BTC   68,613 |  -3.48%   +0.0% |  -3.13%   -0.0%
+19:39   2024-06-03 BTC   67,705 |  -3.36%   +0.2% |  -3.04%   -0.1%
+19:39   2024-06-10 BTC   69,537 |  -3.45%   +0.2% |  -3.04%   +0.2%
+19:39   2024-06-17 BTC   66,596 |  -3.41%   -0.7% |  -3.10%   -0.5%
+19:39   2024-06-24 BTC   63,562 |  -3.45%   +0.1% |  -3.14%   +0.2%
+19:39   2024-06-29 BTC   60,143 |  -3.48%   +0.4% |  -3.23%   +0.3%
+19:39 2024-01-i1-rc5: first within 2%: original 2024-05-03 00:00, re-check pick 2024-05-02 00:00

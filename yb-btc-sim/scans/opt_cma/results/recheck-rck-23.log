@@ -1,0 +1,19 @@
+17:32 re-check -rck: walkforward-gk23 2023-07-i2 day 5, real tape to 2023-12-31
+17:32 2023-07-i2-rc5: re-check of mon-2023-07-i2 (switch 2023-10-27 00:00) 5 days in: cut 2023-11-01 00:00 (BTC 34,532, scale 30,441, -11.8%), switch 2023-11-02 00:00; the detached objective on side -1, A floor 99,728
+17:35 wf-rck-fit-2023-07-i2-rc5: search
+19:38 wf-rck-fit-2023-07-i2-rc5: pick on 6001-10000
+/home/michwill/generator_for_yb_simulations/yb-dd4/scans/opt_cma/optimize.py:287: RuntimeWarning: divide by zero encountered in log1p
+  net = np.expm1(np.log1p(col("yb_apy")) - 0.2 * nz(pr))
+19:41 2023-07-i2-rc5: original catch-up: A 99,728, fee 54 bp, RPF 0.10 / 0.10, donation 1.57%
+19:41 2023-07-i2-rc5: re-check pick: A 99,961, fee 51 bp, RPF 0.10 / 0.10, donation 2.20%
+19:41 2023-07-i2-rc5: from the switch 2023-11-02 00:00, value per unit (fundamental) and gap: original held | re-check pick
+19:41   2023-11-06 BTC   35,204 |  +0.03%  -13.3% |  -0.07%  -12.3%
+19:41   2023-11-13 BTC   37,018 |  -0.11%  -17.0% |  -0.23%  -17.1%
+19:41   2023-11-20 BTC   37,292 |  -0.22%  -16.9% |  -0.22%  -17.2%
+19:41   2023-11-27 BTC   37,537 |  -0.30%  -16.9% |  -0.39%  -16.9%
+19:41   2023-12-04 BTC   39,954 |  -0.38%  -21.7% |  -0.40%  -21.8%
+19:41   2023-12-11 BTC   43,809 |  -0.09%  -28.6% |  -0.29%  -28.6%
+19:41   2023-12-18 BTC   41,464 |  -0.14%  -24.1% |  -0.29%  -24.1%
+19:41   2023-12-25 BTC   42,959 |  -0.02%  -26.8% |  -0.18%  -26.8%
+19:41   2023-12-30 BTC   41,861 |  -0.26%  -24.4% |  -0.39%  -24.4%
+19:41 2023-07-i2-rc5: first within 2%: original not by 2023-12-31, re-check pick not by 2023-12-31
