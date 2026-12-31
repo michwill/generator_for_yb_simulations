@@ -31,6 +31,18 @@ d183-273   st15    5% |    24.2    22 |  0.154  +0.19 | 0%-10%:  2,   8%,   0%; 
 d61-91     st15    3% |    19.0    32 |  0.241  -0.04 | 0%-10%: 20,   7%,  25%; 10%-30%: 43,  19%,  35%; 30%-60%: 24,  38%,  50%
 d183-273   st15    3% |    25.3    23 |  0.154  +0.21 | 0%-10%:  1,   8%,   0%; 10%-30%: 52,  19%,  13%; 30%-60%: 29,  42%,  38%; 60%-100%:  5,  66%, 100%
 
+4. dispersion: F4's 16.7th / 50th / 83.3rd percentile (median over cuts) and the real value's position against each cut's band (calibrated: 17% below / 67% inside / 17% above)
+measure        cuts | F4 p16.7   p50  p83.3  width | real median | below inside above
+trig1            87 |       85   256   >273    186 |         226 |   18%    78%    3%
+trig3            87 |       15    40     95     79 |          31 |   23%    70%    7%
+up15             87 |       13    32     80     69 |          38 |   22%    60%   18%
+dn15             87 |       19    59    134    121 |          37 |   17%    70%   13%
+d5               87 |        4    12     38     34 |           7 |   25%    64%   10%
+st07_off         87 |        3     8     22     18 |           7 |   20%    69%   11%
+st15_off         87 |        4    13     43     39 |           8 |   23%    67%   10%
+st07_back        87 |        2     7     50     48 |          11 |   13%    70%   17%
+st15_back        85 |        2     5     28     27 |          10 |    5%    69%   26%
+
 by year of the cut: F4 expected / real count of trig1 events in days 1-91 and 183-273, and NOT attached in month 3 and months 6-9 (st07, 5%): F4 mean p / real share
 2019  trig1 days 1-91   3.3 /   6   days 183-273   6.5 /   9   off in month 3  48% /  50%   off in months 6-9  68% /  42%
 2020  trig1 days 1-91   6.3 /   5   days 183-273   7.9 /   6   off in month 3  50% /  50%   off in months 6-9  73% /  83%

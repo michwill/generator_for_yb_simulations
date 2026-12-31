@@ -17,7 +17,11 @@ as the walk-forward conditions them, and the real path after the cut.
    61-91) or months 6-9 (days 183-273). Scales: e21, an EMA with a 21-day half-life; st07 / st15, a "sticky" pool-like
    follower that moves toward the price at most 0.7% / 1.5% a day while within 5% of it and creeps at 0.1% / 0.2% a day
    once 5%+ off (as -gj23's Jan 2024 pick held: followed climbs of ~0.5-0.65% a day, lagged 0.8-1.2% a day ones, then
-   crept ~0.1% a day until the price came back). F4's probability of NOT being
+   crept ~0.1% a day until the price came back).
+4. Dispersion: per cut F4's 16.7th / 50th / 83.3rd percentiles of the first-event day and where the real value fell
+   (below / inside / above that band; calibrated 16.7 / 66.7 / 16.7%), with the bands' median over cuts. Also for the
+   sticky scales the first day 5%+ off, and - on paths off within days 1-91 - the days from there to back within 3%
+   (not back by day 273: "never", ranked last). F4's probability of NOT being
    attached vs the real outcome over the cuts: expected vs real count, Brier score and its skill over a constant
    forecast (the real base rate: positive means F4 tells the cuts apart), reliability by forecast bin.
 
@@ -40,6 +44,7 @@ LN = np.log
 Q = ((1, 91), (92, 182), (183, 273))
 EVENTS = ("trig1", "trig3", "up15", "dn15", "d5")
 ATTACH = (("m3", 61, 91), ("m69", 183, 273))
+NEVER = 999
 SLOW = ("e21", "st07", "st15")
 STICKY = {"st07": (0.007, 0.001), "st15": (0.015, 0.002)}
 BANDS = (0.05, 0.03)
@@ -98,6 +103,15 @@ def path_events(d: np.ndarray, gaps: dict) -> dict:
         for j, (a, b) in enumerate(Q):
             out[f"{e}_q{j + 1}"] = sum(a <= k <= b for k in days)
         out[f"{e}_first"] = min(days) if days else n
+    for k in STICKY:
+        g = gaps[k]
+        off = next((i for i in range(1, n) if g[i] >= 0.05), n)
+        out[f"{k}_off_first"] = off
+        if off <= 91:
+            back = next((i for i in range(off + 1, n) if g[i] <= 0.03), None)
+            out[f"{k}_back_first"] = NEVER if back is None else back - off
+        else:
+            out[f"{k}_back_first"] = np.nan
     for hl in SLOW:
         for band in BANDS:
             for name, a, b in ATTACH:
@@ -189,6 +203,29 @@ def main() -> None:
                 sk = f"{1 - br / b0:+6.2f}" if b0 > 1e-9 else "   n/a"
                 L.append(f"{f'd{a_}-{b_}':8s} {hl:>6s} {band:5.0%} | {p.sum():7.1f} {int(o.sum()):5d} | {br:6.3f} {sk} | "
                          + "; ".join(rel))
+    L += ["", "4. dispersion: F4's 16.7th / 50th / 83.3rd percentile (median over cuts) and the real value's position "
+          "against each cut's band (calibrated: 17% below / 67% inside / 17% above)",
+          f"{'measure':14s} {'cuts':>4s} | {'F4 p16.7':>8s} {'p50':>5s} {'p83.3':>6s} {'width':>6s} | {'real median':>11s} | "
+          f"{'below':>5s} {'inside':>6s} {'above':>5s}"]
+    fmt = lambda v, cap: "never" if v >= NEVER else (f">{cap - 1}" if v >= cap else f"{v:.0f}")  # noqa: E731
+    for e in (*EVENTS, *(f"{k}_off" for k in STICKY), *(f"{k}_back" for k in STICKY)):
+        k = f"{e}_first"
+        q17, q50, q83, real, pos = [], [], [], [], []
+        for r in res:
+            f, x = r["f4"][k], r["real"][k]
+            f = f[np.isfinite(f)]
+            if not np.isfinite(x) or len(f) < 20:
+                continue
+            a_, m_, b_ = np.percentile(f, [100 / 6, 50, 500 / 6], method="lower")
+            q17.append(a_), q50.append(m_), q83.append(b_), real.append(x)
+            pos.append(-1 if x < a_ else (1 if x > b_ else 0))
+        if not pos:
+            continue
+        pos = np.array(pos)
+        cap = a.days + 1
+        L.append(f"{e:14s} {len(pos):4d} | {fmt(np.median(q17), cap):>8s} {fmt(np.median(q50), cap):>5s} "
+                 f"{fmt(np.median(q83), cap):>6s} {np.median(np.array(q83) - np.array(q17)):6.0f} | "
+                 f"{fmt(np.median(real), cap):>11s} | {np.mean(pos < 0):5.0%} {np.mean(pos == 0):6.0%} {np.mean(pos > 0):5.0%}")
     L += ["", "by year of the cut: F4 expected / real count of trig1 events in days 1-91 and 183-273, and NOT attached "
           "in month 3 and months 6-9 (st07, 5%): F4 mean p / real share"]
     for yv in sorted(set(yrs)):

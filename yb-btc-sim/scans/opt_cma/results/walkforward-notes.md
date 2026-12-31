@@ -1054,3 +1054,10 @@ every 3 months - if F4 gets timing right. walkforward/f4_timing.py (results/f4-t
   +0.16 / +0.19. Worst in the post-bear recoveries (2023 cuts: F4 18% vs real 50% off in month 3; 2021 46% vs 75%).
 - So a month-3 check on F4 as is would be lenient (real failures 1.3-1.7x F4's) and noisy; months 6-9 is the window
   F4 forecasts. Cuts overlap (a real event sits in 3 cuts' windows): ~30 independent cuts.
+- Dispersion (section 4): F4's [16.7-83.3%] band of the first-event day is wide (3-day-EMA trigger 15-95 days, 15%
+  fall 19-134, 15% rise 13-80, sticky st07 first 5% off 3-22) and about the right width - the real value inside it in
+  60-78% of cuts (calibrated 67%) - but shifted late: real below F4's band in 17-25% of cuts, above in 3-13% (15%
+  rises 22% / 18%: a little narrow both ways). Returns (days from a detachment within days 1-91 to back within 3%):
+  st07 F4 band 2-50 days, real inside 70% / below 13% / above 17% (calibrated); st15 2-28 days, real above 26%
+  (returns slower than F4 says for the more agile pool). So F4 is not too narrow in time; the month-3 shortfall comes
+  from detachments a little earlier / more often early and, for agile pools, slower returns.
