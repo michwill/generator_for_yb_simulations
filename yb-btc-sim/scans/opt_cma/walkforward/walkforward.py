@@ -203,6 +203,36 @@ def when(t: int) -> str:
     return d.strftime("%Y-%m-%d") if t % 86400 == 0 else d.strftime("%Y-%m-%d %H:00")
 
 
+# WF_WITHDRAW_FROM=YYYY-MM-DD (user, 2026-12-31: the day between a decision and its switch is for the emergency DAO;
+# "if during that 1 day it reattaches itself - the parameter change gets cancelled ... the submitting admin can withdraw
+# the decision"): for cuts from that date, a catch-up / flip decision is withdrawn if at its switch the scale is back
+# within the re-attachment band, a re-attachment decision if the scale is at the detach gap again; monitoring goes on
+# from the switch hour with no switch and no pause (on -gs189's hourly gap, 3% x 6 h: 25 -> 22 switches a year)
+WITHDRAW_FROM = os.environ.get("WF_WITHDRAW_FROM", "")
+
+
+def live_trigger(days: list, t0: int, t_end: int, side: int, lab: str):
+    """trigger(), skipping decisions withdrawn before their switch (WF_WITHDRAW_FROM)."""
+    after = 0
+    while True:
+        hit = trigger(days, t0, t_end, side, after)
+        if hit is None or not WITHDRAW_FROM:
+            return hit
+        t_d, _, kind, _ = hit
+        if t_d < int(datetime.fromisoformat(WITHDRAW_FROM).replace(tzinfo=timezone.utc).timestamp()):
+            return hit
+        t_s = t_d + delay_s(t_d)
+        at = next((x for x in days if x[0] >= t_s), None)
+        if at is None:
+            return hit
+        g_thr, _, r_thr, _, _ = rule(t0, t_s)
+        back = abs(at[1]) <= r_thr if kind in ("detach", "flip") else abs(at[1]) >= g_thr
+        if not back:
+            return hit
+        log(f"{lab}: the {kind} decision cut {when(t_d)} withdrawn: the scale {at[1]:+.1%} off at its switch {when(at[0])}")
+        after = at[0]
+
+
 def thresholds(ts: int) -> tuple[float, float]:
     """(the detach / flip gap, the re-attach band) in force at ts."""
     if GAPS_FROM:
@@ -548,7 +578,8 @@ def monitor(tag: str, t0: int, t_end: int, cand: dict, state: Path | None, a) ->
     return out
 
 
-def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, side: int = 0) -> tuple[int, Path, str, int] | None:
+def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, side: int = 0,
+            after: int = 0) -> tuple[int, Path, str, int] | None:
     """The first day, counted from INT_START_S after t0 and at most INT_END_S before t_end, that completes INT_DAYS
     snapshots in a row of: side 0 (regular settings): the scale at least INT_GAP off the price ("detach"); side +-1
     (catch-up settings, the pool detached with the scale above / below the price): within REATT of the price ("attach")
@@ -556,7 +587,7 @@ def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, side: int 
     (time, snapshot, kind, the side of the gap then)."""
     run = {"detach": 0, "attach": 0, "flip": 0}
     for ts, gap, f in days:
-        if ts < t0 + INT_START_S:
+        if ts < t0 + INT_START_S or ts <= after:
             continue
         if ts > t_end - INT_END_S:
             return None
@@ -580,7 +611,7 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
     seg_t0, seg_state, seg_cand, n, last_sw = t, state, cand, 0, t
     while True:
         days = monitor(f"{lab}-i{n}", seg_t0, TAPE_END, seg_cand, seg_state, a)
-        hit = trigger(days, seg_t0, TAPE_END, side) if (not side or REATT) else None
+        hit = live_trigger(days, seg_t0, TAPE_END, side, lab) if (not side or REATT) else None
         t_force = last_sw + FORCE_S - delay_s(last_sw + FORCE_S)
         forced = None
         if t_force <= TAPE_END - INT_END_S and (hit is None or hit[0] > t_force):
@@ -668,7 +699,7 @@ def main() -> None:
         while INTERVENE and (not INT_FROM or lab >= INT_FROM) and nint < INT_MAX:
             if side and not REATT:  # without WF_REATTACH a catch-up pick holds to the half-year's end
                 break
-            hit = trigger(monitor(f"{lab}-i{nint}", seg_t0, t_end, seg_cand, seg_state, a), seg_t0, t_end, side)
+            hit = live_trigger(monitor(f"{lab}-i{nint}", seg_t0, t_end, seg_cand, seg_state, a), seg_t0, t_end, side, lab)
             if hit is None:
                 break
             t_d, st_d, kind, sg = hit
