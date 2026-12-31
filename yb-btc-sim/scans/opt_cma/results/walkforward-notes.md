@@ -1105,3 +1105,14 @@ donation band on 2000 pick paths; V(k, lam) = V - k x mean TRD + (2 - lam) x P(n
   13%); -gj23 Feb 16 24: 6.0% d79 -3.68% vs 0.5% not back +0.44% (mean gap 24% vs 14%).
   Fundamental at day 120 better in 8 of 8 differing cases (+0.1 to +4.1, ~+12 points summed); back 0-15 days later in
   the moderate gaps, not back at all in the two deep ones.
+
+## Test -gx23 queued after -gw23 (2026-12-31)
+
+User: "yes do that next test also". -gw23 with catch-ups scored at re-peg weight 0.5 (OBJ_SPECS pg3d-l05; the same weight
+scales the peak-TRD term, which rarely binds) and re-checked: WF_RECHECK=5:30 - in the event-driven chain a catch-up
+segment that no trigger or forced re-decision ended first is re-decided 5 days after its switch (on the regular
+objective if back within the re-attach band, else the detached one on its side), and a catch-up a re-check started every
+30 days while detached. Mock-tested (walkforward/test_recheck.py: re-check day 5, then day 30, a re-attach trigger
+first, then forced every 91 days). Code copy yb-dd6, build-tail, launch_gx23.sh.
+The day-5 re-check replays at the chains' own weight 2 (all three still chasing at generation 61: -gv23 Mar 19 2023
+6.0%, -gk23 Nov 1 2023 2.3%, -gj23 Feb 21 2024 6.0%) - a re-check changes the answer only with the lighter weight.

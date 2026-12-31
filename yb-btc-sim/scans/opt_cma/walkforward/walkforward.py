@@ -114,6 +114,10 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              "pg5b": "gm60_adj:pcongp:3:0.05:0.01:0.10:0.40:2:0.005",
              # detached, the peak limit as a probability too: 2 x the share above 10% of paths with a peak TRD of 40%+
              "pg3d": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:2:0.005",
+             # pg3d with the re-peg weight 0.5 instead of 2 (user, 2026-12-31: "value trd-adjusted APR a bit more relative
+             # to repegs when we are in catchup mode"; results/rerank-catchup-23.txt: at 0.5, 8 of 9 catch-ups picked less
+             # donation and kept more fundamental value by day 120; the same weight also scales the peak-TRD term)
+             "pg3d-l05": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:0.5:0.005",
              # pg5a and "stay attached for at least 60 days" (user 2026-12-27): 2 x the share above 10% of paths on which
              # the re-decision trigger fires within 60 days of the switch (an evaluator with harness-yb-detach-day.patch)
              "pg5s": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005:60:2:0.10",
@@ -275,6 +279,13 @@ PAIN = [float(x) for x in os.environ["WF_PAIN"].split(":")] if os.environ.get("W
 # decision"): every search's tail metrics (G90 / T90 in the objectives) over the window's last N days instead of 90 -
 # with WF_FIT_DAYS = WF_MID_FIT_DAYS = 91, N = 30 checks days 61-91 (evaluate.with_stop; harness-yb-tail-days.patch)
 TAILD = {"tail_days": float(os.environ["WF_TAIL_DAYS"])} if os.environ.get("WF_TAIL_DAYS") else {}
+# WF_RECHECK=N[:M] (user, 2026-12-31: "if we reparametrize well into the dip again rather than just the beginning -
+# optimizer may as well decide that it will bounce soon or that it is pointless to chase ... 3-7 days or so"): in the
+# event-driven chain a catch-up segment that no trigger or forced re-decision ended first is re-decided N days after its
+# switch (the cut; the switch the delay later) - on the regular objective if the scale is within the re-attach band
+# then, else on the detached objective on the side it is on - and a catch-up segment a re-check started, every M days
+# (default 30) while the pool stays detached
+RECHECK = [float(x) for x in os.environ["WF_RECHECK"].split(":")] if os.environ.get("WF_RECHECK") else None
 # WF_DELAY_FROM=YYYY-MM-DD:days (user, 2026-12-30: "1 day for decision instead of 7" - a manager account switches the
 # settings a day after the trigger, without a vote): for cuts from that date on, the cut-to-switch delay is `days`
 # (WF_INTERVENE's before it, so a replayed cached chain keeps its switches; the A ramp unchanged)
@@ -624,6 +635,7 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
     the segment in force, re-decide on the first trigger or when FORCE_S passes without a switch, carry the pool."""
     day = lambda x: datetime.fromtimestamp(x, timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
     seg_t0, seg_state, seg_cand, n, last_sw = t, state, cand, 0, t
+    by_rc = False  # the segment in force started by a re-check (WF_RECHECK)
     while True:
         days = monitor(f"{lab}-i{n}", seg_t0, TAPE_END, seg_cand, seg_state, a)
         hit = live_trigger(days, seg_t0, TAPE_END, side, lab) if (not side or REATT) else None
@@ -631,11 +643,26 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
         forced = None
         if t_force <= TAPE_END - INT_END_S and (hit is None or hit[0] > t_force):
             forced = next(((ts, g, f) for ts, g, f in days if ts == t_force), None)
-        if hit is None and forced is None:
+        rc = None
+        if RECHECK and side:
+            nd = (RECHECK[1] if len(RECHECK) > 1 else 30.0) if by_rc else RECHECK[0]
+            t_rc = seg_t0 + int(nd * 86400)
+            if t_rc <= TAPE_END - INT_END_S and (hit is None or hit[0] > t_rc) and (forced is None or forced[0] > t_rc):
+                rc = next(((ts, g, f) for ts, g, f in days if ts == t_rc), None)
+                if rc is not None:
+                    forced = None
+        if hit is None and forced is None and rc is None:
             break
         n += 1
         lab_m = f"{lab}-m{n}"
-        if forced is not None:
+        if rc is not None:
+            t_d, g, st_d = rc
+            back = abs(g) <= thresholds(t_d)[1]
+            obj, new_side = (REATT_OBJ, 0) if back else (MID_OBJ, 1 if g > 0 else -1)
+            t_s = t_d + delay_s(t_d)
+            log(f"{lab}: a re-check {nd:g} days into the catch-up, the scale {g:+.1%} off at the cut {day(t_d)}: re-deciding "
+                f"({lab_m}) on the {'regular' if back else 'detached'} objective, the switch on {day(t_s)}")
+        elif forced is not None:
             t_d, g, st_d = forced
             det = abs(g) >= thresholds(t_d)[0]
             obj, new_side = (MID_OBJ, 1 if g > 0 else -1) if det else (YIELD_OBJ, 0)
@@ -658,6 +685,7 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
         run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
                     mid={"cut": t_d, "t_end": t_s + FIT_S - INT_TAIL_S, "obj": obj, "side": new_side})
         seg_cand, _ = candidate(run_m)
+        by_rc = rc is not None and new_side != 0
         seg_t0, seg_state, side, last_sw = t_s, st_s, new_side, t_s
     log(f"{lab}: the real tape to {day(TAPE_END)} with {lab}-m{n}'s pick (from {day(seg_t0)}; {n} re-decisions since {day(t)})")
     real_half(lab, seg_t0, TAPE_END, None, "wf", seg_cand, seg_state, a)
