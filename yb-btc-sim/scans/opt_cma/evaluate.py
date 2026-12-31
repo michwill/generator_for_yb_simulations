@@ -112,7 +112,13 @@ def with_stop(cands: list[dict]) -> list[dict]:
     settings, 2: catch-up settings on that side) plus the vote's delay, at most max_days - and its fundamental growth
     over it (yb_stop_day / yb_stop_growth / yb_stop_kind; patches/harness-yb-stop-growth.patch, metrics only; needs
     the spec's "evaluator" built with it)."""
-    s = (GEN.get("wf") or {}).get("stop") if GEN.get("source") == "wf" else None
+    w = (GEN.get("wf") or {}) if GEN.get("source") == "wf" else {}
+    # the spec's "tail_days" (user, 2026-12-31: "at least one moment attached 3 months after the decision"): the tail
+    # metrics (yb_*_tail90_*: G90, T90) over the run's last tail_days instead of 90 - on a 91-day window, 30 gives days
+    # 61-91 (patches/harness-yb-tail-days.patch; needs the spec's "evaluator" built with it)
+    if w.get("tail_days"):
+        cands = [{**c, "pool.tail_days": float(w["tail_days"])} for c in cands]
+    s = w.get("stop")
     if not s:
         return cands
     keys = {"pool.stop_mode": float(s[0]), "pool.stop_side": float(s[1]), "pool.stop_delay_days": float(s[2]),

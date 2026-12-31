@@ -1066,3 +1066,14 @@ every 3 months - if F4 gets timing right. walkforward/f4_timing.py (results/f4-t
   7.1% (-gb189 2020 - Sep 2022). Working chains, catch-ups included, fail a month-3 check about 1 quarter in 12.
   User question (free level for a month-3 check): 1/6 on F4 is ~22-28% real for held settings (1.3-1.7x), looser than
   any working chain; 10% ~13-17%, 5% ~7-8%. Untested: no harness metric for a days 61-91 window yet.
+
+## Test -gw23 queued: 3-month windows, month-3 check (2026-12-31)
+
+User: "a test run ... with your proposed values, A floor, A=100k max, 3-month windows, event-driven, at least once in
+3 months recheck if nothing happened, 1 day for decision". patches/harness-yb-tail-days.patch: pool.tail_days, the tail
+metrics (T90 / G90) over the run's last N days (90 unless set); build-tail (BUILD_SUFFIX=-tail) identical to build-pain
+on all 39 metrics with it unset; with 30 on a 91-day window only the tail metrics change (-gj23's Jan 2024 pick held:
+G90 over days 61-91 0.276 log = 24% off, vs 0.001 over days 2-91). WF_TAIL_DAYS -> the wf spec's "tail_days" ->
+pool.tail_days (evaluate.with_stop). walkforward/launch_gw23.sh (code copy yb-dd5): WF_FIT_DAYS = WF_MID_FIT_DAYS = 91,
+WF_TAIL_DAYS=30, pg5b (free level 10%) / pg3d, WF_EVENT_FROM=2023-01, WF_FORCE_DAYS=91, 1-day switch, A floor,
+A <= 100k; queued after -gu23. The triggers unchanged (5% x 3 days off, 2% x 3 days back); 5% is the check's bar.

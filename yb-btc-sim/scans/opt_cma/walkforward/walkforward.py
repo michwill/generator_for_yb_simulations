@@ -271,6 +271,10 @@ FORCE_S = int(float(os.environ.get("WF_FORCE_DAYS", "182")) * 86400)
 # after each detachment trigger (+ the delay) the catch-up at these settings (A kept) until back within 2% (+ the
 # delay), then its settings again (harness-yb-pain.patch; WF_EVALUATOR built with it), e.g. 0.06:0.10:0.01
 PAIN = [float(x) for x in os.environ["WF_PAIN"].split(":")] if os.environ.get("WF_PAIN") else None
+# WF_TAIL_DAYS=N (user, 2026-12-31: 3-month windows with the check "at least one moment attached 3 months after the
+# decision"): every search's tail metrics (G90 / T90 in the objectives) over the window's last N days instead of 90 -
+# with WF_FIT_DAYS = WF_MID_FIT_DAYS = 91, N = 30 checks days 61-91 (evaluate.with_stop; harness-yb-tail-days.patch)
+TAILD = {"tail_days": float(os.environ["WF_TAIL_DAYS"])} if os.environ.get("WF_TAIL_DAYS") else {}
 # WF_DELAY_FROM=YYYY-MM-DD:days (user, 2026-12-30: "1 day for decision instead of 7" - a manager account switches the
 # settings a day after the trigger, without a vote): for cuts from that date on, the cut-to-switch delay is `days`
 # (WF_INTERVENE's before it, so a replayed cached chain keeps its switches; the A ramp unchanged)
@@ -454,11 +458,11 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     if mid is not None:
         h_end = t + MID_FIT_S if MID_FIT_S else mid["t_end"] + INT_TAIL_S
         wf = {"cut": mid["cut"], "T0": t, "H": (h_end - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP}
+              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TAILD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
-        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND, **STOP}
+        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND, **STOP, **TAILD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None:
@@ -468,7 +472,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     else:
         cut = t - VOTE_S
         wf = {"cut": cut, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP}
+              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TAILD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):

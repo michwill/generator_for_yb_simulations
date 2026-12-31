@@ -58,6 +58,9 @@
 #                                      kept) until back within 2% (+ delay), then the settings again (user 2026-12-30:
 #                                      "every detachment scored as if it was paying max rate + min rpf"); yb_pain_episodes
 #                                      / yb_pain_days; off by default
+#   patches/harness-yb-tail-days.patch  pool.tail_days: the tail metrics (yb_*_tail90_*: T90, G90) over the run's last
+#                                      tail_days instead of 90 (user 2026-12-31: on 91-day windows, 30 checks "attached
+#                                      at least once 3 months after the decision"); 90 unless set
 #                                      (hourly and at each fire); at 2x the quadratic's zero-value point is 9/16, where
 #                                      x0 switches root and a detached pool's LevAMM can be drained (user, 2026-12-20)
 # and three evaluators: report_lean (the live policy), rate_lean (policies/rate_lean.hpp, a research policy whose
@@ -124,6 +127,7 @@ patch -d "$src" -p1 -s < "$here/patches/harness-yb-gap-tail-min.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-detach-day.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-stop-growth.patch"
 patch -d "$src" -p1 -s < "$here/patches/harness-yb-pain.patch"
+patch -d "$src" -p1 -s < "$here/patches/harness-yb-tail-days.patch"
 build=""
 for pol in $POLICIES; do
   dir=$src/build/${pol/_/-}$BUILD_SUFFIX

@@ -1,0 +1,95 @@
+diff -ruN a/cpp/include/harness/event_loop.hpp b/cpp/include/harness/event_loop.hpp
+--- a/cpp/include/harness/event_loop.hpp	2026-12-30 09:36:09.725580660 +0000
++++ b/cpp/include/harness/event_loop.hpp	2026-12-31 13:26:56.038243092 +0000
+@@ -235,7 +235,10 @@
+     std::optional<YbLoopState<T>> yb;
+     if constexpr (EnableYb) {
+         yb.emplace();
+-        yb->trd.tail_start = result.t_end > 90ULL * 86400ULL ? result.t_end - 90ULL * 86400ULL : 0;  // the last 90 days
++        {  // the tail metrics over the run's last cfg.tail_days (90 unless set; harness-yb-tail-days.patch)
++            const uint64_t tail_s = static_cast<uint64_t>(cfg.tail_days * 86400.0);
++            yb->trd.tail_start = result.t_end > tail_s ? result.t_end - tail_s : 0;
++        }
+         yb->trd.st_mode = static_cast<int>(cfg.stop_mode);  // harness-yb-stop-growth.patch
+         yb->trd.st_side = cfg.stop_side;
+         yb->trd.st_delay = cfg.stop_delay_days;
+diff -ruN a/cpp/include/harness/run_config.hpp b/cpp/include/harness/run_config.hpp
+--- a/cpp/include/harness/run_config.hpp	2026-12-30 09:36:09.728580687 +0000
++++ b/cpp/include/harness/run_config.hpp	2026-12-31 13:26:56.038446835 +0000
+@@ -80,6 +80,8 @@
+     // the settings' life on each path (harness-yb-stop-growth.patch): the trigger mode (0 off, 1 regular, 2 catch-up),
+     // the catch-up's side (+1: the scale above the price), the vote's delay and the forced re-decision, in days
+     double stop_mode{0}, stop_side{0}, stop_delay_days{8}, stop_max_days{182};
++    // the window of the tail metrics (yb_*_tail90_*), the run's last tail_days (harness-yb-tail-days.patch)
++    double tail_days{90};
+     // max pain (harness-yb-pain.patch): the catch-up's donation rate (below 0: off), RPF and storm RPF, hold_up (below 0:
+     // kept)
+     double pain_donation_apy{-1}, pain_rpf{0.10}, pain_hold_up{-1};
+diff -ruN a/cpp/include/harness/runner.hpp b/cpp/include/harness/runner.hpp
+--- a/cpp/include/harness/runner.hpp	2026-12-30 09:36:09.731580713 +0000
++++ b/cpp/include/harness/runner.hpp	2026-12-31 13:26:56.038576551 +0000
+@@ -402,6 +402,7 @@
+         cfg_carry.stop_side = static_cast<double>(pool_init.stop_side);
+         cfg_carry.stop_delay_days = static_cast<double>(pool_init.stop_delay_days);
+         cfg_carry.stop_max_days = static_cast<double>(pool_init.stop_max_days);
++        cfg_carry.tail_days = static_cast<double>(pool_init.tail_days);  // harness-yb-tail-days.patch
+         cfg_carry.pain_donation_apy = static_cast<double>(pool_init.pain_donation_apy);  // harness-yb-pain.patch
+         cfg_carry.pain_rpf = static_cast<double>(pool_init.pain_rpf);
+         cfg_carry.pain_hold_up = static_cast<double>(pool_init.pain_hold_up);
+diff -ruN a/cpp/include/pools/pool_config_parse.hpp b/cpp/include/pools/pool_config_parse.hpp
+--- a/cpp/include/pools/pool_config_parse.hpp	2026-12-30 09:36:09.735580749 +0000
++++ b/cpp/include/pools/pool_config_parse.hpp	2026-12-31 13:26:56.040131844 +0000
+@@ -305,7 +305,7 @@
+             "reserve_refill", "hot_rpf", "hot_exit", "rpf_update_s", "reserve_seed", "detach_gap", "detach_rpf",
+             "hot_donation_apy", "trd_detach", "hold_gap", "hold_up", "hold_shape", "hold_ramp", "hold_ramp_down",
+             "hold_enable", "harvest_gap", "restore_gap", "harvest_period_s",
+-            "stop_mode", "stop_side", "stop_delay_days", "stop_max_days", "pain_donation_apy", "pain_rpf", "pain_hold_up"
++            "stop_mode", "stop_side", "stop_delay_days", "stop_max_days", "tail_days", "pain_donation_apy", "pain_rpf", "pain_hold_up"
+         },
+         "pool override"
+     );
+@@ -438,6 +438,8 @@
+     if (auto* v = pool.if_contains("stop_side")) out_pool.stop_side = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("stop_delay_days")) out_pool.stop_delay_days = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("stop_max_days")) out_pool.stop_max_days = parse_plain_real<T>(*v);
++    if (auto* v = pool.if_contains("tail_days")) out_pool.tail_days = parse_plain_real<T>(*v);
++    if (!(out_pool.tail_days > T(0))) throw std::runtime_error("tail_days must be > 0");
+     if (auto* v = pool.if_contains("pain_donation_apy")) out_pool.pain_donation_apy = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("pain_rpf")) out_pool.pain_rpf = parse_plain_real<T>(*v);
+     if (auto* v = pool.if_contains("pain_hold_up")) out_pool.pain_hold_up = parse_plain_real<T>(*v);
+@@ -561,6 +563,7 @@
+         PainDonationApy = 1ull << 57,
+         PainRpf = 1ull << 58,
+         PainHoldUp = 1ull << 59,
++        TailDays = 1ull << 60,
+     };
+     enum CostField : uint32_t {
+         ArbFeeBps = 1u << 0,
+@@ -645,6 +648,7 @@
+         if (pool_fields & StopSide) target_pool.stop_side = pool.stop_side;
+         if (pool_fields & StopDelayDays) target_pool.stop_delay_days = pool.stop_delay_days;
+         if (pool_fields & StopMaxDays) target_pool.stop_max_days = pool.stop_max_days;
++        if (pool_fields & TailDays) target_pool.tail_days = pool.tail_days;
+         if (pool_fields & PainDonationApy) target_pool.pain_donation_apy = pool.pain_donation_apy;
+         if (pool_fields & PainRpf) target_pool.pain_rpf = pool.pain_rpf;
+         if (pool_fields & PainHoldUp) target_pool.pain_hold_up = pool.pain_hold_up;
+@@ -747,6 +751,7 @@
+     if (has("stop_side")) out.pool_fields |= PoolOverride<T>::StopSide;
+     if (has("stop_delay_days")) out.pool_fields |= PoolOverride<T>::StopDelayDays;
+     if (has("stop_max_days")) out.pool_fields |= PoolOverride<T>::StopMaxDays;
++    if (has("tail_days")) out.pool_fields |= PoolOverride<T>::TailDays;
+     if (has("pain_donation_apy")) out.pool_fields |= PoolOverride<T>::PainDonationApy;
+     if (has("pain_rpf")) out.pool_fields |= PoolOverride<T>::PainRpf;
+     if (has("pain_hold_up")) out.pool_fields |= PoolOverride<T>::PainHoldUp;
+diff -ruN a/cpp/include/pools/pool_init.hpp b/cpp/include/pools/pool_init.hpp
+--- a/cpp/include/pools/pool_init.hpp	2026-12-30 09:36:09.737580766 +0000
++++ b/cpp/include/pools/pool_init.hpp	2026-12-31 13:26:56.038702440 +0000
+@@ -160,6 +160,8 @@
+     T stop_side{T(0)};
+     T stop_delay_days{T(8)};
+     T stop_max_days{T(182)};
++    // The window of the tail metrics (yb_*_tail90_*: the run's last tail_days; harness-yb-tail-days.patch).
++    T tail_days{T(90)};
+     // Max pain (harness-yb-pain.patch, with stop_mode 1): after each detachment on the path the catch-up at this donation
+     // rate (below 0: off), RPF and storm RPF, and hold_up (below 0: kept), until back on the price.
+     T pain_donation_apy{T(-1)};
