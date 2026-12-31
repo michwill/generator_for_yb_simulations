@@ -28,7 +28,7 @@ def val(w, t):
             return row(f) if f.exists() else None
     return None
 day = lambda s: int(datetime.fromisoformat(s).replace(tzinfo=timezone.utc).timestamp())
-chains = {"-gj23": H / "yb-dd4/scans/opt_cma/results/walkforward-gj23", "-gk23": H / "yb-dd4/scans/opt_cma/results/walkforward-gk23", "-gt23": H / "yb-dd4/scans/opt_cma/results/walkforward-gt23", "-gs189": H / "yb-btc-sim/scans/opt_cma/results/walkforward-gs189",
+chains = {"-gv23": H / "yb-dd4/scans/opt_cma/results/walkforward-gv23", "-gj23": H / "yb-dd4/scans/opt_cma/results/walkforward-gj23", "-gk23": H / "yb-dd4/scans/opt_cma/results/walkforward-gk23", "-gt23": H / "yb-dd4/scans/opt_cma/results/walkforward-gt23", "-gs189": H / "yb-btc-sim/scans/opt_cma/results/walkforward-gs189",
           "-ge23": H / "yb-dd2/scans/opt_cma/results/walkforward-ge23", "-gf23": H / "yb-dd/scans/opt_cma/results/walkforward-gf23"}
 t0, t1 = day("2023-01-02"), day("2024-06-30")
 print(f"{'chain':8s} | {'fund. Jul 23':>12s} {'Jan 24':>8s} {'Jun 30 24':>10s} | {'redeem Jun 30':>13s} | {'max gap':>8s} {'days 5%+ off':>12s} {'mean TRD':>9s} {'max TRD':>8s}")

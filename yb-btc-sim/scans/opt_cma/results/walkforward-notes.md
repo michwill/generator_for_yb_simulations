@@ -1153,3 +1153,19 @@ frozen as synth/f4_frozen/f4_v19_0.py (synont_v19_0.py verbatim, sha256 d6d07556
 Still off: early-2023 post-bear rallies (14-day rise at the 95-97th percentile on the Jan-Mar 2023 re-attachment cuts),
 2025 cuts too violent (vol 31%, 14-day rise 12%), 15% rallies over-forecast by ~20%, month 3 still under-forecast
 (1.2-1.5x) with little skill, further falls after a fall a little under-forecast (median 0.04 vs real 0.10).
+
+## Test -gv23 done: -gk23 with an hourly trigger and withdrawal (2026-12-31 23:52 UTC)
+
+Jan 2 2023 - Jun 30 2024 (fundamental / redemption; largest gap; days 5%+ off; mean / max TRD): -gv23 +4.21% / +10.66%;
+25.9%; 25.6%; 1.4% / 12.5% - third after -gf23 (+8.85 / +15.60) and -ge23 (+5.60 / +12.15); -gk23 (the same rules on
+the daily trigger) -3.21 / -22.04.
+- 2023: a false start in Feb (-0.23); March: its Feb 26 re-attachment followed the SVB dip down and the V-rebound left
+  it 22-26% behind (the trigger fired at 4.6% but the gap grew to 11% by the 1-day switch); the catch-up at the A floor
+  took to Jun 15 (-2.88). Q4 2023: the Oct 25 trigger withdrawn (back at the switch), followed the breakout within 1%;
+  Dec 5 jump caught at 3%, back in 8 days.
+- H1 2024 +3.8 points (-gf23 +4.8, -ge23 +3.6, -gs189 -4.9, -gj23 -2.9): the Jan 1 pick (A 99.6k, RPF 0.39 / 0.65)
+  followed the first leg ($42k -> $52k) within 0.7% earning +1.85%; the trigger fired at 3% on Feb 28 at the second
+  leg; the catch-up (A 99.99k, RPF 0.10 / 0.87, 5.95% donation) kept within 7.9% (Mar 14; -gf23 11.5%, -gs189 29%)
+  and earned +0.54% to Mar 16 (fees from the rally); re-attachment Mar 17 +1.34% to Jul 1; an Apr 19 trigger withdrawn.
+- The hourly trigger + withdrawal works when the pick in force follows (Q4 2023, 2024); it can't undo a pick that
+  follows a dip down into a V (March 2023).
