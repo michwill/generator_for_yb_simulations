@@ -49,7 +49,7 @@ def main() -> None:
     x = ap.parse_args()
     a = Namespace(hosts=x.hosts, procs=x.procs, workers=x.workers, local=False, gens=x.gens, search_ids=x.search_ids,
                   val_ids=x.val_ids)
-    mon = Path(x.chain) / f"mon-{x.seg}"
+    mon = Path(x.chain).resolve() / f"mon-{x.seg}"  # absolute: the blades run from another directory
     g = json.loads((mon / "gen.json").read_text())
     cand = g["candidates"][0]
     t0 = int(g["wf"]["T0"])
