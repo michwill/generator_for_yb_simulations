@@ -1120,3 +1120,14 @@ The day-5 re-check replays at the chains' own weight 2 (all three still chasing 
   (-gv23 Mar 19 2023: 6.00% vs 5.78%; -gk23 Nov 1 2023: 2.20% vs 1.57%; -gj23 Feb 21 2024: 5.98% vs 6.00%), back on the
   same day (Jun 14 2023; May 2 vs May 3 2024; -gk23 not by Dec 31 2023), fundamental within 0.5 points (-0.36, -0.13,
   +0.25 at the end). With weight 2 a re-check changes nothing; -gx23 tests it with weight 0.5.
+
+## F4 v18.9 after sharp moves (2026-12-31)
+
+walkforward/f4_bounce.py (results/f4-bounce-v18.9.txt): 44 cuts, the first day of every 15%+ move within 14 days
+2019-2026 (25 rallies, 19 falls), 200 continuations, 90 days. The return to the move's start level (within 5%) in 90
+days is about calibrated with skill (rallies F4 10.0 vs real 12 of 25, falls 12.7 vs 14 of 19; Brier skill +0.22 to
++0.30) - F4 is not blind to bounces; the three day-5 re-check cases had none, and F4 gave 15-28%. The shapes are too
+central: after falls V-recoveries above F4's 90th percentile in 21% of cuts (FTX Nov 2022, SVB Mar 2023, Jan 2024);
+after rallies bimodal - 20% held (give-back below F4's 10th: Jan / Mar / Oct 2023, Nov 2024) and several full
+reversals; the next 30 days' rise above F4's 90th in 32% of rallies. Added with the timing results as an addendum to
+the F4 agent's FORECAST_CALIBRATION.md (kit scripts forecast_timing.py / forecast_bounce.py, reproduce the cluster).
