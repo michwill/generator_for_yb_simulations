@@ -1022,3 +1022,16 @@ nearly all-or-nothing): lower daily thresholds barely move the trigger - 3% x 3 
 real tape with hourly snapshots; results/hourly-trigger-gs189.txt): 3% held 6 h fires 3.0 days earlier (median; 1.8 -
 8.7, earlier in all 33) at a 5.0% gap (median); 2% x 12 h 3.2 days at 3.6%; 5% x 6 h 2.1 days at 6.7%. False starts
 (episodes the daily rule never reaches) not counted yet; the daily 3% x 1 count suggests ~2-3x more re-decisions.
+
+## Test -gk23: -gf23 exactly with a 1-day switch (2026-12-31)
+
+walkforward/launch_gk23.sh. Jan 2 2023 - Jun 30 2024 (fundamental / redemption; largest gap; days 5%+ off; mean / max
+TRD): -gk23 -3.21% / -22.04%; 53.2%; 62.6%; 10.1% / 37.1% - vs -gf23 +8.85% / +15.60%; 21.8%; 18.2%; 0.8% / 9.5%.
+- H1 2023 better than -gf23 (earlier, lighter catch-ups: back by May 12 at -1.28% vs May 27 at -1.96%; fundamental
+  +2.93% vs +1.38% at Jun 30) but its May 13 re-attachment (A 99.4k, RPF 0.41 / 0.70, slow EMA 34 h, hot_k 3.4) lagged
+  the Jun 22 jump (-11% at the vote; triggers are blocked in a half-year's last 15 days) -> Jul 1 catch-up (6%
+  donation) back Jul 21 -> Jul 22 re-attachment A 99.7k, RPF 0.50 / 0.51 held Aug - Oct but lagged the Oct 23
+  breakout (-gf23's July pick, RPF 0.29 / 0.47, tracked Q4 within 1%) -> Oct 27 and Jan 2024 catch-ups at the A floor
+  never caught up (-25% Dec 31, -53% Mar 14 2024, -40% Jun 30).
+- Even with -gf23 through Oct 20 2023. The A-floor rule set's outcome hinges on whether the pick in force when a
+  runaway starts follows it: +15.6% or -22% redemption from the same start. Not the 1-day switch as such.
