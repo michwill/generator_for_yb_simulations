@@ -1012,3 +1012,13 @@ Jan 2 2023 - Jun 30 2024 (walkforward/chain_compare_23.py; same start for all fo
 - ~6 points went to the early-2023 ramp-downs (replay_seg.py), ~4.4 to the Feb-Mar 2024 one; the low-A stretches
   (6-22k) stayed attached through H2 2023 incl. Q4 but earned ~nothing. Lowest TRD, worst value: not for the full
   chain as is. The A-floor variants from -gs189's state (-gf23, -ge23) did best here - attached at ~100k when Q4 came.
+
+## Earlier triggers (2026-12-31)
+
+On -gs189's real daily gaps 2020-2026 (33 excursions reaching today's trigger, 5% at 3 daily snapshots; the gap is
+nearly all-or-nothing): lower daily thresholds barely move the trigger - 3% x 3 snapshots fires the same day in 20 of
+33 (mean 0.5 days earlier, gap then 8.6% vs 8.3%), 2% x 3 a day earlier (7.7%); one snapshot at 5% ~2 days earlier
+(6.3%, excursions firing 7.6 / yr vs 4.7). Hourly (walkforward/hourly_trigger.py: the settings in force re-run on the
+real tape with hourly snapshots; results/hourly-trigger-gs189.txt): 3% held 6 h fires 3.0 days earlier (median; 1.8 -
+8.7, earlier in all 33) at a 5.0% gap (median); 2% x 12 h 3.2 days at 3.6%; 5% x 6 h 2.1 days at 6.7%. False starts
+(episodes the daily rule never reaches) not counted yet; the daily 3% x 1 count suggests ~2-3x more re-decisions.
