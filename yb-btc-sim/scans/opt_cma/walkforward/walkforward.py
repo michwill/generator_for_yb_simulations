@@ -167,6 +167,20 @@ INT_FROM = os.environ.get("WF_INTERVENE_FROM", "")
 # re-decide again with the regular objective (WF_OBJECTIVE) from that attached state, the same delay and ramp; then
 # watch for detachment again. Each counts towards WF_INTERVENE's `max`. Off unless set.
 REATT = float(os.environ.get("WF_REATTACH", "0") or 0)
+# WF_GAPS_FROM=YYYY-MM-DD:gap:reatt (user, 2026-12-31: a trigger "close to flat 3% or even 2: much easier to catch -
+# almost quadratic when the gap is small - but the number of triggers is only marginally larger"): from that date the
+# triggers use these thresholds (detach and flip at gap, re-attach within reatt; keep reatt below gap), before it
+# WF_INTERVENE's and WF_REATTACH's (a replayed cached chain keeps its triggers)
+GAPS_FROM = os.environ.get("WF_GAPS_FROM", "")
+
+
+def thresholds(ts: int) -> tuple[float, float]:
+    """(the detach / flip gap, the re-attach band) in force at ts."""
+    if GAPS_FROM:
+        f, g, r = GAPS_FROM.split(":")
+        if ts >= int(datetime.fromisoformat(f).replace(tzinfo=timezone.utc).timestamp()):
+            return float(g), float(r)
+    return INT_GAP, REATT
 # no trigger in a segment's first INT_START_S (its A ramp; WF_INT_START_DAYS, default the A ramp's length, at least 3 days)
 INT_START_S = int(float(os.environ.get("WF_INT_START_DAYS", str(max(A_RAMP_S / 86400, 3)))) * 86400)
 INT_END_S, INT_TAIL_S = 15 * 86400, 90 * 86400
@@ -517,10 +531,11 @@ def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, side: int 
         if ts > t_end - INT_END_S:
             return None
         sg = 1 if gap > 0 else -1
+        g_thr, r_thr = thresholds(ts)
         if side == 0:
-            cond = {"detach": abs(gap) >= INT_GAP}
+            cond = {"detach": abs(gap) >= g_thr}
         else:
-            cond = {"attach": abs(gap) <= REATT, "flip": side * gap <= -INT_GAP}
+            cond = {"attach": abs(gap) <= r_thr, "flip": side * gap <= -g_thr}
         for k in run:
             run[k] = run[k] + 1 if cond.get(k) else 0
             if run[k] >= INT_DAYS:
@@ -546,7 +561,7 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
         lab_m = f"{lab}-m{n}"
         if forced is not None:
             t_d, g, st_d = forced
-            det = abs(g) >= INT_GAP
+            det = abs(g) >= thresholds(t_d)[0]
             obj, new_side = (MID_OBJ, 1 if g > 0 else -1) if det else (YIELD_OBJ, 0)
             t_s = t_d + delay_s(t_d)
             log(f"{lab}: no switch for {FORCE_S // 86400} days by {day(t_s)}, the scale {g:+.1%} off at the cut {day(t_d)}: "
@@ -556,10 +571,10 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
             t_s = t_d + delay_s(t_d)
             obj, new_side = (REATT_OBJ, 0) if kind == "attach" else (MID_OBJ, sg)
             if kind == "attach":
-                log(f"{lab}: the scale within {REATT:.0%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
+                log(f"{lab}: the scale within {thresholds(t_d)[1]:.1%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
                     f"re-deciding on the regular objective ({lab_m}), the switch on {day(t_s)}")
             else:
-                log(f"{lab}: the scale {INT_GAP:.0%}+ {'above' if sg > 0 else 'below'} the price {INT_DAYS} days in a row by "
+                log(f"{lab}: the scale {thresholds(t_d)[0]:.0%}+ {'above' if sg > 0 else 'below'} the price {INT_DAYS} days in a row by "
                     f"{day(t_d)}{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding "
                     f"({lab_m}), the switch on {day(t_s)}")
         delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
@@ -597,7 +612,7 @@ def main() -> None:
         if DET_OBJ and INTERVENE and vote_state is not None:
             h = json.loads(Path(vote_state).read_text())["historical_state"]
             g = float(h["price_scale"]) / float(h["last_prices"]) - 1.0
-            if abs(g) >= INT_GAP:
+            if abs(g) >= thresholds(t)[0]:
                 obj = MID_OBJ
                 side0 = (1 if g > 0 else -1) if DET_SIDE and REATT and (not DET_SIDE_FROM or lab >= DET_SIDE_FROM) else 0
                 log(f"{lab}: the real scale {g:+.1%} off the price at the vote: the detached objective"
@@ -631,10 +646,10 @@ def main() -> None:
             lab_m = f"{lab}-m{nint + 1}"
             where = "above" if sg > 0 else "below"
             if kind == "attach":
-                log(f"{lab}: the scale within {REATT:.0%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
+                log(f"{lab}: the scale within {thresholds(t_d)[1]:.1%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
                     f"re-deciding on the regular objective ({lab_m}), the switch on {day(t_s)}")
             else:
-                log(f"{lab}: the scale {INT_GAP:.0%}+ {where} the price {INT_DAYS} days in a row by {day(t_d)}"
+                log(f"{lab}: the scale {thresholds(t_d)[0]:.0%}+ {where} the price {INT_DAYS} days in a row by {day(t_d)}"
                     f"{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding ({lab_m}), "
                     f"the switch on {day(t_s)}")
             delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
