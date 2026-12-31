@@ -242,6 +242,17 @@ def thresholds(ts: int) -> tuple[float, float]:
     return INT_GAP, REATT
 # no trigger in a segment's first INT_START_S (its A ramp; WF_INT_START_DAYS, default the A ramp's length, at least 3 days)
 INT_START_S = int(float(os.environ.get("WF_INT_START_DAYS", str(max(A_RAMP_S / 86400, 3)))) * 86400)
+# WF_INT_START_FROM=YYYY-MM-DD:days (user, 2026-12-31: a 3-day A ramp): segments starting from that date have this
+# blackout instead (a replayed cached chain keeps its own)
+INT_START_FROM = os.environ.get("WF_INT_START_FROM", "")
+
+
+def int_start(t0: int) -> int:
+    if INT_START_FROM:
+        f, dd = INT_START_FROM.split(":")
+        if t0 >= int(datetime.fromisoformat(f).replace(tzinfo=timezone.utc).timestamp()):
+            return int(float(dd) * 86400)
+    return INT_START_S
 INT_END_S, INT_TAIL_S = 15 * 86400, 90 * 86400
 # WF_MID_FIT_DAYS (user, 2026-12-28: "in early starts lookahead is 9 months but later they are smaller ... they should be
 # always 9 month lookaheads"): a re-decision's windows run this many days from its switch (e.g. 273, as the regular
@@ -587,7 +598,7 @@ def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, side: int 
     (time, snapshot, kind, the side of the gap then)."""
     run = {"detach": 0, "attach": 0, "flip": 0}
     for ts, gap, f in days:
-        if ts < t0 + INT_START_S or ts <= after:
+        if ts < t0 + int_start(t0) or ts <= after:
             continue
         if ts > t_end - INT_END_S:
             return None
