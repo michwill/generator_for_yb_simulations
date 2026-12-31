@@ -1131,3 +1131,25 @@ central: after falls V-recoveries above F4's 90th percentile in 21% of cuts (FTX
 after rallies bimodal - 20% held (give-back below F4's 10th: Jan / Mar / Oct 2023, Nov 2024) and several full
 reversals; the next 30 days' rise above F4's 90th in 32% of rallies. Added with the timing results as an addendum to
 the F4 agent's FORECAST_CALIBRATION.md (kit scripts forecast_timing.py / forecast_bounce.py, reproduce the cluster).
+
+## F4 v19.0 checked (2026-12-31)
+
+The F4 agent's v19.0 (container repo ea131fe, "calibrate walk-forward timing/kurtosis/bounce & 1.5-1.9x speedup")
+frozen as synth/f4_frozen/f4_v19_0.py (synont_v19_0.py verbatim, sha256 d6d07556...). Our checks, same cuts as v18.9
+(results/f4-calib-v19.0-monthly.txt, -reattach90.txt, f4-timing-v19.0.txt, f4-bounce-v19.0.txt):
+| | v18.9 | v19.0 |
+|---|---|---|
+| vol, mean percentile (>90th) | 63% (14%) | 53% (6%) |
+| kurtosis, F4 median (real 2.98) | 4.73 | 3.84 |
+| real / F4 counts: 5% days, 3-day 10% rises / falls | 1.14, 1.18, 1.24 | 1.00, 1.04, 1.09 |
+| timing real / F4 by quarter, 3-day-EMA trigger | 1.19 / 1.08 / 1.07 | 1.03 / 0.98 / 0.99 |
+| timing, 15% falls / 5% days | 1.22-1.13 / 1.19-1.11 | 1.04-1.03 / 1.00-1.01 |
+| timing, 15% rises | 0.98 / 0.87 / 0.88 | 0.84 / 0.80 / 0.82 (over-forecast, first one too early: median 24 vs real 38 days) |
+| not attached in month 3, F4 vs real of 87 (st07 / st15) | 30.6 / 17.8 vs 41 / 31 | 33.2 / 20.7 vs 41 / 31; skill +0.05 / +0.02 |
+| months 6-9 (st07 / st15) | 42.2 / 24.2 vs 38 / 22 | 43.2 / 25.8 vs 38 / 22 |
+| after rallies: give-back below F4's 10th / follow-through above 90th | 20% / 32% | 8% / 4% |
+| after falls: give-back above F4's 90th | 21% | 5% |
+| back to the start level in 90 days, rallies / falls | 10.0 vs 12 / 12.7 vs 14 | 9.4 vs 12 / 14.4 vs 14 |
+Still off: early-2023 post-bear rallies (14-day rise at the 95-97th percentile on the Jan-Mar 2023 re-attachment cuts),
+2025 cuts too violent (vol 31%, 14-day rise 12%), 15% rallies over-forecast by ~20%, month 3 still under-forecast
+(1.2-1.5x) with little skill, further falls after a fall a little under-forecast (median 0.04 vs real 0.10).
