@@ -174,6 +174,35 @@ REATT = float(os.environ.get("WF_REATTACH", "0") or 0)
 GAPS_FROM = os.environ.get("WF_GAPS_FROM", "")
 
 
+# WF_HOURLY_FROM=YYYY-MM-DD:gap:hours:reatt:reatt_hours (user, 2026-12-31: "hourly 3% x 6h" - on -gs189's real tape it
+# fires 3.0 days earlier than 5% x 3 daily snapshots, at a 5.0% gap instead of 8.3%, and 2.1x as often): segments
+# starting from that date are monitored hourly; detach / flip once the scale is `gap`+ off at `hours` hourly snapshots
+# in a row, re-attach once within `reatt` at `reatt_hours` in a row; the cut at that hour, the switch delay_s after it
+HOURLY_FROM = os.environ.get("WF_HOURLY_FROM", "")
+
+
+def rule(t0: int, ts: int | None = None) -> tuple[float, int, float, int, int]:
+    """The trigger rule of a segment starting at t0, at time ts: (detach / flip gap, snapshots in a row, re-attach band,
+    snapshots in a row, the snapshot step in seconds)."""
+    if HOURLY_FROM:
+        f, gp, h, r, rh = HOURLY_FROM.split(":")
+        if t0 >= int(datetime.fromisoformat(f).replace(tzinfo=timezone.utc).timestamp()):
+            return float(gp), int(h), float(r), int(rh), 3600
+    g, r = thresholds(t0 if ts is None else ts)
+    return g, INT_DAYS, r, INT_DAYS, 86400
+
+
+def in_a_row(t0: int, attach: bool) -> str:
+    g, n, r, nr, step = rule(t0)
+    k = nr if attach else n
+    return f"{k} {'hours' if step == 3600 else 'days'} in a row"
+
+
+def when(t: int) -> str:
+    d = datetime.fromtimestamp(t, timezone.utc)
+    return d.strftime("%Y-%m-%d") if t % 86400 == 0 else d.strftime("%Y-%m-%d %H:00")
+
+
 def thresholds(ts: int) -> tuple[float, float]:
     """(the detach / flip gap, the re-attach band) in force at ts."""
     if GAPS_FROM:
@@ -502,7 +531,8 @@ def delay_run(tag: str, t_cut: int, t_dec: int, cand: dict, state: Path, a) -> N
 def monitor(tag: str, t0: int, t_end: int, cand: dict, state: Path | None, a) -> list[tuple[int, float, Path]]:
     """The real tape from t0 to t_end with these settings and a state snapshot at every day boundary: (time, the
     scale's gap price_scale / price - 1 (signed: > 0 the scale above the price), the snapshot) per day."""
-    days = list(range(t0 + 86400, t_end, 86400))
+    step = rule(t0)[4]  # hourly snapshots for segments under WF_HOURLY_FROM
+    days = list(range(t0 + step, t_end, step))
     wf = {"T0": t0, "H": (t_end - t0) // 3600, "dump_ts": days, "dump_dir": str(OUT / f"mon-{tag}" / "dumps"),
           "a_ramp_s": A_RAMP_S, **COND}
     if state is not None:
@@ -531,14 +561,14 @@ def trigger(days: list[tuple[int, float, Path]], t0: int, t_end: int, side: int 
         if ts > t_end - INT_END_S:
             return None
         sg = 1 if gap > 0 else -1
-        g_thr, r_thr = thresholds(ts)
+        g_thr, need, r_thr, need_r, _ = rule(t0, ts)
         if side == 0:
             cond = {"detach": abs(gap) >= g_thr}
         else:
             cond = {"attach": abs(gap) <= r_thr, "flip": side * gap <= -g_thr}
         for k in run:
             run[k] = run[k] + 1 if cond.get(k) else 0
-            if run[k] >= INT_DAYS:
+            if run[k] >= (need_r if k == "attach" else need):
                 return ts, f, k, sg
     return None
 
@@ -571,11 +601,11 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
             t_s = t_d + delay_s(t_d)
             obj, new_side = (REATT_OBJ, 0) if kind == "attach" else (MID_OBJ, sg)
             if kind == "attach":
-                log(f"{lab}: the scale within {thresholds(t_d)[1]:.1%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
+                log(f"{lab}: the scale within {rule(seg_t0, t_d)[2]:.1%} of the price {in_a_row(seg_t0, True)} by {when(t_d)}: "
                     f"re-deciding on the regular objective ({lab_m}), the switch on {day(t_s)}")
             else:
-                log(f"{lab}: the scale {thresholds(t_d)[0]:.0%}+ {'above' if sg > 0 else 'below'} the price {INT_DAYS} days in a row by "
-                    f"{day(t_d)}{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding "
+                log(f"{lab}: the scale {rule(seg_t0, t_d)[0]:.0%}+ {'above' if sg > 0 else 'below'} the price {in_a_row(seg_t0, False)} by "
+                    f"{when(t_d)}{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding "
                     f"({lab_m}), the switch on {day(t_s)}")
         delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
         st_s, _ = real_half(f"{lab}-s{n - 1}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
@@ -646,10 +676,10 @@ def main() -> None:
             lab_m = f"{lab}-m{nint + 1}"
             where = "above" if sg > 0 else "below"
             if kind == "attach":
-                log(f"{lab}: the scale within {thresholds(t_d)[1]:.1%} of the price {INT_DAYS} days in a row by {day(t_d)}: "
+                log(f"{lab}: the scale within {rule(seg_t0, t_d)[2]:.1%} of the price {in_a_row(seg_t0, True)} by {when(t_d)}: "
                     f"re-deciding on the regular objective ({lab_m}), the switch on {day(t_s)}")
             else:
-                log(f"{lab}: the scale {thresholds(t_d)[0]:.0%}+ {where} the price {INT_DAYS} days in a row by {day(t_d)}"
+                log(f"{lab}: the scale {rule(seg_t0, t_d)[0]:.0%}+ {where} the price {in_a_row(seg_t0, False)} by {when(t_d)}"
                     f"{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding ({lab_m}), "
                     f"the switch on {day(t_s)}")
             delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
