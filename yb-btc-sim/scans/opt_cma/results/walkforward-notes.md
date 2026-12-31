@@ -1035,3 +1035,22 @@ TRD): -gk23 -3.21% / -22.04%; 53.2%; 62.6%; 10.1% / 37.1% - vs -gf23 +8.85% / +1
   never caught up (-25% Dec 31, -53% Mar 14 2024, -40% Jun 30).
 - Even with -gf23 through Oct 20 2023. The A-floor rule set's outcome hinges on whether the pick in force when a
   runaway starts follows it: +15.6% or -22% redemption from the same start. Not the 1-day switch as such.
+
+## F4 v18.9 event timing; is "attached at least once in month 3" forecastable? (2026-12-31)
+
+User idea: an attached-decision check "at least one moment attached 3 months after the decision" with forced re-scans
+every 3 months - if F4 gets timing right. walkforward/f4_timing.py (results/f4-timing-v18.9.txt), 87 monthly cuts
+2019-01 - 2026-03, 200 continuations each, prices only; "st07" / "st15" a pool-like sticky scale (follows at most
+0.7% / 1.5% a day while within 5%, creeps 0.1% / 0.2% a day once off; st07 reproduces -gj23's held Jan 2024 pick:
+-35% mid-March, back mid-September 2024).
+- F4 spreads events over the whole window, not late: event counts by quarter within ~10% of each other. But its first
+  quarter is ~10% calmer than reality relative to later ones (real / F4: 3-day-EMA triggers 1.19 / 1.08 / 1.07, 15%
+  falls in 14 days 1.22 / 1.18 / 1.13, 5% days 1.19 / 1.13 / 1.11; 15% rises 0.98 / 0.87 / 0.88), and the first
+  fall / fast move comes later in F4 (medians: 3-day-EMA trigger 40 vs real 31 days, 15% fall 59 vs 37; real first
+  events below F4's 10th percentile in 14-20% of cuts, above the 90th in 2-6%). Rallies' timing fine (38 vs 32).
+- Not attached in month 3 (days 61-91): F4 under-predicts it - st07 30.6 expected vs 41 real of 87 cuts, st15 17.8 vs
+  31 - and has no skill telling the cuts apart (Brier skill -0.02 / -0.04); its low forecasts miss most (F4 7-19% ->
+  real 24-41%). Months 6-9 (days 183-273, G90's window): calibrated (st07 42.2 vs 38, st15 24.2 vs 22) with skill
+  +0.16 / +0.19. Worst in the post-bear recoveries (2023 cuts: F4 18% vs real 50% off in month 3; 2021 46% vs 75%).
+- So a month-3 check on F4 as is would be lenient (real failures 1.3-1.7x F4's) and noisy; months 6-9 is the window
+  F4 forecasts. Cuts overlap (a real event sits in 3 cuts' windows): ~30 independent cuts.
