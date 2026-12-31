@@ -1077,3 +1077,15 @@ G90 over days 61-91 0.276 log = 24% off, vs 0.001 over days 2-91). WF_TAIL_DAYS 
 pool.tail_days (evaluate.with_stop). walkforward/launch_gw23.sh (code copy yb-dd5): WF_FIT_DAYS = WF_MID_FIT_DAYS = 91,
 WF_TAIL_DAYS=30, pg5b (free level 10%) / pg3d, WF_EVENT_FROM=2023-01, WF_FORCE_DAYS=91, 1-day switch, A floor,
 A <= 100k; queued after -gu23. The triggers unchanged (5% x 3 days off, 2% x 3 days back); 5% is the check's bar.
+
+## Test -gj23 done: -gk23 with A <= 60k (2026-12-31 13:04 UTC)
+
+Jan 2 2023 - Jun 30 2024 (fundamental / redemption; largest gap; days 5%+ off; mean / max TRD): -gj23 -1.22% /
++5.26%; 32.8%; 23.3%; 1.3% / 15.5% - between -gs189 (-2.82% / +3.19%) and -ge23 (+5.60% / +12.15%); -gf23 +8.85% /
++15.60%, -gk23 -3.21% / -22.04%.
+- 2023: followed the Mar 2023 rally (A 57k catch-up) and the whole Q4 2023 rally (Sep 18 pick A 59k, RPF 0.37 / 0.80,
+  trend gate 0.0015) that stranded -gk23; Dec 31 2023 +1.65% / +8.31%, earning ~2 points less than the 100k chains.
+- H1 2024: the Jan 1 pick (A 56.6k, RPF 0.28 / 0.70, trend gate 0.0068, EMAs 13.8 h / 65.6 h) lagged the Feb rally
+  (F4 expected it: run-up 42nd percentile; the objective accepted lagging on 9.3% of paths under the 1/6 free level);
+  Feb 16 catch-up (A 59.5k floor-capped, RPF 0.10, 6% donation) still 32.8% behind Mar 14, back by May 5 on the
+  pullback; May 6 re-attachment A 52.4k, RPF 0.49 / 0.75, +0.4% at Jun 30. H1 2024 cost ~2.9 points of fundamental.
