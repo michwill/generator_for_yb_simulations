@@ -1089,3 +1089,19 @@ Jan 2 2023 - Jun 30 2024 (fundamental / redemption; largest gap; days 5%+ off; m
   (F4 expected it: run-up 42nd percentile; the objective accepted lagging on 9.3% of paths under the 1/6 free level);
   Feb 16 catch-up (A 59.5k floor-capped, RPF 0.10, 6% donation) still 32.8% behind Mar 14, back by May 5 on the
   pullback; May 6 re-attachment A 52.4k, RPF 0.49 / 0.75, +0.4% at Jun 30. H1 2024 cost ~2.9 points of fundamental.
+
+## Catch-ups re-scored: TRD-adjusted yield vs the re-peg weight (2026-12-31)
+
+walkforward/rerank_catchup.py (results/rerank-catchup-23.txt): 9 catch-ups (-gk23 Jul 1 / Oct 27 / Mar 22 2023, -gv23 Mar 14
+/ Jul 1 2023, -gj23 Jul 1 2023 / Feb 16 2024, -gf23 Mar 20 / Apr 6 2023); the finalists, live and the search's best per
+donation band on 2000 pick paths; V(k, lam) = V - k x mean TRD + (2 - lam) x P(not back within 3% in months 6-9).
+- The TRD weight barely moves the picks: on F4 chasing lowers the mean TRD (chase ~2-3%, fee route ~5-7%), so k pushes,
+  if anything, toward chasing. The re-peg weight lam is what decides: at lam 0.5 (k 0) 8 of 9 pick less donation.
+- Real tape, chain pick vs the lam 0.5 pick (back within 2% day; fundamental value change at day 120):
+  -gk23 Jul 1 23: 6.0% d20 -1.34% vs 0.1% d35 +0.38%;  -gj23 Jul 1 23: 5.8% d19 -1.41% vs 0.6% d26 -0.52%;
+  -gk23 Mar 22 23: 3.8% d51 -1.85% vs 1.6% d52 -1.69%;  -gf23 Mar 20 23: 1.7% d80 -0.69% vs 0.5% d85 +1.02%;
+  -gf23 Apr 6 23: 6.0% d51 -3.15% vs 3.7% d59 -2.51%;  -gv23 Jul 1 23: both ~0% d26;  -gk23 Oct 27 23: same pick, not
+  back by d150 (A floor); deep gaps: -gv23 Mar 14 23: 5.8% d95 -3.31% vs 1.1% not back by d150 -0.35% (mean gap 19% vs
+  13%); -gj23 Feb 16 24: 6.0% d79 -3.68% vs 0.5% not back +0.44% (mean gap 24% vs 14%).
+  Fundamental at day 120 better in 8 of 8 differing cases (+0.1 to +4.1, ~+12 points summed); back 0-15 days later in
+  the moderate gaps, not back at all in the two deep ones.

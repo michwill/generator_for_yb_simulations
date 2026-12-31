@@ -1,0 +1,160 @@
+== wf-gk23-fit-2023-07 (2000 pick paths; real tape from mon-2023-07-i0)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g42c8                              A  99.5k don 5.99% RPF 0.10/0.67 fee 101bp   |   -53.9%  -1.6%    3.26%    15.6% | 
+g57c8                              A  99.5k don 6.00% RPF 0.11/0.62 fee  73bp   |   -54.3%  -1.3%    3.41%    15.7% | 
+g48c5                              A  99.5k don 6.00% RPF 0.11/0.57 fee  76bp   |   -54.9%  -1.8%    3.33%    15.9% | 
+g55c12 (chain pick)                A  99.4k don 5.99% RPF 0.10/0.65 fee  77bp   |   -52.7%  -1.4%    3.27%    15.3% | (0,2) (1,2) (1,1) (2,2) (2,1)
+g41c10                             A  99.6k don 5.99% RPF 0.10/0.69 fee 103bp   |   -54.2%  -1.8%    3.22%    15.5% | 
+g57c12                             A  99.4k don 5.98% RPF 0.11/0.64 fee  77bp   |   -54.2%  -1.3%    3.36%    15.7% | 
+live                               A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   -68.8%   2.0%    5.33%    31.9% | 
+g3c12 (band 0.0-0%)                A  99.7k don 0.12% RPF 0.15/0.16 fee  36bp   |   -77.4%   1.4%    6.87%    35.3% | (0,0.5)
+g4c11 (band 0.5-2%)                A  99.7k don 1.66% RPF 0.12/0.28 fee  71bp   |   -62.7%  -1.5%    5.15%    25.4% | (0,1) (1,0.5) (2,0.5)
+g26c9 (band 2.0-4%)                A  99.5k don 3.81% RPF 0.15/0.94 fee  94bp   |   -65.7%   1.2%    4.88%    23.0% | 
+g43c13 (band 4.0-6%)               A  99.6k don 5.93% RPF 0.12/0.68 fee  76bp   |   -54.1%  -1.1%    3.42%    15.8% | 
+  real tape from mon-2023-07-i0's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g55c12 (chain pick)                back         day 20 |  -1.63%  -2.08%  -1.34% |   1.4%
+  g3c12 (band 0.0-0%)                back         day 35 |  -0.04%  -0.03%  +0.38% |   2.1%
+  g4c11 (band 0.5-2%)                back         day 29 |  -0.60%  -0.60%  -1.49% |   1.8%
+
+== wf-gv23-fit-2023-07 (2000 pick paths; real tape from mon-2023-07-i0)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g67c8 (chain pick)                 A  99.6k don 0.00% RPF 0.11/0.11 fee  68bp   |   -54.4%   1.1%    5.29%    25.1% | 
+g76c13                             A  99.6k don 0.00% RPF 0.10/0.11 fee  75bp   |   -53.6%   1.1%    5.26%    24.7% | (0,1) (0,0.5) (1,1) (1,0.5) (2,1) (2,0.5)
+g51c14                             A  99.6k don 0.10% RPF 0.10/0.11 fee  60bp   |   -53.5%   1.0%    5.21%    24.4% | (0,2) (1,2) (2,2)
+g63c10                             A  99.6k don 0.00% RPF 0.10/0.11 fee  77bp   |   -53.8%   1.1%    5.26%    24.8% | 
+g62c11                             A  99.6k don 0.05% RPF 0.10/0.11 fee  71bp   |   -54.0%   1.2%    5.24%    24.8% | 
+g62c12                             A  99.6k don 0.04% RPF 0.10/0.10 fee  78bp   |   -54.7%   1.0%    5.27%    25.1% | 
+live                               A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   -64.0%   2.2%    4.96%    29.9% | 
+g55c13 (band 0.0-0%)               A  99.6k don 0.00% RPF 0.10/0.11 fee  92bp   |   -54.4%   1.2%    5.25%    25.0% | 
+g51c13 (band 0.5-2%)               A  99.6k don 1.16% RPF 0.10/0.10 fee 105bp   |   -55.7%   0.2%    4.85%    22.7% | 
+g12c4 (band 2.0-4%)                A  99.6k don 2.15% RPF 0.13/0.46 fee  39bp   |   -60.1%   0.6%    4.90%    23.5% | 
+g10c2 (band 4.0-6%)                A  99.7k don 4.76% RPF 0.13/0.45 fee 104bp   |   -61.4%  -2.3%    3.64%    18.6% | 
+  real tape from mon-2023-07-i0's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g67c8 (chain pick)                 back         day 26 |  -0.19%  -0.27%  -0.19% |   1.8%
+  g76c13                             back         day 26 |  -0.19%  -0.36%  -0.05% |   1.7%
+  g51c14                             back         day 26 |  -0.19%  -0.32%  -0.20% |   1.6%
+
+== wf-gk23-fit-2023-07-m2 (2000 pick paths; real tape from mon-2023-07-i2)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g69c12 (chain pick)                A  99.7k don 1.57% RPF 0.10/0.10 fee  54bp   |   -74.2%  -0.9%    6.75%    30.5% | (0,2) (0,1) (0,0.5) (1,2) (1,1) (1,0.5) (2,2) (2,1) (2,0.5)
+g59c9                              A  99.7k don 1.65% RPF 0.10/0.10 fee  53bp   |   -75.1%  -0.8%    6.77%    30.5% | 
+g62c10                             A  99.7k don 1.76% RPF 0.10/0.10 fee  58bp   |   -75.0%  -1.0%    6.73%    30.5% | 
+g39c7                              A  99.7k don 1.73% RPF 0.10/0.11 fee  50bp   |   -74.9%  -1.0%    6.71%    30.5% | 
+g42c12                             A  99.7k don 1.69% RPF 0.10/0.10 fee  50bp   |   -75.5%  -1.0%    6.74%    30.8% | 
+g39c9                              A  99.7k don 1.47% RPF 0.10/0.10 fee  54bp   |   -75.0%  -0.8%    6.82%    30.9% | 
+live                               A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   -83.8%   2.1%    6.73%    39.6% | 
+g5c4 (band 0.0-0%)                 A  99.8k don 0.33% RPF 0.10/0.23 fee  56bp   |   -84.8%   0.6%    7.94%    37.1% | 
+g45c5 (band 0.5-2%)                A  99.7k don 1.57% RPF 0.10/0.10 fee  53bp   |   -74.8%  -1.2%    6.77%    30.6% | 
+g55c12 (band 2.0-4%)               A  99.7k don 2.10% RPF 0.10/0.10 fee  47bp   |   -74.8%  -1.3%    6.60%    29.7% | 
+g23c13 (band 4.0-6%)               A  99.7k don 4.17% RPF 0.10/0.10 fee  50bp   |   -78.8%  -2.9%    5.85%    26.1% | 
+  real tape from mon-2023-07-i2's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g69c12 (chain pick)                back not by day 150 |     n/a  +0.07%  -0.39% |  23.8%
+
+== wf-gv23-fit-2023-01-m4 (2000 pick paths; real tape from mon-2023-01-i4)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g33c8 (chain pick)                 A  99.1k don 5.78% RPF 0.13/0.13 fee  63bp   |   -49.6%  -2.4%    2.82%    14.5% | 
+g39c0                              A  99.1k don 5.94% RPF 0.10/0.10 fee  46bp   |   -48.6%  -2.8%    2.77%    13.8% | (0,2) (1,2) (2,2) (2,1)
+g48c11                             A  99.2k don 1.53% RPF 0.10/0.11 fee  54bp   |   -54.4%  -0.4%    4.31%    21.5% | 
+g45c9                              A  99.1k don 3.52% RPF 0.11/0.15 fee  48bp   |   -53.7%  -2.2%    3.35%    16.5% | 
+g43c5                              A  99.1k don 1.09% RPF 0.10/0.14 fee  54bp   |   -54.6%  -0.4%    4.58%    22.6% | (0,1) (0,0.5) (1,1) (1,0.5) (2,0.5)
+g46c15                             A  99.1k don 3.48% RPF 0.10/0.11 fee  67bp   |   -51.5%  -1.3%    3.30%    16.5% | 
+live                               A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   -68.9%   2.4%    5.24%    33.2% | 
+g44c13 (band 0.0-0%)               A  99.3k don 0.38% RPF 0.10/0.11 fee  63bp   |   -63.9%   0.4%    5.40%    27.4% | 
+g47c3 (band 0.5-2%)                A  99.3k don 1.93% RPF 0.11/0.12 fee  50bp   |   -54.5%  -1.7%    4.07%    20.2% | 
+g46c9 (band 2.0-4%)                A  99.1k don 2.45% RPF 0.10/0.10 fee  41bp   |   -53.0%  -2.1%    3.64%    18.2% | 
+g47c11 (band 4.0-6%)               A  99.3k don 5.32% RPF 0.11/0.14 fee  66bp   |   -52.9%  -2.7%    2.88%    15.0% | 
+  real tape from mon-2023-01-i4's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g33c8 (chain pick)                 back         day 95 |  -2.93%  -1.84%  -3.31% |  13.1%
+  g39c0                              back         day 95 |  -3.33%  -1.93%  -3.51% |  13.2%
+  g43c5                              back not by day 150 |     n/a  -0.25%  -0.35% |  19.4%
+
+== wf-gk23-fit-2023-01-m3 (2000 pick paths; real tape from mon-2023-01-i3)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g78c7 (chain pick)                 A 100.0k don 3.79% RPF 0.10/0.10 fee  50bp   |   -82.9%  -3.0%    6.35%    28.0% | 
+g74c12                             A 100.0k don 3.57% RPF 0.10/0.10 fee  50bp   |   -83.3%  -3.1%    6.45%    28.6% | 
+g76c4                              A 100.0k don 3.78% RPF 0.10/0.10 fee  55bp   |   -82.8%  -2.9%    6.37%    28.0% | (0,2) (1,2) (2,2)
+g67c14                             A 100.0k don 3.67% RPF 0.10/0.10 fee  52bp   |   -82.9%  -3.0%    6.41%    28.3% | (2,1)
+g57c5                              A 100.0k don 3.84% RPF 0.10/0.11 fee  63bp   |   -83.6%  -3.1%    6.39%    28.3% | 
+g70c5                              A 100.0k don 3.73% RPF 0.10/0.10 fee  53bp   |   -83.1%  -2.9%    6.40%    28.2% | 
+live                               A  99.9k don 0.55% RPF 0.45/0.00 fee  30bp   |  -139.7%   7.9%   11.68%    59.0% | 
+g10c2 (band 0.0-0%)                A  99.9k don 0.21% RPF 0.14/0.15 fee  84bp   |  -101.2%   0.9%    8.81%    40.9% | 
+g44c10 (band 0.5-2%)               A 100.0k don 1.58% RPF 0.10/0.10 fee  56bp   |   -86.2%  -1.6%    7.41%    32.7% | (0,1) (0,0.5) (1,1) (1,0.5) (2,0.5)
+g75c13 (band 2.0-4%)               A 100.0k don 3.72% RPF 0.10/0.10 fee  49bp   |   -82.9%  -3.0%    6.39%    28.2% | 
+g74c1 (band 4.0-6%)                A 100.0k don 4.10% RPF 0.10/0.11 fee  41bp   |   -83.1%  -3.4%    6.28%    27.7% | 
+  real tape from mon-2023-01-i3's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g78c7 (chain pick)                 back         day 51 |  -1.55%  -1.41%  -1.85% |   4.6%
+  g76c4                              back         day 50 |  -1.37%  -1.30%  -2.39% |   4.6%
+  g67c14                             back         day 50 |  -1.43%  -1.40%  -2.18% |   4.6%
+  g44c10 (band 0.5-2%)               back         day 52 |  -0.90%  -0.79%  -1.69% |   6.8%
+
+== wf-gj23-fit-2024-01-m1 (2000 pick paths; real tape from mon-2024-01-i1)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g79c14                             A  60.0k don 6.00% RPF 0.10/0.10 fee  49bp   |   -40.8%  -3.2%    2.11%     9.7% | 
+g60c3 (chain pick)                 A  59.5k don 6.00% RPF 0.10/0.10 fee  57bp   |   -40.6%  -3.1%    2.11%     9.7% | 
+g60c9                              A  59.6k don 5.99% RPF 0.10/0.10 fee  49bp   |   -40.2%  -3.2%    2.11%     9.7% | (0,2) (0,1) (1,2) (1,1) (2,2) (2,1)
+g66c6                              A  59.7k don 5.95% RPF 0.10/0.10 fee  50bp   |   -40.5%  -3.2%    2.12%     9.7% | 
+g52c3                              A  59.8k don 6.00% RPF 0.11/0.11 fee  57bp   |   -40.8%  -2.8%    2.17%    10.1% | 
+g67c4                              A  59.7k don 6.00% RPF 0.10/0.10 fee  50bp   |   -40.9%  -3.2%    2.12%     9.8% | 
+live                               A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   -74.5%   3.8%    6.33%    36.8% | 
+g16c6 (band 0.0-0%)                A  58.0k don 0.46% RPF 0.22/0.30 fee  45bp   |   -57.1%   0.6%    5.11%    26.5% | (0,0.5) (1,0.5) (2,0.5)
+g24c1 (band 0.5-2%)                A  58.9k don 1.55% RPF 0.11/0.15 fee  49bp   |   -50.0%  -1.2%    3.79%    18.4% | 
+g13c7 (band 2.0-4%)                A  59.5k don 3.75% RPF 0.10/0.23 fee  45bp   |   -46.7%  -2.2%    2.95%    14.1% | 
+g60c8 (band 4.0-6%)                A  59.5k don 5.97% RPF 0.10/0.10 fee  51bp   |   -40.8%  -3.1%    2.12%     9.7% | 
+  real tape from mon-2024-01-i1's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g60c3 (chain pick)                 back         day 79 |  -3.42%  -2.41%  -3.68% |  13.5%
+  g60c9                              back         day 93 |  -4.00%  -2.29%  -4.11% |  14.3%
+  g16c6 (band 0.0-0%)                back not by day 150 |     n/a  +0.62%  +0.44% |  24.4%
+
+== wf-gj23-fit-2023-07 (2000 pick paths; real tape from mon-2023-07-i0)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g78c11                             A  55.3k don 5.99% RPF 0.10/0.11 fee  42bp   |   -32.7%  -2.3%    1.46%     7.6% | 
+g66c10                             A  55.7k don 5.99% RPF 0.10/0.11 fee  41bp   |   -32.5%  -2.4%    1.46%     7.6% | 
+g58c6 (chain pick)                 A  55.0k don 5.84% RPF 0.10/0.10 fee  41bp   |   -32.7%  -2.3%    1.49%     7.8% | 
+g66c5                              A  54.8k don 5.98% RPF 0.10/0.10 fee  42bp   |   -32.8%  -2.3%    1.46%     7.6% | 
+g71c14                             A  55.6k don 5.95% RPF 0.10/0.11 fee  42bp   |   -33.0%  -2.2%    1.48%     7.7% | 
+g51c6                              A  53.9k don 5.98% RPF 0.10/0.10 fee  41bp   |   -32.4%  -2.5%    1.44%     7.4% | 
+live                               A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   -56.1%   3.5%    4.70%    28.5% | 
+g5c9 (band 0.0-0%)                 A  53.8k don 0.49% RPF 0.10/0.25 fee  93bp   |   -47.8%  -0.8%    3.41%    19.5% | 
+g1c10 (band 0.5-2%)                A  53.6k don 0.59% RPF 0.20/0.29 fee  62bp   |   -45.9%   0.1%    3.48%    19.9% | (0,0.5) (1,0.5) (2,0.5)
+g26c9 (band 2.0-4%)                A  54.0k don 3.65% RPF 0.12/0.15 fee  58bp   |   -37.2%  -2.0%    2.00%    10.7% | 
+g60c7 (band 4.0-6%)                A  54.8k don 5.99% RPF 0.10/0.10 fee  43bp   |   -32.1%  -2.5%    1.44%     7.4% | (0,2) (0,1) (1,2) (1,1) (2,2) (2,1)
+  real tape from mon-2023-07-i0's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g58c6 (chain pick)                 back         day 19 |  -0.72%  -1.29%  -1.41% |   1.2%
+  g1c10 (band 0.5-2%)                back         day 26 |  -0.06%  -0.28%  -0.52% |   1.4%
+  g60c7 (band 4.0-6%)                back         day 19 |  -0.73%  -1.24%  -1.43% |   1.2%
+
+== wf-gf23-fit-2023-01-m2 (2000 pick paths; real tape from mon-2023-01-i2)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g20c10                             A  99.3k don 2.45% RPF 0.36/0.52 fee 150bp   |   -18.4%   1.7%    1.19%     4.5% | 
+g36c10                             A  99.2k don 2.16% RPF 0.17/0.75 fee 110bp   |   -18.7%   1.6%    1.13%     4.6% | 
+g37c2                              A  99.3k don 1.68% RPF 0.19/0.55 fee 121bp   |   -19.8%   1.7%    1.34%     5.6% | 
+g39c8                              A  99.4k don 1.48% RPF 0.17/0.57 fee 123bp   |   -18.9%   1.5%    1.13%     4.8% | 
+g39c1 (chain pick)                 A  99.3k don 1.73% RPF 0.17/0.43 fee 145bp   |   -17.5%   1.4%    0.98%     3.9% | (0,2) (0,1) (1,2) (1,1) (2,2) (2,1) (2,0.5)
+g29c7                              A  99.3k don 2.69% RPF 0.22/0.58 fee 143bp   |   -18.6%   1.1%    1.03%     3.9% | 
+live                               A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   -33.9%   2.3%    1.80%    13.7% | 
+g34c7 (band 0.0-0%)                A  99.3k don 0.47% RPF 0.17/0.63 fee 185bp   |   -22.5%   2.6%    1.47%     7.6% | (0,0.5)
+g38c8 (band 0.5-2%)                A  99.4k don 1.24% RPF 0.20/0.69 fee 147bp   |   -19.8%   2.1%    1.34%     5.9% | (1,0.5)
+g24c15 (band 2.0-4%)               A  99.2k don 2.02% RPF 0.37/0.77 fee 186bp   |   -20.3%   2.5%    1.29%     5.7% | 
+g12c3 (band 4.0-6%)                A  99.3k don 4.07% RPF 0.11/0.41 fee  61bp   |   -19.0%  -0.1%    0.85%     3.1% | 
+  real tape from mon-2023-01-i2's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g39c1 (chain pick)                 back         day 80 |  -0.55%  -0.44%  -0.69% |   9.2%
+  g34c7 (band 0.0-0%)                back         day 85 |  +0.08%  +0.10%  +1.02% |  10.0%
+  g38c8 (band 0.5-2%)                back         day 85 |  -0.04%  +0.37%  +0.35% |   9.9%
+
+== wf-gf23-fit-2023-01-m3 (2000 pick paths; real tape from mon-2023-01-i3)
+candidate                          settings                                     |  V chain    APY TRD mean not back | wins (k TRD, lam)
+g77c1                              A  99.6k don 5.95% RPF 0.10/0.10 fee  57bp   |   -99.3%  -5.1%    7.12%    30.2% | 
+g66c10                             A  99.6k don 5.97% RPF 0.10/0.10 fee  54bp   |   -99.6%  -5.3%    7.10%    30.2% | 
+g71c8 (chain pick)                 A  99.6k don 5.99% RPF 0.10/0.10 fee  50bp   |   -98.5%  -5.3%    7.06%    29.9% | (0,2) (0,1) (1,2) (1,1) (2,2) (2,1) (2,0.5)
+g65c12                             A  99.5k don 5.92% RPF 0.10/0.11 fee  55bp   |   -99.1%  -5.5%    7.11%    30.2% | 
+g71c12                             A  99.6k don 5.99% RPF 0.10/0.10 fee  60bp   |   -99.5%  -5.1%    7.12%    30.2% | 
+g61c7                              A  99.5k don 6.00% RPF 0.11/0.11 fee  53bp   |   -99.6%  -5.2%    7.12%    30.3% | 
+live                               A  99.2k don 0.55% RPF 0.45/0.00 fee  30bp   |  -160.4%   8.0%   13.74%    64.6% | 
+g10c2 (band 0.0-0%)                A  99.5k don 0.02% RPF 0.11/0.33 fee 173bp   |  -131.3%   0.5%   11.51%    50.4% | 
+g10c7 (band 0.5-2%)                A  99.5k don 1.51% RPF 0.10/0.10 fee  39bp   |  -114.5%  -3.1%    9.75%    41.4% | 
+g41c12 (band 2.0-4%)               A  99.5k don 3.66% RPF 0.10/0.10 fee  57bp   |  -103.9%  -4.7%    8.35%    35.1% | (0,0.5) (1,0.5)
+g56c0 (band 4.0-6%)                A  99.5k don 5.92% RPF 0.10/0.11 fee  48bp   |   -99.2%  -5.3%    7.13%    30.3% | 
+  real tape from mon-2023-01-i3's switch: back within 2% (day) | value change then, at day 60, at day 120 | mean |gap| to day 120
+  g71c8 (chain pick)                 back         day 51 |  -2.38%  -2.52%  -3.15% |   5.4%
+  g41c12 (band 2.0-4%)               back         day 59 |  -1.68%  -1.68%  -2.51% |   6.1%
+
