@@ -1061,3 +1061,8 @@ every 3 months - if F4 gets timing right. walkforward/f4_timing.py (results/f4-t
   st07 F4 band 2-50 days, real inside 70% / below 13% / above 17% (calibrated); st15 2-28 days, real above 26%
   (returns slower than F4 says for the more agile pool). So F4 is not too narrow in time; the month-3 shortfall comes
   from detachments a little earlier / more often early and, for agile pools, slower returns.
+- Real chains for scale (daily gaps, every start day): never within 5% in days 61-91 for 7.9% of start days (-gf23,
+  2023 - H1 2024), 8.6% (-ge23), 11.3% (-gs189 same span; 8.0% over 2020-2026: by year 0 / 9 / 9 / 14 / 0 / 0 / 29%),
+  7.1% (-gb189 2020 - Sep 2022). Working chains, catch-ups included, fail a month-3 check about 1 quarter in 12.
+  User question (free level for a month-3 check): 1/6 on F4 is ~22-28% real for held settings (1.3-1.7x), looser than
+  any working chain; 10% ~13-17%, 5% ~7-8%. Untested: no harness metric for a days 61-91 window yet.
