@@ -1183,3 +1183,11 @@ over-forecast a little. Unchanged: 15% rallies ~20% too many, early 2023 in the 
   "15-26% too big" came from medians across cuts and overstated it. The clear regressions: fast (1-day-follower)
   detachments 1.5x too many (real/F4 0.66), months 6-9 "not back" a little over-forecast. Written up for the F4 agent
   in yb_checks/V19_1_REVIEW.md (the FORECAST_CALIBRATION.md section now points to it).
+
+## F4 v19.2 checked (2027-01-01)
+
+Container 7aca6c7, frozen as synth/f4_frozen/f4_v19_2.py (synont_v19_2.py). Best-balanced so far: v19.1's regressions
+fixed (fast detachments real/F4 0.84, kurtosis 49% with F4 median 3.17 vs real 2.98, falls 48/52/49%, vr7 52%, 3-day
+rise 52%); month 3 mostly kept (36.9 / 23.3 vs real 41 / 31; v19.0 33.2 / 20.7); give-backs: 3-day 10% moves
+under-forecast again (1.15 / 1.17); still open: 15% rallies early, early 2023 (94-97th), 2025 too violent. Review for
+the F4 agent: yb_checks/V19_2_REVIEW.md.
