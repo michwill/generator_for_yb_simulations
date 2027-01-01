@@ -1,0 +1,65 @@
+F4 f4_v19_1: 44 sharp-move cuts 2019-01-01 - 2026-09-01 (a 15%+ move within 14 days, the first day of each episode, the next at least 30 days later), 200 continuations each, 90 days after
+
+after rallies (25 cuts)
+  measure    mean pct  <10th  >90th | real median F4 median
+  giveback        50%     8%     4% |        0.48      0.46
+  follow30        53%     4%    12% |        0.11      0.12
+  yes / no   F4 expected  real real/F4  Brier  skill
+  back30             5.6     5    0.90  0.133  +0.17
+  back90             9.9    12    1.22  0.175  +0.30
+  half90            12.4    12    0.97  0.173  +0.31
+
+after falls (19 cuts)
+  measure    mean pct  <10th  >90th | real median F4 median
+  giveback        50%     0%     5% |        1.24      1.56
+  follow30        56%     0%     5% |        0.10      0.08
+  yes / no   F4 expected  real real/F4  Brier  skill
+  back30             8.4     9    1.07  0.209  +0.16
+  back90            12.9    14    1.09  0.163  +0.16
+  half90            14.2    15    1.06  0.121  +0.27
+
+per cut: date, move (14 days), real back within 5% of the start level in 90 days (F4's probability), real give-back in 90 days (F4's [16.7 / 50 / 83.3%])
+  2019-02-21 rally   +17%  back90 no  (F4   6%)  give-back  0.45 (F4 -0.45 / 0.07 / 0.40)
+  2019-04-03 rally   +23%  back90 no  (F4   2%)  give-back -0.04 (F4 -0.53 / 0.08 / 0.44)
+  2019-06-28 fall    +16%  back90 yes (F4  70%)  give-back  0.69 (F4 -0.16 / 1.68 / 4.37)
+  2019-09-25 fall    +23%  back90 no  (F4  82%)  give-back  0.54 (F4 0.73 / 1.74 / 3.56)
+  2019-10-26 rally   +17%  back90 yes (F4  43%)  give-back  1.63 (F4 -0.05 / 0.61 / 1.66)
+  2020-01-08 rally   +17%  back90 yes (F4  36%)  give-back  2.84 (F4 -0.18 / 0.42 / 1.42)
+  2020-02-27 fall    +18%  back90 yes (F4  84%)  give-back  0.77 (F4 0.71 / 2.10 / 4.26)
+  2020-03-14 rally   +16%  back90 yes (F4  55%)  give-back  0.71 (F4 -0.60 / 0.95 / 3.04)
+  2020-05-12 fall    +17%  back90 yes (F4  86%)  give-back  2.27 (F4 0.76 / 2.30 / 4.57)
+  2020-07-28 rally   +21%  back90 no  (F4  22%)  give-back  0.48 (F4 -0.26 / 0.35 / 1.02)
+  2020-09-04 fall    +18%  back90 yes (F4  94%)  give-back  5.36 (F4 1.57 / 3.68 / 6.24)
+  2020-10-22 rally   +20%  back90 no  (F4  18%)  give-back -0.07 (F4 -0.45 / 0.16 / 0.82)
+  2021-01-13 fall    +19%  back90 yes (F4  93%)  give-back  4.15 (F4 1.43 / 3.87 / 6.82)
+  2021-06-14 rally   +17%  back90 yes (F4  70%)  give-back  1.64 (F4 0.24 / 1.85 / 3.54)
+  2021-07-26 rally   +19%  back90 no  (F4  56%)  give-back -0.33 (F4 0.04 / 0.87 / 2.33)
+  2021-09-11 fall    +17%  back90 yes (F4  66%)  give-back  2.90 (F4 0.05 / 1.03 / 2.68)
+  2021-10-02 rally   +18%  back90 no  (F4  70%)  give-back  0.27 (F4 0.28 / 1.31 / 2.75)
+  2021-11-19 fall    +19%  back90 no  (F4  44%)  give-back  0.26 (F4 -0.16 / 0.58 / 1.74)
+  2022-02-05 rally   +19%  back90 yes (F4  74%)  give-back  0.77 (F4 0.41 / 1.65 / 2.89)
+  2022-07-19 rally   +16%  back90 yes (F4  76%)  give-back  1.28 (F4 0.42 / 1.39 / 2.94)
+  2022-08-20 fall    +17%  back90 no  (F4  60%)  give-back  0.43 (F4 0.14 / 1.02 / 2.14)
+  2022-09-11 rally   +15%  back90 yes (F4  62%)  give-back  2.05 (F4 0.12 / 0.94 / 1.91)
+  2022-11-10 fall    +34%  back90 yes (F4  38%)  give-back  1.45 (F4 -0.13 / 0.59 / 1.27)
+  2023-01-14 rally   +20%  back90 no  (F4   6%)  give-back -0.07 (F4 -0.37 / 0.12 / 0.42)
+  2023-03-10 fall    +18%  back90 yes (F4  74%)  give-back  2.82 (F4 0.39 / 1.56 / 2.97)
+  2023-03-14 rally   +20%  back90 no  (F4  25%)  give-back -0.04 (F4 -0.29 / 0.36 / 1.05)
+  2023-06-22 rally   +19%  back90 yes (F4  32%)  give-back  0.99 (F4 -0.14 / 0.46 / 1.11)
+  2023-10-24 rally   +24%  back90 no  (F4  19%)  give-back -0.13 (F4 -0.32 / 0.34 / 0.82)
+  2024-01-23 fall    +19%  back90 yes (F4  66%)  give-back  4.54 (F4 0.24 / 1.35 / 3.15)
+  2024-02-13 rally   +17%  back90 no  (F4  32%)  give-back  0.03 (F4 -0.28 / 0.41 / 1.28)
+  2024-03-20 fall    +18%  back90 yes (F4  68%)  give-back  0.87 (F4 0.27 / 1.35 / 2.94)
+  2024-05-21 rally   +18%  back90 yes (F4  34%)  give-back  1.64 (F4 -0.19 / 0.46 / 1.43)
+  2024-06-25 fall    +15%  back90 yes (F4  82%)  give-back  0.86 (F4 0.62 / 1.85 / 3.49)
+  2024-07-16 rally   +16%  back90 yes (F4  30%)  give-back  1.21 (F4 -0.23 / 0.41 / 1.39)
+  2024-08-05 fall    +17%  back90 yes (F4  73%)  give-back  1.44 (F4 0.43 / 1.80 / 3.70)
+  2024-09-20 rally   +17%  back90 no  (F4  33%)  give-back  0.29 (F4 -0.32 / 0.27 / 1.41)
+  2024-11-11 rally   +18%  back90 no  (F4  21%)  give-back -0.56 (F4 -0.41 / 0.27 / 0.95)
+  2025-02-27 fall    +17%  back90 yes (F4  85%)  give-back  1.95 (F4 0.74 / 2.08 / 3.57)
+  2025-04-23 rally   +22%  back90 no  (F4  38%)  give-back -0.01 (F4 -0.12 / 0.55 / 1.68)
+  2025-10-17 fall    +15%  back90 no  (F4  52%)  give-back  0.39 (F4 0.14 / 0.72 / 1.63)
+  2026-02-01 fall    +21%  back90 no  (F4  33%)  give-back -0.00 (F4 -0.27 / 0.35 / 1.22)
+  2026-04-18 rally   +15%  back90 yes (F4  70%)  give-back  1.83 (F4 0.35 / 1.07 / 2.19)
+  2026-06-03 fall    +16%  back90 yes (F4  36%)  give-back  1.24 (F4 0.09 / 0.45 / 1.27)
+  2026-08-21 rally   +16%  back90 yes (F4  53%)  give-back  0.98 (F4 0.18 / 0.75 / 1.62)

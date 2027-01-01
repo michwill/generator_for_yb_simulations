@@ -1169,3 +1169,12 @@ the daily trigger) -3.21 / -22.04.
   and earned +0.54% to Mar 16 (fees from the rally); re-attachment Mar 17 +1.34% to Jul 1; an Apr 19 trigger withdrawn.
 - The hourly trigger + withdrawal works when the pick in force follows (Q4 2023, 2024); it can't undo a pick that
   follows a dip down into a V (March 2023).
+
+## F4 v19.1 checked (2027-01-01)
+
+Container cacb2a7, frozen as synth/f4_frozen/f4_v19_1.py (synont_v19_1.py, sha256 90d46f49...). Results
+f4-calib-v19.1-*.txt, f4-timing-v19.1.txt, f4-bounce-v19.1.txt; the comparison table v18.9 / v19.0 / v19.1 is in the F4
+agent's FORECAST_CALIBRATION.md ("v19.1 re-checked"). Better: month 3 not back 38.5 / 25.9 vs real 41 / 31 (v19.0 33.2
+/ 20.7) via longer detachments, 3-day rise size, follow-through after falls. Worse: falls 15-26% too big (3/14/30-day),
+kurtosis 4.60 (v19.0 3.84, real 2.98), fast 1-day-EMA detachments 1.5x too many and early, months 6-9 "not back"
+over-forecast a little. Unchanged: 15% rallies ~20% too many, early 2023 in the tail, 2025 too violent.
