@@ -1178,3 +1178,8 @@ agent's FORECAST_CALIBRATION.md ("v19.1 re-checked"). Better: month 3 not back 3
 / 20.7) via longer detachments, 3-day rise size, follow-through after falls. Worse: falls 15-26% too big (3/14/30-day),
 kurtosis 4.60 (v19.0 3.84, real 2.98), fast 1-day-EMA detachments 1.5x too many and early, months 6-9 "not back"
 over-forecast a little. Unchanged: 15% rallies ~20% too many, early 2023 in the tail, 2025 too violent.
+- Correction (2027-01-01): by percentile (the calibration test) v19.1's falls and kurtosis are only mildly shifted
+  (largest 3/14/30-day fall 41/46/45%, max drawdown 47%, kurtosis 41% with 10/10 tails; v19.0 45/50/50/52%, 44%) - the
+  "15-26% too big" came from medians across cuts and overstated it. The clear regressions: fast (1-day-follower)
+  detachments 1.5x too many (real/F4 0.66), months 6-9 "not back" a little over-forecast. Written up for the F4 agent
+  in yb_checks/V19_1_REVIEW.md (the FORECAST_CALIBRATION.md section now points to it).
