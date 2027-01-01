@@ -1191,3 +1191,22 @@ fixed (fast detachments real/F4 0.84, kurtosis 49% with F4 median 3.17 vs real 2
 rise 52%); month 3 mostly kept (36.9 / 23.3 vs real 41 / 31; v19.0 33.2 / 20.7); give-backs: 3-day 10% moves
 under-forecast again (1.15 / 1.17); still open: 15% rallies early, early 2023 (94-97th), 2025 too violent. Review for
 the F4 agent: yb_checks/V19_2_REVIEW.md.
+
+## -gu23's ramp-downs: useful? (2027-01-01)
+
+walkforward/ramp_useful.py: each catch-up that lowered A, replayed on the real tape from the same state with A held at
+the A before (everything else as picked), 30 days. Gap at the switch; back within 2% (3 days); fundamental at the next
+switch, ramp vs held:
+  Feb 17 2023 -2.7%  100k->10k  day 3 vs 5   -0.73 vs -0.04   (30 d: -1.24 vs -0.23)
+  Mar 14 2023 -9.3%  13.7k->5k  day 9 vs 1   -0.94 vs -0.14
+  Jul 1 2023  -7.6%  10.2k->5k  day 6 vs 8   -0.52 vs -0.40
+  Aug 19 2023 +3.5%  50k->37k   day 4 vs 4   -0.08 vs -0.05
+  Aug 30 2023 -2.2%  93k->9.3k  day 1 vs 3   +0.04 vs -0.00
+  Oct 25 2023 -3.0%  91k->9.2k  day 2 vs 2   -0.15 vs -0.02   (30 d: -0.11 vs +0.15)
+  Feb 29 2024 -3.0%  100k->10k  day 5 vs 6   -0.86 vs +0.13   (30 d: -0.78 vs +1.01)
+  Mar 26 2024 -3.7%  99k->63k   day 4 vs 1   -0.23 vs +0.11
+  Apr 24 2024 -3.5%  100k->26k  day 1 vs 1   (30 d: -0.26 vs -0.08)
+Only Aug 30 2023 (2 days sooner, no cost) and Jul 1 2023 (2 days for 0.12) helped; in the rest A held got back as
+fast or faster and cheaper - about 3 points at the next switches, 4 at 30 days. A ramp slows the catch-up while it runs
+(Mar 14 2023: 9 days vs 1). Path effect: the Feb 17 2023 ramp left the pool at 13.7k, which made the March 2023 V
+cheap (held at 13.7k it was back in a day; -gv23 at 99k took to June).
