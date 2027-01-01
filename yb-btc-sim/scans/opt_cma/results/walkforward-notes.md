@@ -1222,3 +1222,14 @@ stretch 10%+ off (every other run had 38-84 days, -gk23 stranded). APR: whole wi
   and ~3 points cheaper. What helped: a low standing A when the March 2023 V hit (13.7k), a low storm RPF in rallies.
 - The yield given up grows with the yield on offer: fine in thin 2023, half the floor runs' rate in 2024.
 Scripts: chain_compare_23.py (value / TRD), chain_apr_23.py (APR by period), chain_strand_23.py (longest detachments).
+
+## F4 big-rally probabilities: calibrated, but not concentrated on the breakouts (2027-01-02)
+
+walkforward/f4_rally.py (results/f4-rally-v18_9-{273,91}.txt, f4-rally-v19_2-*.txt): 87 monthly cuts, the largest
+rise from a running low. 9 months: P(>=+50%) expected 69.9 / 69.1 vs real 69; +100% 43.7 / 41.8 vs 35; +150% 27.6 /
+26.1 vs 21; +200% 17.7 / 16.7 vs 14 (v18.9 / v19.2) - slightly too many big 9-month rallies, skill +0.4-0.6. 3 months:
++50% 32.4 / 34.0 vs 33, +70% 17.7 / 18.8 vs 19 - calibrated, skill +0.06 / +0.16 (+50%). At the pre-breakout cuts F4
+gave at least the real size 4-11% (2020 Jun-Oct, real +500-575%: P(>=+200%) 56-73%) and 4-11% (2023 Jun-Oct, real
++148-190%: P(>=+150%) 11-18% in v19.2). So the rally odds are right overall; F4 just can't tell which calm summer breaks
+out (the 25-50% bin for +150% happened 0-5% of the time). v19.2 ~ v18.9 (a little more skill). The pool's protection
+must come from how the objective treats the tail / detection, not from F4 flagging breakouts.
