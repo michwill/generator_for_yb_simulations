@@ -1210,3 +1210,15 @@ Only Aug 30 2023 (2 days sooner, no cost) and Jul 1 2023 (2 days for 0.12) helpe
 fast or faster and cheaper - about 3 points at the next switches, 4 at 30 days. A ramp slows the catch-up while it runs
 (Mar 14 2023: 9 days vs 1). Path effect: the Feb 17 2023 ramp left the pool at 13.7k, which made the March 2023 V
 cheap (held at 13.7k it was back in a day; -gv23 at 99k took to June).
+
+## Test -gu23 done: -gv23 with no A floor and 3-day ramps (2027-01-01 18:15 UTC)
+
+Jan 2 2023 - Jun 30 2024: fundamental +3.85% / redemption +10.25%; days 5%+ off 7.9% (-gv23 25.6%, -ge23 16.5%, -gf23
+18.2%); mean / max TRD 0.16% / 5.8% (the lowest of all runs); worst gap after the start -11% (Mar and Jun 2023); no
+stretch 10%+ off (every other run had 38-84 days, -gk23 stranded). APR: whole window 2.56% (-gv23 2.80, -ge23 3.72,
+-gf23 5.84); 2023 +1.95%; H1 2024 +3.78% a year (-gv23 7.72, -ge23 7.15, -gf23 9.47).
+- 10 re-decisions in H1 2024 alone; catch-ups ramped 1.4-10x down and re-attachments back to ~99k (eight round trips
+  since Feb 2023). walkforward/ramp_useful.py: 2 of 9 ramp-downs helped a little; with A held they got back as fast
+  and ~3 points cheaper. What helped: a low standing A when the March 2023 V hit (13.7k), a low storm RPF in rallies.
+- The yield given up grows with the yield on offer: fine in thin 2023, half the floor runs' rate in 2024.
+Scripts: chain_compare_23.py (value / TRD), chain_apr_23.py (APR by period), chain_strand_23.py (longest detachments).
