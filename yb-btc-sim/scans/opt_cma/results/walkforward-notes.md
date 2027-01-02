@@ -1372,3 +1372,10 @@ end (Mar 18); fundamental -3.18% over the ramp, ~2 of it in the last day (gap -1
 (back only Apr 23), fundamental -4.60% by then. 1-day ramp (same settings): A at 10k by Mar 16 07:00 with the gap
 -10.5% -> -8%; fundamental -1.74% at the ramp's end; the gap peaks -15.4% (Mar 18); back within ~1% by Apr 3-4;
 fundamental -3.14% by Apr 13 (1.5 points better), the chain would have re-attached ~3 weeks earlier.
+- Without the ramp (results/ramp-replay-gz23-svb.txt; the same catch-up with A held at 99,989, with and without its
+  2.56% donation): it would have stranded - the gap -18.5% by Mar 18, -18 to -20% through April, -24 to -26% in mid
+  April, still -14% on May 29 (75 days), never within 9%; fundamental only -0.4% by Apr 24 (-1.1% by late May; +0.2%
+  without the donation - the donation is worth ~1 point of gap at A 100k). So the A cut is what brings it back: -5.25%
+  (3-day ramp) / -3.20% (1-day) by Apr 24 against a stranding (-gy23: -21% by Oct 2023, -46% by Dec 2023). The trigger
+  fired at 3% x 6 h on Mar 14 07:00; with the 1-day switch the chase started 10.5% behind.
+  (The 3 / 1-day columns stop at Apr 24: their 40-day replays were reused.)

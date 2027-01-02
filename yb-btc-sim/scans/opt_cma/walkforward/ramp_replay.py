@@ -2,7 +2,8 @@
 catch-up: "what was the price gap when the ramp down which lost most started and ended, and what would that be if it
 was 1 day instead of 3?"). The segment's monitor run (its pick from the switch, the pool's real state then) re-run
 for --days with each ramp length, snapshots every --step-h hours: the gap (price_scale / price - 1), the fundamental
-value change since the switch and A, side by side.
+value change since the switch and A, side by side. Variants besides ramp lengths in days: "hold" - A held at the
+pool's A at the switch (no ramp), the rest of the pick as is; "hold-nodon" - also no donation.
 
   python walkforward/ramp_replay.py <walkforward dir>/mon-<tag> --ramps 3,1 [--days 40] [--step-h 6]   (from scans/opt_cma)
 """
@@ -52,10 +53,18 @@ def main() -> None:
     t0 = int(g["wf"]["T0"])
     ts = list(range(t0 + a.step_h * 3600, t0 + int(a.days * 86400) + 1, a.step_h * 3600))
     jobs = []
+    a_sw = state(Path(g["wf"]["state_file"]))[2]  # the pool's A at the switch
     for r in a.ramps.split(","):
         lab = f"{mon.parent.name}-{mon.name}-r{r}"
         gg = json.loads(json.dumps(g))
-        gg["wf"].update(H=int(a.days * 24) + 1, dump_ts=ts, dump_dir=str(V / lab / "dumps"), a_ramp_s=int(float(r) * 86400))
+        if r.startswith("hold"):  # no ramp: A stays where it is; optionally no donation either
+            gg["candidates"][0]["pool.A"] = float(a_sw)
+            if r == "hold-nodon":
+                gg["candidates"][0]["pool.donation_apy"] = 0.0
+            ramp_s = int(g["wf"].get("a_ramp_s", 3 * 86400))
+        else:
+            ramp_s = int(float(r) * 86400)
+        gg["wf"].update(H=int(a.days * 24) + 1, dump_ts=ts, dump_dir=str(V / lab / "dumps"), a_ramp_s=ramp_s)
         (V / lab).mkdir(parents=True, exist_ok=True)
         (V / lab / "gen.json").write_text(json.dumps(gg))
         jobs.append((lab, V / lab / "gen.json"))
@@ -67,7 +76,7 @@ def main() -> None:
     when = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%m-%d %H:%M")  # noqa: E731
     ramps = a.ramps.split(",")
     print(f"{mon}: switch {when(t0)}, gap at the switch {g0:+.1%}, the pick's A {g['candidates'][0]['pool.A']:.0f}")
-    print(f"{'time':12s} | " + " | ".join(f"{'ramp ' + r + ' d: gap, fundamental, A':>34s}" for r in ramps))
+    print(f"{'time':12s} | " + " | ".join(f"{(r if r.startswith('hold') else 'ramp ' + r + ' d') + ': gap, fundamental, A':>34s}" for r in ramps))
     for t in ts:
         cells = []
         for r in ramps:
