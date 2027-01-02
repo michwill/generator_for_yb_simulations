@@ -1,0 +1,13 @@
+cut 2023-02-21T10, measured from 24 h later; 2000 continuations (adapters/synont); prior 30-day vol 46%
+  rise3_10  F4  37.8%   real: yes
+  rise3_20  F4   4.2%   real: yes
+  fall3_10  F4  21.6%   real: yes
+  fall3_20  F4   1.1%   real: no
+  dd15      F4   5.9%   real: yes
+  ru20      F4  12.6%   real: no
+  v         F4   3.3%   real: yes
+  largest 3-day rise     real  29.1% | share of paths at least as large:  0.45%
+  largest 3-day fall     real  12.3% | share of paths at least as large: 11.15%
+  fall within 21 days    real  18.6% | share of paths at least as large:  3.20%
+  rise within 21 days    real   7.4% | share of paths at least as large: 56.40%
+  rise after a 10% fall  real  46.0% | share of paths at least as large:  0.25%
