@@ -1337,3 +1337,11 @@ redemption -40.6% (-gu23 +3.85 / +10.25, -gw23 +7.60 / -24.2, -gv23 +4.21 / +10.
 Both 3-month-window runs (-gw23, -gy23) stranded the same way: on 91-day windows a catch-up sees chasing as not worth
 its cost (the price often comes back by itself on F4), so A stays ~100k with no donation; -gu23 (9-month catch-up
 windows, months 6-9 check) chased - low A by March 2023 - and never stranded.
+
+## -gx23 result (done 2027-01-02 06:49 UTC; F4 v18.9; -gw23 + pg3d-l05 catch-ups + re-checks 5 / 30 days)
+
+Stranded from Jan 24 2023 (a catch-up after the January rally, 5%+ below by Jan 23) to the end: every catch-up and
+30-day re-check (19 re-decisions) chose no donation, A ~100k, storm RPF 0.97; -11% Jan 29, -22% Apr 1, -34% Nov 4,
+-46% Dec 31, -67% Mar 2024. Value to Jun 30 2024: fundamental +10.56% (the highest of all runs - fees collected,
+nothing spent on re-pegs), redemption -36.9%. With -gw23 and -gy23: all three 3-month-catch-up runs stranded for
+good, on both F4 versions; -gu23 (9-month catch-up windows) did not.
