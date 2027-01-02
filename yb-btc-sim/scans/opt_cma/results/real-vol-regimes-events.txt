@@ -1,0 +1,23 @@
+418 weekly cuts, 2017-11 .. 2026-11; realised vol of daily returns, annualised
+  median 30-day vol 55%, 10-90% range 33% - 83%
+persistence (correlation of log vol):
+  prior 30 days -> next 30 days 0.37; -> next 90 days 0.36
+  prior 90 days -> next 30 days 0.37; -> next 90 days 0.39
+  30-day vol vs the 30 days starting  30 days later: 0.28
+  30-day vol vs the 30 days starting  60 days later: 0.24
+  30-day vol vs the 30 days starting  90 days later: 0.25
+  30-day vol vs the 30 days starting 180 days later: 0.18
+  30-day vol vs the 30 days starting 365 days later: 0.16
+terciles of prior 30-day vol: < 47% / 47% - 63% / >= 63%; P(next 30 days in the same tercile): 61% / 31% / 42% (chance 33%)
+events in the next 30 days by tercile of prior 30-day vol (< 47% / 47% - 63% / >= 63%):
+  a 3-day move of 10%+ either way    calm 65.5%  mid 80.0%  volatile 82.0%  | volatile / calm x1.3  (distinct months with one: 41 / 56 / 41)
+  a 3-day fall of 10%+               calm 36.0%  mid 53.6%  volatile 59.7%  | volatile / calm x1.7  (distinct months with one: 24 / 41 / 32)
+  a 15%+ drawdown                    calm 29.5%  mid 46.4%  volatile 58.3%  | volatile / calm x2.0  (distinct months with one: 23 / 38 / 34)
+  a 3-day move of 20%+ either way    calm 15.1%  mid 29.3%  volatile 29.5%  | volatile / calm x2.0  (distinct months with one: 14 / 20 / 18)
+  a 3-day move of 25%+ either way    calm 10.8%  mid 12.9%  volatile  9.4%  | volatile / calm x0.9  (distinct months with one: 9 / 9 / 5)
+events in the next 30 days by tercile of prior 90-day vol (< 51% / 51% - 65% / >= 65%):
+  a 3-day move of 10%+ either way    calm 70.5%  mid 72.1%  volatile 84.9%  | volatile / calm x1.2  (distinct months with one: 37 / 41 / 35)
+  a 3-day fall of 10%+               calm 43.9%  mid 37.1%  volatile 68.3%  | volatile / calm x1.6  (distinct months with one: 25 / 25 / 34)
+  a 15%+ drawdown                    calm 33.8%  mid 35.7%  volatile 64.7%  | volatile / calm x1.9  (distinct months with one: 21 / 26 / 32)
+  a 3-day move of 20%+ either way    calm 19.4%  mid 21.4%  volatile 33.1%  | volatile / calm x1.7  (distinct months with one: 13 / 14 / 19)
+  a 3-day move of 25%+ either way    calm 11.5%  mid 12.1%  volatile  9.4%  | volatile / calm x0.8  (distinct months with one: 8 / 8 / 4)
