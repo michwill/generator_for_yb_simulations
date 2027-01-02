@@ -51,6 +51,18 @@ VOTE_S = 7 * 86400
 DIMS = ("rpf,hot_gap,hot_k,hot_hl,hot_long_hl,donation,fee,fast_hl,slow_ratio,trend_gate,step_cap,adj_step_max,"
         "relev_fee,hold_gap,hold_up,A,capture")  # A searched (user, 2026-12-18): from the second year on reached by a ramp
 A_RAMP_S = int(float(os.environ.get("WF_A_RAMP_DAYS", "7")) * 86400)  # the ramp to a new A (twocrypto-ng: >= 1 day); 7 days by default
+# WF_CATCHUP_A_RAMP_DAYS=N[:YYYY-MM-DD] (user, 2027-01-02: "having A ramped down fast to chase might as well work" -
+# "fast-ramp is a good idea"): catch-up settings switched in from that date (default: always) ramp to their A over N
+# days (e.g. 1, twocrypto-ng's minimum), in their searches' paths and on the real tape; attached ones keep
+# WF_A_RAMP_DAYS (a replayed cached chain before the date keeps its ramps)
+_cr = os.environ.get("WF_CATCHUP_A_RAMP_DAYS", "0").split(":")
+CATCHUP_RAMP_S = int(float(_cr[0]) * 86400)
+CATCHUP_RAMP_FROM = int(datetime.fromisoformat(_cr[1]).replace(tzinfo=timezone.utc).timestamp()) if len(_cr) > 1 else 0
+
+
+def seg_ramp(side: int, t0: int) -> int:
+    """The A ramp of settings on this side (0: attached; +-1: catch-up) switched in at t0."""
+    return CATCHUP_RAMP_S if side and CATCHUP_RAMP_S and t0 >= CATCHUP_RAMP_FROM else A_RAMP_S
 PATIENCE = 15  # a search ends once its best has not improved for this many generations (at most --gens)
 # the objective (user, 2026-12-19): the holder outcome a:w:k:share:kg:g0 (optimize.py --holder) -- the mean of the worst
 # 35% of paths of net - 1 x mean TRD - 0.1 x worst week - 0.1 x (exp(L / 0.2) - 1), L the lowest daily-mean lag of the
@@ -482,12 +494,13 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     det = spec_obj == MID_OBJ and MID_OBJ != YIELD_OBJ  # a search on the detached objective (a catch-up)
     TD = TAILD_MID if det else TAILD  # the tail window of this search
     CF = CATCHUP_FIT_S if det and CATCHUP_FIT_S else 0  # a catch-up's own look-ahead (WF_CATCHUP_FIT_DAYS)
+    RAMP = seg_ramp(1 if det else 0, t)  # its ramp to the new A (WF_CATCHUP_A_RAMP_DAYS)
     if PAIN and not sd:  # max pain on the regular settings' continuations (needs stop mode 1 in the harness)
         STOP = {"stop": stop, "pain": PAIN}
     if mid is not None:
         h_end = t + CF if CF else t + MID_FIT_S if MID_FIT_S else mid["t_end"] + INT_TAIL_S
         wf = {"cut": mid["cut"], "T0": t, "H": (h_end - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TD}
+              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": RAMP, **CASH, **COND, **STOP, **TD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
@@ -501,7 +514,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     else:
         cut = t - VOTE_S
         wf = {"cut": cut, "T0": t, "H": (CF or FIT_S) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TD}
+              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": RAMP, **CASH, **COND, **STOP, **TD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):
@@ -568,12 +581,12 @@ def g_pick(run: str, a) -> None:
 
 
 def real_half(lab: str, t: int, t_end: int, vote: int | None, label: str, cand: dict, state: Path | None,
-              a) -> tuple[Path, Path | None]:
+              a, ramp_s: int | None = None) -> tuple[Path, Path | None]:
     """The real tape from decision t to t_end with these settings, the pool from `state` (None: fresh); its end state
     and its state at the next vote (None after the last decision)."""
     end_req = t_end + 60  # past the last event: the end state
     wf = {"T0": t, "H": (t_end - t) // 3600, "dump_ts": ([vote] if vote else []) + [end_req],
-          "dump_dir": str(OUT / f"{label}-real-{lab}" / "dumps"), "a_ramp_s": A_RAMP_S, **COND}
+          "dump_dir": str(OUT / f"{label}-real-{lab}" / "dumps"), "a_ramp_s": ramp_s or A_RAMP_S, **COND}
     if state is not None:
         wf["state_file"] = str(state)
         wf.update(CASH)
@@ -602,13 +615,14 @@ def delay_run(tag: str, t_cut: int, t_dec: int, cand: dict, state: Path, a) -> N
     evaluate(f"vote-{tag}", [cand], wf, parse_ids(a.search_ids) + parse_ids(a.val_ids), a)
 
 
-def monitor(tag: str, t0: int, t_end: int, cand: dict, state: Path | None, a) -> list[tuple[int, float, Path]]:
+def monitor(tag: str, t0: int, t_end: int, cand: dict, state: Path | None, a,
+            ramp_s: int | None = None) -> list[tuple[int, float, Path]]:
     """The real tape from t0 to t_end with these settings and a state snapshot at every day boundary: (time, the
     scale's gap price_scale / price - 1 (signed: > 0 the scale above the price), the snapshot) per day."""
     step = rule(t0)[4]  # hourly snapshots for segments under WF_HOURLY_FROM
     days = list(range(t0 + step, t_end, step))
     wf = {"T0": t0, "H": (t_end - t0) // 3600, "dump_ts": days, "dump_dir": str(OUT / f"mon-{tag}" / "dumps"),
-          "a_ramp_s": A_RAMP_S, **COND}
+          "a_ramp_s": ramp_s or A_RAMP_S, **COND}
     if state is not None:
         wf["state_file"] = str(state)
         wf.update(CASH)
@@ -655,7 +669,7 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
     seg_t0, seg_state, seg_cand, n, last_sw = t, state, cand, 0, t
     by_rc = False  # the segment in force started by a re-check (WF_RECHECK)
     while True:
-        days = monitor(f"{lab}-i{n}", seg_t0, TAPE_END, seg_cand, seg_state, a)
+        days = monitor(f"{lab}-i{n}", seg_t0, TAPE_END, seg_cand, seg_state, a, seg_ramp(side, seg_t0))
         hit = live_trigger(days, seg_t0, TAPE_END, side, lab) if (not side or REATT) else None
         t_force = last_sw + FORCE_S - delay_s(last_sw + FORCE_S)
         forced = None
@@ -699,14 +713,14 @@ def event_chain(lab: str, t: int, cand: dict, state: Path | None, side: int, a, 
                     f"{when(t_d)}{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding "
                     f"({lab_m}), the switch on {day(t_s)}")
         delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
-        st_s, _ = real_half(f"{lab}-s{n - 1}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
+        st_s, _ = real_half(f"{lab}-s{n - 1}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a, seg_ramp(side, seg_t0))
         run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
                     mid={"cut": t_d, "t_end": t_s + FIT_S - INT_TAIL_S, "obj": obj, "side": new_side})
         seg_cand, _ = candidate(run_m)
         by_rc = rc is not None and new_side != 0
         seg_t0, seg_state, side, last_sw = t_s, st_s, new_side, t_s
     log(f"{lab}: the real tape to {day(TAPE_END)} with {lab}-m{n}'s pick (from {day(seg_t0)}; {n} re-decisions since {day(t)})")
-    real_half(lab, seg_t0, TAPE_END, None, "wf", seg_cand, seg_state, a)
+    real_half(lab, seg_t0, TAPE_END, None, "wf", seg_cand, seg_state, a, seg_ramp(side, seg_t0))
 
 
 def main() -> None:
@@ -760,7 +774,8 @@ def main() -> None:
         while INTERVENE and (not INT_FROM or lab >= INT_FROM) and nint < INT_MAX:
             if side and not REATT:  # without WF_REATTACH a catch-up pick holds to the half-year's end
                 break
-            hit = live_trigger(monitor(f"{lab}-i{nint}", seg_t0, t_end, seg_cand, seg_state, a), seg_t0, t_end, side, lab)
+            hit = live_trigger(monitor(f"{lab}-i{nint}", seg_t0, t_end, seg_cand, seg_state, a, seg_ramp(side, seg_t0)), seg_t0,
+                               t_end, side, lab)
             if hit is None:
                 break
             t_d, st_d, kind, sg = hit
@@ -775,7 +790,7 @@ def main() -> None:
                     f"{' (the other side, on the catch-up settings)' if kind == 'flip' else ''}: re-deciding ({lab_m}), "
                     f"the switch on {day(t_s)}")
             delay_run(lab_m, t_d, t_s, seg_cand, st_d, a)
-            st_s, _ = real_half(f"{lab}-s{nint}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a)
+            st_s, _ = real_half(f"{lab}-s{nint}", seg_t0, t_s, None, "wf", seg_cand, seg_state, a, seg_ramp(side, seg_t0))
             run_m = fit(lab_m, t_s, a, env, None, float(seg_cand["pool.A"]),
                         mid={"cut": t_d, "t_end": t_end, "obj": REATT_OBJ if kind == "attach" else MID_OBJ,
                              "side": 0 if kind == "attach" else sg})
@@ -785,7 +800,7 @@ def main() -> None:
         a_prev = float(cand["pool.A"])
         log(f"{lab}: the real tape to {datetime.fromtimestamp(t_end, timezone.utc):%Y-%m-%d} with {run}'s pick"
             + (f" (from {day(seg_t0)} {lab}-m{nint}'s, after {nint} re-decision{'s' if nint > 1 else ''})" if nint else ""))
-        state, vote_state = real_half(lab, seg_t0, t_end, vote, "wf", cand, seg_state, a)
+        state, vote_state = real_half(lab, seg_t0, t_end, vote, "wf", cand, seg_state, a, seg_ramp(side, seg_t0))
         state_live, _ = real_half(lab, t, t_end, None, "live", live, state_live, a)
         if t_next:
             log(f"{lab}: the vote week before {D[k + 1][0]} on the continuation paths")
