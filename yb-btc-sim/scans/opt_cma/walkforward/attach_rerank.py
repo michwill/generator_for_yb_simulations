@@ -39,7 +39,7 @@ from pathlib import Path
 
 import numpy as np
 
-V = Path("/tmp/yb-sim-phil-michwill/rrattach")
+V = Path("/tmp/yb-sim-phil-michwill/rrattach2")
 if len(sys.argv) > 1 and sys.argv[1] == "run":  # run <gen.json> <out dir>
     sys.path[:0] = [".", "../lib"]
     import evaluate as E
@@ -53,7 +53,7 @@ from space import run_candidate, use_bounds  # noqa: E402
 
 KS, LAMS = (0.0, 1.0, 2.0), (2.0, 1.0, 0.5)
 BANDS = ((5e3, 2e4), (2e4, 4e4), (4e4, 7e4), (7e4, 1e9))
-OUT = Path("results/rerank-attach").resolve()  # absolute: the blades read the gen files from another directory
+OUT = Path("results/rerank-attach2").resolve()  # absolute: the blades read the gen files from another directory
 
 
 def fund(f: Path) -> float:
@@ -125,7 +125,10 @@ def decision(rd: Path, mon: Path, a) -> list[str]:
         d = OUT / rd.name / f"t{td}"
         d.mkdir(parents=True, exist_ok=True)
         gen = d / "gen.json"
-        gen.write_text(json.dumps({"source": "wf", "candidates": allc, "fees": [], "wf": wf}))
+        # pool.tail_days straight on every candidate: an evaluate.py without the wf spec's "tail_days" injection (the
+        # code copies before 8199212) would silently ignore the spec key - the first pass of this check did
+        gen.write_text(json.dumps({"source": "wf", "candidates": [{**c, "pool.tail_days": float(td)} for c in allc], "fees": [],
+                                   "wf": wf}))
         got = O.evaluate_jobs([(gen, d / "eval", ids, "wf")], Namespace(hosts=a.hosts, procs=a.procs, workers=a.workers,
                               stall=300.0, local=False, run=f"{rd.name}-t{td}"), d / "logs")[0]
         if len(got) < len(ids):
