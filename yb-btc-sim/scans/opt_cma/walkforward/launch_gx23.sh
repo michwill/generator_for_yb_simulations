@@ -10,10 +10,10 @@
 # the price in month 3), catch-ups pg3d (back within 3% in month 3); event-driven from 2023 (re-decisions on the
 # triggers - 5%+ off 3 days in a row, back within 2% 3 days in a row - and forced after 91 days without a switch), a
 # 1-day switch, the A floor in catch-ups, A <= 100k. 2023 - H1 2024 from -gs189's end-2022 state; the Jan 1 2023
-# decision searched afresh. Starts when -gw23 ends.
+# decision searched afresh. Starts when -gy23 ends (user, 2027-01-02: -gy23 ahead of it).
 D=$HOME/generator_for_yb_simulations
-until grep -qE "walk-forward done|Traceback|failed|FAILED|missing" $D/yb-dd5/scans/opt_cma/results/walkforward-gw23.log 2>/dev/null; do sleep 120; done
-while pgrep -u michwill -f "scans/opt_cma/walkforward/walkforward.py" | while read p; do tr "\0" "\n" < /proc/$p/environ 2>/dev/null | grep -qx "WF_TAG=-gw23" && echo y; done | grep -q y; do sleep 60; done
+until grep -qE "walk-forward done|Traceback|failed|FAILED|missing" $D/yb-dd7/scans/opt_cma/results/walkforward-gy23.log 2>/dev/null; do sleep 120; done
+while pgrep -u michwill -f "scans/opt_cma/walkforward/walkforward.py" | while read p; do tr "\0" "\n" < /proc/$p/environ 2>/dev/null | grep -qx "WF_TAG=-gy23" && echo y; done | grep -q y; do sleep 60; done
 set -e
 S=$D/yb-btc-sim/scans/opt_cma/results; T=$D/yb-dd6/scans/opt_cma/results
 mkdir -p $T/walkforward-gx23
