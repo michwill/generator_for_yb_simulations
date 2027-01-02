@@ -18,13 +18,20 @@ from pathlib import Path
 
 import numpy as np
 
-# the latest version's directory: btc_f4_oscillator_simulator where it still exists (the cluster), else the repo's
-# btc_f4_oscillator_simulator-v17 (renamed 2026-12-22; v18.x lives in synth/f4_frozen and its own directory)
-F4_DIR = next((d for d in (Path(__file__).resolve().parents[2] / n for n in ("btc_f4_oscillator_simulator",
-                                                                    "btc_f4_oscillator_simulator-v17")) if d.is_dir()),
-              Path(__file__).resolve().parents[2] / "btc_f4_oscillator_simulator")
-sys.path.insert(0, str(F4_DIR))
-from f4_oscillator_generator import F4OscillatorConfig, F4StepOscillatorGenerator  # noqa: E402,F401  (the latest)
+# "the latest" generator of the pre-SYNONT variants: btc_f4_oscillator_simulator's f4_oscillator_generator.py where that
+# directory still exists (the cluster), else the frozen v17 (synth/f4_frozen/f4_v17.py - identical to the repo's old
+# btc_f4_oscillator_simulator-v17 directory, removed 2027-01-02; every version is tagged in the F4 agent's repo,
+# github.com:michwill/btc_f4_oscillator_simulator, and the ones we ran are frozen in synth/f4_frozen)
+F4_DIR = Path(__file__).resolve().parents[2] / "btc_f4_oscillator_simulator"
+if (F4_DIR / "f4_oscillator_generator.py").exists():
+    sys.path.insert(0, str(F4_DIR))
+    from f4_oscillator_generator import F4OscillatorConfig, F4StepOscillatorGenerator  # noqa: E402,F401  (the latest)
+else:
+    _spec = importlib.util.spec_from_file_location("f4_frozen_f4_v17", Path(__file__).resolve().parent / "f4_frozen" / "f4_v17.py")
+    _v17 = importlib.util.module_from_spec(_spec)
+    sys.modules[_spec.name] = _v17
+    _spec.loader.exec_module(_v17)
+    F4OscillatorConfig, F4StepOscillatorGenerator = _v17.F4OscillatorConfig, _v17.F4StepOscillatorGenerator
 
 HALVING2_TS = 1468022400  # 2016-07-09 00:00 UTC, the model's t = 0
 P_BASE = 650.0
