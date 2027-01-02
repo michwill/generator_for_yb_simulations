@@ -1310,3 +1310,9 @@ thread 6.8 s, 16 processes 0.8 s). Not ceph (files visible 1-2 s after the write
 15 s, identical results to plain reads; -gy23 restarted on it (17-18 s per generation), -gx23's copy has it too.
 Left: per path the simulation run has ~1 s of fixed start-up (1 setting 1 s, 16 settings 1-2 s on an idle blade;
 ~5 s under the search's load), and each generation starts a fresh process per blade (~2 s).
+- Profile of one path's simulation run (prof_path.py; 16 settings, 91 days, 2 evaluators, on the head - idle-ish):
+  fxopt run ~2.1-2.2 s = Python start + fxopt imports + orchestration ~0.6 s (0.4-1.8 s: the venv sits on ceph), the
+  evaluator reading feed.npz / tape.npz (stored, not compressed; minizip reads 8 kB at a time) ~0.1-0.2 s, building its
+  structures from the 7.9 M per-second points ~0.85 s (feed ~0.35, tape ~0.5), simulating the 16 settings ~0.47 s.
+  So the simulation is ~22% of a path's run, and the same path's inputs are re-read and re-built every generation.
+  Under the search's full load a path takes ~5 s (2,000 paths on 18 x 128 threads, plus other users' jobs).
