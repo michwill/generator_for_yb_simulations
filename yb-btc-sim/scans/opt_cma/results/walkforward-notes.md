@@ -1363,3 +1363,12 @@ results/f4-vcheck-gz23-2023-02-22.txt - the decision's own 2,000 continuations f
   < 46%) under-forecast 3-day 20% rises x3.3, 3-day 20% falls x1.8, 15% drawdowns / 20% rallies in 3 weeks x1.4-1.5;
   volatile cuts (>= 61%) over-forecast (x0.5-0.7). CORRECTION to the "7-10x" above: that was this one point against
   regime base rates; systematically the calm-regime gap is ~1.4-3.3x.
+
+## -gz23's SVB-rally catch-up: the 3-day ramp vs 1 day (2027-01-02; walkforward/ramp_replay.py)
+
+The Mar 15 2023 07:00 catch-up (A 98.7k -> 10,011, 30 bp, RPF 0.10/0.33, donation 2.56%) replayed on the real tape.
+3-day ramp (as run; the replay matches the monitor): gap -10.5% at the switch, -12% after 2 days, -19.7% at the ramp's
+end (Mar 18); fundamental -3.18% over the ramp, ~2 of it in the last day (gap -12% -> -20%); still -14% off on Apr 13
+(back only Apr 23), fundamental -4.60% by then. 1-day ramp (same settings): A at 10k by Mar 16 07:00 with the gap
+-10.5% -> -8%; fundamental -1.74% at the ramp's end; the gap peaks -15.4% (Mar 18); back within ~1% by Apr 3-4;
+fundamental -3.14% by Apr 13 (1.5 points better), the chain would have re-attached ~3 weeks earlier.
