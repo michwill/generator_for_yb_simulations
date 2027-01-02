@@ -3,7 +3,9 @@ catch-up: "what was the price gap when the ramp down which lost most started and
 was 1 day instead of 3?"). The segment's monitor run (its pick from the switch, the pool's real state then) re-run
 for --days with each ramp length, snapshots every --step-h hours: the gap (price_scale / price - 1), the fundamental
 value change since the switch and A, side by side. Variants besides ramp lengths in days: "hold" - A held at the
-pool's A at the switch (no ramp), the rest of the pick as is; "hold-nodon" - also no donation.
+pool's A at the switch (no ramp), the rest of the pick as is; "hold-nodon" - also no donation; "divK@D" - A cut
+only K-fold from the pool's A at the switch (user, 2027-01-02: "limiting ramp of A here to 2-3x instead of 10x"),
+ramped over D days.
 
   python walkforward/ramp_replay.py <walkforward dir>/mon-<tag> --ramps 3,1 [--days 40] [--step-h 6]   (from scans/opt_cma)
 """
@@ -57,7 +59,11 @@ def main() -> None:
     for r in a.ramps.split(","):
         lab = f"{mon.parent.name}-{mon.name}-r{r}"
         gg = json.loads(json.dumps(g))
-        if r.startswith("hold"):  # no ramp: A stays where it is; optionally no donation either
+        if r.startswith("div"):  # A cut only K-fold, over D days
+            k, d = r[3:].split("@")
+            gg["candidates"][0]["pool.A"] = max(float(a_sw) / float(k), float(g["candidates"][0]["pool.A"]))
+            ramp_s = int(float(d) * 86400)
+        elif r.startswith("hold"):  # no ramp: A stays where it is; optionally no donation either
             gg["candidates"][0]["pool.A"] = float(a_sw)
             if r == "hold-nodon":
                 gg["candidates"][0]["pool.donation_apy"] = 0.0
@@ -76,7 +82,7 @@ def main() -> None:
     when = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%m-%d %H:%M")  # noqa: E731
     ramps = a.ramps.split(",")
     print(f"{mon}: switch {when(t0)}, gap at the switch {g0:+.1%}, the pick's A {g['candidates'][0]['pool.A']:.0f}")
-    print(f"{'time':12s} | " + " | ".join(f"{(r if r.startswith('hold') else 'ramp ' + r + ' d') + ': gap, fundamental, A':>34s}" for r in ramps))
+    print(f"{'time':12s} | " + " | ".join(f"{(r if r[0] in 'hd' else 'ramp ' + r + ' d') + ': gap, fundamental, A':>34s}" for r in ramps))
     for t in ts:
         cells = []
         for r in ramps:

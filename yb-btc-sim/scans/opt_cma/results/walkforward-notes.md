@@ -1386,3 +1386,10 @@ fundamental -3.14% by Apr 13 (1.5 points better), the chain would have re-attach
   -0.15%), attached through Q4 2023, -18.3% by Feb 2024. So: the A cut buys ~3 months (back Apr 23 vs Jul 29) for ~3.3
   points (1-day ramp ~1.3); the low RPF held through rallies kept it attached in Q4 2023 where -gy23 (RPF 0.60 from
   the forced catch-ups) and -gw23 (storm RPF 0.97) stranded.
+- Cutting A only 2x / 3x (user, 2027-01-02: "limiting ramp of A here to 2-3x instead of 10x"; results/ramp-replay-gz23-
+  svb-div.txt, the same catch-up otherwise): the gap still widens to -22 to -25% by Apr 14 (no cut: -26%; 10x: -20%
+  with a 3-day ramp, -15% with 1 day), first back within 1% May 13 (3x, 1-day ramp), May 19 (3x, 3 days), May 26
+  (2x, 1 day), Jun 8 (2x, 3 days) - no cut Jun 16, settled Jul 29; 10x Apr 3 (1 day) / Apr 23 (3 days). Fundamental
+  by Jul 29 (all back): 2x -2.3 / -2.7%, 3x -2.8 / -3.8%, no cut -1.9%; 10x by Apr 24 -3.2% (1 day) / -5.25% (3 days).
+  So in this episode a 2-3x cut is cheaper but barely better than no cut (3-6 weeks sooner than no cut's touch); only
+  the deep cut keeps up during the rally. It was enough here only because the price plateaued after April 2023.
