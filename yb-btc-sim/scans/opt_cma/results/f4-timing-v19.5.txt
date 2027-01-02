@@ -1,0 +1,54 @@
+F4 f4_v19_5: 87 cuts (the 1st of each month 2019-01 - 2026-03), 200 continuations each, 273-day windows
+
+1. events by quarter of the window: F4's expected count vs the real count, summed over cuts (calibrated timing: one real/F4 ratio in every quarter)
+event  | days 1-91: F4 / real / ratio | days 92-182: F4 / real / ratio | days 183-273: F4 / real / ratio
+trig1  |             30.7 /    23 / 0.75 |             33.7 /    25 / 0.74 |             31.0 /    27 / 0.87
+trig3  |            176.8 /   189 / 1.07 |            187.0 /   199 / 1.06 |            175.7 /   192 / 1.09
+up15   |            181.7 /   163 / 0.90 |            184.3 /   160 / 0.87 |            166.3 /   152 / 0.91
+dn15   |            133.6 /   140 / 1.05 |            132.6 /   144 / 1.09 |            131.9 /   139 / 1.05
+d5     |            818.0 /   832 / 1.02 |            776.4 /   823 / 1.06 |            710.4 /   772 / 1.09
+
+2. days to the first event: the real value's percentile among F4's (calibrated: mean 50%, 10% below the 10th, 10% above the 90th; F4 late: bunched low)
+event   mean pct  <10th  >90th | real median F4 median |  P(first in days 1-91): F4 mean / real share
+trig1        55%    10%     2% |         226       180 |                   29% / 23%
+trig3        47%    10%     5% |          31        33 |                   85% / 91%
+up15         55%     6%    14% |          38        30 |                   85% / 83%
+dn15         48%    10%     6% |          37        47 |                   76% / 76%
+d5           58%     2%    10% |           7         5 |                   98% / 98%
+
+3. NOT attached at any daily snapshot in the window (a slow EMA scale within the band of the price): F4's probability vs the real outcome
+window    scale  band | F4 exp.  real |  Brier  skill | reliability (F4 bin: cuts, mean F4 p, real share)
+d61-91      e21    5% |    16.4    20 |  0.165  +0.07 | 0%-10%:  2,  10%,   0%; 10%-30%: 75,  17%,  19%; 30%-60%: 10,  35%,  60%
+d183-273    e21    5% |     3.0     3 |  0.029  +0.12 | 0%-10%: 84,   3%,   1%; 10%-30%:  3,  11%,  67%
+d61-91      e21    3% |    23.7    23 |  0.182  +0.07 | 10%-30%: 65,  23%,  20%; 30%-60%: 22,  39%,  45%
+d183-273    e21    3% |     5.8     3 |  0.029  +0.12 | 0%-10%: 74,   5%,   0%; 10%-30%: 13,  13%,  23%
+d61-91     st07    5% |    36.8    41 |  0.241  +0.03 | 10%-30%: 10,  27%,  40%; 30%-60%: 69,  42%,  43%; 60%-100%:  8,  63%,  88%
+d183-273   st07    5% |    43.1    38 |  0.216  +0.12 | 10%-30%:  1,  29%,   0%; 30%-60%: 70,  44%,  34%; 60%-100%: 16,  73%,  88%
+d61-91     st07    3% |    39.9    43 |  0.240  +0.04 | 10%-30%:  5,  28%,  40%; 30%-60%: 70,  44%,  46%; 60%-100%: 12,  64%,  75%
+d183-273   st07    3% |    44.9    41 |  0.221  +0.11 | 30%-60%: 68,  46%,  38%; 60%-100%: 19,  72%,  79%
+d61-91     st15    5% |    24.1    31 |  0.219  +0.04 | 10%-30%: 56,  22%,  29%; 30%-60%: 31,  38%,  48%
+d183-273   st15    5% |    26.8    22 |  0.163  +0.14 | 10%-30%: 51,  22%,  12%; 30%-60%: 36,  43%,  44%
+d61-91     st15    3% |    25.6    32 |  0.222  +0.04 | 10%-30%: 48,  22%,  29%; 30%-60%: 39,  38%,  46%
+d183-273   st15    3% |    27.8    23 |  0.163  +0.16 | 10%-30%: 50,  23%,  12%; 30%-60%: 37,  44%,  46%
+
+4. dispersion: F4's 16.7th / 50th / 83.3rd percentile (median over cuts) and the real value's position against each cut's band (calibrated: 17% below / 67% inside / 17% above)
+measure        cuts | F4 p16.7   p50  p83.3  width | real median | below inside above
+trig1            87 |       52   179   >273    221 |         226 |   14%    85%    1%
+trig3            87 |       13    33     84     69 |          31 |   14%    74%   13%
+up15             87 |       10    30     88     76 |          38 |   10%    70%   20%
+dn15             87 |       13    47    118    105 |          37 |   17%    68%   15%
+d5               87 |        2     5     22     21 |           7 |    2%    79%   18%
+st07_off         87 |        2     5     15     13 |           7 |    3%    71%   25%
+st15_off         87 |        2     7     30     27 |           8 |    7%    74%   20%
+st07_back        87 |        2     6     57     55 |          11 |   13%    68%   20%
+st15_back        85 |        1     4     31     30 |          10 |    5%    67%   28%
+
+by year of the cut: F4 expected / real count of trig1 events in days 1-91 and 183-273, and NOT attached in month 3 and months 6-9 (st07, 5%): F4 mean p / real share
+2019  trig1 days 1-91   4.8 /   6   days 183-273   5.8 /   9   off in month 3  52% /  50%   off in months 6-9  64% /  42%
+2020  trig1 days 1-91   5.5 /   5   days 183-273   6.2 /   6   off in month 3  54% /  50%   off in months 6-9  69% /  83%
+2021  trig1 days 1-91   5.2 /   3   days 183-273   5.8 /   3   off in month 3  47% /  75%   off in months 6-9  46% /  25%
+2022  trig1 days 1-91   4.4 /   5   days 183-273   3.4 /   6   off in month 3  43% /  42%   off in months 6-9  45% /  67%
+2023  trig1 days 1-91   2.5 /   4   days 183-273   2.7 /   0   off in month 3  33% /  50%   off in months 6-9  42% /  67%
+2024  trig1 days 1-91   3.2 /   0   days 183-273   3.3 /   0   off in month 3  38% /  33%   off in months 6-9  47% /  25%
+2025  trig1 days 1-91   4.1 /   0   days 183-273   3.3 /   1   off in month 3  31% /  33%   off in months 6-9  36% /   8%
+2026  trig1 days 1-91   0.9 /   0   days 183-273   0.6 /   2   off in month 3  35% /  33%   off in months 6-9  38% /   0%

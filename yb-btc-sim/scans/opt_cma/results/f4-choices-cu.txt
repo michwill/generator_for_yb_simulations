@@ -1,0 +1,14 @@
+delay day done: 2000 of 2000 paths
+== m5, cut 1678777200, 28 settings, 273 days; the chain's pick: A  10.0k  30bp RPF 0.10/0.33 don 2.6%
+  f4_v19_2  (2000) winner A  10.0k  30bp RPF 0.10/0.37 don 2.4% | score  -45.88 APY  -5.4% not back  3.8% | same winner as f4_v19_2 | f4_v19_2's winner:  -45.88, rank 1, APY -5.4%, not back 3.8% | rank corr 1.00
+  f4_v19_4  (2000) winner A  10.0k  36bp RPF 0.10/0.29 don 2.5% | score  -41.64 APY  -5.0% not back  3.2% | beats f4_v19_2's winner in 75% of resamples | f4_v19_2's winner:  -41.95, rank 4, APY -4.9%, not back 3.4% | rank corr 0.77
+  f4_v19_5  (2000) winner A  10.0k  36bp RPF 0.10/0.29 don 2.5% | score  -39.29 APY  -4.5% not back  2.5% | beats f4_v19_2's winner in 100% of resamples | f4_v19_2's winner:  -39.85, rank 12, APY -4.5%, not back 2.5% | rank corr 0.84
+== m14, cut 1707922800, 28 settings, 273 days; the chain's pick: A   9.9k  39bp RPF 0.10/0.10 don 1.4%
+  f4_v19_2  (2000) winner A   9.8k  36bp RPF 0.10/0.10 don 1.3% | score  -23.53 APY  -2.2% not back  1.6% | same winner as f4_v19_2 | f4_v19_2's winner:  -23.53, rank 1, APY -2.2%, not back 1.6% | rank corr 1.00
+  f4_v19_4  (2000) winner A   9.9k  39bp RPF 0.10/0.10 don 1.4% | score  -19.45 APY  -1.5% not back  1.0% | beats f4_v19_2's winner in 60% of resamples | f4_v19_2's winner:  -19.48, rank 2, APY -1.5%, not back 1.0% | rank corr 0.97
+  f4_v19_5  (2000) winner A   9.8k  36bp RPF 0.10/0.10 don 1.3% | score  -18.62 APY  -1.4% not back  0.8% | same winner as f4_v19_2 | f4_v19_2's winner:  -18.62, rank 1, APY -1.4%, not back 0.8% | rank corr 0.94
+== m16, cut 1708999200, 28 settings, 273 days; the chain's pick: A   9.9k  37bp RPF 0.10/0.30 don 2.1%
+  f4_v19_2  (2000) winner A   9.9k  33bp RPF 0.10/0.32 don 2.2% | score  -20.87 APY  -2.2% not back  1.0% | same winner as f4_v19_2 | f4_v19_2's winner:  -20.87, rank 1, APY -2.2%, not back 1.0% | rank corr 1.00
+  f4_v19_4  (2000) winner A   9.9k  38bp RPF 0.10/0.33 don 2.0% | score  -18.47 APY  -1.6% not back  1.1% | beats f4_v19_2's winner in 100% of resamples | f4_v19_2's winner:  -18.87, rank 11, APY -1.8%, not back 1.1% | rank corr 0.77
+  f4_v19_5  (2000) winner A   9.9k  40bp RPF 0.10/0.32 don 2.2% | score  -16.87 APY  -1.2% not back  0.8% | beats f4_v19_2's winner in 100% of resamples | f4_v19_2's winner:  -17.22, rank 12, APY -1.4%, not back 0.8% | rank corr 0.79
+CHOICES DONE

@@ -1,0 +1,28 @@
+== f4_v19_5, 1000 paths per cut; over 30 days from the switch (cut + 1 day): real value (share of paths at least as extreme)
+  cut (UTC)       vol30 |     largest rise     largest fall       3-day rise       3-day fall | rebound after a 10% fall
+A 2020-02-22 00h    49% |    +3.1% (91.2%)   -57.2% ( 0.0%)   +29.2% ( 6.5%)   -47.7% ( 0.1%) | +65% (1.6%)                        re-attach, then the Covid crash
+A 2022-04-14 00h    48% |    +6.9% (58.0%)   -32.1% (13.1%)    +8.8% (74.2%)   -19.2% (18.2%) | +13% (33.7%)                       re-attach, then Luna
+A 2023-01-13 17h    33% |   +16.2% (36.5%)    -0.9% (76.5%)   +11.7% (17.9%)    -7.2% (35.3%) | none (12% of paths fall 10%)       re-attach, jump next day
+A 2023-02-21 10h    49% |   +18.8% (23.9%)   -18.6% ( 6.3%)   +29.1% ( 2.9%)   -12.3% (11.3%) | +46% (0.8%)                        re-attach, then SVB
+A 2023-06-11 07h    34% |   +21.2% (17.0%)    -3.6% (69.3%)   +15.4% ( 9.8%)    -4.0% (95.9%) | none (30% of paths fall 10%)       re-attach, then the ETF-filing rally
+A 2023-10-29 06h    41% |   +11.6% (45.4%)    -0.3% (91.8%)    +7.8% (52.8%)    -5.1% (74.6%) | none (22% of paths fall 10%)       re-attach after the October jump
+A 2024-02-01 16h    47% |   +45.7% ( 3.8%)    -2.0% (81.3%)   +23.2% ( 4.4%)    -3.4% (98.8%) | none (34% of paths fall 10%)       re-attach, then the 2024 rally
+A 2024-02-19 14h    42% |   +39.2% ( 4.4%)    -4.3% (46.5%)   +23.2% ( 4.1%)   -11.7% (10.5%) | none (15% of paths fall 10%)       re-attach, then the Feb 28 jump
+A 2024-03-18 07h    66% |   +11.5% (58.9%)    -7.3% (47.5%)   +11.7% (47.3%)   -11.5% (31.2%) | none (34% of paths fall 10%)       re-attach near the top
+B 2023-02-16 02h    56% |   +15.8% (34.1%)   -17.7% ( 8.1%)   +29.1% ( 3.8%)   -12.3% (12.9%) | +41% (2.0%)                        chase: jump that faded
+B 2023-03-13 04h    67% |   +24.2% (24.0%)    -1.1% (87.7%)   +14.2% (25.3%)    -5.6% (85.3%) | none (30% of paths fall 10%)       chase: SVB rebound under way
+B 2023-06-05 21h    38% |   +16.3% (27.6%)    -7.5% (44.7%)   +15.4% (11.7%)    -5.2% (89.3%) | none (31% of paths fall 10%)       chase down: SEC news
+B 2023-08-29 20h    41% |    +0.9% (95.4%)    -7.9% (43.6%)    +6.6% (82.2%)    -5.2% (87.5%) | none (32% of paths fall 10%)       chase: one-day spike
+B 2023-10-24 07h    44% |   +11.0% (47.9%)    -1.5% (76.8%)    +7.8% (55.3%)    -5.1% (73.5%) | none (20% of paths fall 10%)       chase: October breakout
+B 2024-01-12 21h    43% |   +17.0% (32.9%)    -9.6% (37.0%)   +10.7% (47.2%)    -6.7% (76.4%) | none (35% of paths fall 10%)       chase down: ETF launch
+B 2024-02-14 15h    45% |   +39.8% ( 4.7%)    -3.9% (53.2%)   +23.2% ( 4.6%)    -6.8% (52.9%) | none (20% of paths fall 10%)       chase: rally leg one
+B 2024-02-27 02h    42% |   +29.6% ( 7.5%)   +0.0% (100.0%)   +12.1% (19.7%)   -11.7% (11.0%) | none (20% of paths fall 10%)       chase: a day before the jump
+B 2021-07-27 00h    61% |   +27.7% (16.9%)    -4.4% (69.2%)   +18.3% (16.1%)   -10.5% (48.8%) | none (44% of paths fall 10%)       chase: July 2021 reversal
+C 2023-04-23 03h    45% |    +8.0% (65.8%)    -5.3% (58.8%)    +8.9% (59.8%)    -7.5% (60.2%) | none (32% of paths fall 10%)       quiet re-attach
+C 2023-09-03 19h    42% |   +10.1% (52.1%)    -3.5% (69.1%)    +6.6% (82.5%)    -3.4% (98.4%) | none (30% of paths fall 10%)       quiet re-attach
+C 2023-12-03 00h    42% |   +14.5% (36.5%)   +0.0% (100.0%)   +10.1% (40.3%)    -7.9% (51.1%) | none (30% of paths fall 10%)       forced, quiet
+  group A: mean share up30 38%, down30 48%, rise3 24%, fall3 42% (50% = right on average; low = real moves larger than forecast)
+  group B: mean share up30 32%, down30 58%, rise3 30%, fall3 60% (50% = right on average; low = real moves larger than forecast)
+  group C: mean share up30 51%, down30 76%, rise3 61%, fall3 70% (50% = right on average; low = real moves larger than forecast)
+  all cuts: below 10% / above 90%: up30 4 / 2, down30 3 / 3, rise3 7 / 0, fall3 1 / 3 of 21 (about 2 each expected)
+DATES DONE

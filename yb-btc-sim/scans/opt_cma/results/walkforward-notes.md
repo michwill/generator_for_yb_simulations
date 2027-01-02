@@ -1451,3 +1451,29 @@ at generation 40; -gz23's Apr and Sep 2023 searches from the same start crossed 
 Real tape from that state, no re-decisions (walkforward/jan20real.py): widest SVB gap -30.7% for the pick, -20.2% / -22.5% for
 -gz23's Jan 14 / April settings - low A with storm RPF 0.97 does not protect.
 Next run: also start from high A (or seed the previous attached pick), at least 60 generations.
+
+## F4 v19.5 and the saved decisions (2027-01-02)
+
+f4_choices.py re-scores ~30 settings of a decision's own search on other F4 versions (delay day re-run, 2,000 pick paths);
+choices_real.py replays each version's winner on the real tape, no re-decision.
+
+-gz23's attached decisions: v19.2's winner breaks the 10% stuck allowance on v19.5 at all six (5.5-6.7% -> 10.2-11.7%) and is no
+longer the best at any of them; A stays 97-100k, mostly with a lower storm RPF. Real tape, 45 days: Feb 20 2024 widest -4.6% (v19.5's
+choice) vs -24.7% as run; Feb 2 2024 +6.8% vs -32% (v19.2's winner; the chain's own pick is v19.5's); Feb 22 2023 (SVB) -20.3%
+vs -24.0%: not protected. Chases: the same choice on every version (A 10k, RPF 0.10, donation 1.3-2.5%).
+
+-gy23's chases (3-month windows): its searches started at A ~100k and never tried A below 20k (0 of 3,376 settings). Chase settings
+-gz23 / -gu23 picked elsewhere, added at the lowest A one ramp could reach (~10k), on -gy23's own objective (best own vs best added):
+
+| decision | v19.2 | v19.5 | real tape, 75 days: as run vs added |
+|---|---|---|---|
+| Mar 14 2023 | -38.9 vs -41.5 | -42.5 vs -42.5 | +0.4%, ends 20% behind vs -5.7%, ends 1% behind |
+| Jun 13 | -117.6 vs -103.4 | -97.4 vs -100.8 | -0.2%, 15% behind vs -6.0%, caught up |
+| Sep 12 | -99.9 vs -82.5 | -86.8 vs -80.7 | +0.8%, 40% behind vs -6.6%, 21% behind |
+
+So the objective itself was close to indifferent in March, and the search missed a better chase in June (on v19.2) and September.
+The added settings were not tuned for these decisions. Both the 3-month window and the missed low A contributed; which one
+stranded -gy23 is not settled. (A first version of this test let A 5k in, which one ramp from ~97k cannot reach: dropped.)
+
+The pick that met SVB (Feb 24 2023): every high-A setting rode to ~31% behind, v19.5's choice too. A 10k, 33 bp, RPF 0.10/0.12,
+donation 0.8% stayed within 6.5% and ended 75 days at -0.52% fundamental (as run +0.67%, 23% behind), but scores -6.7 vs +0.2 (v19.5).

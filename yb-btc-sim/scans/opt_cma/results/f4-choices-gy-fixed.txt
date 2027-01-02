@@ -1,0 +1,22 @@
+delay day done: 2000 of 2000 paths
+== m5, cut 1677132000, 34 settings, 91 days; the chain's pick: A  96.7k  29bp RPF 0.10/0.36 don 0.0%
+    f4_v19_2: best own +5.50 (A 97k, APY 7.8%, not back 7.0%) vs best added -6.64 (A  10.0k  33bp RPF 0.10/0.12 don 0.8%, APY -0.1%, not back 0.1%); added beats own in 0% of resamples; 1 unreachable left out
+  f4_v19_2  (2000) winner A  96.7k  29bp RPF 0.10/0.36 don 0.0% | score   +5.50 APY   7.8% not back  7.0% | same winner as f4_v19_2 | f4_v19_2's winner:   +5.50, rank 1, APY 7.8%, not back 7.0% | rank corr 1.00
+    f4_v19_5: best own +0.19 (A 91k, APY 5.6%, not back 8.9%) vs best added -6.70 (A  10.0k  33bp RPF 0.10/0.12 don 0.8%, APY -0.0%, not back 0.1%); added beats own in 0% of resamples; 1 unreachable left out
+  f4_v19_5  (2000) winner A  91.2k  36bp RPF 0.11/0.27 don 0.2% | score   +0.19 APY   5.6% not back  8.9% | beats f4_v19_2's winner in 62% of resamples | f4_v19_2's winner:   -0.35, rank 2, APY 8.3%, not back 10.9% | rank corr 0.56
+== m6, cut 1678680000, 32 settings, 91 days; the chain's pick: A 100.0k  58bp RPF 0.10/0.31 don 0.0%
+    f4_v19_2: best own -38.87 (A 100k, APY 4.2%, not back 17.3%) vs best added -41.47 (A  10.0k  33bp RPF 0.10/0.12 don 0.8%, APY -5.1%, not back 1.8%); added beats own in 8% of resamples; 1 unreachable left out
+  f4_v19_2  (2000) winner A 100.0k  60bp RPF 0.10/0.34 don 0.0% | score  -38.87 APY   4.2% not back 17.3% | same winner as f4_v19_2 | f4_v19_2's winner:  -38.87, rank 1, APY 4.2%, not back 17.3% | rank corr 1.00
+    f4_v19_5: best own -42.45 (A 100k, APY 3.1%, not back 17.3%) vs best added -42.50 (A  10.0k  33bp RPF 0.10/0.12 don 0.8%, APY -5.2%, not back 2.4%); added beats own in 50% of resamples; 1 unreachable left out
+  f4_v19_5  (2000) winner A  99.9k  49bp RPF 0.10/0.26 don 0.0% | score  -42.45 APY   3.1% not back 17.3% | beats f4_v19_2's winner in 98% of resamples | f4_v19_2's winner:  -44.29, rank 16, APY 4.3%, not back 19.7% | rank corr 0.53
+== m7, cut 1686542400, 30 settings, 91 days; the chain's pick: A  99.4k  39bp RPF 0.10/0.34 don 0.0%
+    f4_v19_2: best own -117.64 (A 99k, APY 1.2%, not back 47.6%) vs best added -103.36 (A  10.0k  30bp RPF 0.10/0.33 don 2.6%, APY -20.4%, not back 4.0%); added beats own in 100% of resamples; 1 unreachable left out
+  f4_v19_2  (2000) winner A  10.0k  30bp RPF 0.10/0.33 don 2.6% | score -103.36 APY -20.4% not back  4.0% | same winner as f4_v19_2 | f4_v19_2's winner: -103.36, rank 1, APY -20.4%, not back 4.0% | rank corr 1.00
+    f4_v19_5: best own -97.36 (A 100k, APY 1.8%, not back 40.8%) vs best added -100.78 (A  10.0k  30bp RPF 0.10/0.33 don 2.6%, APY -19.5%, not back 4.3%); added beats own in 7% of resamples; 1 unreachable left out
+  f4_v19_5  (2000) winner A  99.7k  43bp RPF 0.10/0.32 don 0.0% | score  -97.36 APY   1.8% not back 40.8% | beats f4_v19_2's winner in 88% of resamples | f4_v19_2's winner: -100.78, rank 22, APY -19.5%, not back 4.3% | rank corr 0.23
+== m8, cut 1694404800, 32 settings, 91 days; the chain's pick: A 100.0k  31bp RPF 0.10/0.19 don 0.0%
+    f4_v19_2: best own -99.92 (A 100k, APY 1.3%, not back 40.2%) vs best added -82.51 (A  10.0k  30bp RPF 0.10/0.33 don 2.6%, APY -16.1%, not back 1.8%); added beats own in 100% of resamples; 1 unreachable left out
+  f4_v19_2  (2000) winner A  10.0k  30bp RPF 0.10/0.33 don 2.6% | score  -82.51 APY -16.1% not back  1.8% | same winner as f4_v19_2 | f4_v19_2's winner:  -82.51, rank 1, APY -16.1%, not back 1.8% | rank corr 1.00
+    f4_v19_5: best own -86.79 (A 100k, APY 2.0%, not back 35.2%) vs best added -80.73 (A  10.0k  30bp RPF 0.10/0.33 don 2.6%, APY -15.4%, not back 2.1%); added beats own in 100% of resamples; 1 unreachable left out
+  f4_v19_5  (2000) winner A  10.0k  30bp RPF 0.10/0.33 don 2.6% | score  -80.73 APY -15.4% not back  2.1% | same winner as f4_v19_2 | f4_v19_2's winner:  -80.73, rank 1, APY -15.4%, not back 2.1% | rank corr 0.75
+CHOICES DONE

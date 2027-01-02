@@ -1,0 +1,17 @@
+== m5: switch Feb 24, gap -0.5%, A 100k; 75 days on the real tape
+  v19_2 + as run                   A  96.7k  29bp RPF 0.10/0.36 don 0.0% | widest -31.2% (Apr 14), 3%+ off  79%, end gap -22.6%, fundamental +0.67%
+  added v19_2 + added v19_5        A  10.0k  33bp RPF 0.10/0.12 don 0.8% | widest  +6.5% (Apr 26), 3%+ off   0%, end gap  -0.3%, fundamental -0.52%
+  v19_5                            A  91.2k  36bp RPF 0.11/0.27 don 0.2% | widest -30.7% (Apr 14), 3%+ off  78%, end gap -21.8%, fundamental +0.34%
+== m6: switch Mar 14, gap -14.5%, A 97k; 75 days on the real tape
+  v19_2                            A 100.0k  60bp RPF 0.10/0.34 don 0.0% | widest -30.9% (Apr 14), 3%+ off 100%, end gap -20.1%, fundamental +0.34%
+  added v19_2 + added v19_5        A  10.0k  33bp RPF 0.10/0.12 don 0.8% | widest -25.5% (Apr 14), 3%+ off  79%, end gap  -1.2%, fundamental -5.70%
+  v19_5                            A  99.9k  49bp RPF 0.10/0.26 don 0.0% | widest -31.1% (Apr 14), 3%+ off 100%, end gap -20.2%, fundamental +0.31%
+  as run                           A 100.0k  58bp RPF 0.10/0.31 don 0.0% | widest -31.1% (Apr 14), 3%+ off 100%, end gap -20.2%, fundamental +0.40%
+== m7: switch Jun 13, gap -16.3%, A 100k; 75 days on the real tape
+  v19_2 + added v19_2 + added v19_5 A  10.0k  30bp RPF 0.10/0.33 don 2.6% | widest -27.6% (Jun 23), 3%+ off  88%, end gap  +0.2%, fundamental -5.95%
+  v19_5                            A  99.7k  43bp RPF 0.10/0.32 don 0.0% | widest -30.4% (Jul 13), 3%+ off 100%, end gap -14.4%, fundamental -0.20%
+  as run                           A  99.4k  39bp RPF 0.10/0.34 don 0.0% | widest -30.3% (Jul 13), 3%+ off 100%, end gap -14.5%, fundamental -0.19%
+== m8: switch Sep 12, gap -13.4%, A 99k; 75 days on the real tape
+  v19_2 + added v19_2 + v19_5 + added v19_5 A  10.0k  30bp RPF 0.10/0.33 don 2.6% | widest -23.8% (Nov 11), 3%+ off 100%, end gap -21.2%, fundamental -6.55%
+  as run                           A 100.0k  31bp RPF 0.10/0.19 don 0.0% | widest -40.4% (Nov 24), 3%+ off 100%, end gap -39.7%, fundamental +0.81%
+REAL DONE
