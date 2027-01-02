@@ -1263,3 +1263,25 @@ the wf tail_days, both checks used the whole window). 91-day windows, 1000 pick 
   +2.10, but -ge23 Dec 2023 A 99.9k RPF 0.12/0.42 -2.40). Near-identical settings end very differently on the real tape
   (-gk23 May 2023: A 99.4k vs 97.1k, same RPF -> -11.7% / 45 days 5%+ off vs +4.0% / 0), so single decisions are noisy;
   the chain run is the real test.
+
+## "Never within 2% at any point in days 78-91" (2027-01-02)
+
+walkforward/attach_thresholds.py (results/attach-thresholds.txt, -real.txt), recounted from the 14 stored decisions.
+- F4 share for the chain picks: 3.9-25.9%, median ~11% (calm early / mid 2023 4-6%; most 10-15%; -gf23 Jul 2023 17%,
+  -gw23 Aug 2023 26%). Within a decision the finalists differ by 1-3 points; only a much lower A moves it 4-6 points
+  (36.9k at -gj23 Jan 2024: 8.9 vs 14.5%, APY 2.5 vs 5.4%). The share mostly reads the market forecast, not the settings.
+- 2% vs 5% on F4 is nearly the same event: +0.5 to +2.5 points (5.6 at -gw23 Aug 2023), median ~1.5 - attached pools
+  sit ~0.1-0.3% from the price, detached ones far off. Smoothing width for a 2% threshold: 0.2% (0.5% puts a ~3% floor
+  under every candidate).
+- Real tape, days 78-91 after the switch: the chain pick was never within 2% at -gw23 Aug 2023 (16.8%), -gj23 Jan 2024
+  (23.1%), -gv23 Jan 2023 (10.3%), -gk23 May 2023 (2.6% - the one case where 2% and 5% differ); F4 gave them 26 / 15 /
+  5 / 11% (1.6 events expected over the 14, 4 seen; the 14 are partly picked for preceding breakouts, so only a hint).
+- CORRECTION to the stuck-14d result above: -gk23 Jul 22 2023's stranding starts after day 91 (the Oct 23 breakout is
+  day 93); on the real tape every candidate was on the price in days 78-91. So its "save" (g61c8) was luck among
+  near-identical settings, not the check; likewise -gj23 Sep 2023's drift is at day ~150. Only -gj23 Jan 2024 (a
+  markedly lower A) is a save attributable to a 3-month check.
+- 2% check winners (pcongp, lam 2, w 0.2%) on the real tape vs today's, 150 days: at 10% free -0.09 points per decision
+  (9 of 14 picks change, mostly noise-level reshuffles among near-identical finalists): save -gj23 Jan 2024 (A 36.9k,
+  -9.6% / 0 d vs -34.0% / 94 d), no help at -gk23 Jul / -gw23 Aug / -gf23 Jan 2024, worse at -gj23 May 2024 (g24c11
+  -18.6% / 16 d vs -5.3% / 0 d, +1.88 vs +0.54%) and -gj23 Sep 2023 (-13.8% at day 150 vs +1.8%). 5% free about the
+  same (-0.10); 15%+ mostly today's winners (changes only at -gw23 Aug, -gj23 Sep, -gf23 Jul).

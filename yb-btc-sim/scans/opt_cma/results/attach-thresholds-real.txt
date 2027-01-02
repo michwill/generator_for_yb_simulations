@@ -1,0 +1,55 @@
+== wf-gk23-fit-2023-07-m1: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g68c5                          A 100.0k don 0.07% R  -31.4% (day 140) |  57 |  56 d |  +0.87% /  +3.12% |   0.0%
+  g61c8                          A  98.6k don 0.09% R   -8.9% (day 140) |   6 |   0 d |  +0.79% /  +3.14% |   0.0%
+  g69c4 (chain pick)             A  99.7k don 0.09% R  -30.7% (day 140) |  58 |  52 d |  +0.87% /  +2.98% |   0.0%
+  g64c7 (A 70-100k)              A  98.9k don 0.14% R  -33.1% (day 140) |  57 |  57 d |  +0.79% /  +2.88% |   0.0%
+== wf-gw23-fit-2023-01-m7: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g66c4                          A  97.5k don 0.05% R  -36.8% (day 143) |  87 |  87 d |  +1.43% /  +3.55% |  16.3%  never within 2%
+  g66c5 (chain pick)             A  99.1k don 0.13% R  -37.3% (day 141) |  87 |  87 d |  +1.31% /  +3.30% |  16.8%  never within 2%
+  g58c10 (A 40-70k)              A  69.5k don 0.11% R  -39.9% (day 143) |  90 |  87 d |  +1.01% /  +3.39% |  20.4%  never within 2%
+== wf-gj23-fit-2023-07-m3: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g78c13 (chain pick)            A  59.0k don 0.13% R  -13.8% (day 150) |   7 |   3 d |  +0.77% /  +1.91% |   0.0%
+  g76c2                          A  59.1k don 0.06% R  -14.0% (day 150) |   6 |   3 d |  +0.57% /  +1.62% |   0.0%
+  g69c10                         A  60.0k don 0.00% R   -3.3% (day  59) |   0 |   0 d |  +0.85% /  +1.71% |   0.0%
+  g69c14                         A  59.7k don 0.00% R   +1.8% (day 117) |   0 |   0 d |  +0.79% /  +1.55% |   0.1%
+== wf-ge23-fit-2023-01-m5: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g50c4                          A  99.7k don 0.09% R   +4.3% (day  43) |   0 |   0 d |  +0.88% /  +4.21% |   0.0%
+  g55c3 (chain pick)             A  97.2k don 0.00% R   -6.7% (day 142) |   2 |   0 d |  +0.39% /  +3.09% |   0.0%
+  g55c14                         A 100.0k don 0.00% R  +16.6% (day  52) |  25 |   8 d |  +1.07% /  +4.23% |   0.0%
+  g48c1                          A  99.9k don 0.01% R   -1.8% (day   3) |   0 |   0 d |  +0.47% /  +1.81% |   0.0%
+== wf-gf23-fit-2024-01: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g67c10 (chain pick)            A  98.4k don 0.00% R  -12.9% (day  64) |  20 |   4 d |  +1.79% /  +8.70% |   0.1%
+  g57c7 (A 70-100k)              A  97.4k don 0.24% R  -33.9% (day  73) | 107 |  94 d |  +2.12% /  +3.86% |  22.1%  never within 2%
+== wf-gj23-fit-2024-01: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g78c14 (chain pick)            A  56.6k don 0.53% R  -35.2% (day  73) | 108 |  94 d |  +1.28% /  +2.24% |  23.1%  never within 2%
+  g66c10                         A  59.5k don 0.53% R  -34.0% (day  73) | 115 |  94 d |  +1.71% /  +2.75% |  21.3%  never within 2%
+  g2c5 (A 5-20k)                 A  12.8k don 2.85% R   -2.7% (day  84) |   0 |   0 d |  -0.63% /  -1.94% |   0.0%
+  g37c1 (A 20-40k)               A  36.9k don 0.83% R   -9.6% (day 141) |  11 |   0 d |  +0.56% /  +2.26% |   0.0%
+== wf-gv23-fit-2023-01-m1: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g52c2                          A  99.7k don 0.00% R  -23.8% (day  90) |  98 |  80 d |  +2.88% /  +5.09% |  17.5%  never within 2%
+  g48c3                          A  98.3k don 0.00% R  -25.3% (day  90) |  98 |  89 d |  +3.26% /  +5.22% |  19.1%  never within 2%
+  g51c5 (chain pick)             A  99.6k don 0.00% R  -17.1% (day  90) |  60 |  23 d |  +4.00% /  +7.32% |  10.3%  never within 2%
+== wf-gk23-fit-2023-01-m4: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g66c10 (chain pick)            A  99.4k don 0.00% R  -11.7% (day  62) |  45 |   3 d |  +1.15% /  +2.96% |   2.6%  never within 2%
+  g79c0                          A  97.1k don 0.04% R   +4.0% (day 102) |   0 |   0 d |  +0.73% /  +2.01% |   0.1%
+  g16c8 (A 5-20k)                A  16.5k don 0.14% R   -2.1% (day 142) |   0 |   0 d |  +0.39% /  +0.00% |   0.0%
+  g53c4 (A 70-100k)              A  99.8k don 0.00% R  -11.7% (day  52) |  40 |   3 d |  +0.99% /  +2.80% |   2.8%  never within 2%
+== wf-ge23-fit-2023-01-m4: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g61c9                          A  52.7k don 0.27% R  -17.8% (day 148) |  13 |   9 d |  +0.13% /  +1.39% |   0.1%
+  g71c2 (chain pick)             A  99.7k don 0.20% R   -3.4% (day  87) |   0 |   0 d |  +0.02% /  +1.17% |   0.1%
+  g77c7 (A 70-100k)              A  87.7k don 0.31% R   -4.0% (day  87) |   0 |   0 d |  +0.12% /  +1.14% |   0.0%
+== wf-gf23-fit-2023-07: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g50c3                          A  99.8k don 0.00% R   -5.2% (day  60) |   1 |   0 d |  +0.14% /  +1.58% |   0.0%
+  g64c13 (chain pick)            A  99.6k don 0.00% R   -2.9% (day  60) |   0 |   0 d |  +0.30% /  +2.05% |   0.0%
+== wf-gu23-fit-2024-01-m2: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g66c2                          A  99.1k don 0.04% R   -8.5% (day  75) |  11 |   0 d |  +2.47% /  +4.08% |   0.3%
+  g79c6 (chain pick)             A  99.4k don 0.00% R   +8.6% (day 150) |   3 |   0 d |  +2.33% /  +3.64% |   0.0%
+  g73c5                          A  94.3k don 0.02% R   -5.6% (day  47) |   2 |   0 d |  +1.72% /  +2.92% |   0.0%
+== wf-gv23-fit-2024-01-m2: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g56c7                          A  95.2k don 0.00% R   +8.9% (day 141) |   3 |   0 d |  +2.04% /  +5.22% |   0.1%
+  g69c4 (chain pick)             A  93.9k don 0.00% R   +9.4% (day 141) |   6 |   0 d |  +1.13% /  +4.98% |   0.1%
+== wf-gu23-fit-2024-01-m4: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g27c10 (chain pick)            A  99.8k don 0.45% R  +10.9% (day 124) |   4 |   1 d |  +2.17% /  +4.63% |   0.0%
+== wf-gj23-fit-2024-01-m2: real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150 | lowest |gap| days 78-91
+  g24c11 (chain pick)            A  52.4k don 0.72% R  -18.6% (day 112) |  31 |  16 d |  +0.01% /  +1.88% |   0.0%
+  g28c2 (A 40-70k)               A  59.5k don 1.28% R   -5.3% (day  95) |   1 |   0 d |  +0.26% /  +0.54% |   0.0%
