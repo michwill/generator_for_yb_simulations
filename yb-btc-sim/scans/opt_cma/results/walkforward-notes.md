@@ -1324,3 +1324,16 @@ Left: per path the simulation run has ~1 s of fixed start-up (1 setting 1 s, 16 
   (decisions to 2023-01-m1 reused; the Jan 22 catch-up searched again): generations 3 s (33 s this morning, 17 s with
   the reader fix); ~60% of each host's slots simulating. The pick (4,000 paths, once per decision) keeps the
   per-generation route. -gx23's copy (yb-dd6) has it too.
+
+## -gy23 result (done 2027-01-02 04:15 UTC; F4 v19.2; -gu23's detection, 3-month windows, pg2e / pg3d)
+
+12 decisions (02:58-04:15 on the persistent route). Attached picks hugged the price (RPF 0.10-0.12, A 90-100k, APY
+forecasts 0.3-2.4%); catch-ups waited (no donation, A ~100k). Jan 2023: three cheap round trips (Jan 16 / 22 / 27,
+Feb 19 / 24). Stranded at the SVB rally: the trigger (3% x 6 h) fired Mar 13 04:00, the 1-day switch came at -14.7%
+(BTC +20% in 3 days); the catch-up (A 99,981, 58 bp, RPF 0.10/0.31, no donation; F4: 17.2% not back within 3% in
+days 61-91, live 18.2%) never chased: -24% by Mar 31, -28% Jun 30, -46% Dec 31, -67% Mar 2024; five forced catch-ups
+(every 91 days) all no-chase, A ~99k, RPF up to 0.60. Value from Jan 2 2023 to Jun 30 2024: fundamental +4.44%,
+redemption -40.6% (-gu23 +3.85 / +10.25, -gw23 +7.60 / -24.2, -gv23 +4.21 / +10.66). Worst stranding of all runs.
+Both 3-month-window runs (-gw23, -gy23) stranded the same way: on 91-day windows a catch-up sees chasing as not worth
+its cost (the price often comes back by itself on F4), so A stays ~100k with no donation; -gu23 (9-month catch-up
+windows, months 6-9 check) chased - low A by March 2023 - and never stranded.
