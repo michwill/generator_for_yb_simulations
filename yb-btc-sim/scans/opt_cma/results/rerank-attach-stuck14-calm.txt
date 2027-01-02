@@ -1,0 +1,136 @@
+== wf-gv23-fit-2023-01-m1 (1000 pick paths, 91-day windows; real tape from mon-2023-01-i1)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g38c6                          A  99.9k don 0.00% RPF 0.54/0.77 fee 110bp   |   3.9%       2.5%      3.8%     2.8% | 
+g52c2                          A  99.7k don 0.00% RPF 0.60/0.82 fee 116bp   |   4.1%       2.3%      3.7%     2.9% | 
+g48c3                          A  98.3k don 0.00% RPF 0.60/0.86 fee 124bp   |   4.3%       2.4%      4.0%     3.2% | today: once in days 61-91, 10% free; stuck last 14 d, 5% free
+g35c6                          A  99.6k don 0.08% RPF 0.55/0.76 fee 115bp   |   3.9%       2.7%      4.2%     3.2% | 
+g51c5 (chain pick)             A  99.6k don 0.00% RPF 0.58/0.86 fee 116bp   |   3.8%       2.2%      3.3%     2.8% | stuck last 14 d, 2.5% free; stuck last 14 d, no free level
+g39c14                         A 100.0k don 0.00% RPF 0.52/0.68 fee 106bp   |   3.8%       2.2%      3.5%     2.6% | 
+live                           A  96.4k don 0.55% RPF 0.45/0.00 fee  30bp   |   3.0%       2.0%      4.7%     3.4% | 
+g17c11 (A 5-20k)               A  19.6k don 0.45% RPF 0.10/0.14 fee 160bp   |  -0.3%       0.0%      0.0%     0.2% | 
+g23c1 (A 20-40k)               A  40.0k don 0.31% RPF 0.56/0.73 fee 147bp   |   1.3%       0.3%      1.0%     0.7% | 
+g20c15 (A 40-70k)              A  67.0k don 0.00% RPF 0.52/0.62 fee 190bp   |   3.3%       2.3%      3.8%     2.6% | 
+g52c11 (A 70-100k)             A  99.8k don 0.00% RPF 0.53/0.75 fee 106bp   |   3.5%       2.5%      3.7%     2.7% | 
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g48c3                           -25.3% (day 90) |  98 |  89 d |  +3.26% /  +5.22%
+  g51c5 (chain pick)              -17.1% (day 90) |  60 |  23 d |  +4.00% /  +7.32%
+
+== wf-gk23-fit-2023-01-m4 (1000 pick paths, 91-day windows; real tape from mon-2023-01-i4)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g66c10 (chain pick)            A  99.4k don 0.00% RPF 0.41/0.70 fee  90bp   |   7.0%       5.4%      8.8%     8.6% | today: once in days 61-91, 10% free
+g75c11                         A 100.0k don 0.04% RPF 0.45/0.61 fee  96bp   |   7.0%       4.5%      8.0%     8.6% | 
+g65c4                          A 100.0k don 0.00% RPF 0.42/0.62 fee  91bp   |   6.6%       5.5%      8.8%     8.6% | 
+g76c15                         A  97.5k don 0.05% RPF 0.41/0.58 fee  84bp   |   6.4%       4.5%      7.9%     8.2% | 
+g50c5                          A  95.0k don 0.01% RPF 0.43/0.64 fee  88bp   |   6.5%       4.9%      8.3%     8.8% | 
+g79c0                          A  97.1k don 0.04% RPF 0.41/0.65 fee  85bp   |   6.5%       3.9%      7.0%     8.0% | stuck last 14 d, 5% free; stuck last 14 d, 2.5% free
+live                           A  99.9k don 0.55% RPF 0.45/0.00 fee  30bp   |   9.7%       6.5%     13.1%    12.4% | 
+g16c8 (A 5-20k)                A  16.5k don 0.14% RPF 0.34/0.50 fee 123bp   |  -0.5%       0.0%      0.0%     0.1% | stuck last 14 d, no free level
+g1c0 (A 20-40k)                A  33.2k don 0.00% RPF 0.33/0.39 fee  19bp   |   0.8%       3.1%      6.0%     5.5% | 
+g19c11 (A 40-70k)              A  64.2k don 0.40% RPF 0.40/0.59 fee  89bp   |   4.5%       5.4%      8.1%     8.7% | 
+g53c4 (A 70-100k)              A  99.8k don 0.00% RPF 0.41/0.68 fee  92bp   |   6.8%       5.3%      8.1%     8.7% | 
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g66c10 (chain pick)             -11.7% (day 62) |  45 |   3 d |  +1.15% /  +2.96%
+  g79c0                            +4.0% (day 102) |   0 |   0 d |  +0.73% /  +2.01%
+  g16c8 (A 5-20k)                  -2.1% (day 142) |   0 |   0 d |  +0.39% /  +0.00%
+
+== wf-ge23-fit-2023-01-m4 (1000 pick paths, 91-day windows; real tape from mon-2023-01-i4)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g79c2                          A  74.0k don 0.37% RPF 0.37/0.64 fee  74bp   |   3.3%       1.4%      3.2%     2.9% | 
+g70c3                          A  80.6k don 0.93% RPF 0.44/0.48 fee  76bp   |   3.4%       1.4%      3.9%     3.3% | 
+g61c9                          A  52.7k don 0.27% RPF 0.48/0.50 fee  61bp   |   2.4%       0.3%      2.1%     2.1% | stuck last 14 d, no free level
+g76c1                          A  73.3k don 0.06% RPF 0.34/0.42 fee  59bp   |   2.8%       0.8%      2.8%     2.4% | 
+g64c15                         A  67.5k don 0.23% RPF 0.43/0.47 fee  72bp   |   2.7%       1.2%      3.0%     2.5% | 
+g71c2 (chain pick)             A  99.7k don 0.20% RPF 0.27/0.41 fee  74bp   |   3.5%       1.3%      3.4%     2.9% | today: once in days 61-91, 10% free; stuck last 14 d, 5% free
+live                           A 100.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   6.7%       3.0%      8.8%     7.0% | 
+g29c7 (A 5-20k)                A  19.3k don 0.17% RPF 0.59/0.73 fee  32bp   |   1.2%       0.6%      1.8%     1.4% | 
+g56c6 (A 20-40k)               A  34.5k don 0.20% RPF 0.56/0.68 fee  61bp   |   1.9%       1.1%      2.2%     2.0% | 
+g65c14 (A 40-70k)              A  67.3k don 0.16% RPF 0.40/0.47 fee  71bp   |   2.5%       1.1%      2.7%     2.3% | 
+g77c7 (A 70-100k)              A  87.7k don 0.31% RPF 0.31/0.51 fee  75bp   |   3.2%       1.2%      2.6%     2.4% | stuck last 14 d, 2.5% free
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g61c9                           -17.8% (day 148) |  13 |   9 d |  +0.13% /  +1.39%
+  g71c2 (chain pick)               -3.4% (day 87) |   0 |   0 d |  +0.02% /  +1.17%
+  g77c7 (A 70-100k)                -4.0% (day 87) |   0 |   0 d |  +0.12% /  +1.14%
+
+== wf-gf23-fit-2023-07 (1000 pick paths, 91-day windows; real tape from mon-2023-07-i0)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g50c14                         A  99.9k don 0.01% RPF 0.30/0.47 fee  85bp   |   5.2%      12.9%     16.3%    21.5% | 
+g63c7                          A  93.9k don 0.00% RPF 0.30/0.48 fee  80bp   |   4.8%      13.2%     15.9%    21.3% | 
+g50c3                          A  99.8k don 0.00% RPF 0.30/0.52 fee  84bp   |   5.1%      12.9%     15.5%    21.1% | stuck last 14 d, 5% free; stuck last 14 d, 2.5% free; stuck last 14 d, no free level
+g55c8                          A  87.5k don 0.00% RPF 0.32/0.46 fee  82bp   |   4.6%      12.7%     16.2%    21.6% | 
+g64c13 (chain pick)            A  99.6k don 0.00% RPF 0.29/0.47 fee  83bp   |   4.8%      11.8%     15.4%    20.8% | today: once in days 61-91, 10% free
+g48c12                         A  94.9k don 0.06% RPF 0.30/0.39 fee  72bp   |   4.7%      13.8%     16.2%    21.3% | 
+live                           A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   2.0%      11.1%     12.9%    18.6% | 
+g17c4 (A 20-40k)               A  39.1k don 0.02% RPF 0.29/0.70 fee 138bp   |   0.1%       9.9%     12.6%    18.7% | 
+g61c11 (A 40-70k)              A  68.0k don 0.02% RPF 0.34/0.66 fee  86bp   |   3.3%      11.9%     14.9%    20.6% | 
+g53c1 (A 70-100k)              A  96.4k don 0.00% RPF 0.30/0.52 fee  90bp   |   4.8%      12.5%     15.6%    21.0% | 
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g50c3                            -5.2% (day 60) |   1 |   0 d |  +0.14% /  +1.58%
+  g64c13 (chain pick)              -2.9% (day 60) |   0 |   0 d |  +0.30% /  +2.05%
+
+== wf-gu23-fit-2024-01-m2 (1000 pick paths, 91-day windows; real tape from mon-2024-01-i2)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g66c2                          A  99.1k don 0.04% RPF 0.23/0.67 fee  83bp   |  15.6%       6.8%     10.6%    12.4% | today: once in days 61-91, 10% free
+g75c11                         A  98.5k don 0.01% RPF 0.17/0.66 fee  61bp   |  14.1%       6.4%      9.0%    11.5% | 
+g79c6 (chain pick)             A  99.4k don 0.00% RPF 0.19/0.66 fee  75bp   |  14.9%       5.6%      8.7%    11.6% | 
+g63c14                         A  97.7k don 0.00% RPF 0.22/0.71 fee  94bp   |  15.3%       6.8%     10.3%    13.0% | 
+g73c5                          A  94.3k don 0.02% RPF 0.11/0.69 fee  56bp   |  15.0%       4.8%      8.3%    10.8% | stuck last 14 d, 5% free; stuck last 14 d, 2.5% free; stuck last 14 d, no free level
+g76c9                          A  88.9k don 0.00% RPF 0.16/0.76 fee  75bp   |  14.7%       6.8%     10.8%    12.3% | 
+live                           A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   5.1%       3.2%      5.8%     6.5% | 
+g2c14 (A 5-20k)                A  19.7k don 0.07% RPF 0.42/0.67 fee  21bp   |   1.7%       3.0%      5.9%     6.7% | 
+g12c10 (A 20-40k)              A  39.9k don 0.76% RPF 0.42/0.46 fee  34bp   |   6.0%       6.1%     10.1%    12.3% | 
+g39c5 (A 40-70k)               A  65.3k don 0.00% RPF 0.21/0.80 fee  72bp   |  12.8%       6.5%      9.4%    11.5% | 
+g70c9 (A 70-100k)              A  99.1k don 0.01% RPF 0.14/0.66 fee  62bp   |  13.5%       5.0%      8.6%    10.3% | 
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g66c2                            -8.5% (day 75) |  11 |   0 d |  +2.47% /  +4.08%
+  g79c6 (chain pick)               +8.6% (day 150) |   3 |   0 d |  +2.33% /  +3.64%
+  g73c5                            -5.6% (day 47) |   2 |   0 d |  +1.72% /  +2.92%
+
+== wf-gv23-fit-2024-01-m2 (1000 pick paths, 91-day windows; real tape from mon-2024-01-i2)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g56c7                          A  95.2k don 0.00% RPF 0.37/0.82 fee  93bp   |  15.5%       7.4%     10.8%    12.8% | today: once in days 61-91, 10% free
+g69c4 (chain pick)             A  93.9k don 0.00% RPF 0.33/0.81 fee  81bp   |  15.0%       5.8%      9.0%    11.8% | stuck last 14 d, 5% free; stuck last 14 d, 2.5% free; stuck last 14 d, no free level
+g71c6                          A  99.5k don 0.01% RPF 0.32/0.75 fee  86bp   |  15.0%       6.6%      9.5%    11.6% | 
+g61c0                          A  99.6k don 0.00% RPF 0.38/0.72 fee 115bp   |  15.4%       7.8%     10.9%    13.3% | 
+g64c10                         A  99.8k don 0.00% RPF 0.35/0.77 fee  97bp   |  14.9%       7.9%     10.3%    12.9% | 
+g60c14                         A  84.1k don 0.00% RPF 0.39/0.75 fee  88bp   |  13.9%       6.3%      9.4%    11.5% | 
+live                           A  99.6k don 0.55% RPF 0.45/0.00 fee  30bp   |  20.3%      12.7%     19.6%    21.0% | 
+g8c15 (A 5-20k)                A  18.1k don 0.80% RPF 0.10/0.11 fee 121bp   |   0.1%       0.3%      0.3%     0.7% | 
+g17c12 (A 20-40k)              A  39.7k don 0.48% RPF 0.40/0.45 fee 144bp   |   2.7%       2.8%      3.5%     4.7% | 
+g32c10 (A 40-70k)              A  65.4k don 0.38% RPF 0.53/0.53 fee 114bp   |  11.7%       8.4%     11.7%    13.8% | 
+g70c8 (A 70-100k)              A  99.2k don 0.07% RPF 0.32/0.76 fee  91bp   |  14.0%       7.1%     10.0%    11.6% | 
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g56c7                            +8.9% (day 141) |   3 |   0 d |  +2.04% /  +5.22%
+  g69c4 (chain pick)               +9.4% (day 141) |   6 |   0 d |  +1.13% /  +4.98%
+
+== wf-gu23-fit-2024-01-m4 (1000 pick paths, 91-day windows; real tape from mon-2024-01-i4)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g27c10 (chain pick)            A  99.8k don 0.45% RPF 0.39/0.39 fee 104bp   |  17.4%      10.0%     12.6%    16.3% | today: once in days 61-91, 10% free; stuck last 14 d, 5% free; stuck last 14 d, 2.5% free; stuck last 14 d, no free level
+g30c9                          A  74.8k don 0.47% RPF 0.44/0.52 fee  96bp   |  17.7%      11.2%     14.4%    17.2% | 
+g28c10                         A  80.5k don 0.07% RPF 0.45/0.52 fee 128bp   |  16.9%       9.5%     13.1%    15.6% | 
+g40c8                          A  91.6k don 0.21% RPF 0.36/0.47 fee 100bp   |  17.2%      10.7%     14.2%    16.4% | 
+g24c7                          A  88.3k don 0.38% RPF 0.37/0.39 fee  75bp   |  14.8%      10.9%     13.7%    15.3% | 
+g33c15                         A  88.7k don 0.42% RPF 0.40/0.45 fee  95bp   |  15.9%       9.8%     12.9%    14.7% | 
+live                           A  50.0k don 0.55% RPF 0.45/0.00 fee  30bp   |   9.5%       8.8%     11.8%    13.7% | 
+g6c12 (A 5-20k)                A  17.9k don 0.00% RPF 0.48/0.77 fee  65bp   |   3.9%       7.1%      9.7%    11.7% | 
+g4c8 (A 20-40k)                A  34.9k don 0.03% RPF 0.38/0.50 fee  66bp   |   3.5%       7.4%      9.9%    10.6% | 
+g35c7 (A 40-70k)               A  65.0k don 0.62% RPF 0.44/0.53 fee 105bp   |  13.9%       8.9%     12.1%    15.3% | 
+g41c2 (A 70-100k)              A 100.0k don 0.00% RPF 0.31/0.40 fee 113bp   |  15.7%       9.9%     12.5%    14.4% | 
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g27c10 (chain pick)             +10.9% (day 124) |   4 |   1 d |  +2.17% /  +4.63%
+
+== wf-gj23-fit-2024-01-m2 (1000 pick paths, 91-day windows; real tape from mon-2024-01-i2)
+candidate                      settings                                     |    APY fail 61-91 stuck 14d days off | wins
+g24c11 (chain pick)            A  52.4k don 0.72% RPF 0.49/0.75 fee  93bp   |  12.9%       6.2%      9.9%    11.7% | 
+g37c13                         A  50.8k don 0.68% RPF 0.60/0.76 fee 124bp   |  12.4%       7.8%     11.0%    12.8% | 
+g39c2                          A  55.8k don 0.35% RPF 0.51/0.74 fee 122bp   |  12.6%       7.2%     10.9%    11.9% | 
+g26c2                          A  55.2k don 1.06% RPF 0.54/0.76 fee 107bp   |  13.6%       7.7%     11.3%    12.5% | 
+g15c14                         A  48.5k don 2.06% RPF 0.55/0.72 fee  64bp   |  13.9%       8.9%     12.8%    14.4% | 
+g33c11                         A  56.4k don 0.38% RPF 0.55/0.55 fee 107bp   |   9.2%       7.1%      9.0%    11.6% | 
+live                           A  56.6k don 0.55% RPF 0.45/0.00 fee  30bp   |   8.3%       8.9%     12.4%    12.1% | 
+g4c4 (A 5-20k)                 A  13.1k don 1.76% RPF 0.28/0.48 fee  34bp   |  -0.3%       0.5%      0.5%     0.9% | 
+g33c7 (A 20-40k)               A  39.5k don 0.11% RPF 0.60/0.74 fee 136bp   |   8.6%       6.8%      9.2%    10.8% | 
+g28c2 (A 40-70k)               A  59.5k don 1.28% RPF 0.53/0.79 fee 126bp   |  14.3%       6.6%      9.8%    12.5% | today: once in days 61-91, 10% free; stuck last 14 d, 5% free; stuck last 14 d, 2.5% free; stuck last 14 d, no free level
+  real tape from the switch, 150 days: worst gap | days 5%+ off | longest 10%+ off | fundamental at day 60 / 150
+  g24c11 (chain pick)             -18.6% (day 112) |  31 |  16 d |  +0.01% /  +1.88%
+  g28c2 (A 40-70k)                 -5.3% (day 95) |   1 |   0 d |  +0.26% /  +0.54%
+
