@@ -1233,3 +1233,21 @@ gave at least the real size 4-11% (2020 Jun-Oct, real +500-575%: P(>=+200%) 56-7
 +148-190%: P(>=+150%) 11-18% in v19.2). So the rally odds are right overall; F4 just can't tell which calm summer breaks
 out (the 25-50% bin for +150% happened 0-5% of the time). v19.2 ~ v18.9 (a little more skill). The pool's protection
 must come from how the objective treats the tail / detection, not from F4 flagging breakouts.
+
+## "Stuck through the last 14 days" vs today's check, on six pre-breakout attached decisions (2027-01-02)
+
+walkforward/attach_rerank.py (results/rerank-attach-stuck14.txt; the first pass was invalid - an old evaluate.py dropped
+the wf tail_days, both checks used the whole window). 91-day windows, 1000 pick paths; finalists + best per A band.
+- On F4 the new check is discriminating: ~99k picks are stuck through the last 14 days on 8-21% of paths (today's
+  once-in-days-61-91 fails 3-12%); lower-A bands 0-12%.
+- Winners on the real tape, today's check (10% free) vs stuck-14d (5% free), 150 days (worst gap; days 10%+ off;
+  fundamental at day 150):
+  -gk23 Jul 22 2023: A 100k -31.4% 56 d +3.12% vs A 98.6k -8.9% 0 d +3.14% (better, same value)
+  -gw23 Aug 21 2023: A 97.5k -36.8% 87 d vs A 69.5k (storm RPF 0.94) -39.9% 87 d (no help)
+  -gj23 Sep 18 2023: A 59.7k +1.8% 0 d +1.55% vs A 59.1k -14.0% 3 d +1.62% (slightly worse)
+  -ge23 Dec 3 2023: same pick (+4.21%, 0 d); at 2.5% / 0% free A 99.9k -1.8% 0 d +1.81% (lower value)
+  -gf23 Jan 1 2024: same pick both, A 97.4k -33.9% 94 d (the chain's own pick -12.9%)
+  -gj23 Jan 1 2024: A 59.5k -34.0% 94 d +2.75% vs A 36.9k -9.6% 0 d +2.26% (better); 0% free: A 12.8k, -1.94%
+  Two clear wins with no value cost, one small loss, one no help, two the same. Finalists differ by ~1 point of stuck
+  share (1000 paths: about the noise), so single winners are partly luck; a search optimising the check would push
+  further. Yield still dominates at 0% free in -gf23's case (the 38k / 66k candidates earn 0.3% / 4.0%).
