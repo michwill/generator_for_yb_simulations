@@ -54,7 +54,8 @@ import shutil  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
-from concurrent.futures import ThreadPoolExecutor  # noqa: E402
+import multiprocessing as mp  # noqa: E402
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
@@ -94,7 +95,11 @@ def all_ids(source: str, spec: str) -> list[int]:
 
 
 LOADED: dict[Path, dict] = {}  # per-path results read while the generation still runs (summarise takes them)
-READERS = ThreadPoolExecutor(32)  # opening files other blades just wrote on ceph takes ~7 ms each: read many at once
+# the per-path result files: opening one other blades just wrote on ceph takes ~7-30 ms, so many are read at once - in
+# processes (2027-01-02: each file's 44 small arrays cost ~3.7 ms of GIL-bound parsing, and 32 threads took 25 s for
+# a generation's 2,000 files - half of it, the blades idle - against 0.8 s for 16 processes). Forked at the first
+# read (Python 3.12 starts a fork pool's workers all at once), before the cleaner's thread exists
+READERS = ProcessPoolExecutor(16, mp_context=mp.get_context("fork"))
 CLEANER = ThreadPoolExecutor(1)  # deletes a summarised generation's per-path files while the next one runs
 
 

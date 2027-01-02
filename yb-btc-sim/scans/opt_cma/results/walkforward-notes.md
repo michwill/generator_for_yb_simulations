@@ -1299,3 +1299,14 @@ catch-up (A floor 99.6k, no donation) and the forced Jan 26 2024 catch-up (A 99.
 fundamental of all runs, among the worst redemption. Stopped by the user at the Apr 26 2024 forced re-decision (search
 interrupted at generation 24; nothing replayed after Apr 25). Lesson: a month-3 "once within 5%" check at 10% free lets a
 ~100k / high storm RPF pick into a breakout, and no-chase catch-ups then keep value but strand. -gy23 started 01:33 UTC.
+
+## Search speed: the head's result reading (2027-01-02)
+
+A search generation (16 settings x 2,000 paths) took ~33 s for 3-month and 9-month windows alike: blades ~5 s to start
+and first results, ~10 s simulating and writing, then idle ~17 s while the head read the 2,000 result files (44 small
+arrays each, ~3.7 ms of GIL-bound parsing per file; optimize.py's 32 reader threads took ~25 s for a generation, 1
+thread 6.8 s, 16 processes 0.8 s). Not ceph (files visible 1-2 s after the write, 28 ms to open), not stragglers
+(hosts within 6-11 s), not blade start-up (~1 s). optimize.py READERS is now a 16-process fork pool: a test generation
+15 s, identical results to plain reads; -gy23 restarted on it (17-18 s per generation), -gx23's copy has it too.
+Left: per path the simulation run has ~1 s of fixed start-up (1 setting 1 s, 16 settings 1-2 s on an idle blade;
+~5 s under the search's load), and each generation starts a fresh process per blade (~2 s).
