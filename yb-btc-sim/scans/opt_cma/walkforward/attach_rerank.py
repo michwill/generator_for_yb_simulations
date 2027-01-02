@@ -30,6 +30,7 @@ Per decision (a catch-up search's run dir and the chain's real-tape monitor run 
   python walkforward/rerank_catchup.py <run dir>:<monitor dir> ... --hosts ... [--paths 2000]   (run from scans/opt_cma)
 """
 import argparse
+import os
 import json
 import subprocess
 import sys
@@ -53,7 +54,7 @@ from space import run_candidate, use_bounds  # noqa: E402
 
 KS, LAMS = (0.0, 1.0, 2.0), (2.0, 1.0, 0.5)
 BANDS = ((5e3, 2e4), (2e4, 4e4), (4e4, 7e4), (7e4, 1e9))
-OUT = Path("results/rerank-attach2").resolve()  # absolute: the blades read the gen files from another directory
+OUT = Path(os.environ.get("ATTACH_OUT", "results/rerank-attach2")).resolve()  # absolute: the blades read the gen files from another directory
 
 
 def fund(f: Path) -> float:
