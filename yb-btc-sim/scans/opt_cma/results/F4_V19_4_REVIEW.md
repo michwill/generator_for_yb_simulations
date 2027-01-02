@@ -26,6 +26,12 @@ From 2023-02-22 10:00 (prior 30-day vol 46%); two seed sets (the walk-forward's 
 
 The big fall itself did not move (still ~4x under at this point).
 
+**Real V episodes, for targets** (`results/real-v-episodes.txt`, BTC hourly Nov 2017 - Nov 2026): a fall of 15%+
+within 21 days, then a rebound of 30%+ from the low within 21 days happened **12 times in 9 years (~1.3 a year)**;
+four of them at a stage like Feb 2023 (65-85% below the all-time high, near the prior year's low: Apr 2018, Dec 2018,
+Mar 2020, Mar 2023), none since SVB. The smaller kind (10%+ then 20%+) happened 33 times (~3.7 a year, five in 2024).
+So a large V starts in a given month with a ~10% chance - it should not be a sub-1% event from any cut.
+
 ## By regime (427 weekly cuts) - flattening kept
 
 Real / predicted, v19.3 -> v19.4:
