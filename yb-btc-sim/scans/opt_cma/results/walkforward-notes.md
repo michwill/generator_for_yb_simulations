@@ -1477,3 +1477,9 @@ stranded -gy23 is not settled. (A first version of this test let A 5k in, which 
 
 The pick that met SVB (Feb 24 2023): every high-A setting rode to ~31% behind, v19.5's choice too. A 10k, 33 bp, RPF 0.10/0.12,
 donation 0.8% stayed within 6.5% and ended 75 days at -0.52% fundamental (as run +0.67%, 23% behind), but scores -6.7 vs +0.2 (v19.5).
+
+-gy23's four earlier decisions: v19.5 keeps the same winner on Jan 16 and Jan 22, changes little on Jan 27 (A 99k, RPF 0.16/0.27) and
+Feb 19 (0.14/0.23); the borrowed A 10k settings score 9-38 points lower on v19.2 and 3-25 lower on v19.5 (closest on Feb 19: -28.1
+vs -25.5). Real tape, 45 days: A 10k, 33 bp, RPF 0.10/0.12, donation 0.8% is 3%+ off at most 2% of the time (widest 3.4-5.8%) from
+Jan 16, Jan 27 and Feb 19, at -0.03% / -0.46% / -0.30% fundamental; as run -0.25% / -0.08% / +1.10%, the last one 17% behind at the end.
+One setting, one episode: not yet evidence that holding low A pays over a year.

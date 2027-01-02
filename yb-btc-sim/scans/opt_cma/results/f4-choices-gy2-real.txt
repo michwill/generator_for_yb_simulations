@@ -1,0 +1,19 @@
+== m1: switch Jan 16, gap -0.2%, A 100k; 45 days on the real tape
+  v19_2 + v19_5 + as run           A  90.1k  52bp RPF 0.10/0.11 don 0.1% | widest  -6.5% (Feb 16), 3%+ off   4%, end gap  -0.3%, fundamental -0.25%
+  added v19_2 + added v19_5        A  10.0k  33bp RPF 0.10/0.12 don 0.8% | widest  -3.4% (Jan 25), 3%+ off   0%, end gap  -0.2%, fundamental -0.03%
+== m2: switch Jan 22, gap -1.9%, A 90k; 45 days on the real tape
+  v19_2 + v19_5                    A 100.0k 104bp RPF 0.17/0.36 don 0.0% | widest  -8.7% (Feb 16), 3%+ off  11%, end gap  +0.3%, fundamental +0.21%
+  added v19_2 + added v19_5        A  10.0k  30bp RPF 0.10/0.33 don 2.6% | widest  -6.6% (Feb 15), 3%+ off   4%, end gap  +0.4%, fundamental -0.47%
+  as run                           A  99.9k  92bp RPF 0.20/0.25 don 0.0% | widest  -9.6% (Feb 16), 3%+ off  16%, end gap  +0.3%, fundamental +0.41%
+== m3: switch Jan 27, gap +0.2%, A 100k; 45 days on the real tape
+  v19_2                            A  94.7k  82bp RPF 0.10/0.32 don 0.1% | widest  -6.8% (Feb 16), 3%+ off   3%, end gap  -6.0%, fundamental -0.43%
+  added v19_2 + added v19_5        A  10.0k  33bp RPF 0.10/0.12 don 0.8% | widest  +5.8% (Mar 03), 3%+ off   0%, end gap  -0.1%, fundamental -0.46%
+  v19_5                            A  99.4k  83bp RPF 0.16/0.27 don 0.0% | widest -11.8% (Mar 13), 3%+ off   6%, end gap -11.8%, fundamental +0.07%
+  as run                           A  99.1k  95bp RPF 0.12/0.22 don 0.0% | widest  -8.0% (Feb 16), 3%+ off  11%, end gap  -7.9%, fundamental -0.08%
+== m4: switch Feb 19, gap -3.2%, A 99k; 45 days on the real tape
+  v19_2                            A  97.8k  54bp RPF 0.10/0.29 don 0.0% | widest +15.5% (Mar 10), 3%+ off  26%, end gap  -0.3%, fundamental +1.09%
+  added v19_2                      A  10.0k  30bp RPF 0.10/0.33 don 2.6% | widest  -7.9% (Mar 13), 3%+ off   6%, end gap  -1.2%, fundamental -0.84%
+  v19_5                            A  97.6k  48bp RPF 0.14/0.23 don 0.0% | widest -18.0% (Mar 30), 3%+ off  74%, end gap -16.2%, fundamental +0.94%
+  added v19_5                      A  10.0k  33bp RPF 0.10/0.12 don 0.8% | widest  -3.8% (Feb 19), 3%+ off   2%, end gap  -0.1%, fundamental -0.30%
+  as run                           A 100.0k  48bp RPF 0.10/0.38 don 0.1% | widest -19.2% (Mar 30), 3%+ off  74%, end gap -17.4%, fundamental +1.10%
+REAL DONE
