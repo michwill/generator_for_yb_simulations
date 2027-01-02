@@ -1393,3 +1393,9 @@ fundamental -3.14% by Apr 13 (1.5 points better), the chain would have re-attach
   by Jul 29 (all back): 2x -2.3 / -2.7%, 3x -2.8 / -3.8%, no cut -1.9%; 10x by Apr 24 -3.2% (1 day) / -5.25% (3 days).
   So in this episode a 2-3x cut is cheaper but barely better than no cut (3-6 weeks sooner than no cut's touch); only
   the deep cut keeps up during the rally. It was enough here only because the price plateaued after April 2023.
+- Slow ramp-ups (user, 2027-01-02: "what if all ramp ups of A were really slow, like weeks or a month"; results/ramp-
+  replay-gz23-feb22-up.txt): -gz23's Feb 22 2023 re-attachment (A 10k -> 99.8k, RPF 0.31/0.58) replayed with its
+  ramp-up over 3 (as run) / 14 / 30 days, settings held: at 30 days A was ~58k at the Mar 10 low and the pool rode the
+  dip (gap ~0% vs +7.5% at A 99.8k), but then trailed the rally by more (-11.5% on Mar 13 22:00 vs -8.6%; -22% vs -20%
+  by Mar 31): a pool that follows the dip down starts the rally from the low. A V is the case where a slower ramp-up
+  does not help; what followed the rally was A ~10-14k (-gu23) or -gj23's settings at A <= 60k.
