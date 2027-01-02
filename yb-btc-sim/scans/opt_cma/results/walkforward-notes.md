@@ -1357,3 +1357,9 @@ results/f4-vcheck-gz23-2023-02-22.txt - the decision's own 2,000 continuations f
 - So from this point F4's tails of fast 3-week moves are ~7-10x too thin on v19.2 (25-40x on v18.9). A stuck term can
   only see what the paths contain: the V was 0.1-0.4% of them, so valuing the stuck probability more barely changes
   what the search protects against here.
+- Systematic check (2027-01-02, the F4 kit's forecast_tails.py, 427 weekly cuts 2018-09 - 2026-11, 100 paths each;
+  results/f4-tails-v19.2-calib.txt, report F4_FAST_MOVE_TAILS.md = the kit's FAST_MOVE_TAILS.md): v19.2's fast-move
+  probabilities are right on average (real / predicted 0.7-1.1) but too regime-steep - calm cuts (prior 30-day vol
+  < 46%) under-forecast 3-day 20% rises x3.3, 3-day 20% falls x1.8, 15% drawdowns / 20% rallies in 3 weeks x1.4-1.5;
+  volatile cuts (>= 61%) over-forecast (x0.5-0.7). CORRECTION to the "7-10x" above: that was this one point against
+  regime base rates; systematically the calm-regime gap is ~1.4-3.3x.
