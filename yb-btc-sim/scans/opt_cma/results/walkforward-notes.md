@@ -1345,3 +1345,15 @@ Stranded from Jan 24 2023 (a catch-up after the January rally, 5%+ below by Jan 
 -46% Dec 31, -67% Mar 2024. Value to Jun 30 2024: fundamental +10.56% (the highest of all runs - fees collected,
 nothing spent on re-pegs), redemption -36.9%. With -gw23 and -gy23: all three 3-month-catch-up runs stranded for
 good, on both F4 versions; -gu23 (9-month catch-up windows) did not.
+
+## F4's odds of the SVB V from -gz23's Feb 22 2023 re-attachment (2027-01-02; f4_vcheck.py, f4_realbase.py)
+
+results/f4-vcheck-gz23-2023-02-22.txt - the decision's own 2,000 continuations from the switch, against the real tape
+(a fall of 18.6% by Mar 10, a 32% rebound from the low within 21 days, a 29% 3-day rise):
+- F4 v19.2: P(fall >= 18.6% within 21 d) 1.4%, P(V with the real rebound) 0.1-0.2%, P(3-day rise >= 29%) 0.4%,
+  >= 20% 1.5%; v18.9 ~3-4x thinner still (0.3%, 0.0-0.1%, 0.1%, 0.4%).
+- Real history, 30-day windows starting in a similar realised-vol regime (46% +- 10): fall >= 18.6% in 21 d 12.6%,
+  that fall then a 32% rebound 1.8%, 3-day rise >= 29% 3.8%, >= 20% 10.1% (all starts: 16.2 / 2.6 / 4.8 / 17.1%).
+- So from this point F4's tails of fast 3-week moves are ~7-10x too thin on v19.2 (25-40x on v18.9). A stuck term can
+  only see what the paths contain: the V was 0.1-0.4% of them, so valuing the stuck probability more barely changes
+  what the search protects against here.

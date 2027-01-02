@@ -1,0 +1,21 @@
+cut 2023-02-21 10:00, switch 2023-02-22 10:00; 2000 continuations per version (the search's seeds 1..2000)
+== f4_v19_2
+  largest rise within 21 / 30 days             real   +7.4% /  +18.8% | F4 median   +8.7% [+3.1, +17.1] /  +11.0% [+4.1, +21.2] | paths at least as extreme as real: 57.0% / 21.9%
+  largest fall within 21 / 30 days             real  -18.6% /  -18.6% | F4 median   -3.1% [-8.2, -0.6] /   -3.8% [-9.7, -0.8] | paths at least as extreme as real:  1.4% /  3.1%
+  rise after a 10%+ fall, within 21 / 30 days  real  +32.0% /  +46.0% | F4 median -100.0% [-100.0, -100.0] / -100.0% [-100.0, -100.0] | paths at least as extreme as real:  0.2% /  0.1%
+  largest 3-day rise / fall (30 days)          real  +29.1% /  -12.3% | F4 median   +8.1% [+5.4, +12.5] /   -6.5% [-10.0, -4.3] | paths at least as extreme as real:  0.4% /  6.8%
+  P(a 10%+ rise after a 10%+ fall within 30 days)   8.6%; P(10%+ rise within 30 days)  54.9%; P(3-day rise of 10%+)  32.8%
+  P(a 20%+ rise after a 10%+ fall within 30 days)   2.9%; P(20%+ rise within 30 days)  19.1%; P(3-day rise of 20%+)   1.5%
+  P(a 30%+ rise after a 10%+ fall within 30 days)   0.8%; P(30%+ rise within 30 days)   6.7%; P(3-day rise of 30%+)   0.2%
+== f4_v18_9
+  largest rise within 21 / 30 days             real   +7.4% /  +18.8% | F4 median   +6.7% [+2.4, +12.8] /   +8.6% [+3.3, +16.0] | paths at least as extreme as real: 45.2% / 10.1%
+  largest fall within 21 / 30 days             real  -18.6% /  -18.6% | F4 median   -2.6% [-6.8, -0.6] /   -2.9% [-7.6, -0.7] | paths at least as extreme as real:  0.3% /  0.6%
+  rise after a 10%+ fall, within 21 / 30 days  real  +32.0% /  +46.0% | F4 median -100.0% [-100.0, -100.0] / -100.0% [-100.0, -100.0] | paths at least as extreme as real:  0.0% /  0.1%
+  largest 3-day rise / fall (30 days)          real  +29.1% /  -12.3% | F4 median   +6.2% [+4.5, +9.1] /   -5.0% [-7.5, -3.3] | paths at least as extreme as real:  0.1% /  2.1%
+  P(a 10%+ rise after a 10%+ fall within 30 days)   3.0%; P(10%+ rise within 30 days)  42.6%; P(3-day rise of 10%+)  12.0%
+  P(a 20%+ rise after a 10%+ fall within 30 days)   0.7%; P(20%+ rise within 30 days)   8.3%; P(3-day rise of 20%+)   0.4%
+  P(a 30%+ rise after a 10%+ fall within 30 days)   0.2%; P(30%+ rise within 30 days)   1.3%; P(3-day rise of 30%+)   0.1%
+real hourly from 2017-11-03 to 2026-11-01 78841 hours
+30-day realised vol before Feb 22 2023: 46%; similar-regime starts: 1303 of 3225
+  all starts     : P(3-day rise >= 20% in 30 d)  17.1%; >= 29%   4.8%; P(fall >= 18.6% in 21 d)  16.2%; P(that fall then a 32%+ rebound in 21 d)   2.6%
+  similar regime : P(3-day rise >= 20% in 30 d)  10.1%; >= 29%   3.8%; P(fall >= 18.6% in 21 d)  12.6%; P(that fall then a 32%+ rebound in 21 d)   1.8%
