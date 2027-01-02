@@ -1399,3 +1399,42 @@ fundamental -3.14% by Apr 13 (1.5 points better), the chain would have re-attach
   dip (gap ~0% vs +7.5% at A 99.8k), but then trailed the rally by more (-11.5% on Mar 13 22:00 vs -8.6%; -22% vs -20%
   by Mar 31): a pool that follows the dip down starts the rally from the low. A V is the case where a slower ramp-up
   does not help; what followed the rally was A ~10-14k (-gu23) or -gj23's settings at A <= 60k.
+
+## -gz23 result (2027-01-02): 9-month catch-ups never strand, but the chases cost ~10 points vs -gu23
+
+-gy23's rules (3-month attached windows with 'never within 2% in days 78-91', 10% free, 2 pts; hourly 3% x 6 h
+trigger, re-attach within 1.5% x 24 h, withdrawal, 1-day switch, 3-day A ramps, A <= 100k, F4 v19.2) with catch-ups
+searched on 273-day windows (gu23's months 6-9 check). 17 re-decisions in 2023 - H1 2024; attached at the end.
+
+Value per unit from Jan 2 2023, fundamental / redemption / gap at Jun 30 2024:
+
+| run | fundamental | redemption | gap |
+|---|---|---|---|
+| **-gz23** | **-6.49%** | **-0.68%** | -0.2% |
+| -gu23 | +3.85% | +10.25% | +0.3% |
+| -gv23 | +4.21% | +10.66% | +0.3% |
+| -gj23 | -1.22% | +5.26% | +0.4% |
+| -gy23 / -gx23 / -gw23 (stranded) | +4.44 / +10.56 / +7.60% | -40.6 / -36.9 / -24.2% | -62 / -62 / -50% |
+
+Where -gz23 lost the 10.3 points to -gu23 (fundamental, points):
+
+| window | -gz23 | -gu23 | why |
+|---|---|---|---|
+| Jan 2 - Mar 9 2023 | -1.04 | +0.18 | starts 14.5% detached; the first catch-up |
+| SVB, Mar 9 - Apr 24 | -4.82 | -0.83 | A ~96k at the jump (gu23 had 13.7k left over, by luck); 3-day ramp through the widest gap |
+| Apr 24 2023 - Feb 14 2024 | +2.74 | +3.85 | attached; ~3.6%/y vs ~4.8%/y |
+| 2024 rally, Feb 14 - Mar 14 | -4.03 | -0.08 | see below |
+| Mar 14 - Jun 30 | +0.66 | +0.73 | |
+
+The 2024 rally: -gz23's Feb 20 re-attachment (A 98.6k, 52 bp, RPF 0.11/0.47, no donation) was 4.7% behind by Feb 27
+02:00 (BTC 51.4k -> 56.4k), when -gu23's settings (A 99.7k, 90 bp, RPF 0.32/0.72, donation 0.10) were 0.5% behind.
+So -gz23 triggered ~41 h earlier, switched Feb 28 02:00 (gap -6.5%) right before the Feb 28 jump, and the jump came
+during its 3-day A ramp: gap -12.7% d1, -17.8% d6, fundamental -3.4 in 8 days (catch-up A 9.9k, 37 bp, RPF 0.10/0.30,
+donation 2.14%; back Mar 18). -gu23 triggered after the jump (Feb 28 19:00), switched at -4.0% with almost the same
+catch-up settings (A 10.0k, RPF 0.10/0.10, donation 0.70%) and lost 0.9, back Mar 7. The Feb 2 settings (with a 0.80%
+donation) held through the rally within ~3.4% in replay, so the no-donation re-attachment is the likely weak point; the
+profit-buffer difference is not the reason (gz23's xcp_profit headroom was larger than gu23's).
+
+Takeaways: (1) 9-month catch-ups are what stops stranding; keep them. (2) The 3-day A ramp costs most when a jump lands
+inside it - -gr23 (1-day catch-up ramps, running) tests this on both SVB and Feb 28. (3) The 3-month attached picks give
+up ~1 point a year and fall behind faster in rallies than gu23's 9-month ones.
