@@ -1252,9 +1252,14 @@ the wf tail_days, both checks used the whole window). 91-day windows, 1000 pick 
   share (1000 paths: about the noise), so single winners are partly luck; a search optimising the check would push
   further. Yield still dominates at 0% free in -gf23's case (the 38k / 66k candidates earn 0.3% / 4.0%).
 - Its cost in calm / high-yield stretches (results/rerank-attach-stuck14-calm.txt; eight attached decisions away from
-  the breakouts): at 5% free the winner is today's in 4 of 8; in the other 4 it is a slightly lower-yield one (F4 APY
-  -0.3 to -0.6 points), real tape at day 150: -gk23 May 13 2023 +2.01% vs +2.96% (but 0 days 5%+ off vs 45),
+  the breakouts): at 5% free the winner is today's in 4 of 8; in the other 4 a different one (F4 APY -0.5 to -0.6 points
+  in three, +0.3 in -gf23 Jul 2023), real tape at day 150: -gk23 May 13 2023 +2.01% vs +2.96% (but 0 days 5%+ off vs 45),
   -gf23 Jul 1 2023 +1.58% vs +2.05%, -gu23 Mar 7 2024 +2.92% vs +4.08% (2 vs 11 days off), -gv23 Mar 17 2024 +4.98% vs
   +5.22% - about -0.7 points where it differs (-0.35 over all 8). At 2.5% one more switch, for the better (-gv23 Jan 14
   2023: +7.32% vs +5.22%, 23 vs 89 days 10%+ off). At 0% it overshoots (A 16.5k at -gk23 May 2023: +0.00%; A 52.7k at
   -ge23 Jun 2023: -17.8%). So 5% (or 2.5%) looks right: modest cost in calm stretches, large gain before breakouts.
+  Tally over all 14 decisions, fundamental at day 150 vs today's winner: 5% free -0.24 points per decision (calm -0.35,
+  breakouts -0.09), strandings (10%+ off 50+ days) avoided 2, none added; 2.5% free -0.27 (adds the -gv23 Jan 2023 save,
+  +2.10, but -ge23 Dec 2023 A 99.9k RPF 0.12/0.42 -2.40). Near-identical settings end very differently on the real tape
+  (-gk23 May 2023: A 99.4k vs 97.1k, same RPF -> -11.7% / 45 days 5%+ off vs +4.0% / 0), so single decisions are noisy;
+  the chain run is the real test.
