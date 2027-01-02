@@ -1,0 +1,9 @@
+1075 cuts every 3 days 2017-12 .. 2026-09; 330 with prior 30-day vol 38-54%; windows overlap ~10x; episodes: hits more than 30 days apart
+  30-day rise 39%+               similar vol   2.4% (3 episodes) | all   9.0% (14 episodes)
+  30-day rise 45%+               similar vol   1.2% (2 episodes) | all   6.1% (11 episodes)
+  3-day rise 23%+                similar vol   9.4% (6 episodes) | all  12.5% (10 episodes)
+  3-day rise 29%+                similar vol   4.5% (3 episodes) | all   4.8% (5 episodes)
+  30-day fall 18.6%+             similar vol  17.3% (14 episodes) | all  21.5% (21 episodes)
+  rebound 40%+ after 10% fall    similar vol   4.5% (2 episodes) | all   5.6% (9 episodes)
+  3-day fall 40%+                similar vol   2.7% (1 episodes) | all   0.8% (1 episodes)
+  30-day rise under 10%          similar vol  47.9% (30 episodes) | all  46.8% (26 episodes)
