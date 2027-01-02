@@ -1379,3 +1379,10 @@ fundamental -3.14% by Apr 13 (1.5 points better), the chain would have re-attach
   (3-day ramp) / -3.20% (1-day) by Apr 24 against a stranding (-gy23: -21% by Oct 2023, -46% by Dec 2023). The trigger
   fired at 3% x 6 h on Mar 14 07:00; with the 1-day switch the chase started 10.5% behind.
   (The 3 / 1-day columns stop at Apr 24: their 40-day replays were reused.)
+- The no-ramp catch-up held to the tape's end (results/ramp-replay-gz23-svb-hold-long.txt; hypothetical - the chain
+  re-decides every 91 days): not stranded for good. With its donation (A 100k, RPF 0.10/0.33, 2.56%) back on the
+  price Jul 29 2023 (day 136; fundamental -1.93% then), then attached through the Q4 2023 rally (-0.2% Oct 28, +0.7%
+  Nov 28, -0.2% Dec 28), -5.2% Feb 28 2024; within 2% on 263 of 466 days. Without the donation back Aug 20 (day 158;
+  -0.15%), attached through Q4 2023, -18.3% by Feb 2024. So: the A cut buys ~3 months (back Apr 23 vs Jul 29) for ~3.3
+  points (1-day ramp ~1.3); the low RPF held through rallies kept it attached in Q4 2023 where -gy23 (RPF 0.60 from
+  the forced catch-ups) and -gw23 (storm RPF 0.97) stranded.
