@@ -1316,3 +1316,11 @@ Left: per path the simulation run has ~1 s of fixed start-up (1 setting 1 s, 16 
   structures from the 7.9 M per-second points ~0.85 s (feed ~0.35, tape ~0.5), simulating the 16 settings ~0.47 s.
   So the simulation is ~22% of a path's run, and the same path's inputs are re-read and re-built every generation.
   Under the search's full load a path takes ~5 s (2,000 paths on 18 x 128 threads, plus other users' jobs).
+- Persistent per-path sessions (persist.py, OPT_PERSIST=1; fabca69): one daemon per host and search keeps a simulator
+  session per path (loaded and built once), each generation's candidates sent as a point batch (the evaluator takes
+  one registered grid per session), each host's results in one bundle per generation (per-path npz files with an
+  fsync each on ceph took 0.5-1.5 s a file - longer than the simulation). Tested: identical results to the
+  per-generation route on 2,000 paths x 16 settings (all keys but elapsed_ms). -gy23 moved to yb-dd8 at 02:58 UTC
+  (decisions to 2023-01-m1 reused; the Jan 22 catch-up searched again): generations 3 s (33 s this morning, 17 s with
+  the reader fix); ~60% of each host's slots simulating. The pick (4,000 paths, once per decision) keeps the
+  per-generation route. -gx23's copy (yb-dd6) has it too.
