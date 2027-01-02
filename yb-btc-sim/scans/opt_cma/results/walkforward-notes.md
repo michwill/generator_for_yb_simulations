@@ -1438,3 +1438,16 @@ profit-buffer difference is not the reason (gz23's xcp_profit headroom was large
 Takeaways: (1) 9-month catch-ups are what stops stranding; keep them. (2) The 3-day A ramp costs most when a jump lands
 inside it - -gr23 (1-day catch-up ramps, running) tests this on both SVB and Feb 28. (3) The 3-month attached picks give
 up ~1 point a year and fall behind faster in rallies than gu23's 9-month ones.
+
+## -gr23's Jan 20 2023 re-attachment: low A is a missed optimum, not the state (2027-01-02)
+
+-gr23 re-attached at A 25k (47 bp, RPF 0.40/0.97, no donation); -gz23 at ~100k six days earlier. The same settings scored
+from both pool states on 4,000 pick paths (walkforward/why_low_a.py, results/why-low-a.txt): from -gr23's own state
+-gz23's Jan 14 settings score +1.84 and its April ones +2.22 (APY 5.5%) against the pick's -2.76 (APY 2.0%); the ranking
+is the same from -gz23's state. So the search missed it. Searches start at the carried A (9.8k after a chase against
+96k), low A favours a high storm RPF, and raising A with that RPF kept scores -67.67 (33% of paths stuck): the way to
+high A needs a lower storm RPF at the same time. The stop rule (40 generations minimum, 15 without improvement) ended it
+at generation 40; -gz23's Apr and Sep 2023 searches from the same start crossed over only at generations 40-60.
+Real tape from that state, no re-decisions (walkforward/jan20real.py): widest SVB gap -30.7% for the pick, -20.2% / -22.5% for
+-gz23's Jan 14 / April settings - low A with storm RPF 0.97 does not protect.
+Next run: also start from high A (or seed the previous attached pick), at least 60 generations.
