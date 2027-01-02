@@ -1289,3 +1289,13 @@ walkforward/attach_thresholds.py (results/attach-thresholds.txt, -real.txt), rec
   -gk23 Jul 2023 g61c8 (real -8.9% / 0 d, but the stranding is after day 91 - luck), -gj23 May 2024 g28c2 (-5.3% / 0 d;
   a noise-level swap), and the one structural save lost - -gj23 Jan 2024 g74c7 (A 59.8k, like the two that stranded)
   instead of A 36.9k. So -gy23's pg2e keeps 2 points.
+
+## -gw23 stopped (2027-01-02 01:29 UTC)
+
+Stranded from the Oct 23 2023 breakout: the Aug 21 2023 re-attachment (A 99.1k, storm RPF 0.97) lagged it, the Oct 27
+catch-up (A floor 99.6k, no donation) and the forced Jan 26 2024 catch-up (A 99.7k, 151 bp, no donation) never chased:
+-14.6% (Oct 27) -> -29.7% (Dec 31) -> -24.9% (Jan 25) -> -52.9% at the Apr 25 2024 cut. Value from Jan 2 2023 (fundamental
+/ redemption): +4.78 / +11.26% on Oct 20 2023, +6.16 / -4.82% on Dec 31, +5.92 / -0.87% on Jan 25 2024 - the best
+fundamental of all runs, among the worst redemption. Stopped by the user at the Apr 26 2024 forced re-decision (search
+interrupted at generation 24; nothing replayed after Apr 25). Lesson: a month-3 "once within 5%" check at 10% free lets a
+~100k / high storm RPF pick into a breakout, and no-chase catch-ups then keep value but strand. -gy23 started 01:33 UTC.
