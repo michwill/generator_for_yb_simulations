@@ -1285,3 +1285,7 @@ walkforward/attach_thresholds.py (results/attach-thresholds.txt, -real.txt), rec
   -9.6% / 0 d vs -34.0% / 94 d), no help at -gk23 Jul / -gw23 Aug / -gf23 Jan 2024, worse at -gj23 May 2024 (g24c11
   -18.6% / 16 d vs -5.3% / 0 d, +1.88 vs +0.54%) and -gj23 Sep 2023 (-13.8% at day 150 vs +1.8%). 5% free about the
   same (-0.10); 15%+ mostly today's winners (changes only at -gw23 Aug, -gj23 Sep, -gf23 Jul).
+- Penalty 1 vs 2 per 1% (results/attach-thresholds-lam1.txt), 2% check at 10% free: the same winner in 11 of 14. At 1:
+  -gk23 Jul 2023 g61c8 (real -8.9% / 0 d, but the stranding is after day 91 - luck), -gj23 May 2024 g28c2 (-5.3% / 0 d;
+  a noise-level swap), and the one structural save lost - -gj23 Jan 2024 g74c7 (A 59.8k, like the two that stranded)
+  instead of A 36.9k. So -gy23's pg2e keeps 2 points.

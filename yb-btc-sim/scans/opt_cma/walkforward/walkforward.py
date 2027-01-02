@@ -118,6 +118,12 @@ OBJ_SPECS = {"gexit": "exit:none:0:0.0025:0:0:0:0:0.35", "gmexit": "gmexit:none:
              # to repegs when we are in catchup mode"; results/rerank-catchup-23.txt: at 0.5, 8 of 9 catch-ups picked less
              # donation and kept more fundamental value by day 120; the same weight also scales the peak-TRD term)
              "pg3d-l05": "gm60_adj:pcongd:3:0.03:0.01:0:0.40:0.5:0.005",
+             # attached, "never within 2% at any point in the window's tail" (user, 2027-01-02; with WF_TAIL_DAYS=14 on
+             # 91-day windows: days 78-91 - ending the 3 months detached): 2 points of gm60 per 1% of paths above a 10%
+             # free level (results/attach-thresholds.txt: F4 ~11% for typical picks, ~2x the 5% / days 61-91 share;
+             # at 1 point, results/attach-thresholds-lam1.txt, the one structural save - -gj23 Jan 2024, A 36.9k - was
+             # lost), smoothing width 0.2% (0.5% would put a ~3% floor under every candidate at a 2% threshold)
+             "pg2e": "gm60_adj:pcongp:3:0.02:0.01:0.10:0.40:2:0.002",
              # pg5a and "stay attached for at least 60 days" (user 2026-12-27): 2 x the share above 10% of paths on which
              # the re-decision trigger fires within 60 days of the switch (an evaluator with harness-yb-detach-day.patch)
              "pg5s": "gm60_adj:pcongp:3:0.05:0.01:0.1666667:0.40:2:0.005:60:2:0.10",
@@ -279,6 +285,10 @@ PAIN = [float(x) for x in os.environ["WF_PAIN"].split(":")] if os.environ.get("W
 # decision"): every search's tail metrics (G90 / T90 in the objectives) over the window's last N days instead of 90 -
 # with WF_FIT_DAYS = WF_MID_FIT_DAYS = 91, N = 30 checks days 61-91 (evaluate.with_stop; harness-yb-tail-days.patch)
 TAILD = {"tail_days": float(os.environ["WF_TAIL_DAYS"])} if os.environ.get("WF_TAIL_DAYS") else {}
+# WF_MID_TAIL_DAYS=N (user, 2027-01-02: the end-of-window check for attached decisions only): searches on the detached
+# objective (catch-ups) use this tail instead of WF_TAIL_DAYS, e.g. WF_TAIL_DAYS=14 (attached: days 78-91) with
+# WF_MID_TAIL_DAYS=30 (catch-ups: back within 3% at least once in days 61-91, as -gw23)
+TAILD_MID = {"tail_days": float(os.environ["WF_MID_TAIL_DAYS"])} if os.environ.get("WF_MID_TAIL_DAYS") else TAILD
 # WF_RECHECK=N[:M] (user, 2026-12-31: "if we reparametrize well into the dip again rather than just the beginning -
 # optimizer may as well decide that it will bounce soon or that it is pointless to chase ... 3-7 days or so"): in the
 # event-driven chain a catch-up segment that no trigger or forced re-decision ended first is re-decided N days after its
@@ -464,16 +474,17 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     sd = int(mid.get("side", 0)) if mid is not None else side
     stop = [2 if sd else 1, sd, delay_s(mid["cut"] if mid is not None else t) / 86400 if INTERVENE else 8.0, FORCE_S / 86400]
     STOP = {"stop": stop} if spec_obj and spec_obj.startswith("stop:") else {}
+    TD = TAILD_MID if spec_obj == MID_OBJ and MID_OBJ != YIELD_OBJ else TAILD  # the tail window of this search
     if PAIN and not sd:  # max pain on the regular settings' continuations (needs stop mode 1 in the harness)
         STOP = {"stop": stop, "pain": PAIN}
     if mid is not None:
         h_end = t + MID_FIT_S if MID_FIT_S else mid["t_end"] + INT_TAIL_S
         wf = {"cut": mid["cut"], "T0": t, "H": (h_end - t) // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TAILD}
+              "state_dir": str(OUT / f"vote-{lab}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None and FIRST == "cont":  # continuations from the vote before it, a fresh pool on every path
-        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND, **STOP, **TAILD}
+        wf = {"cut": t - VOTE_S, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF, **COND, **STOP, **TD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     elif prev is None:
@@ -483,7 +494,7 @@ def fit(lab: str, t: int, a, env: dict, prev: str | None, a_prev: float | None, 
     else:
         cut = t - VOTE_S
         wf = {"cut": cut, "T0": t, "H": FIT_S // 3600, "gen_end": t + YEAR_S, "f4": F4_WF,
-              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TAILD}
+              "state_dir": str(OUT / f"vote-{prev}" / "dumps"), "state_ts": t, "a_ramp_s": A_RAMP_S, **CASH, **COND, **STOP, **TD}
         (rd / "wf.json").write_text(json.dumps(wf, indent=1))
         src = ["--source", "wf", "--wf", str(rd / "wf.json"), "--cache-inputs", "wf"]
     if not (rd / "best.json").exists() or "done:" not in (rd / "driver.log").read_text(errors="ignore"):

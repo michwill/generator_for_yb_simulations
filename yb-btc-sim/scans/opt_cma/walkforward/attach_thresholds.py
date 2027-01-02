@@ -22,8 +22,9 @@ import numpy as np
 sys.path[:0] = [".", "../lib"]
 import optimize as O  # noqa: E402
 
+import os
 FREES = (0.05, 0.10, 0.15, 0.20, 0.25, 0.30)
-SPEC = "gm60_adj:pcongp:3:0.02:0.01:{free}:0.40:2:0.002"
+SPEC = "gm60_adj:pcongp:3:0.02:0.01:{free}:0.40:" + os.environ.get("ATT_LAM", "2") + ":0.002"  # ATT_LAM: points per 1% above free
 
 
 def labels(summary: Path) -> dict:
