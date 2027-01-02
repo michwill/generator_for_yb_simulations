@@ -136,11 +136,84 @@ def dispatch(jobs: list[tuple], hosts: list[str], procs: int, workers: int, logs
             f.result()
 
 
+# OPT_PERSIST=1 (user, 2027-01-02: "paths don't need to be rebuilt across generations"): a search's generations run
+# on persistent per-host evaluators (persist.py) that keep one simulator session per path for the whole search, instead
+# of a fresh evaluate.py per generation and a fresh fxopt run per path; set by main() for its search loop only (the
+# walk-forward's pick and other callers of evaluate_jobs keep the per-generation processes)
+PERSIST = os.environ.get("OPT_PERSIST") == "1"
+PERSIST_DIR: Path | None = None
+PERSIST_SEQ: dict[str, int] = {}
+
+
+def persist_dispatch(jobs: list[tuple], hosts: list[str], procs: int, workers: int, logs: Path, cache: str = "") -> None:
+    """dispatch() for persist.py: each host's share (the same split) as the next job file its daemon takes; a daemon
+    started where none is alive (its alive file older than 60 s)."""
+    logs.mkdir(parents=True, exist_ok=True)
+    py = sys.executable
+    env = (f"SCAN_END={os.environ.get('SCAN_END', '1205')} SCAN_ORACLE={os.environ.get('SCAN_ORACLE', 'binance')} "
+           f"SCAN_WINDOW={os.environ.get('SCAN_WINDOW', '2026')} SCAN_F4={os.environ.get('SCAN_F4', 'cascade')} "
+           f"SCAN_KLINES={os.environ.get('SCAN_KLINES', '')}")
+    starts = []
+    for j, host in enumerate(hosts):
+        parts = []
+        for gen_file, out, ids, source in jobs:
+            starts_ = sorted({i // 100 for i in ids})
+            mine = ([i for i in ids if starts_.index(i // 100) % len(hosts) == j] if source == "gena"
+                    else ids[j::len(hosts)])
+            if mine:
+                parts.append([str(gen_file), ",".join(map(str, mine)), str(out)])
+        if not parts:
+            continue
+        hd = PERSIST_DIR / host
+        hd.mkdir(parents=True, exist_ok=True)
+        alive = hd / "alive"
+        if not alive.exists() or time.time() - alive.stat().st_mtime > 60:
+            for f in hd.glob("job-*.json"):  # a new daemon numbers its jobs from 0
+                f.unlink()
+            PERSIST_SEQ[host] = 0
+            alive.write_text("starting\n")  # the next generation must not start a second one while this one sets up
+            starts.append((host, f"cd {ROOT} && {env} setsid -f nice -n 19 {py} {HERE / 'persist.py'} --run-dir "
+                                 f"{PERSIST_DIR.parent} --host {host} --procs {procs}"
+                                 f"{f' --cache {cache}' if cache else ''} < /dev/null >> {logs}/{host}.log 2>&1"))
+        seq = PERSIST_SEQ.get(host, 0)
+        tmp = hd / f".job-{seq:05d}.json"
+        tmp.write_text(json.dumps({"jobs": parts, "each": max(1, workers // procs), "procs": procs}))
+        os.replace(tmp, hd / f"job-{seq:05d}.json")
+        PERSIST_SEQ[host] = seq + 1
+    if starts:
+        with ThreadPoolExecutor(len(starts)) as ex:
+            for f in [ex.submit(subprocess.run, ["ssh", "-n", "-o", "BatchMode=yes", h, c], check=True, timeout=60)
+                      for h, c in starts]:
+                f.result()
+
+
+BUNDLED: dict[Path, set[int]] = {}  # per out dir: the path ids persist.py's bundles there delivered
+
+
+def load_bundle(f: Path) -> dict[int, dict]:
+    """persist.py's results of a host's paths in one generation: {path id: the dict evaluate.py's per-path file holds}."""
+    with np.load(f) as z:
+        ids, host = z["ids"], z["host"]
+        arrs = {k: z[k] for k in z.files if k not in ("ids", "host")}
+    return {int(i): {"host": host, **{k: a[j] for k, a in arrs.items()}} for j, i in enumerate(ids)}
+
+
+def persist_stop(d: Path, wait_s: float = 60.0) -> None:
+    """Stop a run's persistent evaluators (persist.py) and wait for them to close their sessions."""
+    if not d.exists():
+        return
+    (d / "stop").touch()
+    t0 = time.time()
+    while time.time() - t0 < wait_s and any(f.exists() for f in d.glob("*/alive")):
+        time.sleep(0.5)
+
+
 def evaluate_jobs(jobs: list[tuple], args, logs: Path) -> list[list[int]]:
     """Run generation files on their paths together, [(gen_file, out, ids, source)]: one pool per host for all of
     them. Returns each job's ids with results (missing ones redispatched once, then dropped); the results are read as
     they arrive (LOADED), so the generation's end waits on no file reads."""
-    done = lambda out: {int(p.stem) for p in out.glob("[0-9]*.npz")}  # noqa: E731
+    done = lambda out: {int(p.stem) for p in out.glob("[0-9]*.npz")} | BUNDLED.get(out, set())  # noqa: E731
+    bundles: dict[Path, object] = {}  # persist.py's bundle files being read
     if args.local:
         subprocess.run([sys.executable, str(HERE / "evaluate.py"),
                         *[a for g, o, ids, _ in jobs for a in ("--job", str(g), ",".join(map(str, ids)), str(o))],
@@ -154,16 +227,26 @@ def evaluate_jobs(jobs: list[tuple], args, logs: Path) -> list[list[int]]:
         if not any(t[2] for t in todo):
             break
         hosts = args.hosts.split(",")
-        dispatch([t for t in todo if t[2]], hosts if attempt == 0 else hosts[::-1], args.procs, args.workers, logs,
-                 cache)
+        (persist_dispatch if PERSIST_DIR is not None else dispatch)(
+            [t for t in todo if t[2]], hosts if attempt == 0 else hosts[::-1], args.procs, args.workers, logs, cache)
         t0, last, last_n = time.time(), time.time(), -1
         while True:
-            time.sleep(2)
+            time.sleep(0.25 if PERSIST_DIR is not None else 2)  # persistent evaluators: generations of a few seconds
             n = 0
+            for _, o, ids, _ in jobs:
+                for f in o.glob("bundle-*.npz") if PERSIST_DIR is not None else ():
+                    if f not in bundles:
+                        bundles[f] = READERS.submit(load_bundle, f)
+            for f, fut in bundles.items():
+                if fut is not None and fut.done():
+                    for i, r in fut.result().items():
+                        LOADED[f.parent / f"{i:04d}.npz"] = r
+                        BUNDLED.setdefault(f.parent, set()).add(i)
+                    bundles[f] = None
             for _, o, ids, _ in jobs:
                 have = done(o) & set(ids)
                 n += len(have)
-                for i in have:
+                for i in have - BUNDLED.get(o, set()):  # a bundle's paths are in LOADED already
                     f = o / f"{i:04d}.npz"
                     if f not in pending:
                         pending[f] = READERS.submit(load_result, f)
@@ -802,6 +885,13 @@ def main() -> None:
         if args.floor_adapt else {}
     global TAIL_TRD
     TAIL_TRD = FA.get("trd", TAIL_TRD)
+    global PERSIST_DIR
+    if PERSIST and not args.local:  # persistent per-host evaluators for this search (persist.py)
+        d = run / "persist"
+        persist_stop(d, 30.0)  # a killed earlier search of this run may have left daemons
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        PERSIST_DIR = d
     while gen < args.generations and (sobol is not None or not es.stop()) and not stale():
         t0 = time.time()
         X = list(sobol.random(args.popsize)) if sobol is not None else es.ask()
@@ -1057,6 +1147,9 @@ def main() -> None:
               f"{best['value'] - live_ref.get('value', live_ref['apr']):+.3%} "
               f"vs live: {best.get('describe', '')} @ {best.get('fee', float('nan')) * 1e4:.1f} bp", flush=True)
     CLEANER.shutdown(wait=True)
+    if PERSIST_DIR is not None:
+        persist_stop(PERSIST_DIR)
+        PERSIST_DIR = None
     drop_cache(args)
     print(f"done: {gen} generations; stop {es.stop()}"
           + (f"; no improvement for {args.patience} generations" if stale() else ""), flush=True)
